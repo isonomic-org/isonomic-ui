@@ -378,6 +378,19 @@ where
         }
     }
 
+    /// How many rows the list shows now, after its last search.
+    /// Whether the delegate has any item, asked directly so it holds before
+    /// the list is first painted.
+    pub(crate) fn has_items(&self, cx: &App) -> bool {
+        (0..self.delegate.sections_count(cx).max(1))
+            .any(|section| self.delegate.items_count(section, cx) > 0)
+    }
+
+    /// Confirm the highlighted row, as Enter in the list does.
+    pub(crate) fn confirm_selected(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.on_action_confirm(&Confirm { secondary: false }, window, cx);
+    }
+
     pub(crate) fn reset_on_cancel(mut self, reset: bool) -> Self {
         self.reset_on_cancel = reset;
         self
