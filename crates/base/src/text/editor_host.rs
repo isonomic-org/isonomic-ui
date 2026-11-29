@@ -12,7 +12,8 @@
 //!
 //! - **In:** a [`BlockNode`] tree whose text leaves carry a host-chosen `u64`
 //!   key (see [`Paragraph::with_leaf_key`] and [`CodeBlock::with_leaf_key`]),
-//!   a [`RenderContext`], and per-key decoration ranges.
+//!   a [`RenderContext`], and per-key decoration ranges: backgrounds, and
+//!   lines ([`TextLine`]) drawn over the text.
 //! - **Out:** one opaque [`LeafGeometry`] per key from
 //!   [`collect_leaf_geometry`].
 //!
@@ -283,9 +284,56 @@ pub fn collect_leaf_geometry<R>(
     decorations: HashMap<u64, Vec<(Range<usize>, Hsla)>>,
     f: impl FnOnce() -> R,
 ) -> (R, HashMap<u64, LeafGeometry>) {
+    collect_leaf_geometry_with_lines(decorations, HashMap::new(), f)
+}
+
+/// The style of a [`TextLine`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum TextLineKind {
+    /// A solid line under the text.
+    Underline,
+    /// A dotted line under the text.
+    DottedUnderline,
+    /// A wavy line under the text, as for a misspelling.
+    WavyUnderline,
+    /// A solid line through the middle of the text.
+    Strike,
+}
+
+/// A line drawn over a range of a leaf's text: an underline or a strike in
+/// one color. It is painted over the glyphs and never changes layout, so
+/// changing it does not shape the text again.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct TextLine {
+    /// How the line is drawn.
+    pub kind: TextLineKind,
+    /// The line's color.
+    pub color: Hsla,
+}
+
+impl TextLine {
+    /// A line of `kind` in `color`.
+    pub fn new(kind: TextLineKind, color: Hsla) -> Self {
+        Self { kind, color }
+    }
+}
+
+/// [`collect_leaf_geometry`], with `lines` drawn over the text as well.
+///
+/// `lines` maps a leaf key to byte ranges of that leaf's text, in the same
+/// space as `decorations`, each with a [`TextLine`]: spell-check, suggestions,
+/// comments. A range that wraps is drawn on every row it covers. Lines are
+/// drawn over text only: a range over an atom draws nothing there. Ranges
+/// are half-open; empty ranges draw nothing; overlapping lines all draw.
+pub fn collect_leaf_geometry_with_lines<R>(
+    decorations: HashMap<u64, Vec<(Range<usize>, Hsla)>>,
+    lines: HashMap<u64, Vec<(Range<usize>, TextLine)>>,
+    f: impl FnOnce() -> R,
+) -> (R, HashMap<u64, LeafGeometry>) {
     let collector = Rc::new(Collector {
         pieces: RefCell::default(),
         decorations,
+        lines,
     });
     let result = editor_seam::with_sink(collector.clone(), f);
     let mut pieces = collector.pieces.take();
@@ -300,6 +348,7 @@ pub fn collect_leaf_geometry<R>(
 struct Collector {
     pieces: RefCell<HashMap<u64, Vec<Piece>>>,
     decorations: HashMap<u64, Vec<(Range<usize>, Hsla)>>,
+    lines: HashMap<u64, Vec<(Range<usize>, TextLine)>>,
 }
 
 impl EditorSink for Collector {
@@ -342,6 +391,10 @@ impl EditorSink for Collector {
 
     fn backgrounds(&self, key: u64) -> Vec<(Range<usize>, Hsla)> {
         self.decorations.get(&key).cloned().unwrap_or_default()
+    }
+
+    fn lines(&self, key: u64) -> Vec<(Range<usize>, TextLine)> {
+        self.lines.get(&key).cloned().unwrap_or_default()
     }
 }
 
