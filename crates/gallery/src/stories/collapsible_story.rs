@@ -35,6 +35,7 @@ const COMPONENTS_DIR: &str = "components-dir";
 const UI_DIR: &str = "ui-dir";
 const PROFILE: &str = "profile";
 const DISCLOSURE: &str = "disclosure";
+const SECTION: &str = "own-header";
 
 /// Order details, as (title, value) pairs.
 const ORDER_DETAILS: [(&str, &str); 2] = [
@@ -308,6 +309,40 @@ impl CollapsibleStory {
                                  out a week before, and again on the day.",
                             )
                             .child("Late invoices pick up a 1.5% fee each month after that."),
+                    ),
+            )
+    }
+
+    /// A section with its own header button.
+    fn render_own_header(&self, cx: &mut Context<Self>) -> impl IntoElement {
+        let view = cx.entity().downgrade();
+
+        section("Own header")
+            .description(
+                "The section draws its header: title, a note and a turning chevron. A click \
+                 grows it open; Enter or Space on the focused header opens it at once.",
+            )
+            .w(px(360.))
+            .v_flex()
+            .child(
+                Collapsible::new()
+                    .w_full()
+                    .open(self.is_open(SECTION))
+                    .trigger(SECTION, "Shipping notes", move |_, _, cx| {
+                        _ = view.update(cx, |this, cx| this.toggle(SECTION, cx));
+                    })
+                    .trigger_meta("3 notes")
+                    .content(
+                        v_flex()
+                            .gap_1()
+                            .px_3()
+                            .pt_0p5()
+                            .pb_3()
+                            .text_size(px(13.))
+                            .text_color(cx.theme().muted_foreground)
+                            .child("Leave parcels at the side door.")
+                            .child("Ring twice; the bell is faint.")
+                            .child("Weekday deliveries only."),
                     ),
             )
     }
@@ -653,6 +688,7 @@ impl Render for CollapsibleStory {
             .gap_6()
             .child(self.render_basic(cx))
             .child(self.render_disclosure(cx))
+            .child(self.render_own_header(cx))
             .child(self.render_row_trigger(cx))
             .child(self.render_bottom_trigger(cx))
             .child(self.render_settings(cx))
