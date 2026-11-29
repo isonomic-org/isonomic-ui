@@ -140,6 +140,7 @@ impl CodingAgentScreenStory {
             });
             composer.update(cx, |composer, cx| {
                 composer.set_dictation(false, cx);
+                composer.set_agent_layout(true, cx);
                 composer.set_modes(modes(), Some("act".into()), cx);
                 composer.set_context(
                     vec![

@@ -24,8 +24,10 @@
 //! the field that sums what the assistant will read in tokens against a
 //! budget and opens into a row per item; and, while the assistant is busy, a
 //! queue: Enter then holds the message back in a list over the field, each
-//! with edit, send now and remove.
+//! with edit, send now and remove. The agent layout puts all of that in a
+//! shell around the field, with the context as chips.
 
+mod agent;
 mod tray;
 
 pub use tray::{ComposerMode, ContextItem, QueuedMessage, token_words};
@@ -282,6 +284,7 @@ pub struct PromptComposer {
     tray_hovered: bool,
     queue: Vec<QueuedMessage>,
     queue_while_busy: bool,
+    agent_layout: bool,
     _field_events: Subscription,
 }
 
@@ -367,6 +370,7 @@ impl PromptComposer {
             token_budget: None,
             tray_open: false,
             tray_hovered: false,
+            agent_layout: false,
             queue: Vec::new(),
             queue_while_busy: false,
             _field_events: field_events,
@@ -468,6 +472,16 @@ impl PromptComposer {
     /// [`PromptComposerEvent::Queue`] instead of nothing. Off by default.
     pub fn set_queue_while_busy(&mut self, queue: bool, cx: &mut Context<Self>) {
         self.queue_while_busy = queue;
+        cx.notify();
+    }
+
+    /// Draw the agent's composer: a shell with the mode switch, what the
+    /// mode does and the model over the queue, and a panel with the context
+    /// as chips, the field, the shortcuts or a working note, Stop and Send
+    /// with its key. The model button turns to the next model; folders,
+    /// apps and the microphone are left out. Off by default.
+    pub fn set_agent_layout(&mut self, agent: bool, cx: &mut Context<Self>) {
+        self.agent_layout = agent;
         cx.notify();
     }
 
@@ -1097,6 +1111,24 @@ impl Render for PromptComposer {
                 .accessibility_label("Queue this message")
                 .on_click(cx.listener(|this, _, window, cx| this.submit(window, cx)))
         });
+        if self.agent_layout {
+            let agent = self.render_agent(window, cx);
+            return div()
+                .id("prompt-composer")
+                .key_context("PromptComposer")
+                .capture_key_down(cx.listener(Self::capture_key))
+                .on_key_down(cx.listener(Self::key_down))
+                .on_drop(cx.listener(|this, paths: &ExternalPaths, _, cx| {
+                    if !this.disabled && !this.readonly && this.attach {
+                        cx.emit(PromptComposerEvent::DropFiles(paths.paths().to_vec()));
+                    }
+                }))
+                .w_full()
+                .when(disabled, |this| this.opacity(0.6))
+                .children(self.above.clone())
+                .child(agent)
+                .into_any_element();
+        }
         let modes = self.render_modes(cx);
         let tray = self.render_tray(window, cx);
         let queue = self.render_queue(cx);
@@ -1200,6 +1232,7 @@ impl Render for PromptComposer {
                             .child(send),
                     ),
             )
+            .into_any_element()
     }
 }
 

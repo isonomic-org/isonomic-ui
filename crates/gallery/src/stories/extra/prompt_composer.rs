@@ -55,6 +55,14 @@ const PEOPLE: [(&str, &str); 3] = [
     ("li", "Li Chen"),
 ];
 
+/// The models the agent's composer turns through.
+fn agent_models() -> Vec<ComposerChoice> {
+    vec![
+        ComposerChoice::new("ledger-fast", "Ledger Fast").note("Quick edits"),
+        ComposerChoice::new("ledger-deep", "Ledger Deep").note("Careful reviews"),
+    ]
+}
+
 fn matches(trigger: SuggestTrigger, query: &str) -> Vec<ComposerChoice> {
     let query = query.to_lowercase();
     match trigger {
@@ -180,7 +188,10 @@ impl PromptComposerStory {
             agent.update(cx, |agent, cx| {
                 agent.set_attach(false, cx);
                 agent.set_dictation(false, cx);
+                agent.set_agent_layout(true, cx);
+                agent.set_attach(true, cx);
                 agent.set_modes(agent_modes(), Some("plan".into()), cx);
+                agent.set_models(agent_models(), Some("ledger-fast".into()), cx);
                 agent.set_context(agent_context(), Some(32_000), cx);
                 agent.set_queue_while_busy(true, cx);
                 agent.set_queue(queue.clone(), cx);
@@ -391,6 +402,12 @@ impl PromptComposerStory {
                     agent.set_modes(agent_modes(), Some(id.clone()), cx)
                 });
                 self.agent_last = format!("Mode: {id}").into();
+            }
+            PromptComposerEvent::SelectModel(id) => {
+                agent.update(cx, |agent, cx| {
+                    agent.set_models(agent_models(), Some(id.clone()), cx)
+                });
+                self.agent_last = format!("Model: {id}").into();
             }
             PromptComposerEvent::RemoveContext(id) => {
                 self.context.retain(|item| &item.id != id);
