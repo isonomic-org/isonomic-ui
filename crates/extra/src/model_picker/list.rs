@@ -62,7 +62,7 @@ pub(super) fn starts_group(models: &[ModelOption], visible: &[usize], at: usize)
 }
 
 /// The model an arrow key moves to, by position in the full list, moving
-/// through the visible ones only. It stops at the ends.
+/// through the visible ones only. It wraps at the ends.
 pub(super) fn step_visible(active: Option<usize>, visible: &[usize], key: &str) -> Option<usize> {
     let at = active.and_then(|ix| visible.iter().position(|shown| *shown == ix));
     let next = super::step_active(at, visible.len(), key)?;
@@ -167,7 +167,7 @@ mod tests {
         assert_eq!(step_visible(None, &visible, "down"), Some(0));
         assert_eq!(step_visible(Some(0), &visible, "down"), Some(2));
         assert_eq!(step_visible(Some(2), &visible, "down"), Some(1));
-        assert_eq!(step_visible(Some(1), &visible, "down"), Some(1));
+        assert_eq!(step_visible(Some(1), &visible, "down"), Some(0));
         // A model the search hid starts again from the top.
         assert_eq!(step_visible(Some(3), &visible, "down"), Some(0));
         assert_eq!(step_visible(Some(2), &visible, "end"), Some(1));

@@ -10,7 +10,7 @@ use isonomic_ui::{
     SharedString, Styled as _, Window, div, px,
 };
 use isonomic_ui_extra::model_picker::{
-    MeterStyle, ModelOption, ModelPicker, PickerSetting, SettingChange,
+    Capability, MeterStyle, ModelOption, ModelPicker, PickerSetting, SettingChange,
 };
 
 /// Shows the picker in the toolbar of a composer and reports every change.
@@ -50,8 +50,88 @@ impl Render for ModelPickerStory {
         let models = cx.entity();
         let settings = models.clone();
 
+        let compared = cx.entity();
         v_flex()
             .gap_3()
+            .child(div().text_xs().text_color(quiet).child(
+                "Compared by speed, price and context, with a pick for the task and what this chat would cost",
+            ))
+            .child(
+                v_flex()
+                    .w_full()
+                    .max_w(px(480.))
+                    .h(px(500.))
+                    .justify_end()
+                    .gap_4()
+                    .p_3()
+                    .rounded(radius)
+                    .border_1()
+                    .border_color(line)
+                    .child(div().text_color(quiet).child("Sort these receipts by month"))
+                    .child(
+                        h_flex().child(
+                            ModelPicker::new("compare-model")
+                                .above(true)
+                                .default_open(true)
+                                .searchable("Search models or capabilities")
+                                .model(
+                                    ModelOption::new("ledger-quick", "Ledger Quick")
+                                        .provider("Harbor Labs")
+                                        .speed(210.)
+                                        .price(0.25, 1.25)
+                                        .context_window(200_000)
+                                        .capabilities([Capability::Vision, Capability::Tools]),
+                                )
+                                .model(
+                                    ModelOption::new("ledger-deep", "Ledger Deep")
+                                        .provider("Harbor Labs")
+                                        .speed(55.)
+                                        .price(15., 75.)
+                                        .context_window(200_000)
+                                        .capabilities([
+                                            Capability::Vision,
+                                            Capability::Tools,
+                                            Capability::Reasoning,
+                                        ]),
+                                )
+                                .model(
+                                    ModelOption::new("audit-long", "Audit Long")
+                                        .provider("Quarry Works")
+                                        .speed(90.)
+                                        .price(1.25, 10.)
+                                        .context_window(1_000_000)
+                                        .capabilities([Capability::Vision, Capability::Reasoning]),
+                                )
+                                .model(
+                                    ModelOption::new("audit-lite", "Audit Lite")
+                                        .provider("Quarry Works")
+                                        .speed(160.)
+                                        .price(0.1, 0.4)
+                                        .context_window(1_000_000)
+                                        .capabilities([Capability::Tools]),
+                                )
+                                .model(
+                                    ModelOption::new("sorter", "Sorter Mini")
+                                        .provider("Fieldstone")
+                                        .speed(120.)
+                                        .price(0.6, 2.4)
+                                        .context_window(128_000)
+                                        .capabilities([Capability::Tools]),
+                                )
+                                .default_value("ledger-quick")
+                                .recommended("audit-long", "Reads every receipt in one pass")
+                                .usage(48_200, 9_600)
+                                .requires(Capability::Vision, "12 receipt photos in this chat")
+                                .on_change(move |id, _, cx| {
+                                    let line = format!("Model: {id}");
+                                    compared.update(cx, |this, cx| {
+                                        this.last = line.into();
+                                        cx.notify();
+                                    })
+                                }),
+                        ),
+                    ),
+            )
             .child(
                 v_flex()
                     .w_full()
