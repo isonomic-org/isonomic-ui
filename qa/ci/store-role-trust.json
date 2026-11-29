@@ -7,7 +7,12 @@
       "Action": "sts:AssumeRoleWithWebIdentity",
       "Condition": {
         "StringEquals": { "token.actions.githubusercontent.com:aud": "sts.amazonaws.com" },
-        "StringLike": { "token.actions.githubusercontent.com:sub": "repo:isonomic-org/isonomic-ui:*" }
+        "StringLike": {
+          "token.actions.githubusercontent.com:sub": [
+            "repo:isonomic-org/isonomic-ui:*",
+            "repo:isonomic-org@356481003/isonomic-ui@1457497573:*"
+          ]
+        }
       }
     }
   ]

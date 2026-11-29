@@ -24,7 +24,8 @@ belongs to the cloud account.
 2. **Write role.** Add the CI identity provider for
    `token.actions.githubusercontent.com` (audience `sts.amazonaws.com`) to the
    account, create a role with `store-role-trust.json` (put in the account
-   number) and `store-role-policy.json`, and set its ARN as the repository
+   number; it accepts both the plain and the ID-based subject formats of
+   the CI identity token) and `store-role-policy.json`, and set its ARN as the repository
    variable `QA_STORE_ROLE`. Set `QA_STORE_REGION` if the bucket is not in
    `us-east-1`. The CI machines' own instance role can instead carry the same
    policy; then `QA_STORE_ROLE` can stay unset for jobs on them.
