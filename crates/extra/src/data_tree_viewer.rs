@@ -13,7 +13,7 @@
 use std::{collections::HashSet, time::Duration};
 
 use isonomic_ui::assets::IconName as CatalogIcon;
-use isonomic_ui::base::{TestSupportExt as _, transition};
+use isonomic_ui::base::{PressableExt as _, TestSupportExt as _, transition};
 use isonomic_ui::component::{
     ActiveTheme as _, Icon, Sizable as _, TextRole as _,
     button::{Button, ButtonVariants as _},
@@ -673,6 +673,7 @@ impl Render for DataTreeViewer {
                             .ghost()
                             .small()
                             .icon(Icon::new(CatalogIcon::Copy))
+                            .pressable(true)
                             .size(px(24.))
                             .opacity(shown)
                             .accessibility_label(format!("Copy the value at {}", node.path))
