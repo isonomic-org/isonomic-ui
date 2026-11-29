@@ -897,3 +897,71 @@ fn an_app_connects_from_the_keyboard_and_offers_to_disconnect(cx: &mut TestAppCo
     })
     .unwrap();
 }
+
+struct ClientHarness {
+    view: Entity<isonomic_ui_extra::client_context::ClientContext>,
+}
+
+impl Render for ClientHarness {
+    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+        div().size_full().p_4().child(self.view.clone())
+    }
+}
+
+#[isonomic_ui::test]
+fn a_client_figure_is_picked_from_the_keyboard(cx: &mut TestAppContext) {
+    use isonomic_ui::component::ActiveTheme as _;
+    use isonomic_ui_extra::client_context::{
+        ClientContext, ClientFigure, ClientInfo, ContextEntry,
+    };
+
+    let slot = std::rc::Rc::new(std::cell::RefCell::new(None));
+    let keep = slot.clone();
+    let window = open_window_with(cx, move |window, cx| {
+        let view = cx.new(|cx| {
+            let color = cx.theme().chart_2;
+            ClientContext::new(
+                ClientInfo::new("acme", "Acme", "Haulage", color),
+                "Me",
+                window,
+                cx,
+            )
+            .figures(vec![
+                ClientFigure::new("rev", "Revenue", "$10k", "$9k").change(11.),
+            ])
+            .entries(vec![ContextEntry::note("n1", "Me", "Today", "First goal")])
+        });
+        *keep.borrow_mut() = Some(view.clone());
+        cx.new(|_| ClientHarness { view })
+    });
+    let view = slot.borrow().clone().expect("workspace built");
+    let picked = |cx: &mut TestAppContext| cx.update(|cx| view.read(cx).picked().cloned());
+    cx.update_window(window.into(), |_, window, cx| {
+        window.render_frame(cx);
+        window.focus_next(cx);
+        window.render_frame(cx);
+    })
+    .unwrap();
+    let mut presses = 0;
+    while picked(cx).is_none() {
+        presses += 1;
+        assert!(presses < 20, "Tab never reached the figure");
+        cx.update_window(window.into(), |_, window, cx| {
+            window.press("tab", cx);
+            window.render_frame(cx);
+            window.press("enter", cx);
+            window.render_frame(cx);
+        })
+        .unwrap();
+        cx.run_until_parked();
+    }
+    assert_eq!(picked(cx).as_deref(), Some("rev"));
+    cx.update_window(window.into(), |_, window, _| {
+        assert!(
+            window
+                .try_find_by_label("Revenue, $10k, +11.0% against last month, picked")
+                .is_some()
+        );
+    })
+    .unwrap();
+}
