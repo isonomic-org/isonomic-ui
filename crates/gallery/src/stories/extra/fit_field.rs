@@ -9,7 +9,7 @@ use isonomic_ui::{
     App, AppContext as _, Context, Entity, IntoElement, ParentElement as _, Render, SharedString,
     Styled as _, Window, div,
 };
-use isonomic_ui_extra::fit_field::{Candidate, Criterion, FitField};
+use isonomic_ui_extra::fit_field::{Candidate, Criterion, FitField, Threshold};
 
 /// Made-up applicants for three open roles, scored on four criteria.
 fn candidates() -> Vec<Candidate> {
@@ -33,6 +33,27 @@ fn candidates() -> Vec<Candidate> {
     .collect()
 }
 
+/// A field of the made-up applicants, with rings at 85, 70 and 50.
+fn field(id: &'static str, title: &'static str) -> FitField {
+    FitField::new(
+        id,
+        title,
+        vec!["Design".into(), "Engineering".into(), "Operations".into()],
+        vec![
+            Criterion::new("Skills", 3.),
+            Criterion::new("Experience", 2.),
+            Criterion::new("Interview", 3.),
+            Criterion::new("References", 1.),
+        ],
+        candidates(),
+    )
+    .thresholds(vec![
+        Threshold::new(85., "Strong fit"),
+        Threshold::new(70., "Good fit"),
+        Threshold::new(50., "Possible fit"),
+    ])
+}
+
 /// Applicants for three roles on one field.
 pub struct FitFieldStory {
     picked: SharedString,
@@ -53,7 +74,7 @@ impl Story for FitFieldStory {
     }
 
     fn description() -> &'static str {
-        "Candidates placed by score around a centre, in sectors by category, with threshold rings and a score breakdown."
+        "Candidates as avatars on a dotted field, nearer the centre the better they fit, in sectors by category, with threshold rings, score pills and an optional breakdown."
     }
 
     fn new_view(window: &mut Window, cx: &mut App) -> Entity<impl Render> {
@@ -68,25 +89,19 @@ impl Render for FitFieldStory {
         v_flex()
             .gap_6()
             .child(
-                FitField::new(
-                    "applicants",
-                    "Applicant fit",
-                    vec!["Design".into(), "Engineering".into(), "Operations".into()],
-                    vec![
-                        Criterion::new("Skills", 3.),
-                        Criterion::new("Experience", 2.),
-                        Criterion::new("Interview", 3.),
-                        Criterion::new("References", 1.),
-                    ],
-                    candidates(),
-                )
-                .subtitle("Spring hiring round")
-                .on_select(move |id, _, cx| {
-                    this.update(cx, |this, cx| {
-                        this.picked = format!("Picked {id}").into();
-                        cx.notify();
-                    })
-                }),
+                field("applicants", "Applicant fit")
+                    .subtitle("Spring hiring round")
+                    .on_select(move |id, _, cx| {
+                        this.update(cx, |this, cx| {
+                            this.picked = format!("Picked {id}").into();
+                            cx.notify();
+                        })
+                    }),
+            )
+            .child(
+                field("shortlist", "Shortlist")
+                    .subtitle("How each score adds up")
+                    .breakdown(true),
             )
             .child(div().text_sm().text_color(quiet).child(self.picked.clone()))
     }

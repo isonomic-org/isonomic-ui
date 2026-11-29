@@ -3,12 +3,14 @@
 
 //! Fit field: candidates placed round a centre by how well they fit.
 //!
-//! The field is a disc cut into one sector per category. Each candidate sits
-//! in its category's sector, nearer the middle the higher its overall score,
-//! so the best fits gather at the centre. Dashed rings mark the score
-//! thresholds (such as strong and possible). Pick a candidate on the field,
-//! in the ranked list, or step through them best first with the arrow keys,
-//! to read how each criterion adds up to the score.
+//! The field is a dotted disc cut into one sector per category. Each sector
+//! swells further out the more candidates it holds. Every candidate is an
+//! avatar in their category's sector, nearer the middle the higher their
+//! overall score, so the best fits gather at the centre. Dashed rings mark
+//! the score thresholds; the highest one tints everything inside it, and
+//! candidates above it carry a name and score pill. Point at a candidate,
+//! or step round the field with the arrow keys, to bring them forward. Turn
+//! on [`FitField::breakdown`] to read how each criterion adds up.
 
 use std::{cell::Cell, f32::consts::TAU, rc::Rc};
 
@@ -19,24 +21,26 @@ use isonomic_ui::component::{
     progress::Progress, tag::Tag, v_flex,
 };
 use isonomic_ui::{
-    App, Bounds, ElementId, Hsla, InteractiveElement as _, IntoElement, KeyDownEvent, MouseButton,
-    MouseDownEvent, MouseMoveEvent, ParentElement as _, PathBuilder, RenderOnce, Role,
-    SharedString, StatefulInteractiveElement as _, StyleRefinement, Styled, Window, canvas, div,
-    point, prelude::FluentBuilder as _, px, relative,
+    App, Bounds, Div, ElementId, Entity, FocusHandle, Hsla, InteractiveElement as _, IntoElement,
+    ParentElement as _, RenderOnce, Role, SharedString, StatefulInteractiveElement as _,
+    StyleRefinement, Styled, Window, div, prelude::FluentBuilder as _, px,
 };
 
 use crate::common::{panel, shell, shell_header};
 
-/// The field is laid out on a 340 box (300 plus room for sector labels) and
-/// scaled to its width.
-const BOX: f32 = 340.;
-const PAD: f32 = 20.;
-const CENTRE: f32 = 150.;
-/// A perfect score sits this far out; a zero score sits on the rim.
-const CORE: f32 = 10.;
-const RIM: f32 = 140.;
-/// How near the pointer must be to a candidate, in field units.
-const REACH: f32 = 9.;
+mod field;
+
+/// The field is laid out on a 440 by 380 box and scaled to its width.
+const W: f32 = 440.;
+const H: f32 = 380.;
+const CX: f32 = W / 2.;
+const CY: f32 = H / 2.;
+/// The outer edge of the disc.
+const R: f32 = 150.;
+/// The clear middle, round the centre mark.
+const INNER: f32 = 26.;
+/// Spacing of the background dots, along and across the rings.
+const DOT_STEP: f32 = 7.5;
 /// How many candidates the ranked list shows.
 const LISTED: usize = 5;
 
@@ -70,6 +74,10 @@ pub struct Candidate {
     pub category: usize,
     /// One score per criterion, 0 to 100.
     pub scores: Vec<f64>,
+    /// Shown in the avatar. The first letters of the name when unset.
+    pub initials: Option<SharedString>,
+    /// The avatar's fill. Taken from the chart palette in turn when unset.
+    pub color: Option<Hsla>,
 }
 
 impl Candidate {
@@ -88,7 +96,21 @@ impl Candidate {
                 .into_iter()
                 .map(|score| score.clamp(0., 100.))
                 .collect(),
+            initials: None,
+            color: None,
         }
+    }
+
+    /// Letters for the avatar in place of the name's first letters.
+    pub fn initials(mut self, initials: impl Into<SharedString>) -> Self {
+        self.initials = Some(initials.into());
+        self
+    }
+
+    /// The avatar's fill in place of the palette's.
+    pub fn color(mut self, color: Hsla) -> Self {
+        self.color = Some(color);
+        self
     }
 }
 
@@ -125,9 +147,19 @@ pub fn overall(scores: &[f64], criteria: &[Criterion]) -> f64 {
         / total
 }
 
-/// How far from the middle a score sits on the 300 field.
+/// How far from the middle a score sits on the field, when `floor` (0 to
+/// 100) sits on the outer edge. A perfect score sits next to the centre
+/// mark; scores under the floor sit on the edge.
+pub fn radius_at(score: f64, floor: f64) -> f32 {
+    let floor = (floor / 100.).clamp(0., 1.);
+    let score = (score / 100.).clamp(floor, 1.);
+    let t = (1. - score) / (1. - floor).max(0.01);
+    INNER + 12. + t as f32 * (R - INNER - 16.)
+}
+
+/// How far from the middle a score sits when zero is on the edge.
 pub fn radius_for(score: f64) -> f32 {
-    CORE + (RIM - CORE) * (1. - (score / 100.).clamp(0., 1.)) as f32
+    radius_at(score, 0.)
 }
 
 /// The index of the highest threshold the score reaches, given thresholds
@@ -136,54 +168,157 @@ pub fn tier_of(score: f64, thresholds: &[Threshold]) -> Option<usize> {
     thresholds.iter().position(|one| score >= one.score)
 }
 
-/// Where the `k`-th of `m` candidates in sector `sector` of `sectors` sits,
-/// as a turn (0 at the top, clockwise), kept clear of the sector's edges.
+/// Where the `k`-th best of `m` candidates in sector `sector` of `sectors`
+/// sits, as a turn (0 at the top, clockwise). Sector 0 is centred on the top;
+/// its members spread over the middle half of it, best first.
 pub fn sector_turn(sector: usize, sectors: usize, k: usize, m: usize) -> f32 {
-    let span = 1. / sectors.max(1) as f32;
-    let inner = span * 0.8;
-    let start = sector as f32 * span + span * 0.1;
-    start + inner * (k as f32 + 0.5) / m.max(1) as f32
+    let along = if m <= 1 {
+        0.5
+    } else {
+        0.26 + 0.48 * k as f32 / (m - 1) as f32
+    };
+    (sector as f32 + along - 0.5) / sectors.max(1) as f32
 }
 
-/// A point `turn` of the way round, `radius` from the middle of the 300 field.
+/// A point `turn` of the way round, `radius` from the middle of the field.
 pub fn field_point(turn: f32, radius: f32) -> (f32, f32) {
     let angle = turn * TAU - TAU / 4.;
-    (CENTRE + radius * angle.cos(), CENTRE + radius * angle.sin())
+    (CX + radius * angle.cos(), CY + radius * angle.sin())
 }
 
-/// Every candidate's place on the field. Within a sector candidates fan out
-/// in order of score, so neighbours with close scores do not overlap.
-pub fn places(candidates: &[Candidate], sectors: usize, totals: &[f64]) -> Vec<(f32, f32)> {
-    let mut out = vec![(CENTRE, CENTRE); candidates.len()];
-    for sector in 0..sectors {
+/// Where one candidate sits.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Spot {
+    /// Index into the candidates.
+    pub candidate: usize,
+    /// How far round, 0 to 1 from the top, clockwise.
+    pub turn: f32,
+    /// Position on the 440 by 380 field.
+    pub x: f32,
+    /// Position on the 440 by 380 field.
+    pub y: f32,
+}
+
+/// Every candidate's place on the field, in order round it from the top.
+/// That is the order the arrow keys step in and the palette is dealt in.
+pub fn places(candidates: &[Candidate], sectors: usize, totals: &[f64], floor: f64) -> Vec<Spot> {
+    let mut out = Vec::with_capacity(candidates.len());
+    for sector in 0..sectors.max(1) {
         let mut members: Vec<usize> = (0..candidates.len())
             .filter(|ix| candidates[*ix].category == sector)
             .collect();
         members.sort_by(|a, b| totals[*b].total_cmp(&totals[*a]));
         let m = members.len();
-        // Alternate sides of the sector's middle so the best sit centrally.
-        let mut slots: Vec<usize> = (0..m).collect();
-        slots.sort_by_key(|slot| {
-            let middle = (m as f32 - 1.) / 2.;
-            ((*slot as f32 - middle).abs() * 2.) as usize
-        });
-        for (rank, ix) in members.iter().enumerate() {
-            let turn = sector_turn(sector, sectors, slots[rank], m);
-            out[*ix] = field_point(turn, radius_for(totals[*ix]));
+        for (k, ix) in members.into_iter().enumerate() {
+            let turn = sector_turn(sector, sectors, k, m);
+            let (x, y) = field_point(turn, radius_at(totals[ix], floor));
+            out.push(Spot {
+                candidate: ix,
+                turn,
+                x,
+                y,
+            });
         }
     }
+    out.sort_by(|a, b| a.turn.rem_euclid(1.).total_cmp(&b.turn.rem_euclid(1.)));
     out
 }
 
-/// The candidate nearest a point of the field, if within reach.
-pub fn nearest(places: &[(f32, f32)], x: f32, y: f32, reach: f32) -> Option<usize> {
-    places
-        .iter()
-        .enumerate()
-        .map(|(ix, (px_, py))| (ix, (px_ - x).powi(2) + (py - y).powi(2)))
-        .filter(|(_, distance)| *distance <= reach * reach)
-        .min_by(|a, b| a.1.total_cmp(&b.1))
-        .map(|(ix, _)| ix)
+/// A steady pseudo-random value in 0 to 1 for a pair of whole numbers, so
+/// the dots thin out the same way on every frame.
+pub fn speckle(a: u32, b: u32) -> f32 {
+    let mut h = a.wrapping_mul(0x9e37_79b1) ^ b.wrapping_add(0x632b_e5ab).rotate_left(16);
+    h ^= h >> 16;
+    h = h.wrapping_mul(0x7feb_352d);
+    h ^= h >> 15;
+    h = h.wrapping_mul(0x846c_a68b);
+    h ^= h >> 16;
+    h as f32 / u32::MAX as f32
+}
+
+/// One background dot.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Dot {
+    /// Position on the 440 by 380 field.
+    pub x: f32,
+    /// Position on the 440 by 380 field.
+    pub y: f32,
+    /// Radius in field units.
+    pub size: f32,
+    /// Whether it lies inside its sector's swell, drawn larger and darker.
+    pub on: bool,
+}
+
+/// The background dots, ring by ring from the inside out, each ring with its
+/// radius. `counts` holds how many candidates each sector has: a sector's
+/// swell reaches further out the more it holds. A thin gap is left between
+/// sectors.
+pub fn dot_field(counts: &[usize]) -> Vec<(f32, Vec<Dot>)> {
+    let n = counts.len().max(1);
+    let most = counts.iter().copied().max().unwrap_or(0).max(1) as f32;
+    let mut rows = Vec::new();
+    let mut ring = 0u32;
+    loop {
+        let r = INNER + 10. + ring as f32 * DOT_STEP;
+        if r > R - 3. {
+            break;
+        }
+        let around = TAU * r;
+        let count = (around / DOT_STEP).floor() as u32;
+        let gap = 3. / (around / n as f32);
+        let mut dots = Vec::with_capacity(count as usize);
+        for k in 0..count {
+            let turn = (k as f32 + (ring % 2) as f32 * 0.5) / count as f32;
+            let pos = (turn + 0.5 / n as f32).rem_euclid(1.) * n as f32;
+            let sector = (pos.floor() as usize) % n;
+            let along = pos.fract();
+            if along < gap || along > 1. - gap {
+                continue;
+            }
+            let share = counts.get(sector).copied().unwrap_or(0) as f32 / most;
+            let reach = (INNER + (R - INNER) * (0.5 + 0.42 * share))
+                * (0.84 + 0.16 * (std::f32::consts::PI * along).sin());
+            let grain = speckle(ring, k);
+            let on = r <= reach + 0.005 && grain > 0.08;
+            let (x, y) = field_point(turn, r);
+            dots.push(Dot {
+                x,
+                y,
+                size: if on { 1.6 + grain * 0.8 } else { 0.8 },
+                on,
+            });
+        }
+        rows.push((r, dots));
+        ring += 1;
+    }
+    rows
+}
+
+/// Whether a candidate's pill goes to the right of the avatar at `x` (field
+/// units) on a field `width` pixels wide. It goes outward unless it would
+/// leave the field, then inward.
+pub fn pill_on_right(x: f32, name_chars: usize, width: f32) -> bool {
+    let pill = (name_chars as f32 + 4.) * 6.6 + 24.;
+    let at = x * width / W;
+    if x >= CX {
+        at + 22. + pill <= width + 12.
+    } else {
+        at - 22. - pill < -12.
+    }
+}
+
+/// The first letters of up to two words of a name.
+pub fn initials_of(name: &str) -> String {
+    name.split_whitespace()
+        .filter_map(|word| word.chars().next())
+        .take(2)
+        .flat_map(char::to_uppercase)
+        .collect()
+}
+
+/// A score as a whole percentage.
+pub fn percent(score: f64) -> String {
+    format!("{}%", score.round())
 }
 
 /// Candidate indices best first.
@@ -226,8 +361,11 @@ type SelectHandler = Rc<dyn Fn(&SharedString, &mut Window, &mut App)>;
 
 #[derive(Debug, Clone, Copy, Default, PartialEq)]
 struct FieldState {
+    /// The candidate brought forward, by index.
     picked: Option<usize>,
-    hover: Option<usize>,
+    /// Whether the keyboard brought them forward, so leaving the field with
+    /// focus lets them go.
+    keyboard: bool,
     row_hover: Option<usize>,
 }
 
@@ -242,6 +380,9 @@ pub struct FitField {
     criteria: Vec<Criterion>,
     candidates: Vec<Candidate>,
     thresholds: Vec<Threshold>,
+    floor: Option<f64>,
+    icon: CatalogIcon,
+    breakdown: bool,
     on_select: Option<SelectHandler>,
 }
 
@@ -267,6 +408,9 @@ impl FitField {
                 Threshold::new(80., "Strong fit"),
                 Threshold::new(60., "Possible fit"),
             ],
+            floor: None,
+            icon: CatalogIcon::Portfolio,
+            breakdown: false,
             on_select: None,
         }
     }
@@ -278,10 +422,32 @@ impl FitField {
     }
 
     /// Replace the threshold rings. Strong fit at 80 and possible fit at 60
-    /// by default.
+    /// by default. The highest is the strong line: its ring and everything
+    /// inside it is tinted, and candidates above it are named.
     pub fn thresholds(mut self, mut thresholds: Vec<Threshold>) -> Self {
         thresholds.sort_by(|a, b| b.score.total_cmp(&a.score));
         self.thresholds = thresholds;
+        self
+    }
+
+    /// The score that sits on the outer edge; lower scores sit on it too.
+    /// 15 under the lowest threshold by default.
+    pub fn floor(mut self, score: f64) -> Self {
+        self.floor = Some(score.clamp(0., 99.));
+        self
+    }
+
+    /// The mark in the middle, such as the role being filled. A portfolio
+    /// by default.
+    pub fn icon(mut self, icon: CatalogIcon) -> Self {
+        self.icon = icon;
+        self
+    }
+
+    /// Show under the field how the picked candidate's criteria add up, or
+    /// the top fits while nobody is picked.
+    pub fn breakdown(mut self, breakdown: bool) -> Self {
+        self.breakdown = breakdown;
         self
     }
 
@@ -293,6 +459,34 @@ impl FitField {
         self.on_select = Some(Rc::new(handler));
         self
     }
+
+    fn part(&self, name: impl Into<SharedString>) -> ElementId {
+        ElementId::NamedChild(self.id.clone().into(), name.into())
+    }
+
+    /// The strong line: the highest threshold.
+    fn strong(&self) -> f64 {
+        self.thresholds.first().map_or(85., |one| one.score)
+    }
+
+    fn floor_score(&self) -> f64 {
+        let lowest = self
+            .thresholds
+            .iter()
+            .map(|one| one.score)
+            .fold(self.strong(), f64::min);
+        self.floor
+            .unwrap_or((lowest - 15.).max(0.))
+            .min(self.strong() - 1.)
+            .max(0.)
+    }
+
+    fn category_name(&self, ix: usize) -> SharedString {
+        self.categories
+            .get(self.candidates[ix].category)
+            .cloned()
+            .unwrap_or_default()
+    }
 }
 
 impl Styled for FitField {
@@ -302,407 +496,144 @@ impl Styled for FitField {
 }
 
 fn set_picked(
-    state: &isonomic_ui::Entity<FieldState>,
+    state: &Entity<FieldState>,
     next: Option<usize>,
+    keyboard: bool,
     ids: &[SharedString],
-    select: &Option<SelectHandler>,
+    select: Option<&SelectHandler>,
     window: &mut Window,
     cx: &mut App,
 ) {
     state.update(cx, |state, cx| {
-        state.picked = next;
-        cx.notify();
+        if state.picked != next || state.keyboard != keyboard {
+            state.picked = next;
+            state.keyboard = keyboard;
+            cx.notify();
+        }
     });
     if let (Some(select), Some(ix)) = (select, next) {
         select(&ids[ix], window, cx);
     }
 }
 
+/// The avatar fills, dealt in turn round the field.
+fn palette(cx: &App) -> [Hsla; 5] {
+    let theme = cx.theme();
+    [
+        theme.table_active_border,
+        theme.cyan,
+        theme.magenta,
+        theme.yellow,
+        theme.blue,
+    ]
+}
+
 impl RenderOnce for FitField {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
-        let part = |name: String| ElementId::NamedChild(self.id.clone().into(), name.into());
-        let theme = cx.theme();
-        let ink = theme.foreground;
-        let quiet = theme.muted_foreground;
-        let data = theme.chart_1;
-        let surface = theme.background;
-        let raised = theme.popover;
-        let ring = theme.ring;
-        let border = theme.border;
-        let mono = theme.mono_font_family.clone();
-        let wash = look::ink::wash_strong(cx);
         let sectors = self.categories.len().max(1);
-
         let totals: Vec<f64> = self
             .candidates
             .iter()
             .map(|one| overall(&one.scores, &self.criteria))
             .collect();
-        let spots = places(&self.candidates, sectors, &totals);
-        let order = ranked(&totals);
-        let tiers: Vec<Option<usize>> = totals
-            .iter()
-            .map(|total| tier_of(*total, &self.thresholds))
-            .collect();
-        let ids: Rc<Vec<SharedString>> =
-            Rc::new(self.candidates.iter().map(|one| one.id.clone()).collect());
-        let count = self.candidates.len();
+        let floor = self.floor_score();
+        let spots = places(&self.candidates, sectors, &totals, floor);
+        let dealt = palette(cx);
+        let mut colors = vec![dealt[0]; self.candidates.len()];
+        for (turn, spot) in spots.iter().enumerate() {
+            colors[spot.candidate] = self.candidates[spot.candidate]
+                .color
+                .unwrap_or(dealt[turn % dealt.len()]);
+        }
 
-        let state = window.use_keyed_state(part("state".into()), cx, |_, _| FieldState::default());
-        let now = *state.read(cx);
-        let picked = now.picked.filter(|ix| *ix < count);
-        let field_bounds = window
-            .use_keyed_state(part("bounds".into()), cx, |_, _| {
-                Rc::new(Cell::new(Bounds::default()))
-            })
-            .read(cx)
-            .clone();
+        let state = window.use_keyed_state(self.part("state"), cx, |_, _| FieldState::default());
         let focus = window
-            .use_keyed_state(part("focus".into()), cx, |_, cx| {
+            .use_keyed_state(self.part("focus"), cx, |_, cx| {
                 cx.focus_handle().tab_stop(true)
             })
             .read(cx)
             .clone();
-        let focused = focus.is_focused(window);
-        let appear = std::time::Duration::from_millis(500);
-        let drawn = Presence::new(part("appear".into()), true)
-            .transition(Transition::new(appear))
-            .sample(window, cx)
-            .progress;
+        let field = self.render_field(&totals, &spots, &colors, floor, &state, &focus, window, cx);
+        let side = self
+            .breakdown
+            .then(|| self.render_side(&totals, &colors, &state, &focus, window, cx));
+
+        let strong = self.strong();
+        let above = totals.iter().filter(|total| **total >= strong).count();
+        let quiet = cx.theme().muted_foreground;
+        let badge = div()
+            .rounded_full()
+            .bg(cx.theme().foreground.opacity(0.06))
+            .px(px(10.))
+            .py(px(4.))
+            .text_caption()
+            .text_color(quiet)
+            .child(format!("{above} above {}", percent(strong)));
+
+        shell(cx)
+            .id(self.id.clone())
+            .max_w(px(448.))
+            .child(shell_header(
+                Some(Icon::new(CatalogIcon::Target)),
+                self.title.clone(),
+                self.subtitle.clone().map(|line| line.into_any_element()),
+                Some(badge.into_any_element()),
+                cx,
+            ))
+            .child(panel(cx).px_4().py_4().child(field).children(side))
+            .refine_style(&self.style)
+    }
+}
+
+impl FitField {
+    /// Under the field: the picked candidate's breakdown, or the top fits.
+    fn render_side(
+        &self,
+        totals: &[f64],
+        colors: &[Hsla],
+        state: &Entity<FieldState>,
+        focus: &FocusHandle,
+        window: &mut Window,
+        cx: &mut App,
+    ) -> Div {
+        let count = self.candidates.len();
+        let now = *state.read(cx);
+        let picked = now.picked.filter(|ix| *ix < count);
+        let order = ranked(totals);
         let row_fades: Vec<f32> = order
             .iter()
             .take(LISTED)
             .map(|ix| {
                 look::hover_fade(
-                    part(format!("row-fade-{ix}")),
+                    self.part(format!("row-fade-{ix}")),
                     now.row_hover == Some(*ix) || picked == Some(*ix),
                     window,
                     cx,
                 )
             })
             .collect();
-
+        let theme = cx.theme();
+        let quiet = theme.muted_foreground;
+        let ink = theme.foreground;
+        let brand = theme.table_active_border;
+        let ring = theme.ring;
+        let border = theme.border;
+        let mono = theme.mono_font_family.clone();
+        let wash = look::ink::wash_strong(cx);
+        let ids: Rc<Vec<SharedString>> =
+            Rc::new(self.candidates.iter().map(|one| one.id.clone()).collect());
         let tier_color = |tier: Option<usize>| -> Hsla {
             match tier {
-                Some(0) => data,
+                Some(0) => brand,
                 Some(_) => ink.opacity(0.6),
                 None => ink.opacity(0.25),
             }
         };
-        let colors: Vec<Hsla> = tiers.iter().map(|tier| tier_color(*tier)).collect();
-        let rings: Vec<f32> = self
-            .thresholds
-            .iter()
-            .map(|one| radius_for(one.score))
-            .collect();
-
-        let seen = field_bounds.clone();
-        let paint_spots = spots.clone();
-        let paint_colors = colors.clone();
-        let hover = now.hover;
-        let field = canvas(
-            move |bounds, _, _| seen.set(bounds),
-            move |bounds, _, window, _| {
-                let scale = f32::from(bounds.size.width) / BOX;
-                let at = |(x, y): (f32, f32)| {
-                    point(
-                        bounds.left() + px((PAD + x) * scale),
-                        bounds.top() + px((PAD + y) * scale),
-                    )
-                };
-                let circle = |window: &mut Window,
-                              centre: (f32, f32),
-                              r: f32,
-                              fill: bool,
-                              dash: bool,
-                              color: Hsla| {
-                    let steps = (r * 0.8).clamp(12., 120.) as usize;
-                    let ring: Vec<_> = (0..=steps)
-                        .map(|step| {
-                            let angle = step as f32 / steps as f32 * TAU;
-                            at((centre.0 + r * angle.cos(), centre.1 + r * angle.sin()))
-                        })
-                        .collect();
-                    if fill {
-                        let mut path = PathBuilder::fill();
-                        path.add_polygon(&ring, true);
-                        if let Ok(path) = path.build() {
-                            window.paint_path(path, color);
-                        }
-                    } else {
-                        let mut path = PathBuilder::stroke(px(1. * scale));
-                        if dash {
-                            path = path.dash_array(&[px(3. * scale), px(3. * scale)]);
-                        }
-                        path.move_to(ring[0]);
-                        for spot in &ring[1..] {
-                            path.line_to(*spot);
-                        }
-                        if let Ok(path) = path.build() {
-                            window.paint_path(path, color);
-                        }
-                    }
-                };
-
-                // Alternate sectors carry a faint wash; dividers run to the rim.
-                for sector in 0..sectors {
-                    let from = sector as f32 / sectors as f32;
-                    let to = (sector + 1) as f32 / sectors as f32;
-                    if sector % 2 == 1 {
-                        let steps = 40;
-                        let mut wedge = vec![at((CENTRE, CENTRE))];
-                        for step in 0..=steps {
-                            let turn = from + (to - from) * step as f32 / steps as f32;
-                            wedge.push(at(field_point(turn, RIM)));
-                        }
-                        let mut path = PathBuilder::fill();
-                        path.add_polygon(&wedge, true);
-                        if let Ok(path) = path.build() {
-                            window.paint_path(path, ink.opacity(0.03));
-                        }
-                    }
-                    if sectors > 1 {
-                        let mut line = PathBuilder::stroke(px(1. * scale));
-                        line.move_to(at(field_point(from, CORE)));
-                        line.line_to(at(field_point(from, RIM)));
-                        if let Ok(line) = line.build() {
-                            window.paint_path(line, ink.opacity(0.1));
-                        }
-                    }
-                }
-                circle(
-                    window,
-                    (CENTRE, CENTRE),
-                    RIM,
-                    false,
-                    false,
-                    ink.opacity(0.14),
-                );
-                for (ix, radius) in rings.iter().enumerate() {
-                    let strength = if ix == 0 { 0.5 } else { 0.3 };
-                    let color = if ix == 0 { data } else { ink };
-                    circle(
-                        window,
-                        (CENTRE, CENTRE),
-                        *radius,
-                        false,
-                        true,
-                        color.opacity(strength),
-                    );
-                }
-                circle(window, (CENTRE, CENTRE), 3., true, false, ink.opacity(0.5));
-
-                for (ix, spot) in paint_spots.iter().enumerate() {
-                    // Candidates slide in from the rim as the field appears.
-                    let (dx, dy) = (spot.0 - CENTRE, spot.1 - CENTRE);
-                    let from_rim = {
-                        let distance = (dx * dx + dy * dy).sqrt().max(1e-3);
-                        RIM / distance
-                    };
-                    let reach = 1. + (from_rim - 1.) * (1. - drawn);
-                    let place = (CENTRE + dx * reach, CENTRE + dy * reach);
-                    let dim = if picked.is_some_and(|at| at != ix) {
-                        0.5
-                    } else {
-                        1.
-                    };
-                    let color = paint_colors[ix];
-                    if picked == Some(ix) || hover == Some(ix) {
-                        circle(window, place, 9., true, false, color.opacity(0.22));
-                    }
-                    circle(window, place, 5., true, false, surface);
-                    circle(window, place, 4., true, false, color.opacity(color.a * dim));
-                }
-            },
-        )
-        .w_full()
-        .aspect_ratio(1.);
-
-        let sector_labels = self.categories.iter().enumerate().map(|(ix, name)| {
-            let (x, y) = field_point((ix as f32 + 0.5) / sectors as f32, RIM + 12.);
-            div()
-                .absolute()
-                .left(relative((PAD + x) / BOX))
-                .top(relative((PAD + y) / BOX))
-                .w(px(0.))
-                .h(px(0.))
-                .flex()
-                .items_center()
-                .justify_center()
-                .child(
-                    div()
-                        .flex_none()
-                        .whitespace_nowrap()
-                        .text_size(px(11.))
-                        .line_height(px(16.))
-                        .font_medium()
-                        .text_color(quiet)
-                        .child(name.clone()),
-                )
-        });
-        let ring_labels = self.thresholds.iter().map(|one| {
-            let (x, y) = field_point(0., radius_for(one.score));
-            div()
-                .absolute()
-                .left(relative((PAD + x) / BOX))
-                .top(relative((PAD + y) / BOX))
-                .ml(px(4.))
-                .mt(px(-14.))
-                .whitespace_nowrap()
-                .font_family(mono.clone())
-                .text_size(px(10.))
-                .line_height(px(12.))
-                .text_color(quiet)
-                .child(format!("{}", one.score.round()))
-        });
-
-        let tip = now.hover.filter(|ix| Some(*ix) != picked).map(|ix| {
-            let (x, y) = spots[ix];
-            div()
-                .absolute()
-                .left(relative(((PAD + x) / BOX).min(0.66)))
-                .top(relative((PAD + y) / BOX))
-                .ml(px(10.))
-                .mt(px(8.))
-                .px_2()
-                .py_1()
-                .rounded(px(16.))
-                .bg(raised)
-                .shadow_md()
-                .text_caption()
-                .whitespace_nowrap()
-                .child(format!(
-                    "{} · {}",
-                    self.candidates[ix].name,
-                    totals[ix].round()
-                ))
-        });
-
-        let category_name = |ix: usize| {
-            self.categories
-                .get(self.candidates[ix].category)
-                .cloned()
-                .unwrap_or_default()
-        };
-        let tier_label = |ix: usize| tiers[ix].map(|tier| self.thresholds[tier].label.clone());
-        let spoken_now = match picked {
-            Some(ix) => spoken(
-                &self.candidates[ix],
-                &category_name(ix),
-                totals[ix],
-                tier_label(ix).as_deref(),
-                &self.criteria,
-            ),
-            None => format!(
-                "{}: {} candidates in {} categories. Arrow keys step through them, best fit first.",
-                self.title,
-                count,
-                self.categories.len()
-            ),
+        let tier_label = |ix: usize| {
+            tier_of(totals[ix], &self.thresholds).map(|tier| self.thresholds[tier].label.clone())
         };
 
-        let move_state = state.clone();
-        let move_bounds = field_bounds.clone();
-        let move_spots = spots.clone();
-        let click_state = state.clone();
-        let click_spots = spots;
-        let click_ids = ids.clone();
-        let click_select = self.on_select.clone();
-        let click_focus = focus.clone();
-        let leave_state = state.clone();
-        let key_state = state.clone();
-        let key_ids = ids.clone();
-        let key_select = self.on_select.clone();
-        let key_order = order.clone();
-        let to_field = move |bounds: Bounds<isonomic_ui::Pixels>,
-                             at: isonomic_ui::Point<isonomic_ui::Pixels>| {
-            let scale = f32::from(bounds.size.width) / BOX;
-            (scale > 0.).then(|| {
-                (
-                    f32::from(at.x - bounds.left()) / scale - PAD,
-                    f32::from(at.y - bounds.top()) / scale - PAD,
-                )
-            })
-        };
-
-        let field_box = div()
-            .id(part("field".into()))
-            .test_support()
-            .track_focus(&focus)
-            .relative()
-            .flex_none()
-            .w(px(300.))
-            .max_w_full()
-            .cursor_pointer()
-            .role(Role::Group)
-            .aria_label(spoken_now)
-            .on_mouse_move(move |event: &MouseMoveEvent, _, cx| {
-                let Some((x, y)) = to_field(move_bounds.get(), event.position) else {
-                    return;
-                };
-                let next = nearest(&move_spots, x, y, REACH);
-                if move_state.read(cx).hover != next {
-                    move_state.update(cx, |state, cx| {
-                        state.hover = next;
-                        cx.notify();
-                    });
-                }
-            })
-            .on_hover(move |over, _, cx| {
-                if !*over {
-                    leave_state.update(cx, |state, cx| {
-                        state.hover = None;
-                        cx.notify();
-                    });
-                }
-            })
-            .on_mouse_down(
-                MouseButton::Left,
-                move |event: &MouseDownEvent, window, cx| {
-                    window.focus(&click_focus, cx);
-                    let Some((x, y)) = to_field(field_bounds.get(), event.position) else {
-                        return;
-                    };
-                    let next = nearest(&click_spots, x, y, REACH);
-                    set_picked(&click_state, next, &click_ids, &click_select, window, cx);
-                },
-            )
-            .on_key_down(move |event: &KeyDownEvent, window, cx| {
-                if count == 0 {
-                    return;
-                }
-                let now = key_state.read(cx).picked;
-                let at = now.and_then(|ix| key_order.iter().position(|one| *one == ix));
-                let last = count - 1;
-                let next = match event.keystroke.key.as_str() {
-                    "right" | "down" => Some(at.map_or(0, |at| (at + 1) % count)),
-                    "left" | "up" => Some(at.map_or(last, |at| (at + last) % count)),
-                    "home" => Some(0),
-                    "end" => Some(last),
-                    "escape" => None,
-                    _ => return,
-                };
-                let next = next.map(|at| key_order[at]);
-                set_picked(&key_state, next, &key_ids, &key_select, window, cx);
-                cx.stop_propagation();
-            })
-            .child(field)
-            .children(sector_labels)
-            .children(ring_labels)
-            .children(tip)
-            .when(focused, |this| {
-                this.child(
-                    div()
-                        .absolute()
-                        .inset_0()
-                        .rounded_full()
-                        .border_2()
-                        .border_color(ring),
-                )
-            });
-
-        // Beside the field: the picked candidate's breakdown, or the top fits.
-        let side = match picked {
+        let body = match picked {
             Some(ix) => {
                 let candidate = &self.candidates[ix];
                 let total_weight: f64 = self.criteria.iter().map(|one| one.weight).sum();
@@ -729,7 +660,7 @@ impl RenderOnce for FitField {
                                 ),
                         )
                         .child(
-                            Progress::new(part(format!("bar-{cix}")))
+                            Progress::new(self.part(format!("bar-{cix}")))
                                 .small()
                                 .value(score as f32)
                                 .color(tier_color(tier_of(score, &self.thresholds)))
@@ -740,18 +671,18 @@ impl RenderOnce for FitField {
                                 )),
                         )
                 });
-                let tag = match tiers[ix] {
+                let tag = match tier_of(totals[ix], &self.thresholds) {
                     Some(0) => Tag::info(),
                     Some(_) => Tag::secondary(),
                     None => Tag::warning(),
                 };
                 v_flex()
-                    .id(part("breakdown".into()))
+                    .id(self.part("breakdown"))
                     .gap_3()
                     .role(Role::Status)
                     .aria_label(spoken(
                         candidate,
-                        &category_name(ix),
+                        &self.category_name(ix),
                         totals[ix],
                         tier_label(ix).as_deref(),
                         &self.criteria,
@@ -771,7 +702,7 @@ impl RenderOnce for FitField {
                                         div()
                                             .text_caption()
                                             .text_color(quiet)
-                                            .child(category_name(ix)),
+                                            .child(self.category_name(ix)),
                                     ),
                             )
                             .child(
@@ -779,7 +710,7 @@ impl RenderOnce for FitField {
                                     .text_size(px(24.))
                                     .line_height(px(28.))
                                     .font_medium()
-                                    .child(format!("{}", totals[ix].round())),
+                                    .child(percent(totals[ix])),
                             ),
                     )
                     .child(
@@ -799,19 +730,20 @@ impl RenderOnce for FitField {
                     let hover_state = state.clone();
                     let ids = ids.clone();
                     let select = self.on_select.clone();
+                    let focus = focus.clone();
                     h_flex()
-                        .id(part(format!("row-{ix}")))
+                        .id(self.part(format!("row-{ix}")))
                         .test_support()
                         .gap_2()
                         .px_2()
                         .py(px(6.))
-                        .rounded(px(8.))
+                        .rounded(px(10.))
                         .cursor_pointer()
                         .role(Role::Button)
                         .aria_label(format!(
                             "{}, {}, score {}",
                             self.candidates[ix].name,
-                            category_name(ix),
+                            self.category_name(ix),
                             totals[ix].round()
                         ))
                         .tab_index(0)
@@ -827,7 +759,16 @@ impl RenderOnce for FitField {
                             }
                         })
                         .on_click(move |_, window, cx| {
-                            set_picked(&state, Some(ix), &ids, &select, window, cx)
+                            window.focus(&focus, cx);
+                            set_picked(
+                                &state,
+                                Some(ix),
+                                false,
+                                &ids,
+                                select.as_ref(),
+                                window,
+                                cx,
+                            )
                         })
                         .child(div().size(px(8.)).rounded_full().bg(colors[ix]))
                         .child(
@@ -844,14 +785,14 @@ impl RenderOnce for FitField {
                                     div()
                                         .text_caption()
                                         .text_color(quiet)
-                                        .child(category_name(ix)),
+                                        .child(self.category_name(ix)),
                                 ),
                         )
                         .child(
                             div()
                                 .font_family(mono.clone())
                                 .text_label_small()
-                                .child(format!("{}", totals[ix].round())),
+                                .child(percent(totals[ix])),
                         )
                 });
                 v_flex()
@@ -868,62 +809,12 @@ impl RenderOnce for FitField {
                     .into_any_element()
             }
         };
-
-        let legend = h_flex()
-            .mt_3()
-            .pt_3()
+        div()
+            .mt_4()
+            .pt_4()
             .border_t_1()
             .border_color(border)
-            .flex_wrap()
-            .gap_x_4()
-            .gap_y_1()
-            .text_caption()
-            .text_color(quiet)
-            .children(self.thresholds.iter().enumerate().map(|(ix, one)| {
-                h_flex()
-                    .gap(px(6.))
-                    .child(div().size(px(8.)).rounded_full().bg(tier_color(Some(ix))))
-                    .child(format!("{} ({}+)", one.label, one.score.round()))
-            }))
-            .child(
-                h_flex()
-                    .gap(px(6.))
-                    .child(div().size(px(8.)).rounded_full().bg(tier_color(None)))
-                    .child("Below"),
-            )
-            .child(div().ml_auto().child("Nearer the centre fits better"));
-
-        shell(cx)
-            .id(self.id.clone())
-            .max_w(px(672.))
-            .child(shell_header(
-                Some(Icon::new(CatalogIcon::Radar)),
-                self.title.clone(),
-                self.subtitle.clone().map(|line| line.into_any_element()),
-                Some(
-                    div()
-                        .font_family(mono.clone())
-                        .text_caption()
-                        .text_color(quiet)
-                        .child(format!("{count} candidates"))
-                        .into_any_element(),
-                ),
-                cx,
-            ))
-            .child(
-                panel(cx)
-                    .p_4()
-                    .child(
-                        h_flex()
-                            .flex_wrap()
-                            .items_start()
-                            .gap_4()
-                            .child(field_box)
-                            .child(div().flex_1().min_w(px(220.)).child(side)),
-                    )
-                    .child(legend),
-            )
-            .refine_style(&self.style)
+            .child(body)
     }
 }
 
@@ -947,10 +838,13 @@ mod tests {
 
     #[test]
     fn better_scores_sit_nearer_the_middle() {
-        assert_eq!(radius_for(100.), CORE);
-        assert_eq!(radius_for(0.), RIM);
+        assert_eq!(radius_for(100.), INNER + 12.);
+        assert_eq!(radius_for(0.), R - 4.);
         assert!(radius_for(80.) < radius_for(60.));
-        assert_eq!(radius_for(140.), CORE);
+        assert_eq!(radius_for(140.), INNER + 12.);
+        // Scores under the floor sit on the edge with it.
+        assert_eq!(radius_at(50., 70.), radius_at(70., 70.));
+        assert_eq!(radius_at(70., 70.), R - 4.);
     }
 
     #[test]
@@ -966,31 +860,62 @@ mod tests {
     }
 
     #[test]
-    fn candidates_fan_out_inside_their_sector() {
-        // Two sectors: the first spans 0 to 0.5, kept 10% clear of each edge.
-        assert!((sector_turn(0, 2, 0, 1) - 0.25).abs() < 1e-6);
-        assert!((sector_turn(1, 2, 0, 2) - 0.65).abs() < 1e-6);
-        assert!((sector_turn(1, 2, 1, 2) - 0.85).abs() < 1e-6);
+    fn candidates_spread_over_the_middle_of_their_sector() {
+        // Sector 0 of 2 is centred on the top; a lone member sits there.
+        assert!((sector_turn(0, 2, 0, 1) - 0.).abs() < 1e-6);
+        // Two members of sector 1 sit a quarter in from either side.
+        assert!((sector_turn(1, 2, 0, 2) - 0.38).abs() < 1e-6);
+        assert!((sector_turn(1, 2, 1, 2) - 0.62).abs() < 1e-6);
         let candidates = vec![
-            Candidate::new("a", "A", 0, [100., 100.]),
-            Candidate::new("b", "B", 1, [0., 0.]),
+            Candidate::new("a", "A", 1, [0., 0.]),
+            Candidate::new("b", "B", 0, [100., 100.]),
+            Candidate::new("c", "C", 0, [50., 50.]),
         ];
-        let totals = [100., 0.];
-        let spots = places(&candidates, 2, &totals);
-        // A perfect score in the first sector sits just right of the middle.
-        let (x, y) = field_point(0.25, CORE);
-        assert!((spots[0].0 - x).abs() < 1e-3 && (spots[0].1 - y).abs() < 1e-3);
-        // A zero score in the second sits on the rim, at its middle (the left).
-        assert!((spots[1].0 - (CENTRE - RIM)).abs() < 1e-3);
-        assert!((spots[1].1 - CENTRE).abs() < 1e-3);
+        let totals = [0., 100., 50.];
+        let spots = places(&candidates, 2, &totals, 0.);
+        // Round from the top: B and C share sector 0, B (the best) before
+        // the top and C after it, so C comes first, then A, then B.
+        let order: Vec<usize> = spots.iter().map(|spot| spot.candidate).collect();
+        assert_eq!(order, [2, 0, 1]);
+        // A zero score in sector 1 sits on the edge at the bottom.
+        let a = spots[1];
+        assert!((a.x - CX).abs() < 1e-3 && (a.y - (CY + R - 4.)).abs() < 1e-3);
     }
 
     #[test]
-    fn the_pointer_finds_the_nearest_candidate() {
-        let spots = [(100., 100.), (106., 100.), (200., 200.)];
-        assert_eq!(nearest(&spots, 104., 100., 9.), Some(1));
-        assert_eq!(nearest(&spots, 150., 150., 9.), None);
-        assert_eq!(ranked(&[40., 90., 70.]), [1, 2, 0]);
+    fn busier_sectors_swell_further_out() {
+        let rows = dot_field(&[6, 1]);
+        assert!(!rows.is_empty());
+        assert!(rows.iter().all(|(r, _)| *r >= INNER + 10. && *r <= R - 3.));
+        // The outermost lit dot of each sector: the busy one reaches further.
+        let reach = |upper: bool| {
+            rows.iter()
+                .filter(|(_, dots)| dots.iter().any(|dot| dot.on && (dot.y < CY) == upper))
+                .map(|(r, _)| *r)
+                .fold(0., f32::max)
+        };
+        assert!(reach(true) > reach(false));
+        // The field never changes between calls.
+        assert_eq!(rows, dot_field(&[6, 1]));
+    }
+
+    #[test]
+    fn pills_go_outward_unless_they_would_leave() {
+        // Right of the centre with room to spare: outward, to the right.
+        assert!(pill_on_right(300., 4, 440.));
+        // Hard by the right edge: back inward.
+        assert!(!pill_on_right(400., 12, 440.));
+        // Left of the centre: outward, to the left, unless that leaves.
+        assert!(!pill_on_right(150., 4, 440.));
+        assert!(pill_on_right(30., 12, 440.));
+    }
+
+    #[test]
+    fn initials_come_from_the_first_two_words() {
+        assert_eq!(initials_of("Ana Ruiz"), "AR");
+        assert_eq!(initials_of("jade"), "J");
+        assert_eq!(initials_of("Eli van der Berg"), "EV");
+        assert_eq!(percent(84.6), "85%");
     }
 
     #[test]
