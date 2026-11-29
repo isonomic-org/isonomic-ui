@@ -1379,6 +1379,8 @@ impl TaskBoard {
             .inset_0()
             .rounded(px(14.))
             .bg(hsla(0., 0., 0., 0.35 * scrim.progress))
+            // The scrim closes the panel but is not a control: it keeps the arrow.
+            .cursor_default()
             .on_click(cx.listener(|this, _, window, cx| this.open_task(None, window, cx)));
         let Some(task) = task else {
             return Some(scrim_el.into_any_element());
