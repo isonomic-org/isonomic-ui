@@ -193,11 +193,11 @@ pub(super) fn reasoning_cut(text: &str, words: usize) -> Vec<String> {
     out
 }
 
-/// What the reasoning's toggle says: "Thinking" while it streams, then how
+/// What the reasoning's toggle says: "Thinking…" while it streams, then how
 /// long it took, or plain "Reasoning" when that is not known.
 pub(super) fn thought_words(took: Option<std::time::Duration>, thinking: bool) -> String {
     match (thinking, took) {
-        (true, _) => "Thinking".into(),
+        (true, _) => "Thinking\u{2026}".into(),
         (false, Some(took)) if took.as_secs_f32() < 60. => {
             format!("Thought for {:.0}s", took.as_secs_f32().max(1.))
         }
@@ -278,7 +278,7 @@ mod tests {
     #[test]
     fn the_reasoning_toggle_says_how_long_it_thought() {
         use std::time::Duration;
-        assert_eq!(thought_words(None, true), "Thinking");
+        assert_eq!(thought_words(None, true), "Thinking\u{2026}");
         assert_eq!(
             thought_words(Some(Duration::from_millis(300)), false),
             "Thought for 1s"

@@ -19,22 +19,25 @@
 
 use std::time::{Duration, Instant};
 
+use isonomic_ui::assets::IconName as CatalogIcon;
+use isonomic_ui::base::{PressableExt as _, transition};
 use isonomic_ui::component::TextRole as _;
 use isonomic_ui::component::{
     ActiveTheme as _, Icon, IconName, Sizable as _, StyledExt as _,
     button::{Button, ButtonVariants as _},
     h_flex, look,
     spinner::Spinner,
+    tooltip::Tooltip,
     v_flex,
 };
 use isonomic_ui::{
     Animation, AnimationExt as _, App, ClipboardItem, Context, EventEmitter, FocusHandle,
-    Focusable, InteractiveElement as _, IntoElement, ParentElement as _, Render, SharedString,
-    StatefulInteractiveElement as _, Styled as _, Task, Window, anchored, deferred, div,
-    ease_in_out, point, prelude::FluentBuilder as _, px, relative,
+    Focusable, InteractiveElement as _, IntoElement, ParentElement as _, Render, Role,
+    SharedString, StatefulInteractiveElement as _, Styled as _, Task, Window, anchored, deferred,
+    div, percentage, point, prelude::FluentBuilder as _, px, relative,
 };
 
-use crate::common::resting_shadow;
+use crate::common::{ease_out, over, resting_shadow};
 
 mod markup;
 
@@ -148,6 +151,12 @@ pub struct StreamedAnswer {
     thought_for: Option<Duration>,
     hovered_follow_up: Option<usize>,
     more_hovered: bool,
+    reasoning_hovered: bool,
+    /// The model's name, when the answer is drawn as a chat message.
+    model: Option<SharedString>,
+    show_header: bool,
+    /// Why the answer broke off, once it has.
+    error: Option<SharedString>,
     focus: FocusHandle,
     _ticker: Option<Task<()>>,
 }
@@ -193,6 +202,10 @@ impl StreamedAnswer {
             thought_for: None,
             hovered_follow_up: None,
             more_hovered: false,
+            reasoning_hovered: false,
+            model: None,
+            show_header: true,
+            error: None,
             focus: cx.focus_handle(),
             _ticker: None,
         }
@@ -265,8 +278,35 @@ impl StreamedAnswer {
         self
     }
 
+    /// Draw the answer as a chat message from `model`: a header with the
+    /// model's mark and name, the reply indented under it, and the sources
+    /// as numbered chips once it is done, in place of the question and the
+    /// source cards.
+    pub fn message(mut self, model: impl Into<SharedString>) -> Self {
+        self.model = Some(model.into());
+        self
+    }
+
+    /// Hide the message header, for a thread that already shows who wrote
+    /// it. Shown by default.
+    pub fn show_header(mut self, show: bool) -> Self {
+        self.show_header = show;
+        self
+    }
+
+    /// Say the answer broke off, with why when it is known. It stops where
+    /// it is and offers to try again.
+    pub fn fail(&mut self, error: Option<SharedString>, cx: &mut Context<Self>) {
+        self.error = Some(error.unwrap_or_else(|| "Something went wrong.".into()));
+        self.phase = Phase::Stopped;
+        self.took = Some(self.started.elapsed());
+        self._ticker = None;
+        cx.notify();
+    }
+
     /// Start streaming the answer in from the top.
     pub fn start(&mut self, cx: &mut Context<Self>) {
+        self.error = None;
         self.shown = 0;
         self.took = None;
         self.thumbs = None;
@@ -436,6 +476,24 @@ impl Render for StreamedAnswer {
             })
             .collect();
         let more_fade = look::hover_fade("answer-more-sources", self.more_hovered, window, cx);
+        let reasoning_fade =
+            look::hover_fade("answer-reasoning", self.reasoning_hovered, window, cx);
+        let reasoning_open = self.reasoning_open.unwrap_or(self.phase == Phase::Thinking);
+        // The caret turns from pointing along the line to pointing down.
+        let caret_turn = transition(
+            "answer-reasoning-caret",
+            if reasoning_open { 0.25_f32 } else { 0. },
+            over(200, ease_in_out_strong()),
+            window,
+            cx,
+        );
+        let actions_in = transition(
+            "answer-actions-in",
+            if self.phase == Phase::Done { 1_f32 } else { 0. },
+            over(220, ease_out()),
+            window,
+            cx,
+        );
         let follow_fades: Vec<f32> = (0..self.follow_ups.len())
             .map(|ix| {
                 look::hover_fade(
@@ -613,6 +671,7 @@ impl Render for StreamedAnswer {
             self.phase,
             Phase::Thinking | Phase::Reading | Phase::Writing
         );
+        let newest = self.shown;
         for block in &self.blocks {
             if budget == 0 {
                 break;
@@ -630,16 +689,24 @@ impl Render for StreamedAnswer {
                                 break;
                             }
                             budget -= 1;
-                            place(
-                                &mut runs,
-                                &mut glue,
-                                div()
-                                    .whitespace_nowrap()
-                                    .when(*bold, |this| this.font_medium().text_color(ink))
-                                    .child(word.to_string())
-                                    .into_any_element(),
-                                !word.ends_with(' '),
-                            );
+                            let word_el = div()
+                                .whitespace_nowrap()
+                                .when(*bold, |this| this.font_semibold().text_color(ink))
+                                .child(word.to_string());
+                            // The newest word fades in as it arrives.
+                            let word_el = if budget == 0 && writing && self.animate {
+                                word_el
+                                    .with_animation(
+                                        ("answer-word", newest),
+                                        Animation::new(Duration::from_millis(250))
+                                            .with_easing(|t| 1. - (1. - t).powi(3)),
+                                        |this, delta| this.opacity(delta),
+                                    )
+                                    .into_any_element()
+                            } else {
+                                word_el.into_any_element()
+                            };
+                            place(&mut runs, &mut glue, word_el, !word.ends_with(' '));
                         }
                     }
                     Inline::Cite(numbers) => {
@@ -753,7 +820,7 @@ impl Render for StreamedAnswer {
         }
         let last = blocks.len().saturating_sub(1);
         let answer = v_flex()
-            .gap_2()
+            .gap_3()
             .children(
                 blocks
                     .into_iter()
@@ -764,20 +831,15 @@ impl Render for StreamedAnswer {
                                 &mut runs,
                                 &mut true,
                                 div()
-                                    .ml_1()
-                                    .size(px(7.))
+                                    .ml_0p5()
+                                    .w(px(2.))
+                                    .h(px(15.))
                                     .rounded_full()
                                     .bg(accent)
                                     .with_animation(
                                         "answer-cursor",
-                                        Animation::new(Duration::from_millis(900))
-                                            .repeat()
-                                            .with_easing(ease_in_out),
-                                        |this, delta| {
-                                            this.opacity(
-                                                0.35 + 0.65 * (1. - (delta * 2. - 1.).abs()),
-                                            )
-                                        },
+                                        Animation::new(Duration::from_millis(1000)).repeat(),
+                                        |this, delta| this.opacity((delta * 2. - 1.).abs()),
                                     )
                                     .into_any_element(),
                                 true,
@@ -828,46 +890,80 @@ impl Render for StreamedAnswer {
         let reasoning = (!self.reasoning.is_empty()).then(|| {
             let open = self.reasoning_open.unwrap_or(thinking);
             let label = thought_words(self.thought_for, thinking);
+            let toggle_ink = look::mix(quiet, ink, reasoning_fade);
             v_flex()
-                .gap_1()
+                .rounded(px(16.))
+                .bg(ink.opacity(0.04))
                 .child(
-                    h_flex().child(
-                        Button::new("answer-reasoning")
-                            .ghost()
-                            .xsmall()
-                            .icon(if open {
-                                IconName::ChevronDown
-                            } else {
-                                IconName::ChevronRight
-                            })
-                            .label(label.clone())
-                            .text_color(quiet)
-                            .accessibility_label(format!(
-                                "{label}, reasoning {}",
-                                if open { "shown" } else { "hidden" }
-                            ))
-                            .on_click(cx.listener(move |this, _, _, cx| {
-                                this.reasoning_open = Some(!open);
+                    h_flex()
+                        .id("answer-reasoning")
+                        .role(Role::Button)
+                        .aria_label(format!(
+                            "{label}, reasoning {}",
+                            if open { "shown" } else { "hidden" }
+                        ))
+                        .aria_expanded(open)
+                        .w_full()
+                        .gap_1p5()
+                        .px(px(14.))
+                        .py(px(10.))
+                        .rounded(px(16.))
+                        .text_body()
+                        .text_color(toggle_ink)
+                        .pressable(true)
+                        .on_hover(cx.listener(|this, hovered: &bool, _, cx| {
+                            if this.reasoning_hovered != *hovered {
+                                this.reasoning_hovered = *hovered;
                                 cx.notify();
-                            })),
-                    ),
+                            }
+                        }))
+                        .on_click(cx.listener(move |this, _, _, cx| {
+                            this.reasoning_open = Some(!open);
+                            cx.notify();
+                        }))
+                        .child(Icon::new(CatalogIcon::Idea).size(px(14.)).flex_none())
+                        .map(|this| {
+                            if thinking {
+                                // The label breathes while the thinking goes on.
+                                this.child(div().child(label.clone()).with_animation(
+                                    "answer-thinking",
+                                    Animation::new(Duration::from_millis(1600)).repeat(),
+                                    |this, delta| {
+                                        this.opacity(0.55 + 0.45 * (1. - (delta * 2. - 1.).abs()))
+                                    },
+                                ))
+                            } else {
+                                this.child(div().child(label.clone()))
+                            }
+                        })
+                        .child(div().flex_1())
+                        .child(
+                            Icon::new(CatalogIcon::ChevronRight)
+                                .size(px(14.))
+                                .flex_none()
+                                .rotate(percentage(caret_turn)),
+                        ),
                 )
                 .when(open, |this| {
                     this.child(
                         v_flex()
                             .id("answer-reasoning-text")
                             .gap_1p5()
-                            .ml(px(9.))
-                            .pl_3()
-                            .border_l_2()
-                            .border_color(line)
-                            .text_caption()
-                            .line_height(px(18.))
+                            .px(px(14.))
+                            .pb_3()
+                            .text_body()
+                            .line_height(px(24.))
                             .text_color(quiet)
                             .children(
                                 reasoning_cut(&self.reasoning, self.reasoning_shown)
                                     .into_iter()
                                     .map(|para| div().child(para)),
+                            )
+                            .with_animation(
+                                "answer-reasoning-fold",
+                                Animation::new(Duration::from_millis(220))
+                                    .with_easing(|t| 1. - (1. - t).powi(3)),
+                                |this, delta| this.opacity(delta),
                             ),
                     )
                 })
@@ -1043,14 +1139,215 @@ impl Render for StreamedAnswer {
                 }))
         });
 
+        // The alert for an answer that broke off.
+        let alert = self.error.clone().map(|error| {
+            let danger = cx.theme().danger;
+            h_flex()
+                .id("answer-error")
+                .role(Role::Alert)
+                .gap_2p5()
+                .py_2()
+                .pl(px(14.))
+                .pr_2()
+                .rounded(px(16.))
+                .bg(danger.opacity(0.1))
+                .child(
+                    Icon::new(CatalogIcon::WarningFilled)
+                        .size(px(16.))
+                        .flex_none()
+                        .text_color(danger),
+                )
+                .child(
+                    h_flex()
+                        .flex_1()
+                        .min_w_0()
+                        .flex_wrap()
+                        .gap_x_1()
+                        .text_body()
+                        .child(
+                            div()
+                                .font_medium()
+                                .text_color(danger)
+                                .child("Response interrupted."),
+                        )
+                        .child(div().text_color(quiet).child(error)),
+                )
+                .child(
+                    Button::new("answer-error-retry")
+                        .secondary()
+                        .xsmall()
+                        .h(px(28.))
+                        .px_3()
+                        .icon(IconName::Undo)
+                        .label("Retry")
+                        .on_click(cx.listener(|_, _, _, cx| {
+                            cx.emit(StreamedAnswerEvent::Regenerate);
+                        })),
+                )
+        });
+
+        let message = self.model.clone();
+        if let Some(model) = message {
+            let raised = look::ink::wash_strong(cx);
+            let header = self.show_header.then(|| {
+                h_flex()
+                    .mb_2()
+                    .gap_2()
+                    .child(
+                        div()
+                            .flex()
+                            .flex_none()
+                            .items_center()
+                            .justify_center()
+                            .size_6()
+                            .rounded_full()
+                            .bg(raised)
+                            .child(
+                                Icon::new(CatalogIcon::Sparkles)
+                                    .size(px(14.))
+                                    .text_color(accent),
+                            ),
+                    )
+                    .child(div().text_size(px(14.)).font_medium().child(model.clone()))
+                    .when(writing, |this| {
+                        this.child(
+                            div()
+                                .text_body()
+                                .text_color(quiet)
+                                .child("Responding\u{2026}"),
+                        )
+                    })
+            });
+            let chips = (self.phase == Phase::Done && !self.sources.is_empty()).then(|| {
+                h_flex()
+                    .id("answer-sources")
+                    .role(Role::List)
+                    .aria_label("Sources")
+                    .mt_3()
+                    .flex_wrap()
+                    .gap_1p5()
+                    .children(self.sources.iter().enumerate().map(|(ix, source)| {
+                        let site = source.domain.clone().unwrap_or(source.name.clone());
+                        let lit = self.lit_sources.contains(&ix);
+                        h_flex()
+                            .id(("answer-source-chip", ix))
+                            .role(Role::Link)
+                            .aria_label(format!("Source {}: {} ({site})", ix + 1, source.title))
+                            .h_6()
+                            .gap_1p5()
+                            .px(px(10.))
+                            .rounded_full()
+                            .bg(raised)
+                            .text_caption()
+                            .text_color(look::mix(quiet, ink, card_fades[ix]))
+                            .pressable(true)
+                            .tooltip({
+                                let title = source.title.clone();
+                                move |window, cx| Tooltip::new(title.clone()).build(window, cx)
+                            })
+                            .on_hover(cx.listener(move |this, hovered: &bool, _, cx| {
+                                this.light(None, if *hovered { vec![ix] } else { Vec::new() }, cx)
+                            }))
+                            .on_click(cx.listener(move |_, _, _, cx| {
+                                cx.emit(StreamedAnswerEvent::OpenSource(ix))
+                            }))
+                            .child(
+                                div()
+                                    .font_family(cx.theme().mono_font_family.clone())
+                                    .text_size(px(11.))
+                                    .text_color(ink)
+                                    .child((ix + 1).to_string()),
+                            )
+                            .child(div().max_w(px(128.)).truncate().child(site))
+                            .when(lit, |this| this.text_color(ink))
+                    }))
+            });
+            let message_actions = (self.phase == Phase::Done).then(|| {
+                h_flex()
+                    .mt_2()
+                    .ml(px(-8.))
+                    .gap_0p5()
+                    .opacity(actions_in)
+                    .mt(px(8. - 4. * (1. - actions_in)))
+                    .child(
+                        Button::new("answer-copy")
+                            .ghost()
+                            .small()
+                            .size(px(28.))
+                            .icon(if self.copied {
+                                IconName::Check
+                            } else {
+                                IconName::Copy
+                            })
+                            .accessibility_label(if self.copied {
+                                "Copied"
+                            } else {
+                                "Copy message"
+                            })
+                            .tooltip(if self.copied {
+                                "Copied"
+                            } else {
+                                "Copy message"
+                            })
+                            .on_click(cx.listener(|this, _, _, cx| this.copy(cx))),
+                    )
+                    .child(
+                        Button::new("answer-regenerate")
+                            .ghost()
+                            .small()
+                            .size(px(28.))
+                            .icon(IconName::Undo)
+                            .accessibility_label("Regenerate response")
+                            .tooltip("Regenerate response")
+                            .on_click(cx.listener(|_, _, _, cx| {
+                                cx.emit(StreamedAnswerEvent::Regenerate);
+                            })),
+                    )
+            });
+            let spoken = match self.phase {
+                Phase::Done => "Response complete",
+                Phase::Stopped => "Response failed",
+                _ => "",
+            };
+            return v_flex()
+                .id("answer-message")
+                .track_focus(&self.focus)
+                .role(Role::Article)
+                .aria_label(format!("Message from {model}"))
+                .w_full()
+                .max_w(px(576.))
+                .text_size(px(14.))
+                .line_height(px(24.))
+                .text_color(ink)
+                .children(header)
+                .child(
+                    v_flex()
+                        .when(self.show_header, |this| this.pl_8())
+                        .children(reasoning.map(|reasoning| reasoning.mb_3()))
+                        .child(answer)
+                        .children(chips)
+                        .children(alert.map(|alert| div().mt_3().child(alert)))
+                        .children(message_actions),
+                )
+                .child(
+                    div()
+                        .id("answer-announce")
+                        .role(Role::Status)
+                        .aria_label(spoken)
+                        .size_0()
+                        .overflow_hidden(),
+                )
+                .into_any_element();
+        }
+
         v_flex()
             .track_focus(&self.focus)
             .w_full()
             .max_w(px(640.))
             .gap_3()
             .text_color(ink)
-            .text_body()
-            .line_height(relative(1.55))
+            .text_size(px(14.))
+            .line_height(px(24.))
             .when(self.framed, |this| {
                 this.p_4()
                     .rounded(radius_lg)
@@ -1081,8 +1378,15 @@ impl Render for StreamedAnswer {
             )
             .children(reasoning)
             .child(answer)
+            .children(alert)
             .children(follow_ups)
             .child(actions)
             .children(reasons)
+            .into_any_element()
     }
+}
+
+/// The strong ease-in-out a disclosure caret turns on.
+fn ease_in_out_strong() -> isonomic_ui::base::Easing {
+    isonomic_ui::base::Easing::cubic_bezier(0.77, 0., 0.175, 1.).expect("static curve is valid")
 }

@@ -94,6 +94,10 @@ pub struct StreamedAnswerStory {
     reasoned: Entity<StreamedAnswer>,
     /// Shown at once, with the reasoning folded under how long it took.
     settled: Entity<StreamedAnswer>,
+    /// The same reply drawn as a chat message: done with its sources.
+    message: Entity<StreamedAnswer>,
+    /// A chat message that broke off.
+    broken: Entity<StreamedAnswer>,
     _reasoned_events: Subscription,
     last: SharedString,
     _events: Subscription,
@@ -162,6 +166,35 @@ impl StreamedAnswerStory {
                     .answer(SHORT_ANSWER)
             });
             settled.update(cx, |settled, cx| settled.start(cx));
+            let message = cx.new(|cx| {
+                StreamedAnswer::new("Will October look cheaper?", cx)
+                    .message("Ledger Assistant")
+                    .animate(false)
+                    .reasoning(REASONING)
+                    .reasoning_took(Duration::from_secs(4))
+                    .answer(SHORT_ANSWER)
+                    .source(
+                        AnswerSource::new("Invoice 0912 from the storage provider", "Invoice")
+                            .domain("docuvault.example"),
+                    )
+                    .source(
+                        AnswerSource::new("September ledger, software accounts", "Ledger")
+                            .domain("ledgerline.example"),
+                    )
+            });
+            message.update(cx, |message, cx| message.start(cx));
+            let broken = cx.new(|cx| {
+                StreamedAnswer::new("Spread the renewal over twelve months", cx)
+                    .message("Ledger Assistant")
+                    .animate(false)
+                    .answer(
+                        "Here is the renewal split into twelve monthly entries of 50.00, starting",
+                    )
+            });
+            broken.update(cx, |broken, cx| {
+                broken.start(cx);
+                broken.fail(Some("The connection to the ledger dropped.".into()), cx);
+            });
             let events = cx.subscribe(&answer, |this: &mut Self, answer, event, cx| {
                 if let StreamedAnswerEvent::Regenerate = event {
                     ask(&answer, cx);
@@ -186,6 +219,8 @@ impl StreamedAnswerStory {
                 answer,
                 reasoned,
                 settled,
+                message,
+                broken,
                 _reasoned_events: reasoned_events,
                 last: "Nothing yet".into(),
                 _events: events,
@@ -216,6 +251,8 @@ impl Render for StreamedAnswerStory {
             .child(self.answer.clone())
             .child(self.reasoned.clone())
             .child(self.settled.clone())
+            .child(div().pt_2().child(self.message.clone()))
+            .child(self.broken.clone())
             .child(
                 div()
                     .text_xs()
