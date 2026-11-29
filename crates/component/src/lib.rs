@@ -128,7 +128,7 @@ pub use isonomic_ui_base::{
 };
 pub use isonomic_ui_macros::icon_named;
 pub use look::TextRole;
-pub use press_tint::PressTintExt;
+pub use press_tint::{PressTintExt, press_fills};
 pub use resizable::{
     ResizablePanel, ResizablePanelEvent, ResizablePanelGroup, ResizableState, h_resizable,
     resizable_panel, resize_handle, resize_handle_appearance, v_resizable,
