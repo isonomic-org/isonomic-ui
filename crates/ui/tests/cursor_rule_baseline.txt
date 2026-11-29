@@ -35,7 +35,7 @@ cursor 1 component/src/tab/tab_bar.rs::render
 cursor 1 component/src/table/state.rs::render_fixed_cells
 cursor 2 component/src/table/state.rs::render_table_row
 cursor 3 component/src/title_bar.rs::render
-cursor 1 component/src/tooltip.rs::managed_tooltip_with_hover
+cursor 1 component/src/tooltip.rs::managed_tooltip_with_focus
 cursor 1 extra/src/agent_fleet.rs::render
 cursor 1 extra/src/agent_fleet.rs::render_window
 cursor 1 extra/src/card.rs::render
