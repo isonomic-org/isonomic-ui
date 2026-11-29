@@ -5,15 +5,28 @@ use crate::TestSupportExt as _;
 use std::rc::Rc;
 
 use crate::{
+    LayoutDirection,
+    actions::{
+        Confirm, SelectDown, SelectFirst, SelectLast, SelectLeft, SelectPageDown, SelectPageUp,
+        SelectRight, SelectUp,
+    },
+    animation::ease_out_cubic,
+};
+use crate::{
     LogicalStyledExt as _, h_flex, pressable::PressableExt as _, styled::StyledExt as _, v_flex,
 };
-use chrono::{Datelike, Local, NaiveDate, Weekday};
+use chrono::{Datelike, Local, Months, NaiveDate, Weekday};
 use gpui::{
     AnyElement, App, Context, ElementId, Empty, Entity, EventEmitter, FocusHandle,
-    InteractiveElement, IntoElement, ParentElement, Render, RenderOnce, SharedString,
+    InteractiveElement, IntoElement, KeyBinding, ParentElement, Render, RenderOnce, SharedString,
     StatefulInteractiveElement, StyleRefinement, Styled, Window, div, prelude::FluentBuilder as _,
     px,
 };
+use std::time::Duration;
+#[cfg(not(target_family = "wasm"))]
+use std::time::Instant;
+#[cfg(target_family = "wasm")]
+use web_time::Instant;
 
 /// A controlled calendar value.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -172,6 +185,84 @@ pub enum CalendarEvent {
     Selected(Date),
 }
 
+const CONTEXT: &str = "Calendar";
+
+pub(crate) fn init(cx: &mut App) {
+    cx.bind_keys([
+        KeyBinding::new("left", SelectLeft, Some(CONTEXT)),
+        KeyBinding::new("right", SelectRight, Some(CONTEXT)),
+        KeyBinding::new("up", SelectUp, Some(CONTEXT)),
+        KeyBinding::new("down", SelectDown, Some(CONTEXT)),
+        KeyBinding::new("home", SelectFirst, Some(CONTEXT)),
+        KeyBinding::new("end", SelectLast, Some(CONTEXT)),
+        KeyBinding::new("pageup", SelectPageUp, Some(CONTEXT)),
+        KeyBinding::new("pagedown", SelectPageDown, Some(CONTEXT)),
+        KeyBinding::new("enter", Confirm { secondary: false }, Some(CONTEXT)),
+        KeyBinding::new("space", Confirm { secondary: false }, Some(CONTEXT)),
+    ]);
+}
+
+/// A key that moves the day cursor of a month grid.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum CalendarKey {
+    Left,
+    Right,
+    Up,
+    Down,
+    Home,
+    End,
+    PageUp,
+    PageDown,
+}
+
+/// Where the day cursor lands after `key`.
+///
+/// Left and right move a day toward the start and the end of the reading
+/// direction, so in right-to-left layout left is the next day. Up and down
+/// move a week, Home and End go to the first and last day of the cursor's
+/// week as the grid lays it out, and Page Up and Down move a month, keeping
+/// the day of the month where the month has it and its last day otherwise.
+pub fn calendar_key_step(
+    day: NaiveDate,
+    key: CalendarKey,
+    rtl: bool,
+    first_day_of_week: Weekday,
+) -> NaiveDate {
+    let days = |n: i64| day + chrono::Duration::days(n);
+    let into_week = (day.weekday().num_days_from_sunday() + 7
+        - first_day_of_week.num_days_from_sunday()) as i64
+        % 7;
+    let back = if rtl { 1 } else { -1 };
+    match key {
+        CalendarKey::Left => days(back),
+        CalendarKey::Right => days(-back),
+        CalendarKey::Up => days(-7),
+        CalendarKey::Down => days(7),
+        CalendarKey::Home => days(-into_week),
+        CalendarKey::End => days(6 - into_week),
+        CalendarKey::PageUp => day.checked_sub_months(Months::new(1)).unwrap_or(day),
+        CalendarKey::PageDown => day.checked_add_months(Months::new(1)).unwrap_or(day),
+    }
+}
+
+/// How long a month takes to slide in after the arrows page to it.
+const MONTH_SLIDE_DURATION: Duration = Duration::from_millis(220);
+
+/// How far a month slides in from: it starts this far toward the side it
+/// comes from and fades in as it settles.
+const MONTH_SLIDE_DISTANCE: f32 = 24.;
+
+/// How far into its slide a month is: `(offset, opacity)`, with the offset in
+/// pixels along the reading axis, or `None` once it has settled. `from_end`
+/// is positive for a month that comes in from the end side.
+fn month_slide(elapsed: Duration, from_end: f32) -> Option<(f32, f32)> {
+    if elapsed >= MONTH_SLIDE_DURATION {
+        return None;
+    }
+    let eased = ease_out_cubic(elapsed.as_secs_f32() / MONTH_SLIDE_DURATION.as_secs_f32());
+    Some((from_end * MONTH_SLIDE_DISTANCE * (1. - eased), eased))
+}
+
 /// The first and last day of a month, `offset` months after `year`-`month`.
 fn month_span(year: i32, month: u32, offset: i64) -> (NaiveDate, NaiveDate) {
     let total = year as i64 * 12 + month as i64 - 1 + offset;
@@ -209,6 +300,11 @@ pub struct CalendarState {
     disabled_matcher: Option<Rc<Matcher>>,
     min_date: Option<NaiveDate>,
     max_date: Option<NaiveDate>,
+    /// The day the keyboard is on, when it has moved.
+    cursor: Option<NaiveDate>,
+    /// When the shown month last changed from the arrows, and the side the
+    /// new month comes in from: positive for the end side.
+    slide: Option<(Instant, f32)>,
 }
 
 impl CalendarState {
@@ -227,6 +323,8 @@ impl CalendarState {
             disabled_matcher: None,
             min_date: None,
             max_date: None,
+            cursor: None,
+            slide: None,
         }
         .year_range((today.year() - 50, today.year() + 50))
     }
@@ -462,6 +560,77 @@ impl CalendarState {
             self.current_month += 1;
         }
     }
+    /// Page a month back or on from the arrows, sliding the new month in.
+    /// `rtl` says which way is the end side.
+    fn page_month(&mut self, forward: bool, rtl: bool, now: Instant) {
+        if forward {
+            self.next_month();
+        } else {
+            self.prev_month();
+        }
+        let toward_end = if forward == rtl { -1. } else { 1. };
+        self.slide = Some((now, toward_end));
+    }
+
+    /// The first and last day of the months on show.
+    fn shown_span(&self) -> (NaiveDate, NaiveDate) {
+        let (year, month) = (self.current_year, self.current_month as u32);
+        let first = month_span(year, month, 0).0;
+        let last = month_span(year, month, self.number_of_months.max(1) as i64 - 1).1;
+        (first, last)
+    }
+
+    /// The day the keyboard is on: where it last moved, else the selected
+    /// day, else today, else the first of the month, whichever is on show.
+    pub fn cursor(&self) -> NaiveDate {
+        let (first, last) = self.shown_span();
+        let shown = |day: &NaiveDate| *day >= first && *day <= last;
+        self.cursor
+            .filter(shown)
+            .or_else(|| self.date.start().filter(shown))
+            .or_else(|| Some(self.today).filter(shown))
+            .unwrap_or(first)
+    }
+
+    /// Move the day cursor with `key`, keeping it inside the limits and
+    /// bringing its month into view at once: someone moving by keys should
+    /// not wait on a slide.
+    pub fn move_cursor(&mut self, key: CalendarKey, rtl: bool, first_day_of_week: Weekday) {
+        let mut next = calendar_key_step(self.cursor(), key, rtl, first_day_of_week);
+        if let Some(min) = self.min_date {
+            next = next.max(min);
+        }
+        if let Some(max) = self.max_date {
+            next = next.min(max);
+        }
+        self.cursor = Some(next);
+        self.slide = None;
+        let (first, last) = self.shown_span();
+        let months = |day: NaiveDate| day.year() * 12 + day.month0() as i32;
+        let shift = if next < first {
+            months(next) - months(first)
+        } else if next > last {
+            months(next) - months(last)
+        } else {
+            0
+        };
+        if shift != 0 {
+            let total = self.current_year * 12 + self.current_month as i32 - 1 + shift;
+            self.current_year = total.div_euclid(12);
+            self.current_month = (total.rem_euclid(12) + 1) as u8;
+        }
+    }
+
+    /// Pick the day under the cursor, unless it cannot be picked.
+    pub fn confirm_cursor(&mut self, cx: &mut Context<Self>) -> bool {
+        let day = self.cursor();
+        if self.is_unavailable(&day) {
+            return false;
+        }
+        self.cursor = Some(day);
+        self.activate_date(day, cx)
+    }
+
     pub fn view(&self) -> CalendarView {
         self.view
     }
@@ -525,6 +694,7 @@ pub struct CalendarItemState {
     muted: bool,
     disabled: bool,
     today: bool,
+    focused: bool,
 }
 
 impl CalendarItemState {
@@ -537,7 +707,19 @@ impl CalendarItemState {
             muted: false,
             disabled: false,
             today: false,
+            focused: false,
         }
+    }
+
+    /// Set whether the keyboard cursor is on this day while the calendar has
+    /// keyboard focus, for a focus ring.
+    pub fn focused(mut self, focused: bool) -> Self {
+        self.focused = focused;
+        self
+    }
+
+    pub fn is_focused(&self) -> bool {
+        self.focused
     }
 
     pub fn active(mut self, active: bool) -> Self {
@@ -781,9 +963,10 @@ impl RenderOnce for Calendar {
                 if !st.is_disabled() {
                     let entity = self.state.clone();
                     item = item.on_click(move |_, _window, cx| {
+                        let rtl = LayoutDirection::global(cx).is_rtl();
                         entity.update(cx, |s, cx| {
                             if s.view().is_day() {
-                                s.prev_month();
+                                s.page_month(false, rtl, cx.background_executor().now());
                             } else {
                                 s.prev_year_page();
                             }
@@ -852,9 +1035,10 @@ impl RenderOnce for Calendar {
             if !st.is_disabled() {
                 let entity = self.state.clone();
                 item = item.on_click(move |_, _, cx| {
+                    let rtl = LayoutDirection::global(cx).is_rtl();
                     entity.update(cx, |s, cx| {
                         if s.view().is_day() {
-                            s.next_month()
+                            s.page_month(true, rtl, cx.background_executor().now());
                         } else {
                             s.next_year_page();
                         }
@@ -871,6 +1055,10 @@ impl RenderOnce for Calendar {
                 div().grid().grid_cols(columns).gap_x(px(horizontal_gap))
             }
         };
+        let focus_handle = self.state.read(cx).focus_handle.clone();
+        let keyboard_focus =
+            view.is_day() && focus_handle.is_focused(window) && window.last_input_was_keyboard();
+        let cursor = self.state.read(cx).cursor();
         if view.is_day() {
             for offset in 0..count {
                 let (year, month_number) = self.state.read(cx).offset_year_month(offset);
@@ -904,6 +1092,7 @@ impl RenderOnce for Calendar {
                                 .muted(date.month() != m || disabled)
                                 .disabled(disabled)
                                 .today(date == s.today())
+                                .focused(keyboard_focus && date == cursor && date.month() == m)
                         };
                         let mut item =
                             CalendarItem::new(format!("calendar-{date}-{offset}-{week_index}"), st)
@@ -963,11 +1152,85 @@ impl RenderOnce for Calendar {
                 body = body.child((self.item)(item, st, window, cx));
             }
         }
+        // A month the arrows paged to slides in from the side it comes from,
+        // unless the system asks for less motion.
+        let slide = self
+            .state
+            .read(cx)
+            .slide
+            .filter(|_| view.is_day() && !cx.reduce_motion())
+            .and_then(|(started, from_end)| {
+                let elapsed = cx
+                    .background_executor()
+                    .now()
+                    .saturating_duration_since(started);
+                month_slide(elapsed, from_end)
+            });
+        if slide.is_some() {
+            window.request_animation_frame();
+        }
+        let body = div()
+            .when(slide.is_some(), |this| this.overflow_hidden())
+            .child(body.when_some(slide, |this, (offset, opacity)| {
+                this.relative().left(px(offset)).opacity(opacity)
+            }));
+
+        let first_day = self.first_day_of_week;
+        let mover = |key: CalendarKey| {
+            let state = self.state.clone();
+            move |window: &mut Window, cx: &mut App| {
+                let rtl = LayoutDirection::global(cx).is_rtl();
+                state.update(cx, |s, cx| {
+                    if s.view().is_day() {
+                        s.move_cursor(key, rtl, first_day);
+                        cx.notify();
+                    }
+                });
+                window.refresh();
+            }
+        };
+        let (on_left, on_right, on_up, on_down) = (
+            mover(CalendarKey::Left),
+            mover(CalendarKey::Right),
+            mover(CalendarKey::Up),
+            mover(CalendarKey::Down),
+        );
+        let (on_home, on_end, on_page_up, on_page_down) = (
+            mover(CalendarKey::Home),
+            mover(CalendarKey::End),
+            mover(CalendarKey::PageUp),
+            mover(CalendarKey::PageDown),
+        );
+        let confirm_state = self.state.clone();
+        let spoken: SharedString = if keyboard_focus {
+            format!("Calendar, {}", cursor.format("%A %-d %B %Y")).into()
+        } else {
+            "Calendar".into()
+        };
+
         v_flex()
             .id(self.id)
             .role(gpui::Role::Group)
-            .aria_label("Calendar")
-            .track_focus(&self.state.read(cx).focus_handle)
+            .aria_label(spoken)
+            .key_context(CONTEXT)
+            .track_focus(&focus_handle.tab_stop(true))
+            .on_action(move |_: &SelectLeft, window, cx| on_left(window, cx))
+            .on_action(move |_: &SelectRight, window, cx| on_right(window, cx))
+            .on_action(move |_: &SelectUp, window, cx| on_up(window, cx))
+            .on_action(move |_: &SelectDown, window, cx| on_down(window, cx))
+            .on_action(move |_: &SelectFirst, window, cx| on_home(window, cx))
+            .on_action(move |_: &SelectLast, window, cx| on_end(window, cx))
+            .on_action(move |_: &SelectPageUp, window, cx| on_page_up(window, cx))
+            .on_action(move |_: &SelectPageDown, window, cx| on_page_down(window, cx))
+            .on_action(move |_: &Confirm, _, cx| {
+                confirm_state.update(cx, |s, cx| {
+                    if s.view().is_day() {
+                        s.confirm_cursor(cx);
+                    } else {
+                        cx.propagate();
+                    }
+                });
+            })
             .child(header)
             .child(body)
             .refine_style(&self.style)
@@ -1034,6 +1297,93 @@ mod tests {
             None,
             Some(ymd(2026, 2, 28))
         ));
+    }
+
+    #[test]
+    fn keys_step_by_day_week_and_month_in_reading_order() {
+        // 2026-11-18 is a Wednesday.
+        let wed = ymd(2026, 11, 18);
+        let step = |key, rtl| calendar_key_step(wed, key, rtl, Weekday::Mon);
+        assert_eq!(step(CalendarKey::Left, false), ymd(2026, 11, 17));
+        assert_eq!(step(CalendarKey::Right, false), ymd(2026, 11, 19));
+        assert_eq!(step(CalendarKey::Left, true), ymd(2026, 11, 19));
+        assert_eq!(step(CalendarKey::Right, true), ymd(2026, 11, 17));
+        assert_eq!(step(CalendarKey::Up, false), ymd(2026, 11, 11));
+        assert_eq!(step(CalendarKey::Down, false), ymd(2026, 11, 25));
+        assert_eq!(step(CalendarKey::Home, false), ymd(2026, 11, 16));
+        assert_eq!(step(CalendarKey::End, false), ymd(2026, 11, 22));
+        assert_eq!(step(CalendarKey::PageUp, false), ymd(2026, 10, 18));
+        assert_eq!(step(CalendarKey::PageDown, false), ymd(2026, 12, 18));
+        // A week that starts on Sunday.
+        assert_eq!(
+            calendar_key_step(wed, CalendarKey::Home, false, Weekday::Sun),
+            ymd(2026, 11, 15)
+        );
+        // A month without the day keeps to its last day.
+        assert_eq!(
+            calendar_key_step(ymd(2026, 1, 31), CalendarKey::PageDown, false, Weekday::Sun),
+            ymd(2026, 2, 28)
+        );
+    }
+
+    #[test]
+    fn a_paged_month_slides_in_and_settles() {
+        let (offset, opacity) = month_slide(Duration::ZERO, 1.).unwrap();
+        assert_eq!((offset, opacity), (MONTH_SLIDE_DISTANCE, 0.));
+        let (offset, _) = month_slide(Duration::ZERO, -1.).unwrap();
+        assert_eq!(offset, -MONTH_SLIDE_DISTANCE);
+        let (offset, opacity) = month_slide(Duration::from_millis(110), 1.).unwrap();
+        assert!(offset > 0. && offset < MONTH_SLIDE_DISTANCE / 2.);
+        assert!(opacity > 0.5 && opacity < 1.);
+        assert_eq!(month_slide(MONTH_SLIDE_DURATION, 1.), None);
+    }
+
+    #[gpui::test]
+    fn the_arrows_slide_a_later_month_in_from_the_end_side(cx: &mut gpui::TestAppContext) {
+        let state = state(cx, Date::Single(None));
+        cx.update(|cx| {
+            state.update(cx, |s, _| {
+                s.current_year = 2026;
+                s.current_month = 12;
+                let now = Instant::now();
+                s.page_month(true, false, now);
+                assert_eq!((s.current_year(), s.current_month()), (2027, 1));
+                assert_eq!(s.slide.map(|(_, side)| side), Some(1.), "from the right");
+                s.page_month(false, false, now);
+                assert_eq!(s.slide.map(|(_, side)| side), Some(-1.), "from the left");
+                s.page_month(true, true, now);
+                assert_eq!(
+                    s.slide.map(|(_, side)| side),
+                    Some(-1.),
+                    "from the left in RTL"
+                );
+            });
+        });
+    }
+
+    #[gpui::test]
+    fn the_cursor_crosses_months_stays_in_limits_and_picks(cx: &mut gpui::TestAppContext) {
+        let state = state(cx, Date::Single(None));
+        cx.update(|cx| {
+            state.update(cx, |s, cx| {
+                s.current_year = 2026;
+                s.current_month = 11;
+                s.apply_date(Date::Single(Some(ymd(2026, 11, 30))));
+                assert_eq!(s.cursor(), ymd(2026, 11, 30));
+                s.move_cursor(CalendarKey::Right, false, Weekday::Sun);
+                assert_eq!(s.cursor(), ymd(2026, 12, 1));
+                assert_eq!((s.current_year(), s.current_month()), (2026, 12));
+                assert!(s.slide.is_none(), "keys change the month at once");
+                s.move_cursor(CalendarKey::PageUp, false, Weekday::Sun);
+                assert_eq!(s.cursor(), ymd(2026, 11, 1));
+                assert_eq!(s.current_month(), 11);
+                s.set_bounds(Some(ymd(2026, 10, 30)), None);
+                s.move_cursor(CalendarKey::PageUp, false, Weekday::Sun);
+                assert_eq!(s.cursor(), ymd(2026, 10, 30), "held at the earliest day");
+                assert!(s.confirm_cursor(cx));
+                assert_eq!(s.date(), Date::Single(Some(ymd(2026, 10, 30))));
+            });
+        });
     }
 
     #[gpui::test]

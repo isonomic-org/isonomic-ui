@@ -497,6 +497,13 @@ impl DatePickerState {
     fn set_open(&mut self, open: bool, window: &mut Window, cx: &mut Context<Self>) {
         if !open {
             self.focus_back_if_need(window, cx);
+        } else if !self.open && window.last_input_was_keyboard() {
+            // Opened from the keyboard, the arrow keys go straight to the days.
+            self.calendar
+                .read(cx)
+                .focus_handle
+                .clone()
+                .focus(window, cx);
         }
         self.open = open;
         cx.notify();
@@ -931,5 +938,58 @@ impl RenderOnce for DatePicker {
                     .with_priority(isonomic_ui_base::POPUP_PRIORITY),
                 )
             })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    struct KeyboardHarness {
+        state: Entity<DatePickerState>,
+    }
+
+    impl Render for KeyboardHarness {
+        fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+            div().size_full().p_4().child(DatePicker::new(&self.state))
+        }
+    }
+
+    /// Opened from the keyboard, the arrows move over the days and Enter
+    /// picks one, and a month change from the keys lands at once.
+    #[gpui::test]
+    fn the_keyboard_opens_moves_over_days_and_picks(cx: &mut gpui::TestAppContext) {
+        cx.update(crate::init);
+        let start = NaiveDate::from_ymd_opt(2026, 11, 30).unwrap();
+        let (view, cx) = cx.add_window_view(|window, cx| {
+            let state = cx.new(|cx| {
+                let mut state = DatePickerState::new(window, cx);
+                state.set_date(start, window, cx);
+                state
+            });
+            KeyboardHarness { state }
+        });
+        cx.update(|window, cx| window.draw(cx).clear(cx));
+        let state = cx.update(|_, cx| view.read(cx).state.clone());
+        cx.update(|window, cx| state.read(cx).focus_handle.clone().focus(window, cx));
+
+        cx.simulate_keystrokes("enter");
+        cx.update(|window, cx| window.draw(cx).clear(cx));
+        assert!(cx.update(|_, cx| state.read(cx).open));
+        cx.update(|window, cx| {
+            let calendar = state.read(cx).calendar.read(cx).focus_handle.clone();
+            assert!(calendar.is_focused(window), "the days take the keys");
+        });
+
+        // Right crosses into December; Enter picks it and closes.
+        cx.simulate_keystrokes("right");
+        cx.update(|window, cx| window.draw(cx).clear(cx));
+        cx.simulate_keystrokes("enter");
+        cx.update(|window, cx| window.draw(cx).clear(cx));
+        assert_eq!(
+            cx.update(|_, cx| state.read(cx).date()),
+            Date::Single(NaiveDate::from_ymd_opt(2026, 12, 1))
+        );
+        assert!(!cx.update(|_, cx| state.read(cx).open));
     }
 }

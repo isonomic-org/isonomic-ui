@@ -104,8 +104,8 @@ pub use auto_scroll::AutoScroll;
 pub use avatar::{Avatar, AvatarFallback, AvatarImage};
 pub use button::{Button, ButtonStyles};
 pub use calendar::{
-    Calendar, CalendarEvent, CalendarItem, CalendarItemKind, CalendarItemState, CalendarState,
-    CalendarView, Date, IntervalMatcher, Matcher, RangeMatcher,
+    Calendar, CalendarEvent, CalendarItem, CalendarItemKind, CalendarItemState, CalendarKey,
+    CalendarState, CalendarView, Date, IntervalMatcher, Matcher, RangeMatcher, calendar_key_step,
 };
 pub use checkbox::{
     Checkbox, CheckboxIndicator, CheckboxIndicatorStyles, CheckboxState, CheckboxStyles,
@@ -269,6 +269,7 @@ pub fn init(cx: &mut App) {
     number_input::init(cx);
     time_field::init(cx);
     date_field::init(cx);
+    calendar::init(cx);
     input::init(cx);
     tree::init(cx);
     grid_layout::init(cx);
