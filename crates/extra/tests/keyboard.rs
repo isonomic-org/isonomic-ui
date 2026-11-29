@@ -834,3 +834,66 @@ fn task_cards_move_between_columns_and_open_from_the_keyboard(cx: &mut TestAppCo
     press("escape", cx);
     assert_eq!(cx.update(|cx| board.read(cx).opened().cloned()), None);
 }
+
+struct DirectoryHarness {
+    directory: Entity<isonomic_ui_extra::app_directory::AppDirectory>,
+}
+
+impl Render for DirectoryHarness {
+    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+        div().size_full().p_4().child(self.directory.clone())
+    }
+}
+
+#[isonomic_ui::test]
+fn an_app_connects_from_the_keyboard_and_offers_to_disconnect(cx: &mut TestAppContext) {
+    use isonomic_ui_extra::app_directory::{AppDirectory, ConnectState, DirectoryApp};
+
+    let slot = std::rc::Rc::new(std::cell::RefCell::new(None));
+    let keep = slot.clone();
+    let window = open_window_with(cx, move |window, cx| {
+        let directory = cx.new(|cx| {
+            AppDirectory::new("kb", window, cx).apps(vec![
+                DirectoryApp::new("relay", "Relay", "Relay Labs", "Alerts", "chat").essential(true),
+            ])
+        });
+        *keep.borrow_mut() = Some(directory.clone());
+        cx.new(|_| DirectoryHarness { directory })
+    });
+    let directory = slot.borrow().clone().expect("directory built");
+    let state =
+        |cx: &mut TestAppContext| cx.update(|cx| directory.read(cx).all_apps()[0].connection());
+    cx.update_window(window.into(), |_, window, cx| {
+        window.render_frame(cx);
+        window.focus_next(cx);
+        window.render_frame(cx);
+    })
+    .unwrap();
+    let mut presses = 0;
+    while state(cx) == ConnectState::Off {
+        presses += 1;
+        assert!(presses < 20, "Tab never reached Connect");
+        cx.update_window(window.into(), |_, window, cx| {
+            window.press("tab", cx);
+            window.render_frame(cx);
+            window.press("enter", cx);
+            window.render_frame(cx);
+        })
+        .unwrap();
+        cx.run_until_parked();
+    }
+    assert_eq!(state(cx), ConnectState::Busy);
+    cx.update(|cx| {
+        directory.update(cx, |d, cx| d.set_state("relay", ConnectState::On, cx));
+    });
+    cx.update_window(window.into(), |_, window, cx| {
+        window.render_frame(cx);
+        assert!(
+            window
+                .try_find_by_label("Relay connected, disconnect")
+                .is_some()
+        );
+        assert!(window.try_find_by_label("1 connected").is_some());
+    })
+    .unwrap();
+}
