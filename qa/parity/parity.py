@@ -27,6 +27,7 @@ import asyncio
 import json
 import os
 import shutil
+import statistics
 import subprocess
 import sys
 import tempfile
@@ -477,6 +478,39 @@ def ours_snapshot(app: "Q.App", name: str, out: Path) -> dict:
     return snap
 
 
+CALIBRATIONS = 4
+
+
+def calibration_probes(app: "Q.App", theme: str) -> list[float]:
+    """Flip the theme a few times before the steps. A theme flip redraws the
+    whole window on the next frame, so the delay to its first recorded frame
+    is the harness's own input and capture delay."""
+    other = "dark" if theme == "light" else "light"
+    times = []
+    time.sleep(0.3)
+    for i in range(CALIBRATIONS):
+        times.append(time.time())
+        app.send(f"theme {other if i % 2 == 0 else theme}")
+        time.sleep(0.35)
+    if CALIBRATIONS % 2:
+        app.send(f"theme {theme}")
+    app.settle()
+    return times
+
+
+def input_lag(spans, probes: list[float], frame_s: float = 1 / 60) -> float:
+    """The median delay from a probe to the first frame that changed a lot,
+    less one frame (the reference's timings include one frame of rendering too)."""
+    lags = []
+    for t in probes:
+        hit = next((ts for ts, f in spans if ts >= t and f > 0.2), None)
+        if hit is not None and hit - t < 0.3:
+            lags.append(hit - t)
+    if not lags:
+        return 0.0
+    return max(0.0, statistics.median(lags) - frame_s)
+
+
 def run_ours(slug: str, spec: dict, theme: str, width: int, out: Path) -> dict:
     out.mkdir(parents=True, exist_ok=True)
     res = {"side": "ours", "theme": theme, "width": width, "steps": []}
@@ -487,6 +521,7 @@ def run_ours(slug: str, spec: dict, theme: str, width: int, out: Path) -> dict:
         time.sleep(float(spec.get("load_wait_ms", 600)) / 1000)
         res["initial"] = ours_snapshot(app, "00-initial", out)
         rec = Recorder(width, out / "recording.mkv", app)
+        probes = calibration_probes(app, theme)
         ctx = {"shots": {}, "prefix": ""}
         for i, step in enumerate(spec["steps"], 1):
             r = {"n": i, "name": step["name"]}
@@ -506,7 +541,12 @@ def run_ours(slug: str, spec: dict, theme: str, width: int, out: Path) -> dict:
         rec.stop()
         spans = rec.spans()
         frames = spans
+        lag = input_lag(spans, probes)
+        res["input_lag_ms"] = round(lag * 1000)
         for st in res["steps"]:
+            # Time from our input to its first frame on screen, minus what the
+            # harness itself adds (stdin, capture), so both sides start fair.
+            st["t_action"] += lag
             st["motion"] = motion_after(spans, st["t_action"], st_watch(spec, st))
         res["frame_count"] = len(frames)
     finally:
