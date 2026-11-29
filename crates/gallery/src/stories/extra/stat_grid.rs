@@ -110,7 +110,6 @@ impl Render for StatGridStory {
             )
             .child(
                 StatGrid::new("nursery-narrow", Self::stats(self.week)[..2].to_vec())
-                    .columns(1)
                     .without_trends()
                     .w(px(328.)),
             )

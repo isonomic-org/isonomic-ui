@@ -9,7 +9,7 @@
 //! is up to each stat, so falling latency reads as good and falling revenue
 //! as bad.
 
-use std::{rc::Rc, time::Duration};
+use std::{cell::Cell, rc::Rc, time::Duration};
 
 use isonomic_ui::assets::IconName as CatalogIcon;
 use isonomic_ui::base::{Presence, Transition};
@@ -293,7 +293,8 @@ impl StatGrid {
         self
     }
 
-    /// How many columns, from one to four. Use one below about 320px.
+    /// How many columns, from one to four. The cards stack in one column
+    /// on their own when the frame is narrow (see [`narrow_below`]).
     pub fn columns(mut self, columns: u16) -> Self {
         self.columns = columns.clamp(1, 4);
         self
@@ -324,6 +325,19 @@ impl Styled for StatGrid {
 impl RenderOnce for StatGrid {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let part = |name: String| ElementId::NamedChild(self.id.clone().into(), name.into());
+        // Narrow frames stack the cards in one column: below 320px with
+        // three or more cards, below 448px with one or two.
+        let measured = window
+            .use_keyed_state(part("width".into()), cx, |_, _| Rc::new(Cell::new(0_f32)))
+            .read(cx)
+            .clone();
+        let breakpoint = narrow_below(self.stats.len());
+        let narrow = move |width: f32| width > 0. && width < breakpoint;
+        let columns = if narrow(measured.get()) {
+            1
+        } else {
+            self.columns
+        };
         let still = cx.reduce_motion();
         let theme = cx.theme();
         let quiet = theme.muted_foreground;
@@ -482,10 +496,25 @@ impl RenderOnce for StatGrid {
                     cx,
                 ))
             })
+            .relative()
+            .child(
+                canvas(
+                    move |bounds, window, _| {
+                        let width = f32::from(bounds.size.width);
+                        if narrow(width) != narrow(measured.get()) {
+                            window.refresh();
+                        }
+                        measured.set(width);
+                    },
+                    |_, _, _, _| {},
+                )
+                .absolute()
+                .inset_0(),
+            )
             .child(
                 div()
                     .grid()
-                    .grid_cols(self.columns)
+                    .grid_cols(columns)
                     .gap(px(6.))
                     .children(cards),
             )
@@ -493,9 +522,21 @@ impl RenderOnce for StatGrid {
     }
 }
 
+/// The frame width under which `cards` cards stack in one column.
+pub fn narrow_below(cards: usize) -> f32 {
+    if cards > 2 { 320. } else { 448. }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn narrow_frames_stack_in_one_column() {
+        assert_eq!(narrow_below(4), 320.);
+        assert_eq!(narrow_below(2), 448.);
+        assert_eq!(narrow_below(1), 448.);
+    }
 
     #[test]
     fn a_change_reads_by_which_way_is_good() {
