@@ -6,9 +6,10 @@
 //! Presets sit above the grid: today, in a week, in 30 days, end of month.
 //! Days before the earliest allowed date or after the latest, and weekends
 //! when they're off, can't be picked, and the month arrows stop at the ends.
-//! Arrow keys move a day or a week, Page Up and Down move a month, and Enter
-//! picks; the keyboard never leaves the allowed days. Today is ringed; the
-//! picked day is filled.
+//! Arrow keys move a day or a week (left and right follow the reading
+//! direction), Home and End go to the week's ends, Page Up and Down move a
+//! month, and Enter picks; the keyboard never leaves the allowed days. Today
+//! is ringed; the picked day is filled.
 //!
 //! In range mode the first and last days are filled and the days between are
 //! tinted; with only the first picked, the days up to the one under the
@@ -197,6 +198,24 @@ pub fn clamp_day(day: Day, earliest: Option<Day>, latest: Option<Day>) -> Day {
 pub fn month_reachable(year: i32, month: u32, earliest: Option<Day>, latest: Option<Day>) -> bool {
     let first = Day::new(year, month, 1);
     earliest.is_none_or(|e| first.end_of_month() >= e) && latest.is_none_or(|l| first <= l)
+}
+
+/// Where a key moves the grid's cursor: arrows by a day or a week (left and
+/// right follow the reading direction), Home and End to the week's first and
+/// last day, Page Up and Page Down by a month.
+pub fn cursor_step(cursor: Day, key: &str, rtl: bool) -> Option<Day> {
+    let back: i64 = if rtl { 1 } else { -1 };
+    Some(match key {
+        "left" => cursor.add_days(back),
+        "right" => cursor.add_days(-back),
+        "up" => cursor.add_days(-7),
+        "down" => cursor.add_days(7),
+        "home" => cursor.add_days(-(cursor.weekday() as i64)),
+        "end" => cursor.add_days(6 - cursor.weekday() as i64),
+        "pageup" => cursor.add_months(-1),
+        "pagedown" => cursor.add_months(1),
+        _ => return None,
+    })
 }
 
 /// The 42 days of a month's grid, starting on the Monday on or before the 1st.
@@ -507,13 +526,9 @@ impl RenderOnce for DueDatePicker {
             let move_to = self.on_cursor.clone();
             let pick = self.on_pick.clone();
             move |event: &KeyDownEvent, window: &mut Window, cx: &mut App| {
-                let next = match event.keystroke.key.as_str() {
-                    "left" => cursor.add_days(-1),
-                    "right" => cursor.add_days(1),
-                    "up" => cursor.add_days(-7),
-                    "down" => cursor.add_days(7),
-                    "pageup" => cursor.add_months(-1),
-                    "pagedown" => cursor.add_months(1),
+                let rtl = isonomic_ui::base::LayoutDirection::global(cx).is_rtl();
+                let key = event.keystroke.key.as_str();
+                let next = match key {
                     "enter" | "space" => {
                         if allowed(cursor, earliest, latest, weekends) {
                             if let Some(pick) = &pick {
@@ -523,7 +538,10 @@ impl RenderOnce for DueDatePicker {
                         cx.stop_propagation();
                         return;
                     }
-                    _ => return,
+                    _ => match cursor_step(cursor, key, rtl) {
+                        Some(next) => next,
+                        None => return,
+                    },
                 };
                 if let Some(move_to) = &move_to {
                     move_to(clamp_day(next, earliest, latest), window, cx);
@@ -613,6 +631,24 @@ mod tests {
         assert_eq!(Day::new(2026, 1, 31).add_months(1), Day::new(2026, 2, 28));
         assert_eq!(Day::new(2024, 2, 1).end_of_month().day, 29);
         assert_eq!(Day::new(1970, 1, 1).weekday(), 3);
+        // A Wednesday: Home goes to Monday, End to Sunday.
+        let wed = Day::new(2026, 11, 18);
+        assert_eq!(
+            cursor_step(wed, "home", false),
+            Some(Day::new(2026, 11, 16))
+        );
+        assert_eq!(cursor_step(wed, "end", false), Some(Day::new(2026, 11, 22)));
+        // Left and right follow the reading direction.
+        assert_eq!(
+            cursor_step(wed, "left", false),
+            Some(Day::new(2026, 11, 17))
+        );
+        assert_eq!(cursor_step(wed, "left", true), Some(Day::new(2026, 11, 19)));
+        assert_eq!(
+            cursor_step(wed, "pagedown", false),
+            Some(Day::new(2026, 12, 18))
+        );
+        assert_eq!(cursor_step(wed, "x", false), None);
         assert_eq!(Day::new(2026, 11, 15).weekday(), 6);
         let grid = month_grid(2026, 4);
         assert_eq!(grid.len(), 42);
