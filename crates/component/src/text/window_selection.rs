@@ -1720,7 +1720,7 @@ mod tests {
 
         assert_eq!(
             window_selected_text(cx).trim(),
-            "Hello world\n\nSecond message"
+            "Hello world\nSecond message"
         );
     }
 
@@ -1961,15 +1961,17 @@ mod tests {
     }
 
     #[gpui::test]
-    fn drag_entirely_in_right_gutter_selects_nothing(cx: &mut TestAppContext) {
+    fn drag_down_the_right_gutter_selects_the_lines_it_passes(cx: &mut TestAppContext) {
         let (_, cx) = setup(true, cx);
 
-        // x=300 is far to the right of the rendered text. Dragging vertically
-        // through only that blank gutter must not select nearby TextViews.
+        // x=300 is far to the right of the rendered text. A drag straight down
+        // that blank gutter selects every line it passes, as a page does.
         drag(cx, point(px(300.), px(2.)), point(px(300.), px(70.)));
+        assert_eq!(window_selected_text(cx), "Hello world\nSecond message\n");
 
-        let text = window_selected_text(cx);
-        assert_eq!(text, "", "right-gutter drag selected text: {text:?}");
+        // One that passes no whole line still selects nothing.
+        drag(cx, point(px(300.), px(2.)), point(px(300.), px(8.)));
+        assert_eq!(window_selected_text(cx), "");
     }
 
     #[gpui::test]

@@ -697,8 +697,15 @@ fn resolve_copy_items(mut items: Vec<CopyItem>, cx: &mut App) -> String {
                 .unwrap_or(item.fallback)
         })
         .filter(|text| !text.trim().is_empty())
-        .collect::<Vec<_>>()
-        .join("\n")
+        .fold(String::new(), |mut out, text| {
+            // One line break between participants: a piece that already
+            // ends its last line (a text view's block does) gets no second.
+            if !out.is_empty() && !out.ends_with('\n') {
+                out.push('\n');
+            }
+            out.push_str(&text);
+            out
+        })
 }
 
 fn dispatch_clear_handlers(handlers: Vec<ClearHandler>, cx: &mut App) {
@@ -1374,6 +1381,10 @@ struct WindowSelectionState {
     unit: Option<SelectionUnit>,
     is_selecting: bool,
     did_hit_text: bool,
+    /// Where the press of a fresh gesture landed, in window coordinates. A
+    /// drag between two blank points still selects when a whole line of text
+    /// lies between them, as a page does.
+    press_position: Option<Point<Pixels>>,
     frame_generation: Cell<u64>,
     finish_frame_scheduled: Cell<bool>,
     layer_painted: Cell<bool>,
@@ -1762,6 +1773,7 @@ impl WindowSelectionState {
             return;
         }
         self.is_selecting = false;
+        self.press_position = None;
         if !self.did_hit_text {
             self.anchor = None;
             self.cursor = None;
@@ -1786,6 +1798,7 @@ impl WindowSelectionState {
         self.pending_extension_anchor = None;
         self.unit = None;
         self.is_selecting = false;
+        self.press_position = None;
         self.did_hit_text = false;
         if self.touch.reset() {
             self.touch_changed(cx);
@@ -1913,6 +1926,7 @@ impl WindowSelectionState {
         self.pending_extension_anchor = None;
         self.unit = unit;
         self.is_selecting = false;
+        self.press_position = None;
         self.did_hit_text = false;
         if self.touch.reset() {
             self.touch_changed(cx);
@@ -2144,6 +2158,7 @@ impl WindowSelectionState {
         self.cursor = Some(to_endpoint(cursor));
         self.did_hit_text = true;
         self.is_selecting = false;
+        self.press_position = None;
         self.touch.menu_open = true;
         self.publish_snapshots(cx);
         self.touch_changed(cx);
@@ -2275,6 +2290,7 @@ impl WindowSelectionState {
         self.cursor = Some(unit.end.clone());
         self.did_hit_text = true;
         self.is_selecting = false;
+        self.press_position = None;
         participant.update(cx, |state, cx| state.focus(window, cx));
         self.publish_snapshots(cx);
         Some(unit)
@@ -2447,6 +2463,7 @@ impl WindowSelectionState {
             .inside
             .then(|| endpoint.participant.clone())
             .flatten();
+        self.press_position = previous_anchor.is_none().then_some(position);
         let anchor = previous_anchor.unwrap_or_else(|| endpoint.clone());
         self.anchor = Some(anchor.clone());
         self.cursor = Some(endpoint.clone());
@@ -2472,7 +2489,10 @@ impl WindowSelectionState {
         match self.unit.clone() {
             Some(unit) => self.extend_unit(&unit, position, endpoint, cx),
             None => {
-                self.did_hit_text |= endpoint.inside_text;
+                self.did_hit_text |= endpoint.inside_text
+                    || self
+                        .press_position
+                        .is_some_and(|from| self.spans_whole_text(from, position));
                 self.cursor = Some(endpoint);
             }
         }
@@ -2480,6 +2500,23 @@ impl WindowSelectionState {
             self.update_participant_auto_scroll(position, cx);
         }
         self.publish_snapshots(cx);
+    }
+
+    /// Whether some participant's text lies wholly between the heights of
+    /// two window points, so that a drag between them crosses it even when
+    /// both ends are on blank space beside it.
+    fn spans_whole_text(&self, from: Point<Pixels>, to: Point<Pixels>) -> bool {
+        let (top, bottom) = if from.y <= to.y {
+            (from.y, to.y)
+        } else {
+            (to.y, from.y)
+        };
+        self.participants.borrow().values().any(|participant| {
+            participant.registration.scope == self.active_scope
+                && participant.registration.text_bounds.iter().any(|bounds| {
+                    bounds.size.height > px(0.) && bounds.top() >= top && bounds.bottom() <= bottom
+                })
+        })
     }
 
     fn endpoint(
