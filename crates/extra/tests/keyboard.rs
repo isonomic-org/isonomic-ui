@@ -578,3 +578,70 @@ fn the_research_sources_walk_with_arrows_and_show_their_card(cx: &mut TestAppCon
     press("escape", cx);
     assert_eq!(card(cx), None);
 }
+
+struct VoiceHarness {
+    view: Entity<isonomic_ui_extra::voice_session::VoiceSession>,
+}
+
+impl Render for VoiceHarness {
+    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+        div().size_full().p_4().child(self.view.clone())
+    }
+}
+
+#[isonomic_ui::test]
+fn the_voice_answer_parts_light_up_as_tab_reaches_them(cx: &mut TestAppContext) {
+    use isonomic_ui_extra::voice_session::{VoiceLatency, VoiceSession, VoiceStatus, VoiceTurn};
+
+    let slot = std::rc::Rc::new(std::cell::RefCell::new(None));
+    let keep = slot.clone();
+    let window = open_view(cx, move |cx| {
+        let view = cx.new(|cx| {
+            VoiceSession::new("voice", "Agent", cx)
+                .turns(vec![
+                    VoiceTurn::person("p", "Hello there"),
+                    VoiceTurn::agent("a", "Hi, how can I help?").response(VoiceLatency {
+                        endpoint: 100,
+                        transcribe: 80,
+                        model: 200,
+                        voice: 90,
+                        network: 30,
+                    }),
+                ])
+                .status(VoiceStatus::Speaking)
+        });
+        *keep.borrow_mut() = Some(view.clone());
+        cx.new(|_| VoiceHarness { view })
+    });
+    let view = slot.borrow().clone().expect("view built");
+    let hot = |cx: &mut TestAppContext| {
+        cx.update_window(window.into(), |_, window, cx| {
+            view.read(cx).hot_part(window)
+        })
+        .unwrap()
+    };
+    cx.update_window(window.into(), |_, window, cx| {
+        window.render_frame(cx);
+        window.focus_next(cx);
+        window.render_frame(cx);
+    })
+    .unwrap();
+    let mut presses = 0;
+    while hot(cx).is_none() {
+        presses += 1;
+        assert!(presses < 12, "Tab never reached the answer parts");
+        cx.update_window(window.into(), |_, window, cx| {
+            window.press("tab", cx);
+            window.render_frame(cx);
+        })
+        .unwrap();
+    }
+    assert_eq!(hot(cx), Some(0));
+    cx.update_window(window.into(), |_, window, cx| {
+        assert!(window.try_find_by_label("Transcribe, 80 ms").is_some());
+        window.press("tab", cx);
+        window.render_frame(cx);
+    })
+    .unwrap();
+    assert_eq!(hot(cx), Some(1));
+}
