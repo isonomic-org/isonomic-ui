@@ -56,6 +56,31 @@ fn open_view<V: Render>(
     })
 }
 
+fn open_window_with<V: Render>(
+    cx: &mut TestAppContext,
+    build: impl FnOnce(&mut Window, &mut isonomic_ui::App) -> Entity<V> + 'static,
+) -> WindowHandle<Root> {
+    cx.update(isonomic_ui::init);
+    cx.update(|cx| {
+        let bounds = Bounds {
+            origin: Point::default(),
+            size: size(px(1000.), px(700.)),
+        };
+        isonomic_ui::open_window(
+            WindowOptions {
+                window_bounds: Some(WindowBounds::Windowed(bounds)),
+                ..Default::default()
+            },
+            cx,
+            build,
+        )
+        .expect("open test window")
+        .0
+        .downcast::<Root>()
+        .expect("Base Root")
+    })
+}
+
 #[isonomic_ui::test]
 fn tab_reaches_the_diff_paragraph_and_it_is_named(cx: &mut TestAppContext) {
     let window = open(cx);
@@ -668,4 +693,684 @@ fn number_keys_tick_several_answers_and_enter_sends_them(cx: &mut TestAppContext
             "1 and 3 tick two options and Enter sends both"
         );
     });
+}
+
+struct VoiceHarness {
+    view: Entity<isonomic_ui_extra::voice_call_monitor::VoiceCallMonitor>,
+}
+
+impl Render for VoiceHarness {
+    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+        div().size_full().p_4().child(self.view.clone())
+    }
+}
+
+#[isonomic_ui::test]
+fn the_voice_answer_parts_light_up_as_tab_reaches_them(cx: &mut TestAppContext) {
+    use isonomic_ui_extra::voice_call_monitor::{
+        VoiceCallMonitor, VoiceLatency, VoiceStatus, VoiceTurn,
+    };
+
+    let slot = std::rc::Rc::new(std::cell::RefCell::new(None));
+    let keep = slot.clone();
+    let window = open_view(cx, move |cx| {
+        let view = cx.new(|cx| {
+            VoiceCallMonitor::new("voice", "Agent", cx)
+                .turns(vec![
+                    VoiceTurn::person("p", "Hello there"),
+                    VoiceTurn::agent("a", "Hi, how can I help?").response(VoiceLatency {
+                        endpoint: 100,
+                        transcribe: 80,
+                        model: 200,
+                        voice: 90,
+                        network: 30,
+                    }),
+                ])
+                .status(VoiceStatus::Speaking)
+        });
+        *keep.borrow_mut() = Some(view.clone());
+        cx.new(|_| VoiceHarness { view })
+    });
+    let view = slot.borrow().clone().expect("view built");
+    let hot = |cx: &mut TestAppContext| {
+        cx.update_window(window.into(), |_, window, cx| {
+            view.read(cx).hot_part(window)
+        })
+        .unwrap()
+    };
+    cx.update_window(window.into(), |_, window, cx| {
+        window.render_frame(cx);
+        window.focus_next(cx);
+        window.render_frame(cx);
+    })
+    .unwrap();
+    let mut presses = 0;
+    while hot(cx).is_none() {
+        presses += 1;
+        assert!(presses < 12, "Tab never reached the answer parts");
+        cx.update_window(window.into(), |_, window, cx| {
+            window.press("tab", cx);
+            window.render_frame(cx);
+        })
+        .unwrap();
+    }
+    assert_eq!(hot(cx), Some(0));
+    cx.update_window(window.into(), |_, window, cx| {
+        assert!(window.try_find_by_label("Transcribe, 80 ms").is_some());
+        window.press("tab", cx);
+        window.render_frame(cx);
+    })
+    .unwrap();
+    assert_eq!(hot(cx), Some(1));
+}
+
+struct BoardHarness {
+    board: Entity<isonomic_ui_extra::task_board::TaskBoard>,
+}
+
+impl Render for BoardHarness {
+    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+        div().size_full().p_4().child(self.board.clone())
+    }
+}
+
+#[isonomic_ui::test]
+fn task_cards_move_between_columns_and_open_from_the_keyboard(cx: &mut TestAppContext) {
+    use isonomic_ui::assets::IconName as AssetIcon;
+    use isonomic_ui_extra::task_board::{BoardStatus, BoardTask, TaskBoard};
+
+    let slot = std::rc::Rc::new(std::cell::RefCell::new(None));
+    let keep = slot.clone();
+    let window = open_window_with(cx, move |window, cx| {
+        let board = cx.new(|cx| {
+            TaskBoard::new("kb", window, cx)
+                .statuses(vec![
+                    BoardStatus::new("todo", "Todo", AssetIcon::Checkbox),
+                    BoardStatus::new("done", "Done", AssetIcon::CheckboxChecked),
+                ])
+                .tasks(vec![BoardTask::new("a", "T-1", "Write it", "todo")])
+        });
+        *keep.borrow_mut() = Some(board.clone());
+        cx.new(|_| BoardHarness { board })
+    });
+    let board = slot.borrow().clone().expect("board built");
+    let press = |key: &str, cx: &mut TestAppContext| {
+        cx.update_window(window.into(), |_, window, cx| {
+            window.press(key, cx);
+            window.render_frame(cx);
+        })
+        .unwrap();
+        cx.run_until_parked();
+    };
+    let status = |cx: &mut TestAppContext| {
+        cx.update(|cx| board.read(cx).all_tasks()[0].status().to_string())
+    };
+    cx.update_window(window.into(), |_, window, cx| {
+        window.render_frame(cx);
+        window.focus_next(cx);
+        window.render_frame(cx);
+    })
+    .unwrap();
+    let mut presses = 0;
+    while status(cx) != "done" {
+        presses += 1;
+        assert!(presses < 12, "Tab never reached the card");
+        press("tab", cx);
+        press("alt-right", cx);
+    }
+    press("alt-right", cx);
+    assert_eq!(status(cx), "done", "there is no column after Done");
+    press("alt-left", cx);
+    assert_eq!(status(cx), "todo");
+    press("enter", cx);
+    assert_eq!(
+        cx.update(|cx| board.read(cx).opened().cloned()).as_deref(),
+        Some("a")
+    );
+    cx.update_window(window.into(), |_, window, _| {
+        assert!(window.try_find_by_label("T-1 details").is_some());
+    })
+    .unwrap();
+    press("escape", cx);
+    assert_eq!(cx.update(|cx| board.read(cx).opened().cloned()), None);
+}
+
+struct DirectoryHarness {
+    directory: Entity<isonomic_ui_extra::app_directory::AppDirectory>,
+}
+
+impl Render for DirectoryHarness {
+    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+        div().size_full().p_4().child(self.directory.clone())
+    }
+}
+
+#[isonomic_ui::test]
+fn an_app_connects_from_the_keyboard_and_offers_to_disconnect(cx: &mut TestAppContext) {
+    use isonomic_ui_extra::app_directory::{AppDirectory, ConnectState, DirectoryApp};
+
+    let slot = std::rc::Rc::new(std::cell::RefCell::new(None));
+    let keep = slot.clone();
+    let window = open_window_with(cx, move |window, cx| {
+        let directory = cx.new(|cx| {
+            AppDirectory::new("kb", window, cx).apps(vec![
+                DirectoryApp::new("relay", "Relay", "Relay Labs", "Alerts", "chat").essential(true),
+            ])
+        });
+        *keep.borrow_mut() = Some(directory.clone());
+        cx.new(|_| DirectoryHarness { directory })
+    });
+    let directory = slot.borrow().clone().expect("directory built");
+    let state =
+        |cx: &mut TestAppContext| cx.update(|cx| directory.read(cx).all_apps()[0].connection());
+    cx.update_window(window.into(), |_, window, cx| {
+        window.render_frame(cx);
+        window.focus_next(cx);
+        window.render_frame(cx);
+    })
+    .unwrap();
+    let mut presses = 0;
+    while state(cx) == ConnectState::Off {
+        presses += 1;
+        assert!(presses < 20, "Tab never reached Connect");
+        cx.update_window(window.into(), |_, window, cx| {
+            window.press("tab", cx);
+            window.render_frame(cx);
+            window.press("enter", cx);
+            window.render_frame(cx);
+        })
+        .unwrap();
+        cx.run_until_parked();
+    }
+    assert_eq!(state(cx), ConnectState::Busy);
+    cx.update(|cx| {
+        directory.update(cx, |d, cx| d.set_state("relay", ConnectState::On, cx));
+    });
+    cx.update_window(window.into(), |_, window, cx| {
+        window.render_frame(cx);
+        assert!(
+            window
+                .try_find_by_label("Relay connected, disconnect")
+                .is_some()
+        );
+        assert!(window.try_find_by_label("1 connected").is_some());
+    })
+    .unwrap();
+}
+
+struct ClientHarness {
+    view: Entity<isonomic_ui_extra::client_context::ClientContext>,
+}
+
+impl Render for ClientHarness {
+    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+        div().size_full().p_4().child(self.view.clone())
+    }
+}
+
+#[isonomic_ui::test]
+fn a_client_figure_is_picked_from_the_keyboard(cx: &mut TestAppContext) {
+    use isonomic_ui::component::ActiveTheme as _;
+    use isonomic_ui_extra::client_context::{
+        ClientContext, ClientFigure, ClientInfo, ContextEntry,
+    };
+
+    let slot = std::rc::Rc::new(std::cell::RefCell::new(None));
+    let keep = slot.clone();
+    let window = open_window_with(cx, move |window, cx| {
+        let view = cx.new(|cx| {
+            let color = cx.theme().chart_2;
+            ClientContext::new(
+                ClientInfo::new("acme", "Acme", "Haulage", color),
+                "Me",
+                window,
+                cx,
+            )
+            .figures(vec![
+                ClientFigure::new("rev", "Revenue", "$10k", "$9k").change(11.),
+            ])
+            .entries(vec![ContextEntry::note("n1", "Me", "Today", "First goal")])
+        });
+        *keep.borrow_mut() = Some(view.clone());
+        cx.new(|_| ClientHarness { view })
+    });
+    let view = slot.borrow().clone().expect("workspace built");
+    let picked = |cx: &mut TestAppContext| cx.update(|cx| view.read(cx).picked().cloned());
+    cx.update_window(window.into(), |_, window, cx| {
+        window.render_frame(cx);
+        window.focus_next(cx);
+        window.render_frame(cx);
+    })
+    .unwrap();
+    let mut presses = 0;
+    while picked(cx).is_none() {
+        presses += 1;
+        assert!(presses < 20, "Tab never reached the figure");
+        cx.update_window(window.into(), |_, window, cx| {
+            window.press("tab", cx);
+            window.render_frame(cx);
+            window.press("enter", cx);
+            window.render_frame(cx);
+        })
+        .unwrap();
+        cx.run_until_parked();
+    }
+    assert_eq!(picked(cx).as_deref(), Some("rev"));
+    cx.update_window(window.into(), |_, window, _| {
+        assert!(
+            window
+                .try_find_by_label("Revenue, $10k, +11.0% against last month, picked")
+                .is_some()
+        );
+    })
+    .unwrap();
+}
+
+struct InvoiceHarness {
+    view: Entity<isonomic_ui_extra::invoice_credit::InvoiceCredit>,
+}
+
+impl Render for InvoiceHarness {
+    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+        div().size_full().p_4().child(self.view.clone())
+    }
+}
+
+#[isonomic_ui::test]
+fn a_credit_line_is_dropped_with_space_and_the_note_issued(cx: &mut TestAppContext) {
+    use isonomic_ui_extra::invoice_credit::{InvoiceCredit, InvoiceLine, Sheet};
+
+    let slot = std::rc::Rc::new(std::cell::RefCell::new(None));
+    let keep = slot.clone();
+    let window = open_window_with(cx, move |window, cx| {
+        let view = cx.new(|cx| {
+            let mut view = InvoiceCredit::new("kb", window, cx)
+                .numbers("A-1", "C-1")
+                .lines(
+                    vec![
+                        InvoiceLine::new("a", "Plan", 1., 100., 0.),
+                        InvoiceLine::new("b", "Seats", 2., 50., 0.),
+                    ],
+                    window,
+                    cx,
+                );
+            view.set_sheet(Sheet::Credit, cx);
+            view
+        });
+        *keep.borrow_mut() = Some(view.clone());
+        cx.new(|_| InvoiceHarness { view })
+    });
+    let view = slot.borrow().clone().expect("invoice built");
+    let total = |cx: &mut TestAppContext| cx.update(|cx| view.read(cx).credit_total(cx));
+    cx.update_window(window.into(), |_, window, cx| {
+        window.render_frame(cx);
+        window.focus_next(cx);
+        window.render_frame(cx);
+    })
+    .unwrap();
+    assert_eq!(total(cx), 200.);
+    let mut presses = 0;
+    while total(cx) == 200. {
+        presses += 1;
+        assert!(presses < 20, "Tab never reached a line's box");
+        cx.update_window(window.into(), |_, window, cx| {
+            window.press("tab", cx);
+            window.render_frame(cx);
+            window.press("space", cx);
+            window.render_frame(cx);
+        })
+        .unwrap();
+        cx.run_until_parked();
+    }
+    assert_eq!(total(cx), 100.);
+    cx.update(|cx| {
+        cx.update_window(window.into(), |_, window, cx| {
+            view.update(cx, |v, cx| v.issue(window, cx));
+            window.render_frame(cx);
+            assert!(window.try_find_by_label("Issued").is_some());
+            assert!(
+                window
+                    .try_find_by_label("Applied to invoice -$100.00")
+                    .is_some()
+            );
+        })
+        .unwrap();
+    });
+    assert!(cx.update(|cx| view.read(cx).issued()));
+}
+
+struct PricingHarness {
+    view: Entity<isonomic_ui_extra::pricing_plans::PricingPlans>,
+}
+
+impl Render for PricingHarness {
+    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+        div().size_full().p_4().child(self.view.clone())
+    }
+}
+
+#[isonomic_ui::test]
+fn plan_details_fold_from_the_keyboard(cx: &mut TestAppContext) {
+    use isonomic_ui_extra::pricing_plans::{PlanFeature, PricingPlan, PricingPlans};
+
+    let slot = std::rc::Rc::new(std::cell::RefCell::new(None));
+    let keep = slot.clone();
+    let window = open_window_with(cx, move |window, cx| {
+        let view = cx.new(|cx| {
+            PricingPlans::new("kb", window, cx).plans(vec![
+                PricingPlan::new("solo", "Solo", Some(15.), Some(12.))
+                    .features(vec![PlanFeature::new("Webhooks", false)]),
+            ])
+        });
+        *keep.borrow_mut() = Some(view.clone());
+        cx.new(|_| PricingHarness { view })
+    });
+    let view = slot.borrow().clone().expect("plans built");
+    let open = |cx: &mut TestAppContext| cx.update(|cx| view.read(cx).details_open("solo"));
+    cx.update_window(window.into(), |_, window, cx| {
+        window.render_frame(cx);
+        assert!(window.try_find_by_label("Webhooks, not included").is_some());
+        assert!(window.try_find_by_label("Solo, $12 per month").is_some());
+        window.focus_next(cx);
+        window.render_frame(cx);
+    })
+    .unwrap();
+    let mut presses = 0;
+    while open(cx) {
+        presses += 1;
+        assert!(presses < 20, "Tab never reached the details toggle");
+        cx.update_window(window.into(), |_, window, cx| {
+            window.press("tab", cx);
+            window.render_frame(cx);
+            window.press("enter", cx);
+            window.render_frame(cx);
+        })
+        .unwrap();
+        cx.run_until_parked();
+    }
+    cx.update_window(window.into(), |_, window, cx| {
+        window.render_frame(cx);
+        assert!(window.try_find_by_label("Webhooks, not included").is_none());
+    })
+    .unwrap();
+}
+
+struct TrailHarness {
+    view: Entity<isonomic_ui_extra::commit_trail::CommitTrail>,
+}
+
+impl Render for TrailHarness {
+    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+        div().size_full().p_4().child(self.view.clone())
+    }
+}
+
+#[isonomic_ui::test]
+fn commits_open_and_merges_unfold_from_the_keyboard(cx: &mut TestAppContext) {
+    use isonomic_ui_extra::commit_trail::{CommitPerson, CommitTrail, TrailCommit};
+
+    let slot = std::rc::Rc::new(std::cell::RefCell::new(None));
+    let keep = slot.clone();
+    let window = open_window_with(cx, move |window, cx| {
+        let view = cx.new(|cx| {
+            CommitTrail::new("kb", "main", window, cx).commits(vec![
+                TrailCommit::new("a", "Fix the loader", CommitPerson::new("Lea")).kind("fix"),
+                TrailCommit::new("m", "Merge `side` into `main`", CommitPerson::new("Lea"))
+                    .commits(vec![TrailCommit::new(
+                        "s",
+                        "Side work",
+                        CommitPerson::new("Bo"),
+                    )]),
+            ])
+        });
+        *keep.borrow_mut() = Some(view.clone());
+        cx.new(|_| TrailHarness { view })
+    });
+    let view = slot.borrow().clone().expect("trail built");
+    cx.update_window(window.into(), |_, window, cx| {
+        window.render_frame(cx);
+        window.focus_next(cx);
+        window.render_frame(cx);
+        window.press("enter", cx);
+        window.render_frame(cx);
+    })
+    .unwrap();
+    assert_eq!(
+        cx.update(|cx| view.read(cx).opened().cloned()).as_deref(),
+        Some("a")
+    );
+    cx.update_window(window.into(), |_, window, cx| {
+        window.press("escape", cx);
+        window.press("down", cx);
+        window.press("space", cx);
+        window.render_frame(cx);
+        assert!(
+            window
+                .try_find_by_label("Merge side into main, by Lea, 1 commits shown")
+                .is_some()
+        );
+        window.press("down", cx);
+        window.press("enter", cx);
+        window.render_frame(cx);
+    })
+    .unwrap();
+    assert_eq!(
+        cx.update(|cx| view.read(cx).opened().cloned()).as_deref(),
+        Some("s")
+    );
+    cx.update_window(window.into(), |_, window, cx| {
+        window.press("escape", cx);
+        window.press("escape", cx);
+        window.render_frame(cx);
+    })
+    .unwrap();
+    assert!(!cx.update(|cx| view.read(cx).is_unfolded("m")));
+}
+
+struct DecisionHarness {
+    view: Entity<isonomic_ui_extra::decision_table::DecisionTable>,
+}
+
+impl Render for DecisionHarness {
+    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+        div().size_full().p_4().child(self.view.clone())
+    }
+}
+
+#[isonomic_ui::test]
+fn a_rule_card_opens_from_the_keyboard(cx: &mut TestAppContext) {
+    use isonomic_ui_extra::decision_table::{
+        DecisionInput, DecisionRequest, DecisionRule, DecisionTable,
+    };
+
+    let slot = std::rc::Rc::new(std::cell::RefCell::new(None));
+    let keep = slot.clone();
+    let window = open_window_with(cx, move |window, cx| {
+        let view = cx.new(|cx| {
+            let mut t = DecisionTable::new("kb", "Refunds", window, cx)
+                .pace(std::time::Duration::ZERO)
+                .inputs(vec![DecisionInput::new("amount", "Amount", "number")])
+                .rules(vec![
+                    DecisionRule::new("big").when("amount", "> 100"),
+                    DecisionRule::new("small").when("amount", "<= 100"),
+                ]);
+            t.set_request(
+                DecisionRequest::new("r1", "Ana").value("amount", 40., "$40"),
+                cx,
+            );
+            t
+        });
+        *keep.borrow_mut() = Some(view.clone());
+        cx.new(|_| DecisionHarness { view })
+    });
+    let view = slot.borrow().clone().expect("table built");
+    assert_eq!(
+        cx.update(|cx| view.read(cx).matched()),
+        vec![isonomic_ui::SharedString::from("small")]
+    );
+    cx.update_window(window.into(), |_, window, cx| {
+        window.render_frame(cx);
+        assert!(window.try_find_by_label("Rule 2 matched").is_some());
+        window.focus_next(cx);
+        window.press("down", cx);
+        window.press("enter", cx);
+        window.render_frame(cx);
+        assert!(window.try_find_by_label("Rule 2 card").is_some());
+        window.press("escape", cx);
+        window.render_frame(cx);
+        assert!(window.try_find_by_label("Rule 2 card").is_none());
+    })
+    .unwrap();
+}
+
+struct RouterHarness {
+    view: Entity<isonomic_ui_extra::agent_router::AgentRouter>,
+}
+
+impl Render for RouterHarness {
+    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+        div().size_full().p_4().child(self.view.clone())
+    }
+}
+
+#[isonomic_ui::test]
+fn routed_requests_open_and_agents_take_the_spotlight(cx: &mut TestAppContext) {
+    use isonomic_ui_extra::agent_router::{AgentRouter, RouteRequest, RouteStatus, RouterAgent};
+
+    let slot = std::rc::Rc::new(std::cell::RefCell::new(None));
+    let keep = slot.clone();
+    let window = open_window_with(cx, move |window, cx| {
+        let view = cx.new(|cx| {
+            AgentRouter::new("kb", "Desk", RouterAgent::new("r", "Router"), window, cx)
+                .agents(vec![
+                    RouterAgent::new("a", "Billing"),
+                    RouterAgent::new("b", "Sales"),
+                ])
+                .requests(vec![
+                    RouteRequest::new("x", "Refund")
+                        .status(RouteStatus::Routed)
+                        .to("a", 0.9),
+                ])
+        });
+        *keep.borrow_mut() = Some(view.clone());
+        cx.new(|_| RouterHarness { view })
+    });
+    let view = slot.borrow().clone().expect("router built");
+    cx.update_window(window.into(), |_, window, cx| {
+        window.render_frame(cx);
+        window.focus_next(cx);
+        // Router, Billing.
+        window.press("right", cx);
+        window.press("enter", cx);
+        window.render_frame(cx);
+        assert!(
+            window
+                .try_find_by_label("Billing, 1 in queue, kept clear")
+                .is_some()
+        );
+        window.press("escape", cx);
+        window.press("end", cx);
+        window.press("enter", cx);
+        window.render_frame(cx);
+        assert!(
+            window
+                .try_find_by_label("Why Refund went where it went")
+                .is_some()
+        );
+    })
+    .unwrap();
+    assert_eq!(
+        cx.update(|cx| view.read(cx).opened().cloned()).as_deref(),
+        Some("x")
+    );
+}
+
+struct ModelRouterHarness {
+    view: Entity<isonomic_ui_extra::model_router::ModelRouter>,
+}
+
+impl Render for ModelRouterHarness {
+    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+        div().w(px(520.)).p_4().child(self.view.clone())
+    }
+}
+
+#[isonomic_ui::test]
+fn the_strategy_switch_moves_by_arrow_and_deploy_goes_live(cx: &mut TestAppContext) {
+    use isonomic_ui_extra::model_router::{
+        ModelRouter, RouterFallback, RouterModel, RouterPolicy, RouterStrategy,
+    };
+
+    let slot = std::rc::Rc::new(std::cell::RefCell::new(None));
+    let keep = slot.clone();
+    let window = open_window_with(cx, move |window, cx| {
+        let view = cx.new(|cx| {
+            ModelRouter::new("kb-mr", "Gateway", window, cx)
+                .environment("prod")
+                .models(vec![
+                    RouterModel::new("a", "Atlas", 2., 0.01),
+                    RouterModel::new("b", "Brook", 1., 0.002),
+                ])
+                .strategies(vec![
+                    RouterStrategy::new("cost", "Cost", &[("a", 1.), ("b", 3.)]),
+                    RouterStrategy::new("quality", "Quality", &[("a", 3.), ("b", 1.)]),
+                ])
+                .live(RouterPolicy {
+                    strategy: "cost".into(),
+                    fallback: RouterFallback {
+                        enabled: false,
+                        from: "a".into(),
+                        to: "b".into(),
+                    },
+                })
+                .version(3)
+        });
+        *keep.borrow_mut() = Some(view.clone());
+        cx.new(|_| ModelRouterHarness { view })
+    });
+    let view = slot.borrow().clone().expect("router built");
+    cx.update_window(window.into(), |_, window, cx| {
+        window.render_frame(cx);
+        assert!(
+            window
+                .try_find_by_label("Atlas, 25% of traffic, p95 2.00 seconds, $0.0100 per 1K tokens")
+                .is_some()
+        );
+        assert!(
+            window
+                .try_find_by_label("Policy v3  ·  Live on prod")
+                .is_some()
+        );
+        // The strategy switch is the first stop.
+        window.focus_next(cx);
+        window.press("right", cx);
+        window.render_frame(cx);
+    })
+    .unwrap();
+    assert_eq!(
+        cx.update(|cx| view.read(cx).policy().strategy.clone())
+            .as_ref(),
+        "quality"
+    );
+    cx.update_window(window.into(), |_, window, cx| {
+        window.render_frame(cx);
+        assert!(
+            window
+                .try_find_by_label("Unsaved changes  ·  v3 is live")
+                .is_some()
+        );
+    })
+    .unwrap();
+    cx.update(|cx| view.update(cx, |router, cx| router.deploy(cx)));
+    assert!(cx.update(|cx| view.read(cx).is_deploying()));
+    cx.update(|cx| view.update(cx, |router, cx| router.deployed(cx)));
+    cx.update_window(window.into(), |_, window, cx| {
+        window.render_frame(cx);
+        assert!(
+            window
+                .try_find_by_label("Policy v4  ·  Live on prod")
+                .is_some()
+        );
+    })
+    .unwrap();
 }

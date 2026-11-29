@@ -46,6 +46,7 @@ mod inline_edit_story;
 mod input_completion;
 mod input_group_story;
 mod input_story;
+mod input_suggestions;
 mod input_tokens;
 mod kbd_story;
 mod label_story;

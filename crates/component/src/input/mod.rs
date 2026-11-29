@@ -4,6 +4,8 @@
 mod clear_button;
 mod content_type;
 mod input;
+mod list_input;
+pub use list_input::ListInput;
 mod token;
 pub use isonomic_ui_base::input::{
     ActivateToken, InlineToken, InlineTokenClickEvent, InlineTokenContext, InlineTokenError,
@@ -46,6 +48,7 @@ pub use isonomic_ui_base::input::{
     TextareaState, ToggleCodeActions, Undo, WrappingIndent, highlight_characters,
     highlight_contains, highlight_prefix,
 };
+pub use isonomic_ui_base::input::{CorrectSpelling, LearnSpelling, SpellChecker};
 pub use isonomic_ui_base::input::{EditorMode, InputMode, InputModeKind, TextareaMode};
 #[doc(hidden)]
 mod editor;

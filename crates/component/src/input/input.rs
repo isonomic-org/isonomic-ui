@@ -697,6 +697,7 @@ impl RenderOnce for Input {
         state.set_readonly(self.readonly, cx);
         state.set_text_align(text_align, cx);
         let custom = self.context_menu_builder.clone();
+        let speller = state.spelling_lookup();
         state.on_context_menu(
             Rc::new(move |_, capabilities, position, window, cx| {
                 let menu = if let Some(custom) = custom.as_ref() {
@@ -707,6 +708,31 @@ impl RenderOnce for Input {
                     // rejects the items that would change the text.
                     let editable = enabled && !capabilities.is_readonly();
                     let mut menu = NativeMenu::new();
+                    // A misspelled word under the pointer offers its fixes first.
+                    if let Some((_, suggestions)) = editable.then(|| speller(cx)).flatten() {
+                        if suggestions.is_empty() {
+                            menu = menu.menu_with_disabled(
+                                t!("Input.No Spelling Suggestions"),
+                                true,
+                                Box::new(isonomic_ui_base::input::LearnSpelling),
+                            );
+                        }
+                        for suggestion in suggestions.into_iter().take(5) {
+                            menu = menu.menu(
+                                suggestion.clone(),
+                                Box::new(isonomic_ui_base::input::CorrectSpelling {
+                                    replacement: suggestion.to_string(),
+                                }),
+                            );
+                        }
+                        menu = menu
+                            .separator()
+                            .menu(
+                                t!("Input.Learn Spelling"),
+                                Box::new(isonomic_ui_base::input::LearnSpelling),
+                            )
+                            .separator();
+                    }
                     if capabilities.is_code_editor() {
                         menu = menu
                             .menu_with_disabled(

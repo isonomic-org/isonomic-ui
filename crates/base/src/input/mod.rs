@@ -75,6 +75,9 @@ mod scrollbar_presentation;
 mod search;
 #[path = "base/selection.rs"]
 mod selection;
+#[path = "base/spelling.rs"]
+mod spelling;
+pub use spelling::{CorrectSpelling, LearnSpelling, SpellChecker};
 #[path = "base/state.rs"]
 mod state;
 #[path = "base/tab_stops.rs"]
