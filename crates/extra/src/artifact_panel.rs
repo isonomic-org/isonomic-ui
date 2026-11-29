@@ -3,37 +3,50 @@
 
 //! Artifact panel: a generated piece of work shown beside a conversation.
 //!
-//! The header names the artifact and carries copy, download and close. Under
-//! it, Preview and Source tabs switch between the rendered result and its
-//! text, and a version picker steps back and forth through earlier versions
-//! or jumps to one from a list. An older version says so above the content,
-//! with a way back to the latest. Copying puts the shown version's source on
-//! the clipboard; copy, download and close are reported as events.
+//! The header names the artifact, its kind and when the shown version was
+//! made, and steps back and forth through the versions. Under it, Preview
+//! and Source switch between the rendered result and its numbered text, with
+//! copy, download, open and close beside them. New content slides in from
+//! the side it comes from. An older version says so under the content, with
+//! a way back to the latest or a restore. Opt in, every version is listed
+//! beside the content with its note and time.
 //!
-//! Keys: the tabs and buttons are ordinary tab stops; `[` and `]` step to the
-//! previous and next version from anywhere inside the panel.
+//! Keys: the tabs and buttons are ordinary tab stops; the arrow keys step on
+//! the version stepper, and `[` and `]` step from anywhere inside the panel.
 
 use std::rc::Rc;
 
 use isonomic_ui::assets::IconName as CatalogIcon;
 use isonomic_ui::base::TestSupportExt as _;
 use isonomic_ui::component::{
-    ActiveTheme as _, Disableable as _, Icon, IconName, Sizable as _, StyledExt as _,
-    TextRole as _,
+    ActiveTheme as _, Disableable as _, Icon, IconName, Selectable as _, Sizable as _,
+    StyledExt as _, TextRole as _,
     button::{Button, ButtonVariants as _},
     clipboard::Clipboard,
     h_flex,
-    menu::{DropdownMenu as _, PopupMenuItem},
+    rolling_number::RollingNumber,
     tab::{Tab, TabBar},
+    tag::Tag,
     v_flex,
 };
 use isonomic_ui::{
-    AnyElement, App, ElementId, InteractiveElement as _, IntoElement, KeyDownEvent,
-    ParentElement as _, Pixels, RenderOnce, Role, SharedString, StatefulInteractiveElement as _,
-    StyleRefinement, Styled, Window, div, px,
+    Animation, AnimationExt as _, AnyElement, App, ElementId, InteractiveElement as _, IntoElement,
+    KeyDownEvent, ParentElement as _, Pixels, RenderOnce, Role, SharedString,
+    StatefulInteractiveElement as _, StyleRefinement, Styled, Window, div,
+    prelude::FluentBuilder as _, px,
 };
 
-use crate::common::{inset, panel, shell, shell_header};
+use crate::common::{ease_out, panel, shell, shell_header};
+
+/// How long new content takes to slide in, and how far it travels.
+const SLIDE: std::time::Duration = std::time::Duration::from_millis(240);
+const SLIDE_BY: f32 = 16.;
+/// The line number column of the source.
+const GUTTER: f32 = 40.;
+/// The tallest the source grows before it scrolls.
+const SOURCE_MAX: f32 = 320.;
+/// The width of the version list.
+const LIST_WIDTH: f32 = 208.;
 
 type Preview = Rc<dyn Fn(&mut Window, &mut App) -> AnyElement>;
 type IndexHandler = Rc<dyn Fn(usize, &mut Window, &mut App)>;
@@ -158,6 +171,16 @@ pub fn version_line(version: &ArtifactVersion) -> String {
     parts.join(" · ")
 }
 
+/// How the content last changed: a count of changes, the side it came in
+/// from (1 from the right, -1 from the left, 0 in place), and whether a key
+/// moved it, which skips the slide.
+#[derive(Clone, Copy, Default)]
+struct Slide {
+    turn: usize,
+    direction: f32,
+    keyboard: bool,
+}
+
 /// The version the caller gave last, and the one on screen.
 #[derive(Clone, Copy)]
 struct Picked<T: Copy> {
@@ -182,6 +205,9 @@ pub struct ArtifactPanel {
     on_copy: Option<CopyHandler>,
     on_download: Option<DownloadHandler>,
     on_close: Option<CloseHandler>,
+    on_open: Option<IndexHandler>,
+    on_restore: Option<IndexHandler>,
+    version_list: bool,
 }
 
 impl ArtifactPanel {
@@ -200,12 +226,15 @@ impl ArtifactPanel {
             versions: Vec::new(),
             version: None,
             tab: ArtifactTab::Preview,
-            min_height: px(320.),
+            min_height: px(256.),
             on_version: None,
             on_tab: None,
             on_copy: None,
             on_download: None,
             on_close: None,
+            on_open: None,
+            on_restore: None,
+            version_list: false,
         }
     }
 
@@ -234,7 +263,7 @@ impl ArtifactPanel {
         self
     }
 
-    /// The least height of the content area. 320px by default.
+    /// The least height of the content area. 256px by default.
     pub fn min_height(mut self, height: impl Into<Pixels>) -> Self {
         self.min_height = height.into();
         self
@@ -276,6 +305,26 @@ impl ArtifactPanel {
         self
     }
 
+    /// Show an Open button that asks the host to open the shown version
+    /// elsewhere, with its index.
+    pub fn on_open(mut self, handler: impl Fn(usize, &mut Window, &mut App) + 'static) -> Self {
+        self.on_open = Some(Rc::new(handler));
+        self
+    }
+
+    /// Offer Restore while an older version is shown, with its index.
+    pub fn on_restore(mut self, handler: impl Fn(usize, &mut Window, &mut App) + 'static) -> Self {
+        self.on_restore = Some(Rc::new(handler));
+        self
+    }
+
+    /// List every version beside the content, newest first, each with its
+    /// note and time.
+    pub fn version_list(mut self) -> Self {
+        self.version_list = true;
+        self
+    }
+
     /// Show a Close button.
     pub fn on_close(mut self, handler: impl Fn(&mut Window, &mut App) + 'static) -> Self {
         self.on_close = Some(Rc::new(handler));
@@ -292,10 +341,10 @@ impl Styled for ArtifactPanel {
 impl RenderOnce for ArtifactPanel {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let part = |name: &str| ElementId::NamedChild(self.id.clone().into(), name.into());
+        let still = cx.reduce_motion();
         let theme = cx.theme();
         let quiet = theme.muted_foreground;
         let mono = theme.mono_font_family.clone();
-        let info = theme.info;
         let count = self.versions.len();
         let last = count.saturating_sub(1);
 
@@ -329,22 +378,38 @@ impl RenderOnce for ArtifactPanel {
         }
         let tab = tab_state.read(cx).shown;
 
-        // Moves to a version and tells the host.
-        let go: Rc<dyn Fn(usize, &mut Window, &mut App)> = {
+        // Which way the content last slid, and whether a key moved it.
+        let slide_state = window.use_keyed_state(part("slide"), cx, |_, _| Slide::default());
+        let slide = *slide_state.read(cx);
+
+        // Moves to a version and tells the host. Newer versions come in from
+        // the right; a key press moves without sliding.
+        let go: Rc<dyn Fn(usize, bool, &mut Window, &mut App)> = {
             let state = version_state.clone();
+            let slide = slide_state.clone();
             let handler = self.on_version.clone();
-            Rc::new(move |to: usize, window: &mut Window, cx: &mut App| {
-                if state.read(cx).shown == to {
-                    return;
-                }
-                state.update(cx, |state, cx| {
-                    state.shown = to;
-                    cx.notify();
-                });
-                if let Some(handler) = &handler {
-                    handler(to, window, cx);
-                }
-            })
+            Rc::new(
+                move |to: usize, keyboard: bool, window: &mut Window, cx: &mut App| {
+                    let from = state.read(cx).shown;
+                    if from == to {
+                        return;
+                    }
+                    state.update(cx, |state, cx| {
+                        state.shown = to;
+                        cx.notify();
+                    });
+                    slide.update(cx, |slide, _| {
+                        *slide = Slide {
+                            turn: slide.turn + 1,
+                            direction: if to > from { 1. } else { -1. },
+                            keyboard,
+                        }
+                    });
+                    if let Some(handler) = &handler {
+                        handler(to, window, cx);
+                    }
+                },
+            )
         };
 
         let current = self.versions.get(shown).cloned();
@@ -357,7 +422,70 @@ impl RenderOnce for ArtifactPanel {
             .map(|v| v.label.clone())
             .unwrap_or_default();
 
-        // Header actions: copy, download, close.
+        // The version stepper in the header: back, "v3 of 4", forward. The
+        // arrow keys step while it has focus.
+        let stepper = (count > 0).then(|| {
+            let back = go.clone();
+            let forward = go.clone();
+            let keys = go.clone();
+            h_flex()
+                .id(part("stepper"))
+                .gap_0p5()
+                .role(Role::Group)
+                .aria_label(format!(
+                    "Version {label}, {}{}",
+                    position_text(shown, count),
+                    if shown == last { ", latest" } else { "" }
+                ))
+                .on_key_down(move |event: &KeyDownEvent, window, cx| {
+                    let delta = match event.keystroke.key.as_str() {
+                        "left" => -1,
+                        "right" => 1,
+                        _ => return,
+                    };
+                    keys(step_version(shown, delta, count), true, window, cx);
+                    cx.stop_propagation();
+                })
+                .child(
+                    Button::new(part("older"))
+                        .ghost()
+                        .small()
+                        .icon(IconName::ChevronLeft)
+                        .disabled(shown == 0)
+                        .tooltip("Older version")
+                        .accessibility_label("Older version")
+                        .on_click(move |_, window, cx| {
+                            back(step_version(shown, -1, count), false, window, cx)
+                        }),
+                )
+                .child(
+                    h_flex()
+                        .min_w(px(56.))
+                        .justify_center()
+                        .gap_1()
+                        .font_family(mono.clone())
+                        .text_caption()
+                        .text_color(quiet)
+                        .child(
+                            RollingNumber::new(part("label"), label.clone()).line_height(px(16.)),
+                        )
+                        .child(format!("of {count}")),
+                )
+                .child(
+                    Button::new(part("newer"))
+                        .ghost()
+                        .small()
+                        .icon(IconName::ChevronRight)
+                        .disabled(shown >= last)
+                        .tooltip("Newer version")
+                        .accessibility_label("Newer version")
+                        .on_click(move |_, window, cx| {
+                            forward(step_version(shown, 1, count), false, window, cx)
+                        }),
+                )
+        });
+
+        // Under the header: the view switch, then copy, download, open, close.
         let copy = (count > 0).then(|| {
             let handler = self.on_copy.clone();
             Clipboard::new(part("copy"))
@@ -388,6 +516,15 @@ impl RenderOnce for ArtifactPanel {
                     .accessibility_label(format!("Download {}", request.file_name))
                     .on_click(move |_, window, cx| handler(&request, window, cx))
             });
+        let open = self.on_open.clone().filter(|_| count > 0).map(|handler| {
+            Button::new(part("open"))
+                .ghost()
+                .small()
+                .icon(Icon::new(CatalogIcon::Launch))
+                .tooltip("Open")
+                .accessibility_label(format!("Open {label}"))
+                .on_click(move |_, window, cx| handler(shown, window, cx))
+        });
         let close = self.on_close.clone().map(|handler| {
             Button::new(part("close"))
                 .ghost()
@@ -397,20 +534,10 @@ impl RenderOnce for ArtifactPanel {
                 .accessibility_label(format!("Close {}", self.title))
                 .on_click(move |_, window, cx| handler(window, cx))
         });
-        let aside = h_flex()
-            .gap_1()
-            .children(copy)
-            .children(download)
-            .children(close);
 
-        let subtitle = match &self.kind {
-            Some(kind) => format!("{kind} · {}", self.file_name),
-            None => self.file_name.to_string(),
-        };
-
-        // Preview and Source.
         let tabs = {
             let state = tab_state.clone();
+            let slide = slide_state.clone();
             let handler = self.on_tab.clone();
             TabBar::new(part("tabs"))
                 .segmented()
@@ -419,16 +546,8 @@ impl RenderOnce for ArtifactPanel {
                     ArtifactTab::Preview => 0,
                     ArtifactTab::Source => 1,
                 })
-                .child(
-                    Tab::new()
-                        .icon(Icon::new(CatalogIcon::View))
-                        .label("Preview"),
-                )
-                .child(
-                    Tab::new()
-                        .icon(Icon::new(CatalogIcon::Code))
-                        .label("Source"),
-                )
+                .child(Tab::new().label("Preview"))
+                .child(Tab::new().label("Source"))
                 .on_click(move |ix: &usize, window, cx| {
                     let next = if *ix == 0 {
                         ArtifactTab::Preview
@@ -439,116 +558,33 @@ impl RenderOnce for ArtifactPanel {
                         state.shown = next;
                         cx.notify();
                     });
+                    // A new face fades in where it stands.
+                    slide.update(cx, |slide, _| {
+                        *slide = Slide {
+                            turn: slide.turn + 1,
+                            direction: 0.,
+                            keyboard: false,
+                        }
+                    });
                     if let Some(handler) = &handler {
                         handler(next, window, cx);
                     }
                 })
         };
-
-        // The version picker: back, a list, forward.
-        let picker = (count > 0).then(|| {
-            let back = go.clone();
-            let forward = go.clone();
-            let versions = self.versions.clone();
-            let list_go = go.clone();
-            h_flex()
-                .gap_0p5()
-                .child(
-                    Button::new(part("older"))
-                        .ghost()
-                        .small()
-                        .icon(IconName::ChevronLeft)
-                        .disabled(shown == 0)
-                        .tooltip("Older version")
-                        .accessibility_label("Older version")
-                        .on_click(move |_, window, cx| {
-                            back(step_version(shown, -1, count), window, cx)
-                        }),
-                )
-                .child(
-                    Button::new(part("versions"))
-                        .ghost()
-                        .small()
-                        .dropdown_caret(true)
-                        .accessibility_label(format!(
-                            "Version {label}, {}{}. Choose a version",
-                            position_text(shown, count),
-                            if shown == last { ", latest" } else { "" }
-                        ))
-                        .child(
-                            h_flex()
-                                .gap(px(6.))
-                                .child(Icon::new(CatalogIcon::Version).size(px(14.)))
-                                .child(div().text_label_small().child(label.clone()))
-                                .child(
-                                    div()
-                                        .text_caption()
-                                        .font_family(mono.clone())
-                                        .text_color(quiet)
-                                        .child(position_text(shown, count)),
-                                ),
-                        )
-                        .dropdown_menu(move |mut menu, _, _| {
-                            menu = menu.min_w(px(240.)).label("Versions");
-                            for (ix, version) in versions.iter().enumerate().rev() {
-                                let go = list_go.clone();
-                                let mut line = version_line(version);
-                                if ix == versions.len() - 1 {
-                                    line.push_str(" · latest");
-                                }
-                                menu = menu.item(
-                                    PopupMenuItem::new(line)
-                                        .checked(ix == shown)
-                                        .on_click(move |_, window, cx| go(ix, window, cx)),
-                                );
-                            }
-                            menu
-                        }),
-                )
-                .child(
-                    Button::new(part("newer"))
-                        .ghost()
-                        .small()
-                        .icon(IconName::ChevronRight)
-                        .disabled(shown >= last)
-                        .tooltip("Newer version")
-                        .accessibility_label("Newer version")
-                        .on_click(move |_, window, cx| {
-                            forward(step_version(shown, 1, count), window, cx)
-                        }),
-                )
-        });
-
-        // An older version says so, with the way back.
-        let older_note = (count > 0 && shown < last).then(|| {
-            let latest = go.clone();
-            h_flex()
-                .gap_2()
-                .px_3()
-                .py(px(6.))
-                .rounded(px(10.))
-                .bg(info.opacity(0.1))
-                .text_caption()
-                .child(
-                    Icon::new(CatalogIcon::RecentlyViewed)
-                        .size(px(14.))
-                        .text_color(info),
-                )
-                .child(
-                    div()
-                        .flex_1()
-                        .min_w_0()
-                        .truncate()
-                        .child(format!("Older version, {label}")),
-                )
-                .child(
-                    Button::new(part("latest"))
-                        .ghost()
-                        .xsmall()
-                        .label("Back to latest")
-                        .on_click(move |_, window, cx| latest(last, window, cx)),
-                )
-        });
+        let toolbar = h_flex()
+            .justify_between()
+            .gap_2()
+            .px(px(6.))
+            .pb_2()
+            .child(tabs)
+            .child(
+                h_flex()
+                    .gap_0p5()
+                    .children(copy)
+                    .children(download)
+                    .children(open)
+                    .children(close),
+            );
 
         let body: AnyElement = match (&current, tab) {
             (None, _) => empty(quiet, "Nothing has been made yet.").into_any_element(),
@@ -556,6 +592,11 @@ impl RenderOnce for ArtifactPanel {
                 Some(preview) => div()
                     .id(part("preview"))
                     .size_full()
+                    .min_h(self.min_height)
+                    .flex()
+                    .items_center()
+                    .justify_center()
+                    .p_5()
                     .overflow_y_scroll()
                     .child(preview(window, cx))
                     .into_any_element(),
@@ -563,66 +604,199 @@ impl RenderOnce for ArtifactPanel {
                     quiet,
                     "This version has no preview. Its text is under Source.",
                 )
+                .min_h(self.min_height)
                 .into_any_element(),
             },
             (Some(version), ArtifactTab::Source) => {
                 let lines = source_lines(&version.source);
-                let digits = gutter_digits(lines.len());
-                let numbers = v_flex()
-                    .flex_none()
-                    .pr_3()
-                    .text_color(look_faint(cx))
-                    .children((1..=lines.len()).map(move |n| {
-                        div()
-                            .flex()
-                            .justify_end()
-                            .w(px(8. * digits as f32))
-                            .child(n.to_string())
-                    }));
-                let text = v_flex()
-                    .flex_1()
-                    .min_w_0()
-                    .children(lines.iter().map(|line| {
-                        div().whitespace_nowrap().child(if line.is_empty() {
+                let rows = lines.iter().enumerate().map(|(ix, line)| {
+                    h_flex()
+                        .items_start()
+                        .child(
+                            div()
+                                .w(px(GUTTER))
+                                .flex_none()
+                                .pr_3()
+                                .flex()
+                                .justify_end()
+                                .text_color(look_faint(cx))
+                                .child((ix + 1).to_string()),
+                        )
+                        .child(div().flex_1().min_w_0().pr_4().child(if line.is_empty() {
                             SharedString::from(" ")
                         } else {
                             SharedString::from(line.to_string())
-                        })
-                    }));
-                inset(cx)
+                        }))
+                });
+                div()
                     .id(part("source"))
                     .size_full()
-                    .p_3()
+                    .min_h(self.min_height)
+                    .max_h(px(SOURCE_MAX))
+                    .py_3()
                     .overflow_y_scroll()
                     .role(Role::Group)
                     .aria_label(format!("Source of {label}, {} lines", lines.len()))
                     .font_family(mono.clone())
                     .text_size(px(12.))
                     .line_height(px(20.))
-                    .child(h_flex().items_start().child(numbers).child(text))
+                    .children(rows)
                     .into_any_element()
             }
         };
+        // Each new version or face slides in from the side it comes from.
+        let body = if still || slide.keyboard || slide.turn == 0 {
+            body
+        } else {
+            let direction = slide.direction;
+            let ease = ease_out();
+            div()
+                .relative()
+                .size_full()
+                .child(body)
+                .with_animation(
+                    part(&format!("slide-{}", slide.turn)),
+                    Animation::new(SLIDE),
+                    move |this, time| {
+                        let shown = ease.sample(time);
+                        this.opacity(shown)
+                            .left(px(direction * SLIDE_BY * (1. - shown)))
+                    },
+                )
+                .into_any_element()
+        };
 
-        let footer = current.as_ref().map(|version| {
+        // An older version says so, with the way back or a restore.
+        let older_bar = (count > 0 && shown < last).then(|| {
+            let latest = go.clone();
+            let latest_label = self.versions[last].label.clone();
+            let restore = self.on_restore.clone();
             h_flex()
-                .gap_2()
-                .text_caption()
-                .text_color(quiet)
+                .justify_between()
+                .gap_3()
+                .p_2()
+                .pl_4()
                 .child(
-                    div()
-                        .flex_1()
+                    h_flex()
                         .min_w_0()
-                        .truncate()
-                        .child(version_line(version)),
+                        .gap(px(6.))
+                        .text_body()
+                        .text_color(quiet)
+                        .child(
+                            Icon::new(CatalogIcon::RecentlyViewed)
+                                .size(px(14.))
+                                .flex_none(),
+                        )
+                        .child(
+                            div()
+                                .min_w_0()
+                                .truncate()
+                                .child(format!("Viewing {label}, latest is {latest_label}")),
+                        ),
                 )
-                .child(
-                    div()
-                        .flex_none()
-                        .font_family(mono.clone())
-                        .child(format!("{} lines", source_lines(&version.source).len())),
-                )
+                .child(match restore {
+                    Some(restore) => Button::new(part("restore"))
+                        .primary()
+                        .small()
+                        .label("Restore")
+                        .on_click(move |_, window, cx| restore(shown, window, cx)),
+                    None => Button::new(part("latest"))
+                        .ghost()
+                        .small()
+                        .label("Back to latest")
+                        .on_click(move |_, window, cx| latest(last, false, window, cx)),
+                })
         });
+
+        let canvas = panel(cx)
+            .flex_1()
+            .min_w_0()
+            .flex()
+            .flex_col()
+            .overflow_hidden()
+            .child(div().flex_1().flex().flex_col().child(body))
+            .children(older_bar);
+
+        // The opt-in list of versions beside the content, newest first.
+        let list = self.version_list.then(|| {
+            let lines = self.versions.iter().enumerate().rev().map(|(ix, version)| {
+                let go = go.clone();
+                let active = ix == shown;
+                Button::new(part(&format!("pick-{ix}")))
+                    .ghost()
+                    .selected(active)
+                    .w_full()
+                    .h_auto()
+                    .px_3()
+                    .py_2()
+                    .rounded(px(16.))
+                    .accessibility_label(format!(
+                        "{}{}",
+                        version_line(version),
+                        if ix == last { ", current" } else { "" }
+                    ))
+                    .on_click(move |_, window, cx| go(ix, false, window, cx))
+                    .child(
+                        v_flex()
+                            .w_full()
+                            .items_start()
+                            .child(
+                                h_flex()
+                                    .gap_2()
+                                    .text_label()
+                                    .child(version.label.clone())
+                                    .when(ix == last, |this| {
+                                        this.child(
+                                            Tag::success().small().rounded_full().child("Current"),
+                                        )
+                                    }),
+                            )
+                            .when_some(version.note.clone(), |this, note| {
+                                this.child(
+                                    div()
+                                        .mt(px(2.))
+                                        .text_caption()
+                                        .text_color(quiet)
+                                        .line_clamp(2)
+                                        .child(note),
+                                )
+                            })
+                            .when_some(version.time.clone(), |this, time| {
+                                this.child(
+                                    div()
+                                        .mt(px(2.))
+                                        .text_size(px(11.))
+                                        .line_height(px(16.))
+                                        .text_color(quiet.opacity(0.8))
+                                        .child(time),
+                                )
+                            }),
+                    )
+            });
+            panel(cx).w(px(LIST_WIDTH)).flex_none().p(px(6.)).child(
+                v_flex()
+                    .id(part("versions-list"))
+                    .gap_0p5()
+                    .role(Role::List)
+                    .aria_label("Versions")
+                    .children(lines),
+            )
+        });
+
+        let subtitle = h_flex()
+            .gap(px(6.))
+            .min_w_0()
+            .when_some(self.kind.clone(), |this, kind| {
+                this.child(Tag::secondary().small().child(kind))
+            })
+            .child(
+                div().min_w_0().truncate().child(
+                    current
+                        .as_ref()
+                        .and_then(|v| v.time.clone())
+                        .unwrap_or_else(|| self.file_name.clone()),
+                ),
+            );
 
         let key_go = go.clone();
         shell(cx)
@@ -653,41 +827,24 @@ impl RenderOnce for ArtifactPanel {
                 if count == 0 {
                     return;
                 }
-                key_go(step_version(shown, delta, count), window, cx);
+                key_go(step_version(shown, delta, count), true, window, cx);
                 cx.stop_propagation();
             })
             .child(shell_header(
                 Some(Icon::new(CatalogIcon::Document)),
                 self.title.clone(),
                 Some(subtitle.into_any_element()),
-                Some(aside.into_any_element()),
+                stepper.map(|stepper| stepper.into_any_element()),
                 cx,
             ))
+            .child(toolbar)
             .child(
-                panel(cx)
+                h_flex()
                     .flex_1()
-                    .flex()
-                    .flex_col()
-                    .gap_3()
-                    .p_3()
-                    .child(
-                        h_flex()
-                            .justify_between()
-                            .flex_wrap()
-                            .gap_2()
-                            .child(tabs)
-                            .children(picker),
-                    )
-                    .children(older_note)
-                    .child(
-                        div()
-                            .flex_1()
-                            .min_h(self.min_height)
-                            .flex()
-                            .flex_col()
-                            .child(body),
-                    )
-                    .children(footer),
+                    .items_stretch()
+                    .gap(px(6.))
+                    .children(list)
+                    .child(canvas),
             )
             .refine_style(&self.style)
     }
@@ -699,7 +856,7 @@ fn look_faint(cx: &App) -> isonomic_ui::Hsla {
 }
 
 /// A quiet message where content would be.
-fn empty(quiet: isonomic_ui::Hsla, text: &'static str) -> impl IntoElement {
+fn empty(quiet: isonomic_ui::Hsla, text: &'static str) -> isonomic_ui::Div {
     v_flex()
         .size_full()
         .flex_1()
