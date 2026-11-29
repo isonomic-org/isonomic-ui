@@ -505,7 +505,6 @@ impl RenderOnce for RunWindow {
         let ruler = {
             let drag = drag.clone();
             let drag_up = drag.clone();
-            let bounds = bounds.clone();
             let apply = apply.clone();
             div()
                 .id(part("ruler"))
