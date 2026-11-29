@@ -21,9 +21,8 @@ use std::{
 };
 
 use isonomic_ui::assets::IconName as CatalogIcon;
-use isonomic_ui::component::TextRole as _;
 use isonomic_ui::component::{
-    ActiveTheme as _, IconName, Rope, Selectable as _, Sizable as _, StyledExt as _,
+    ActiveTheme as _, Rope, Selectable as _, Sizable as _, Size, StyledExt as _,
     button::{Button, ButtonVariants as _},
     clipboard::Clipboard,
     h_flex,
@@ -32,14 +31,20 @@ use isonomic_ui::component::{
     v_flex,
 };
 use isonomic_ui::{
-    AnyElement, App, ElementId, HighlightStyle, Hsla, InteractiveElement as _, IntoElement,
-    ParentElement as _, Pixels, RenderOnce, SharedString, StatefulInteractiveElement as _,
+    AnyElement, App, ElementId, HighlightStyle, InteractiveElement as _, IntoElement,
+    ParentElement as _, Pixels, RenderOnce, Role, SharedString, StatefulInteractiveElement as _,
     StyleRefinement, Styled, StyledText, Window, div, linear_color_stop, linear_gradient,
-    prelude::FluentBuilder as _, px, relative,
+    prelude::FluentBuilder as _, px,
 };
 
-const LINE_HEIGHT: Pixels = px(20.);
-const INSET: Pixels = px(14.);
+use crate::common::{panel, shell};
+
+const LINE_HEIGHT: Pixels = px(24.);
+const INSET: Pixels = px(16.);
+/// Width of the line number column.
+const GUTTER: Pixels = px(40.);
+/// Height of the fade over a folded snippet's last lines.
+const FOLD_FADE: Pixels = px(96.);
 
 /// A folded block keeps at least this many lines out of sight, so the fold
 /// never hides just one or two lines behind a row of the same height.
@@ -234,7 +239,17 @@ fn folded_lines(total: usize, fold_after: Option<usize>) -> Option<usize> {
 /// The fold row's words: what pressing it does.
 fn fold_words(total: usize, shown: usize, expanded: bool) -> String {
     if expanded {
-        "Show fewer lines".to_string()
+        "Collapse".to_string()
+    } else {
+        let _ = shown;
+        format!("Show all {total} lines")
+    }
+}
+
+/// The fold button's spoken name, with how much is hidden.
+fn fold_label(total: usize, shown: usize, expanded: bool) -> String {
+    if expanded {
+        format!("Collapse to the first {shown} lines")
     } else {
         let hidden = total.saturating_sub(shown);
         format!("Show all {total} lines, {hidden} more")
@@ -317,12 +332,9 @@ impl RenderOnce for CodeBlock {
         let ink = theme.foreground;
         let quiet = theme.muted_foreground;
         let faint = theme.muted_foreground.opacity(0.6);
-        let line = theme.border;
-        let panel = theme.background.blend(theme.foreground.opacity(0.02));
-        let mark = theme.info.opacity(0.08);
-        let mark_edge = theme.info.opacity(0.6);
-        let clear = theme.transparent;
-        let radius = theme.radius_lg;
+        let surface = theme.background;
+        let mark = theme.info.opacity(0.1);
+        let mark_ink = theme.info;
         let mono = theme.mono_font_family.clone();
         let highlight_theme = theme.highlight_theme.clone();
 
@@ -369,37 +381,26 @@ impl RenderOnce for CodeBlock {
             _ => total,
         };
 
-        let label = self
-            .filename
-            .clone()
-            .or_else(|| self.language.as_deref().map(language_label));
+        let title = self.filename.clone();
+        // The language rides in a tag: always without a file name, and beside
+        // one when asked.
         let tag = self
             .language
             .as_deref()
-            .filter(|_| self.language_tag && self.filename.is_some())
+            .filter(|_| self.language_tag || self.filename.is_none())
             .map(language_label);
-        let has_header = label.is_some() || self.copyable || self.wrap_toggle;
-        let digits = lines.len().to_string().len() as f32;
-        let gutter_width = px(digits * 7.5 + 30.);
+        let has_header = title.is_some() || tag.is_some() || self.copyable || self.wrap_toggle;
         let line_numbers = self.line_numbers;
         let lines = &lines[..shown];
         let is_marked = |ix: usize| self.marked.contains(&(ix + 1));
 
-        // The tint and the thin edge of a marked line, on whichever element
-        // starts the line. Unmarked lines keep the edge's width so text aligns.
-        let paint = |marked: bool, this: isonomic_ui::Div| -> isonomic_ui::Div {
-            this.border_l_2()
-                .border_color(if marked { mark_edge } else { clear })
-                .when(marked, |this| this.bg(mark))
-        };
         let number = |ix: usize, marked: bool| {
             div()
                 .flex_none()
-                .w(gutter_width)
+                .w(GUTTER)
                 .h(LINE_HEIGHT)
-                .pl(px(14.))
-                .pr(INSET)
-                .text_color(if marked { quiet } else { faint })
+                .pr(px(12.))
+                .text_color(if marked { mark_ink } else { faint })
                 .text_right()
                 .child((ix + 1).to_string())
         };
@@ -416,7 +417,9 @@ impl RenderOnce for CodeBlock {
                 .w_full()
                 .children(lines.iter().enumerate().map(|(ix, line)| {
                     let marked = is_marked(ix);
-                    paint(marked, h_flex().items_start())
+                    h_flex()
+                        .items_start()
+                        .when(marked, |this| this.bg(mark))
                         .when(line_numbers, |this| this.child(number(ix, marked)))
                         .child(code(line, div().flex_1().min_w_0().min_h(LINE_HEIGHT)))
                 }))
@@ -429,17 +432,14 @@ impl RenderOnce for CodeBlock {
                     .flex_none()
                     .children(lines.iter().enumerate().map(|(ix, _)| {
                         let marked = is_marked(ix);
-                        paint(marked, div()).child(number(ix, marked))
+                        div()
+                            .when(marked, |this| this.bg(mark))
+                            .child(number(ix, marked))
                     }))
             });
             let rows = lines.iter().enumerate().map(|(ix, line)| {
-                let marked = is_marked(ix);
-                let row = code(line, div().h(LINE_HEIGHT).whitespace_nowrap());
-                if line_numbers {
-                    row.when(marked, |this| this.bg(mark))
-                } else {
-                    paint(marked, row)
-                }
+                code(line, div().h(LINE_HEIGHT).whitespace_nowrap())
+                    .when(is_marked(ix), |this| this.bg(mark))
             });
             h_flex()
                 .items_start()
@@ -461,15 +461,17 @@ impl RenderOnce for CodeBlock {
             let on_wrap_change = self.on_wrap_change.clone();
             Button::new((self.id.clone(), "wrap"))
                 .ghost()
-                .xsmall()
+                .large()
+                .icon_size(Size::Small)
+                .rounded_full()
                 .icon(CatalogIcon::TextWrap)
                 .selected(wrap)
                 .toggled(wrap)
                 .accessibility_label(wrap_words(wrap))
                 .tooltip(if wrap {
-                    "Scroll long lines"
+                    "Disable line wrap"
                 } else {
-                    "Wrap long lines"
+                    "Wrap lines"
                 })
                 .on_click(move |_, window, cx| {
                     view.update(cx, |view, cx| {
@@ -482,133 +484,137 @@ impl RenderOnce for CodeBlock {
                 })
                 .into_any_element()
         });
-        let fold_row = folded.map(|folded_at| {
-            let view = view.clone();
+        let toggle_fold = {
             let on_expand_change = self.on_expand_change.clone();
-            let words = fold_words(total, folded_at, expanded);
-            h_flex()
-                .flex_none()
-                .h(px(32.))
-                .px(px(6.))
-                .border_t_1()
-                .border_color(line)
-                .child(
-                    Button::new((self.id.clone(), "fold"))
-                        .ghost()
-                        .xsmall()
-                        .icon(if expanded {
-                            IconName::ChevronUp
-                        } else {
-                            IconName::ChevronDown
-                        })
-                        .label(words.clone())
-                        .accessibility_label(words)
-                        .on_click(move |_, window, cx| {
-                            view.update(cx, |view, cx| {
-                                view.expanded = Some(!expanded);
-                                cx.notify();
-                            });
-                            if let Some(handler) = &on_expand_change {
-                                handler(!expanded, window, cx);
-                            }
-                        }),
-                )
-        });
-        // A folded block fades its last shown line into the panel, so it
-        // reads as cut off rather than finished.
-        let fade = (folded.is_some() && !expanded).then(|| {
+            move |_: &isonomic_ui::ClickEvent, window: &mut Window, cx: &mut App| {
+                view.update(cx, |view, cx| {
+                    view.expanded = Some(!expanded);
+                    cx.notify();
+                });
+                if let Some(handler) = &on_expand_change {
+                    handler(!expanded, window, cx);
+                }
+            }
+        };
+        // Folded: the last shown lines fade into the panel under a raised
+        // "Show all" button. Unfolded: a quiet "Collapse" below the panel.
+        let fold_over = folded.filter(|_| !expanded).map(|folded_at| {
             div()
                 .absolute()
                 .left_0()
                 .right_0()
                 .bottom_0()
-                .h(px(28.))
+                .h(FOLD_FADE)
+                .flex()
+                .items_end()
+                .justify_center()
+                .pb_3()
                 .bg(linear_gradient(
                     180.,
-                    linear_color_stop(panel.opacity(0.), 0.),
-                    linear_color_stop(panel, 1.),
+                    linear_color_stop(surface.opacity(0.), 0.),
+                    linear_color_stop(surface, 0.8),
                 ))
+                .child(
+                    Button::new((self.id.clone(), "fold"))
+                        .large()
+                        .rounded_full()
+                        .label(fold_words(total, folded_at, false))
+                        .accessibility_label(fold_label(total, folded_at, false))
+                        .on_click(toggle_fold.clone()),
+                )
+        });
+        let fold_under = folded.filter(|_| expanded).map(|folded_at| {
+            h_flex().justify_center().pt(px(6.)).child(
+                Button::new((self.id.clone(), "fold"))
+                    .ghost()
+                    .rounded_full()
+                    .text_color(quiet)
+                    .label(fold_words(total, folded_at, true))
+                    .accessibility_label(fold_label(total, folded_at, true))
+                    .on_click(toggle_fold.clone()),
+            )
         });
 
-        v_flex()
+        shell(cx)
             .id(self.id.clone())
-            .w_full()
             .min_w_0()
-            .overflow_hidden()
-            .rounded(radius)
-            .border_1()
-            .border_color(line)
-            .bg(panel)
+            .role(Role::Group)
+            .aria_label(
+                self.filename
+                    .clone()
+                    .unwrap_or_else(|| SharedString::from("Code")),
+            )
             .text_color(ink)
             .when(has_header, |this| {
                 this.child(header(
-                    label,
+                    title,
                     tag,
                     wrap_button,
                     self.copyable.then(|| {
                         Clipboard::new((self.id.clone(), "copy"))
+                            .large()
+                            .icon_size(Size::Small)
+                            .accessibility_label("Copy code")
+                            .tooltip("Copy code")
                             .value(self.code.clone())
                             .when_some(self.on_copy.clone(), |this, on_copy| {
                                 this.on_copied(move |value, window, cx| on_copy(value, window, cx))
                             })
                     }),
-                    quiet,
-                    line,
+                    mono.clone(),
                 ))
             })
             .child(
-                div()
+                panel(cx)
                     .relative()
                     .w_full()
+                    .overflow_hidden()
                     .child(
                         div()
                             .id("scroll")
                             .w_full()
-                            .py(px(10.))
+                            .py_3()
                             .overflow_y_scroll()
                             .when_some(self.max_height, |this, max_height| this.max_h(max_height))
                             .font_family(mono)
-                            .text_caption()
+                            .text_size(px(13.))
                             .line_height(LINE_HEIGHT)
                             .child(body),
                     )
-                    .children(fade),
+                    .children(fold_over),
             )
-            .children(fold_row)
+            .children(fold_under)
             .refine_style(&self.style)
     }
 }
 
-/// The header row: the name at the start, the language tag after it, and the
-/// wrap toggle and copy button at the end.
+/// The header row: the file name, the language tag after it, and the wrap
+/// toggle and copy button at the end.
 fn header(
-    label: Option<SharedString>,
+    title: Option<SharedString>,
     tag: Option<SharedString>,
     wrap: Option<AnyElement>,
     copy: Option<Clipboard>,
-    quiet: Hsla,
-    line: Hsla,
+    mono: SharedString,
 ) -> impl IntoElement {
     h_flex()
         .flex_none()
         .gap_2()
-        .h(px(36.))
-        .pl(INSET)
-        .pr(px(6.))
-        .border_b_1()
-        .border_color(line)
-        .child(
+        .pl_3()
+        .pr(px(2.))
+        .pt(px(2.))
+        .pb(px(6.))
+        .children(title.map(|title| {
             div()
-                .flex_1()
                 .min_w_0()
                 .truncate()
-                .text_caption()
-                .line_height(relative(1.35))
-                .font_medium()
-                .text_color(quiet)
-                .children(label),
-        )
-        .children(tag.map(|tag| Tag::secondary().xsmall().child(tag)))
+                .font_family(mono)
+                .text_size(px(13.))
+                .line_height(px(20.))
+                .child(title)
+        }))
+        .children(tag.map(|tag| Tag::secondary().child(tag)))
+        .child(div().flex_1())
         .children(wrap)
         .children(copy)
 }
@@ -662,8 +668,10 @@ mod tests {
 
     #[test]
     fn the_fold_row_says_what_it_does() {
-        assert_eq!(fold_words(40, 8, false), "Show all 40 lines, 32 more");
-        assert_eq!(fold_words(40, 8, true), "Show fewer lines");
+        assert_eq!(fold_words(40, 8, false), "Show all 40 lines");
+        assert_eq!(fold_words(40, 8, true), "Collapse");
+        assert_eq!(fold_label(40, 8, false), "Show all 40 lines, 32 more");
+        assert_eq!(fold_label(40, 8, true), "Collapse to the first 8 lines");
     }
 
     #[test]

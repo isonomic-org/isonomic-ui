@@ -563,9 +563,7 @@ fn code_section(
 ) -> impl IntoElement {
     let theme = cx.theme();
     let quiet = theme.muted_foreground;
-    let panel = theme.foreground.opacity(0.03);
-    let border = look::ink::hairline(cx);
-    let radius = theme.radius;
+    let panel = look::ink::wash_strong(cx);
     let mono = theme.mono_font_family.clone();
     let is_long = text.lines().count() > CAPPED_LINES;
 
@@ -576,8 +574,9 @@ fn code_section(
                 .justify_between()
                 .child(
                     div()
-                        .text_caption()
-                        .font_medium()
+                        .text_size(px(13.))
+                        .line_height(px(20.))
+                        .pl_1()
                         .text_color(quiet)
                         .child(label),
                 )
@@ -586,16 +585,15 @@ fn code_section(
         )
         .child(
             div()
-                .p_2p5()
-                .rounded(radius)
-                .border_1()
-                .border_color(border)
+                .px_3()
+                .py(px(10.))
+                .rounded(px(16.))
                 .bg(panel)
                 .font_family(mono)
-                .text_caption()
-                .line_height(relative(1.5))
+                .text_size(px(12.))
+                .line_height(px(20.))
                 .when(is_long && !show_all, |this| {
-                    this.max_h(px(CAPPED_LINES as f32 * 18. + 20.))
+                    this.max_h(px(CAPPED_LINES as f32 * 20. + 20.))
                         .overflow_hidden()
                 })
                 .child(StyledText::new(text).with_highlights(styles)),
@@ -619,8 +617,10 @@ impl RenderOnce for ToolCallCard {
         let ink = theme.foreground;
         let quiet = theme.muted_foreground;
         let fill = theme.background;
+        let frame = theme.muted;
+        let theme_success = theme.success;
+        let theme_info = theme.info;
         let danger = theme.danger;
-        let radius = theme.radius;
         let mono = theme.mono_font_family.clone();
         let highlight_theme = theme.highlight_theme.clone();
 
@@ -786,24 +786,46 @@ impl RenderOnce for ToolCallCard {
             cx,
         );
         let wash = look::ink::wash(cx);
-        let mark: AnyElement = match status {
-            ToolCallStatus::Running => Spinner::new().small().color(quiet).into_any_element(),
-            ToolCallStatus::Success => div()
-                .flex_none()
-                .size(px(16.))
-                .child(
-                    canvas(
-                        |_, _, _| {},
-                        move |bounds, _, window, _| paint_tick(bounds, drawn, ink, window),
+        let ok = theme_success;
+        let brand = theme_info;
+        let (disc_fill, glyph): (_, AnyElement) = match status {
+            ToolCallStatus::Running => (
+                brand.opacity(0.15),
+                Spinner::new().xsmall().color(brand).into_any_element(),
+            ),
+            ToolCallStatus::Success => (
+                ok.opacity(0.15),
+                div()
+                    .flex_none()
+                    .size(px(16.))
+                    .child(
+                        canvas(
+                            |_, _, _| {},
+                            move |bounds, _, window, _| paint_tick(bounds, drawn, ok, window),
+                        )
+                        .size_full(),
                     )
-                    .size_full(),
-                )
-                .into_any_element(),
-            ToolCallStatus::Failed => Icon::new(IconName::CircleAlert)
-                .small()
-                .text_color(danger)
-                .into_any_element(),
+                    .into_any_element(),
+            ),
+            ToolCallStatus::Failed => (
+                danger.opacity(0.15),
+                Icon::new(IconName::Close)
+                    .size(px(14.))
+                    .text_color(danger)
+                    .into_any_element(),
+            ),
         };
+        // The state sits in a tinted disc at the start of the line.
+        let mark = div()
+            .flex()
+            .flex_none()
+            .items_center()
+            .justify_center()
+            .size(px(24.))
+            .rounded_full()
+            .bg(disc_fill)
+            .opacity(entered)
+            .child(glyph);
 
         let mut head_words =
             call_name(&self.name, self.summary.as_deref(), status, time.as_deref());
@@ -838,20 +860,22 @@ impl RenderOnce for ToolCallCard {
             .justify_start()
             .gap_2p5()
             .w_full()
-            .h(px(42.))
-            .px_3()
+            .py(px(6.))
+            .pl(px(6.))
+            .pr(px(10.))
             .line_height(px(20.))
-            .rounded(radius)
-            .bg(look::mix(wash.opacity(0.), wash, lit))
+            .rounded(px(14.))
+            .bg(look::mix(wash.opacity(0.), wash.opacity(0.6), lit))
             .when(is_focused, |this| this.focus_ring_style(window, cx))
-            .child(Icon::new(self.icon).small().flex_none().text_color(quiet))
+            .child(mark)
             .child(
                 div()
                     .flex_none()
                     .max_w(relative(0.5))
                     .truncate()
                     .font_family(mono.clone())
-                    .text_size(px(12.))
+                    .text_size(px(13.))
+                    .font_medium()
                     .child(self.name),
             )
             .child(
@@ -859,32 +883,29 @@ impl RenderOnce for ToolCallCard {
                     .flex_1()
                     .min_w_0()
                     .truncate()
+                    .font_family(mono.clone())
+                    .text_size(px(12.))
                     .text_color(quiet)
                     .children(self.summary),
             )
-            .child(
-                h_flex()
+            .children(time.map(|time| {
+                div()
                     .flex_none()
-                    .gap_1p5()
-                    .opacity(entered)
-                    .child(mark)
-                    .children(time.map(|time| {
-                        div()
-                            .text_caption()
-                            .text_color(if status == ToolCallStatus::Failed {
-                                danger
-                            } else {
-                                quiet
-                            })
-                            .child(time)
-                    })),
-            )
+                    .font_family(mono.clone())
+                    .text_size(px(12.))
+                    .text_color(if status == ToolCallStatus::Failed {
+                        danger
+                    } else {
+                        quiet
+                    })
+                    .child(time)
+            }))
             .child(
-                Icon::new(IconName::ChevronDown)
-                    .xsmall()
+                Icon::new(IconName::ChevronRight)
+                    .size(px(16.))
                     .flex_none()
                     .text_color(quiet)
-                    .rotate(percentage(turn)),
+                    .rotate(percentage(turn * 0.5)),
             );
 
         let body = showing.then(|| {
@@ -904,36 +925,47 @@ impl RenderOnce for ToolCallCard {
 
             let content = v_flex()
                 .w_full()
+                .mt_1()
                 .gap_3()
-                .px_3()
-                .pb_3()
+                .p_3()
+                .rounded(px(14.))
+                .bg(fill)
                 .opacity(shown)
                 .when(status == ToolCallStatus::Failed, |this| {
                     let message = self.error.unwrap_or_else(|| "The tool call failed.".into());
                     this.child(
                         h_flex()
-                            .items_center()
+                            .items_start()
                             .gap_2()
                             .py_2()
                             .pl_3()
                             .pr_2()
-                            .rounded(radius)
-                            .bg(danger.opacity(0.08))
+                            .rounded(px(16.))
+                            .bg(danger.opacity(0.1))
                             .text_color(danger)
                             .child(
-                                Icon::new(IconName::CircleAlert)
-                                    .small()
+                                Icon::new(IconName::Close)
+                                    .size(px(14.))
+                                    .mt(px(3.))
                                     .flex_none()
                                     .text_color(danger),
                             )
-                            .child(div().flex_1().min_w_0().child(message))
+                            .child(
+                                div()
+                                    .flex_1()
+                                    .min_w_0()
+                                    .font_family(mono.clone())
+                                    .text_size(px(12.))
+                                    .line_height(px(20.))
+                                    .child(message),
+                            )
                             .when_some(self.on_retry, |this, on_retry| {
                                 this.child(
                                     Button::new((self.id.clone(), "retry"))
-                                        .outline()
-                                        .xsmall()
-                                        .bg(fill)
-                                        .text_color(ink)
+                                        .danger()
+                                        .rounded_full()
+                                        .h(px(28.))
+                                        .px_3()
                                         .icon(IconName::RefreshCw)
                                         .label("Retry")
                                         .on_click(move |_, window, cx| on_retry(window, cx)),
@@ -1019,8 +1051,8 @@ impl RenderOnce for ToolCallCard {
         let preview = preview.map(|(line, size)| {
             h_flex()
                 .gap_2()
-                .mt(px(-8.))
-                .pl(px(38.))
+                .mt(px(-2.))
+                .pl(px(40.))
                 .pr_3()
                 .pb_2p5()
                 .text_caption()
@@ -1041,12 +1073,12 @@ impl RenderOnce for ToolCallCard {
         v_flex()
             .id(self.id.clone())
             .w_full()
-            .rounded(radius)
-            .bg(fill)
+            .p_1()
+            .rounded(px(18.))
+            .bg(frame)
             .text_color(ink)
             .text_body()
             .line_height(relative(1.45))
-            .shadow(resting_shadow(cx))
             .child(head)
             .children(preview)
             .children(body)

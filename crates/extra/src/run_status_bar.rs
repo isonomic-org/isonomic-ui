@@ -17,6 +17,13 @@
 //! While it works, the bar can say which step the run is on ("Step 3 of 7"),
 //! turn through a list of details on its second line, fading each one in,
 //! count its own time from a start the owner gives, and offer Stop.
+//!
+//! [`AgentStatusLine`] is the compact card form for one agent at work: the
+//! last few finished steps above, then three pulsing dots (or a mark once
+//! it ends), the current step rolling up into place, a detail line sliding
+//! in as it changes, the elapsed time and Stop.
+
+pub use agent_line::{AgentLineState, AgentStatusLine, FinishedStep};
 
 use std::{
     rc::Rc,
@@ -683,5 +690,592 @@ mod tests {
         let button = RunStatusButton::new("Resume");
         assert_eq!(button.style, RunStatusButtonStyle::Secondary);
         assert_eq!(button.primary().style, RunStatusButtonStyle::Primary);
+    }
+}
+
+/// The compact card form: one agent's step, recent steps, time and Stop.
+mod agent_line {
+    use std::{
+        rc::Rc,
+        time::{Duration, Instant},
+    };
+
+    use isonomic_ui::assets::IconName as CatalogIcon;
+    use isonomic_ui::component::{
+        ActiveTheme as _, Icon, StyledExt as _,
+        button::{Button, ButtonVariants as _},
+        h_flex,
+        rolling_number::RollingNumber,
+        v_flex,
+    };
+    use isonomic_ui::{
+        Animation, AnimationExt as _, AnyElement, App, ClickEvent, ElementId, Hsla,
+        InteractiveElement as _, IntoElement, ParentElement as _, RenderOnce, Role, SharedString,
+        StatefulInteractiveElement as _, StyleRefinement, Styled, Task, Window, div,
+        prelude::FluentBuilder as _, px,
+    };
+
+    use crate::common::{panel, shell};
+
+    /// The strong ease-out new lines land on.
+    fn landed(time: f32) -> f32 {
+        1. - (1. - time).powi(3)
+    }
+
+    /// How long a new step or detail takes to land.
+    const ENTER: Duration = Duration::from_millis(240);
+    /// One beat of the working dots.
+    const BEAT: Duration = Duration::from_millis(1000);
+    /// How far each working dot trails the one before it, as a share of a beat.
+    const TRAIL: f32 = 0.16;
+    /// How far a new detail slides in.
+    const SLIDE: f32 = 6.;
+
+    /// Where the agent stands.
+    #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+    pub enum AgentLineState {
+        /// Still working: three pulsing dots, and Stop.
+        #[default]
+        Working,
+        /// Finished well.
+        Done,
+        /// Stopped by the person.
+        Stopped,
+        /// Ended with an error.
+        Failed,
+    }
+
+    impl AgentLineState {
+        /// The word put before the step once the run has ended.
+        pub fn ended_word(self) -> Option<&'static str> {
+            match self {
+                Self::Working => None,
+                Self::Done => Some("Done"),
+                Self::Stopped => Some("Stopped"),
+                Self::Failed => Some("Failed"),
+            }
+        }
+    }
+
+    /// Elapsed time as the line shows it: "14s", then "2m 05s".
+    pub fn agent_elapsed(time: Duration) -> String {
+        let s = time.as_secs();
+        if s < 60 {
+            format!("{s}s")
+        } else {
+            format!("{}m {:02}s", s / 60, s % 60)
+        }
+    }
+
+    /// The main line: the step while working, "Done · step" after.
+    pub fn agent_headline(state: AgentLineState, label: &str) -> String {
+        match state.ended_word() {
+            None => label.to_string(),
+            Some(word) => format!("{word} \u{b7} {label}"),
+        }
+    }
+
+    /// What a screen reader hears: the step while working, "Done: step" after.
+    pub fn agent_spoken(state: AgentLineState, label: &str) -> String {
+        match state.ended_word() {
+            None => label.to_string(),
+            Some(word) => format!("{word}: {label}"),
+        }
+    }
+
+    /// The last `max` of `count` finished steps, as a range to show.
+    pub fn recent_steps(count: usize, max: usize) -> std::ops::Range<usize> {
+        count.saturating_sub(max)..count
+    }
+
+    /// How bright and how large working dot `ix` is at `time` (0 to 1 of a
+    /// beat): it swells from a quarter to full and back.
+    pub fn dot_pulse(time: f32, ix: usize) -> (f32, f32) {
+        let phase = (time - ix as f32 * TRAIL).rem_euclid(1.);
+        let wave = 0.5 - 0.5 * (phase * std::f32::consts::TAU).cos();
+        (0.25 + 0.75 * wave, 0.8 + 0.2 * wave)
+    }
+
+    /// A step the agent has finished.
+    #[derive(Debug, Clone)]
+    pub struct FinishedStep {
+        id: SharedString,
+        label: SharedString,
+        took: Option<Duration>,
+    }
+
+    impl FinishedStep {
+        /// A finished step, by a stable id.
+        pub fn new(id: impl Into<SharedString>, label: impl Into<SharedString>) -> Self {
+            Self {
+                id: id.into(),
+                label: label.into(),
+                took: None,
+            }
+        }
+
+        /// How long the step took.
+        pub fn took(mut self, took: Duration) -> Self {
+            self.took = Some(took);
+            self
+        }
+    }
+
+    type StopHandler = Rc<dyn Fn(&ClickEvent, &mut Window, &mut App)>;
+
+    /// Keeps the clock ticking while the line counts its own time.
+    struct Ticker {
+        _task: Option<Task<()>>,
+    }
+
+    /// The text last seen on a line, so only a change slides in and the
+    /// first frame stays put.
+    #[derive(Default)]
+    pub(super) struct Seen {
+        text: Option<SharedString>,
+        moved: bool,
+        count: usize,
+    }
+
+    impl Seen {
+        /// Take in this frame's text; returns the id suffix to animate
+        /// under, or `None` while the first text is still showing.
+        pub(super) fn take(&mut self, text: &SharedString) -> Option<usize> {
+            match &self.text {
+                None => {
+                    self.text = Some(text.clone());
+                    None
+                }
+                Some(old) if old == text => self.moved.then_some(self.count),
+                Some(_) => {
+                    self.text = Some(text.clone());
+                    self.moved = true;
+                    self.count += 1;
+                    Some(self.count)
+                }
+            }
+        }
+    }
+
+    /// One agent's current step, recent steps, time and Stop.
+    #[derive(IntoElement)]
+    pub struct AgentStatusLine {
+        id: ElementId,
+        style: StyleRefinement,
+        label: SharedString,
+        detail: Option<SharedString>,
+        state: AgentLineState,
+        steps: Vec<FinishedStep>,
+        max_steps: usize,
+        elapsed: Option<Duration>,
+        since: Option<Instant>,
+        on_stop: Option<StopHandler>,
+    }
+
+    impl AgentStatusLine {
+        /// A line for an agent working on `label`.
+        pub fn new(id: impl Into<ElementId>, label: impl Into<SharedString>) -> Self {
+            Self {
+                id: id.into(),
+                style: StyleRefinement::default(),
+                label: label.into(),
+                detail: None,
+                state: AgentLineState::Working,
+                steps: Vec::new(),
+                max_steps: 3,
+                elapsed: None,
+                since: None,
+                on_stop: None,
+            }
+        }
+
+        /// A quieter second line, such as the file or command at hand.
+        /// Shown only while working.
+        pub fn detail(mut self, detail: impl Into<SharedString>) -> Self {
+            self.detail = Some(detail.into());
+            self
+        }
+
+        /// Where the agent stands. Working by default.
+        pub fn state(mut self, state: AgentLineState) -> Self {
+            self.state = state;
+            self
+        }
+
+        /// Steps already finished, oldest first.
+        pub fn steps(mut self, steps: Vec<FinishedStep>) -> Self {
+            self.steps = steps;
+            self
+        }
+
+        /// How many finished steps to show. Three by default; 0 hides them.
+        pub fn max_steps(mut self, max: usize) -> Self {
+            self.max_steps = max;
+            self
+        }
+
+        /// The time so far, kept by the owner.
+        pub fn elapsed(mut self, elapsed: Duration) -> Self {
+            self.elapsed = Some(elapsed);
+            self
+        }
+
+        /// Count the time from `started` while working, ticking every second.
+        pub fn since(mut self, started: Instant) -> Self {
+            self.since = Some(started);
+            self
+        }
+
+        /// Show Stop while working.
+        pub fn on_stop(
+            mut self,
+            handler: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static,
+        ) -> Self {
+            self.on_stop = Some(Rc::new(handler));
+            self
+        }
+    }
+
+    impl Styled for AgentStatusLine {
+        fn style(&mut self) -> &mut StyleRefinement {
+            &mut self.style
+        }
+    }
+
+    /// The mark at the start of the panel: dots while working, a disc after.
+    fn indicator(id: &ElementId, state: AgentLineState, still: bool, cx: &App) -> AnyElement {
+        let theme = cx.theme();
+        let disc = |fill: Hsla, ink: Hsla, icon: CatalogIcon, size: f32| {
+            div()
+                .flex()
+                .items_center()
+                .justify_center()
+                .size(px(20.))
+                .rounded_full()
+                .bg(fill)
+                .text_color(ink)
+                .child(Icon::new(icon).size(px(size)))
+                .into_any_element()
+        };
+        let mark = match state {
+            AgentLineState::Working => {
+                let brand = theme.info;
+                h_flex()
+                    .gap(px(3.))
+                    .children((0..3).map(|ix| {
+                        let dot = div().size(px(5.)).rounded_full().bg(brand);
+                        if still {
+                            dot.into_any_element()
+                        } else {
+                            dot.with_animation(
+                                ElementId::NamedChild(
+                                    id.clone().into(),
+                                    format!("dot-{ix}").into(),
+                                ),
+                                Animation::new(BEAT).repeat(),
+                                move |this, time| {
+                                    let (shown, scale) = dot_pulse(time, ix);
+                                    this.opacity(shown).size(px(5. * scale))
+                                },
+                            )
+                            .into_any_element()
+                        }
+                    }))
+                    .into_any_element()
+            }
+            AgentLineState::Done => disc(
+                theme.success.opacity(0.15),
+                theme.success,
+                CatalogIcon::Checkmark,
+                12.,
+            ),
+            AgentLineState::Stopped => disc(
+                theme.foreground.opacity(0.08),
+                theme.muted_foreground,
+                CatalogIcon::StopFilled,
+                10.,
+            ),
+            AgentLineState::Failed => disc(
+                theme.danger.opacity(0.15),
+                theme.danger,
+                CatalogIcon::WarningFilled,
+                12.,
+            ),
+        };
+        div()
+            .flex()
+            .flex_none()
+            .items_center()
+            .justify_center()
+            .size(px(20.))
+            .child(mark)
+            .into_any_element()
+    }
+
+    impl RenderOnce for AgentStatusLine {
+        fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+            let part = |name: &str| ElementId::NamedChild(self.id.clone().into(), name.into());
+            let working = self.state == AgentLineState::Working;
+            let still = cx.reduce_motion();
+
+            // Tick every second while counting from a start.
+            let live = working && self.since.is_some() && self.elapsed.is_none();
+            let ticker = window.use_keyed_state(part("ticker"), cx, |_, _| Ticker { _task: None });
+            ticker.update(cx, |ticker, cx| match (live, ticker._task.is_some()) {
+                (true, false) => {
+                    ticker._task = Some(cx.spawn(async move |this, cx| {
+                        loop {
+                            cx.background_executor().timer(Duration::from_secs(1)).await;
+                            if this.update(cx, |_, cx| cx.notify()).is_err() {
+                                break;
+                            }
+                        }
+                    }))
+                }
+                (false, true) => ticker._task = None,
+                _ => {}
+            });
+            // The time freezes where it was when the run ends.
+            let frozen = window.use_keyed_state(part("frozen"), cx, |_, _| None::<Duration>);
+            let elapsed = match (self.elapsed, self.since) {
+                (Some(elapsed), _) => elapsed,
+                (None, Some(since)) if working => {
+                    let now = since.elapsed();
+                    frozen.update(cx, |frozen, _| *frozen = Some(now));
+                    now
+                }
+                _ => frozen.read(cx).unwrap_or_default(),
+            };
+
+            let headline: SharedString = agent_headline(self.state, &self.label).into();
+            let head_seen = window.use_keyed_state(part("head-seen"), cx, |_, _| Seen::default());
+            let head_turn = head_seen.update(cx, |seen, _| seen.take(&headline));
+            let detail = self.detail.clone().filter(|_| working);
+            let detail_seen =
+                window.use_keyed_state(part("detail-seen"), cx, |_, _| Seen::default());
+            let detail_turn = detail
+                .as_ref()
+                .and_then(|detail| detail_seen.update(cx, |seen, _| seen.take(detail)));
+
+            let mark = indicator(&self.id, self.state, still, cx);
+            let theme = cx.theme();
+            let quiet = theme.muted_foreground;
+            let ok = theme.success;
+            let mono = theme.mono_font_family.clone();
+
+            let shown = recent_steps(self.steps.len(), self.max_steps);
+            let steps = (!shown.is_empty()).then(|| {
+                v_flex()
+                    .id(part("steps"))
+                    .role(Role::List)
+                    .aria_label("Finished steps")
+                    .px_2()
+                    .pt(px(6.))
+                    .pb_1()
+                    .children(self.steps[shown].iter().map(|step| {
+                        h_flex()
+                            .id(ElementId::NamedChild(
+                                self.id.clone().into(),
+                                format!("step-{}", step.id).into(),
+                            ))
+                            .role(Role::ListItem)
+                            .aria_label(match step.took {
+                                Some(took) => {
+                                    format!("Done: {}, {}", step.label, agent_elapsed(took))
+                                }
+                                None => format!("Done: {}", step.label),
+                            })
+                            .gap_3()
+                            .px(px(6.))
+                            .py(px(6.))
+                            .text_size(px(13.))
+                            .line_height(px(20.))
+                            .text_color(quiet)
+                            .child(
+                                div()
+                                    .flex()
+                                    .flex_none()
+                                    .items_center()
+                                    .justify_center()
+                                    .size(px(20.))
+                                    .text_color(ok)
+                                    .child(Icon::new(CatalogIcon::Checkmark).size(px(14.))),
+                            )
+                            .child(
+                                div()
+                                    .flex_1()
+                                    .min_w_0()
+                                    .truncate()
+                                    .child(step.label.clone()),
+                            )
+                            .when_some(step.took, |this, took| {
+                                this.child(
+                                    div()
+                                        .flex_none()
+                                        .font_family(mono.clone())
+                                        .text_size(px(12.))
+                                        .child(agent_elapsed(took)),
+                                )
+                            })
+                    }))
+            });
+
+            let head_line = div().relative().truncate().child(headline.clone());
+            let head_line = match head_turn {
+                Some(turn) if !still => head_line
+                    .with_animation(
+                        part(&format!("head-{turn}")),
+                        Animation::new(ENTER),
+                        |this, time| {
+                            let time = landed(time);
+                            this.top(px(20. * (1. - time))).opacity(time)
+                        },
+                    )
+                    .into_any_element(),
+                _ => head_line.into_any_element(),
+            };
+            let detail_line = detail.map(|detail| {
+                let line = div()
+                    .relative()
+                    .truncate()
+                    .font_family(mono.clone())
+                    .text_size(px(12.))
+                    .line_height(px(18.))
+                    .text_color(quiet)
+                    .child(detail);
+                let line = match detail_turn {
+                    Some(turn) if !still => line
+                        .with_animation(
+                            part(&format!("detail-{turn}")),
+                            Animation::new(ENTER),
+                            |this, time| {
+                                let time = landed(time);
+                                this.left(px(SLIDE * (1. - time))).opacity(time)
+                            },
+                        )
+                        .into_any_element(),
+                    _ => line.into_any_element(),
+                };
+                div().h(px(18.)).overflow_hidden().child(line)
+            });
+
+            let stop = self.on_stop.clone().filter(|_| working).map(|stop| {
+                Button::new(part("stop"))
+                    .secondary()
+                    .rounded_full()
+                    .icon(Icon::new(CatalogIcon::StopFilledAlt))
+                    .label("Stop")
+                    .accessibility_label("Stop agent")
+                    .px_3()
+                    .on_click(move |event, window, cx| stop(event, window, cx))
+            });
+
+            shell(cx)
+                .id(self.id.clone())
+                .max_w(px(448.))
+                .role(Role::Status)
+                .aria_label(agent_spoken(self.state, &self.label))
+                .children(steps)
+                .child(
+                    panel(cx)
+                        .flex()
+                        .items_center()
+                        .gap_3()
+                        .py(px(10.))
+                        .pl(px(14.))
+                        .pr(px(10.))
+                        .child(mark)
+                        .child(
+                            v_flex()
+                                .flex_1()
+                                .min_w_0()
+                                .child(
+                                    div()
+                                        .h(px(20.))
+                                        .overflow_hidden()
+                                        .text_size(px(14.))
+                                        .line_height(px(20.))
+                                        .font_medium()
+                                        .child(head_line),
+                                )
+                                .children(detail_line),
+                        )
+                        .child(
+                            div()
+                                .flex_none()
+                                .font_family(mono)
+                                .text_size(px(12.))
+                                .text_color(quiet)
+                                .child(
+                                    RollingNumber::new(part("time"), agent_elapsed(elapsed))
+                                        .line_height(px(16.)),
+                                ),
+                        )
+                        .children(stop),
+                )
+                .refine_style(&self.style)
+        }
+    }
+
+    #[cfg(test)]
+    mod tests {
+        use super::*;
+
+        #[test]
+        fn time_reads_in_seconds_then_minutes_and_padded_seconds() {
+            assert_eq!(agent_elapsed(Duration::from_millis(900)), "0s");
+            assert_eq!(agent_elapsed(Duration::from_secs(14)), "14s");
+            assert_eq!(agent_elapsed(Duration::from_secs(60)), "1m 00s");
+            assert_eq!(agent_elapsed(Duration::from_secs(125)), "2m 05s");
+        }
+
+        #[test]
+        fn an_ended_run_names_how_it_ended() {
+            assert_eq!(
+                agent_headline(AgentLineState::Working, "Reading"),
+                "Reading"
+            );
+            assert_eq!(
+                agent_headline(AgentLineState::Done, "Reading"),
+                "Done \u{b7} Reading"
+            );
+            assert_eq!(
+                agent_spoken(AgentLineState::Failed, "Reading"),
+                "Failed: Reading"
+            );
+            assert_eq!(
+                agent_spoken(AgentLineState::Stopped, "Reading"),
+                "Stopped: Reading"
+            );
+        }
+
+        #[test]
+        fn only_the_latest_steps_show() {
+            assert_eq!(recent_steps(5, 3), 2..5);
+            assert_eq!(recent_steps(2, 3), 0..2);
+            assert_eq!(recent_steps(4, 0), 4..4);
+        }
+
+        #[test]
+        fn working_dots_pulse_one_after_another() {
+            let (low, small) = dot_pulse(0., 0);
+            assert!((low - 0.25).abs() < 1e-4 && (small - 0.8).abs() < 1e-4);
+            let (high, full) = dot_pulse(0.5, 0);
+            assert!((high - 1.).abs() < 1e-4 && (full - 1.).abs() < 1e-4);
+            // The second dot trails the first.
+            assert!(dot_pulse(0.3, 1).0 < dot_pulse(0.3, 0).0);
+        }
+
+        #[test]
+        fn a_line_slides_only_when_its_text_changes() {
+            let mut seen = Seen::default();
+            let a = SharedString::from("a");
+            let b = SharedString::from("b");
+            assert_eq!(seen.take(&a), None);
+            assert_eq!(seen.take(&a), None);
+            assert_eq!(seen.take(&b), Some(1));
+            assert_eq!(seen.take(&b), Some(1));
+            assert_eq!(seen.take(&a), Some(2));
+        }
     }
 }
