@@ -89,6 +89,11 @@ the Actions tab with the stories to test, or to retest the open QA issues.
 Its macOS job is a separate switch, off by default, because macOS minutes
 cost ten times Linux ones.
 
+`.github/workflows/component-qa.yml` is the scheduled one: every story
+nightly on the CI machines, by hand, and on pull requests for the components
+they change. It stores results in a private bucket and fetches the reference
+harness from a private repository. `ci/README.md` explains the set-up.
+
 ## macOS
 
 The driver and the parity runner switch to macOS tools when they run there:
