@@ -29,7 +29,8 @@ fn items() -> Vec<MemoryItem> {
             "Payables setup",
         )
         .updated("2 weeks ago")
-        .scope("Business"),
+        .scope("Business")
+        .pinned(true),
         MemoryItem::new(
             "m2",
             "Fuel receipts go under Vehicle costs, not Office supplies.",
@@ -46,7 +47,8 @@ fn items() -> Vec<MemoryItem> {
             "Collections",
         )
         .updated("yesterday")
-        .scope("Clients"),
+        .scope("Clients")
+        .fresh(true),
         MemoryItem::new("m5", "The year end is 31 December.", "Onboarding")
             .updated("3 months ago")
             .scope("Business"),

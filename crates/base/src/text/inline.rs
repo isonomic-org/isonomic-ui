@@ -3,6 +3,7 @@
 
 mod selection_paint;
 
+use super::editor_host::{TextLine, TextLineKind};
 use super::state::ParagraphRows;
 #[cfg(target_family = "wasm")]
 use async_channel::bounded;
@@ -381,6 +382,9 @@ pub(super) struct Inline {
     selection_source: Option<(Arc<Mutex<InlineState>>, Range<usize>)>,
     /// Range highlight backgrounds, painted behind the text.
     range_backgrounds: Vec<(Range<usize>, Hsla)>,
+    /// Lines an editor host draws over ranges of the text (underlines and
+    /// strikes), painted over the glyphs.
+    range_lines: Vec<(Range<usize>, TextLine)>,
     /// The start of a pending reveal, when it is in this text.
     reveal: Option<RevealAt>,
     link_click_handler: Option<Arc<LinkClickHandlerFn>>,
@@ -694,6 +698,11 @@ impl Inline {
                             (lo < hi).then(|| (lo - start..hi - start, color))
                         }),
                 );
+            self.range_lines
+                .extend(sink.lines(key).into_iter().filter_map(|(range, line)| {
+                    let (lo, hi) = (range.start.max(start), range.end.min(end));
+                    (lo < hi).then(|| (lo - start..hi - start, line))
+                }));
             return;
         }
         let Some(key) = self.state.lock().ok().and_then(|state| state.editor_key) else {
@@ -701,6 +710,11 @@ impl Inline {
         };
         sink.report(key, self.styled_text.layout());
         self.range_backgrounds.extend(sink.backgrounds(key));
+        self.range_lines.extend(
+            sink.lines(key)
+                .into_iter()
+                .filter(|(range, _)| range.start < range.end),
+        );
     }
 
     /// Hands the shaped text to the next frame (see [`RetainedLayout`]).
@@ -771,6 +785,7 @@ impl Inline {
             paragraph_rows: None,
             selection_source: None,
             range_backgrounds: Vec::new(),
+            range_lines: Vec::new(),
             reveal: None,
             link_click_handler,
             link_tooltip: false,
@@ -1156,6 +1171,100 @@ impl Inline {
             }
         }
     }
+
+    /// Paint each host line over the glyphs of its range, on every row the
+    /// range covers, placed from that row's font metrics the way GPUI places
+    /// a run's own underline and strikethrough.
+    fn paint_range_lines(&self, text_layout: &TextLayout, window: &mut Window) {
+        let glyphs = glyph_boxes(
+            text_layout,
+            window.text_style().text_align,
+            text_layout.bounds().size.width,
+        );
+        let origin = text_layout.bounds().origin;
+        let line_height = text_layout.line_height();
+        let rows = row_metrics(text_layout);
+        for (range, line) in &self.range_lines {
+            for (row, left, right) in range_boxes(&glyphs, range.clone()) {
+                let Some(&(ascent, descent)) = rows.get(row) else {
+                    continue;
+                };
+                let top = origin.y + line_height * row as f32;
+                let y = top + line_offset(line.kind, line_height, ascent, descent);
+                paint_text_line(window, point(origin.x + left, y), right - left, *line);
+            }
+        }
+    }
+}
+
+/// The ascent and descent of each visual row of `text_layout`, in row order.
+fn row_metrics(text_layout: &TextLayout) -> Vec<(Pixels, Pixels)> {
+    let mut rows = Vec::new();
+    for line in text_layout.line_layouts() {
+        let layout = &line.unwrapped_layout;
+        let metrics = (layout.ascent, layout.descent);
+        rows.extend(std::iter::repeat_n(metrics, line.wrap_boundaries.len() + 1));
+    }
+    rows
+}
+
+/// How far below a row's top the line of `kind` is drawn.
+fn line_offset(kind: TextLineKind, line_height: Pixels, ascent: Pixels, descent: Pixels) -> Pixels {
+    match kind {
+        TextLineKind::Strike => {
+            let padding_top = (line_height - ascent - descent) / 2.;
+            ((ascent * 0.5) + padding_top + ascent) * 0.5
+        }
+        _ => gpui::underline_y_offset(line_height, ascent, descent),
+    }
+}
+
+/// A host line is a hairline, as a link's underline is.
+const TEXT_LINE_THICKNESS: Pixels = px(1.);
+
+fn paint_text_line(window: &mut Window, origin: Point<Pixels>, width: Pixels, line: TextLine) {
+    if width <= Pixels::ZERO {
+        return;
+    }
+    let thickness = TEXT_LINE_THICKNESS;
+    match line.kind {
+        TextLineKind::Underline | TextLineKind::WavyUnderline => window.paint_underline(
+            origin,
+            width,
+            &gpui::UnderlineStyle {
+                thickness,
+                color: Some(line.color),
+                wavy: line.kind == TextLineKind::WavyUnderline,
+            },
+        ),
+        TextLineKind::Strike => window.paint_strikethrough(
+            origin,
+            width,
+            &gpui::StrikethroughStyle {
+                thickness,
+                color: Some(line.color),
+            },
+        ),
+        TextLineKind::DottedUnderline => {
+            for x in dot_offsets(width, thickness) {
+                window.paint_quad(gpui::fill(
+                    Bounds::new(point(origin.x + x, origin.y), size(thickness, thickness)),
+                    line.color,
+                ));
+            }
+        }
+    }
+}
+
+/// Where the dots of a dotted line of `width` start: one dot, one gap, and
+/// no dot that would run past the end.
+fn dot_offsets(width: Pixels, dot: Pixels) -> impl Iterator<Item = Pixels> {
+    let count = if dot > Pixels::ZERO && width >= dot {
+        ((width - dot) / (dot * 2.)).floor() as usize + 1
+    } else {
+        0
+    };
+    (0..count).map(move |ix| dot * 2. * ix as f32)
 }
 
 impl IntoElement for Inline {
@@ -1372,6 +1481,9 @@ impl Element for Inline {
         }
 
         _ = text_layout.paint_foreground(window, cx);
+        if !self.range_lines.is_empty() {
+            self.paint_range_lines(&text_layout, window);
+        }
 
         if is_selectable {
             if let Some(text_view_state) = GlobalState::global(cx).text_view_state() {

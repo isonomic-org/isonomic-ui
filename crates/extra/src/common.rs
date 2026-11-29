@@ -8,8 +8,8 @@ use std::time::Duration;
 use isonomic_ui::base::{Easing, Transition};
 use isonomic_ui::component::{ActiveTheme as _, Icon, TextRole as _, h_flex, look};
 use isonomic_ui::{
-    AnyElement, App, Bounds, BoxShadow, Div, ElementId, Entity, Hsla, IntoElement,
-    ParentElement as _, PathBuilder, Pixels, Styled as _, Window, div, point,
+    Animation, AnimationExt as _, AnyElement, App, Bounds, BoxShadow, Div, ElementId, Entity, Hsla,
+    IntoElement, ParentElement as _, PathBuilder, Pixels, Styled as _, Window, div, point,
     prelude::FluentBuilder as _, px,
 };
 
@@ -81,7 +81,7 @@ pub fn panel(cx: &App) -> Div {
 
 /// One level deeper than a [`panel`]: code, payloads, details.
 pub fn inset(cx: &App) -> Div {
-    div().rounded(px(12.)).bg(look::ink::wash_strong(cx))
+    div().rounded(px(16.)).bg(look::ink::wash_strong(cx))
 }
 
 /// An icon in a tinted square, 36px with a 16px icon.
@@ -269,12 +269,234 @@ pub fn paint_share_ring(bounds: Bounds<Pixels>, share: f32, color: Hsla, window:
     }
 }
 
+/// Which of an agent's nine pixels are lit. Always at least four, and always
+/// the same for the same name.
+pub fn pixel_pattern(name: &str) -> [bool; 9] {
+    let mut hash: u32 = 0x811c_9dc5;
+    for byte in name.bytes() {
+        hash ^= u32::from(byte);
+        hash = hash.wrapping_mul(0x0100_0193);
+    }
+    let mut bits = (hash ^ (hash >> 9) ^ (hash >> 18)) & 0x1ff;
+    if bits.count_ones() < 4 {
+        bits |= 0b010_111_010;
+    }
+    std::array::from_fn(|i| bits & (1 << i) != 0)
+}
+
+/// An agent's mark: nine pixels in its colour, lit in the pattern its name
+/// gives. While it works the lit pixels twinkle in turn and the unlit ones
+/// show faintly; reduced motion (`still`) keeps them steady. `cell` is the
+/// size of one pixel; the gap is half of it.
+pub fn pixel_mark(
+    id: ElementId,
+    name: &str,
+    color: Hsla,
+    busy: bool,
+    still: bool,
+    cell: f32,
+) -> AnyElement {
+    let pattern = pixel_pattern(name);
+    let gap = cell / 2.;
+    let mut cells = pattern
+        .iter()
+        .enumerate()
+        .map(|(i, on)| {
+            let dot = div()
+                .size(px(cell))
+                .rounded(px(cell / 4.))
+                .bg(color)
+                .opacity(match (on, busy) {
+                    (true, _) => 1.,
+                    (false, true) => 0.16,
+                    (false, false) => 0.,
+                });
+            if *on && busy && !still {
+                // A diagonal wave: each pixel starts at its own point.
+                let phase = ((i % 3 + i / 3) as f32) / 6.;
+                dot.with_animation(
+                    ElementId::NamedInteger(format!("{id:?}-px").into(), i as u64),
+                    Animation::new(Duration::from_millis(1200)).repeat(),
+                    move |this, t| {
+                        let t = (t + phase).fract();
+                        let wave = 0.5 + 0.5 * (t * std::f32::consts::TAU).cos();
+                        this.opacity(0.2 + 0.8 * wave)
+                    },
+                )
+                .into_any_element()
+            } else {
+                dot.into_any_element()
+            }
+        })
+        .collect::<Vec<_>>()
+        .into_iter();
+    let side = cell * 3. + gap * 2.;
+    div()
+        .flex()
+        .flex_col()
+        .flex_none()
+        .size(px(side + cell * 4. / 3.))
+        .items_center()
+        .justify_center()
+        .gap(px(gap))
+        .children((0..3).map(|_| {
+            h_flex()
+                .gap(px(gap))
+                .children(cells.by_ref().take(3).collect::<Vec<_>>())
+        }))
+        .into_any_element()
+}
+
+// Connectors: soft lines between cards, with a hollow dot at each end and a
+// light that runs along the one in use.
+
+/// Replace each corner of a line with a quarter-round of radius `r`.
+pub fn round_corners(points: &[(f32, f32)], r: f32) -> Vec<(f32, f32)> {
+    if points.len() < 3 {
+        return points.to_vec();
+    }
+    let mut out = vec![points[0]];
+    for w in points.windows(3) {
+        let (a, b, c) = (w[0], w[1], w[2]);
+        let len = |p: (f32, f32), q: (f32, f32)| ((q.0 - p.0).powi(2) + (q.1 - p.1).powi(2)).sqrt();
+        let (l1, l2) = (len(a, b), len(b, c));
+        let r = r.min(l1 / 2.).min(l2 / 2.);
+        if r <= 0.01 {
+            out.push(b);
+            continue;
+        }
+        let toward = |p: (f32, f32), q: (f32, f32), d: f32, l: f32| {
+            (p.0 + (q.0 - p.0) * d / l, p.1 + (q.1 - p.1) * d / l)
+        };
+        let start = toward(b, a, r, l1);
+        let end = toward(b, c, r, l2);
+        // A quadratic curve through the corner reads as a quarter-round.
+        for i in 0..=6 {
+            let t = i as f32 / 6.;
+            let u = 1. - t;
+            out.push((
+                u * u * start.0 + 2. * u * t * b.0 + t * t * end.0,
+                u * u * start.1 + 2. * u * t * b.1 + t * t * end.1,
+            ));
+        }
+    }
+    out.push(points[points.len() - 1]);
+    out
+}
+
+/// The stretch of a line between two shares of its length.
+pub fn stretch(points: &[(f32, f32)], from: f32, to: f32) -> Vec<(f32, f32)> {
+    let lengths: Vec<f32> = points
+        .windows(2)
+        .map(|p| ((p[1].0 - p[0].0).powi(2) + (p[1].1 - p[0].1).powi(2)).sqrt())
+        .collect();
+    let total: f32 = lengths.iter().sum();
+    if total <= 0. || points.len() < 2 {
+        return Vec::new();
+    }
+    let (from, to) = (from.clamp(0., 1.) * total, to.clamp(0., 1.) * total);
+    if to <= from {
+        return Vec::new();
+    }
+    let at = |d: f32| {
+        let mut left = d;
+        for (i, l) in lengths.iter().enumerate() {
+            if left <= *l || i == lengths.len() - 1 {
+                let t = if *l > 0. { (left / l).min(1.) } else { 0. };
+                let (a, b) = (points[i], points[i + 1]);
+                return (a.0 + (b.0 - a.0) * t, a.1 + (b.1 - a.1) * t);
+            }
+            left -= l;
+        }
+        points[points.len() - 1]
+    };
+    let mut out = vec![at(from)];
+    let mut walked = 0.;
+    for (i, l) in lengths.iter().enumerate() {
+        walked += l;
+        if walked > from && walked < to {
+            out.push(points[i + 1]);
+        }
+    }
+    out.push(at(to));
+    out
+}
+
+/// Paint a line through these points.
+pub fn wire_stroke(points: &[(f32, f32)], width: f32, color: Hsla, window: &mut Window) {
+    if points.len() < 2 {
+        return;
+    }
+    let at = |(x, y): (f32, f32)| point(px(x), px(y));
+    let mut path = PathBuilder::stroke(px(width));
+    path.move_to(at(points[0]));
+    for p in &points[1..] {
+        path.line_to(at(*p));
+    }
+    if let Ok(path) = path.build() {
+        window.paint_path(path, color);
+    }
+}
+
+/// A hollow dot at the end of a connector.
+pub fn wire_port((x, y): (f32, f32), fill: Hsla, ring: Hsla, window: &mut Window) {
+    use std::f32::consts::TAU;
+    let around = |r: f32, s: usize| {
+        let a = s as f32 / 24. * TAU;
+        point(px(x + r * a.cos()), px(y + r * a.sin()))
+    };
+    let mut dot = PathBuilder::fill();
+    dot.add_polygon(&(0..24).map(|s| around(3.5, s)).collect::<Vec<_>>(), true);
+    if let Ok(path) = dot.build() {
+        window.paint_path(path, fill);
+    }
+    let mut edge = PathBuilder::stroke(px(1.5));
+    edge.move_to(around(3., 0));
+    for s in 1..=24 {
+        edge.line_to(around(3., s));
+    }
+    if let Ok(path) = edge.build() {
+        window.paint_path(path, ring);
+    }
+}
+
+/// How much of a connector the light's tail covers.
+const TAIL: f32 = 0.38;
+
+/// The light running along a connector at `t` of its run (0 to 1): full at
+/// its front, fading to nothing behind.
+pub fn wire_light(points: &[(f32, f32)], t: f32, color: Hsla, window: &mut Window) {
+    let head = t * (1. + TAIL);
+    let parts = 10;
+    for i in 0..parts {
+        let a = head - TAIL + TAIL * i as f32 / parts as f32;
+        let b = head - TAIL + TAIL * (i + 1) as f32 / parts as f32;
+        let seg = stretch(points, a, b);
+        let strength = (i + 1) as f32 / parts as f32;
+        wire_stroke(&seg, 5., color.opacity(0.18 * strength), window);
+        wire_stroke(&seg, 2., color.opacity(strength), window);
+    }
+}
+
 #[cfg(test)]
 mod tests {
-    use super::Tone;
+    use super::{Tone, round_corners, stretch};
 
     #[test]
     fn tone_defaults_to_neutral() {
         assert_eq!(Tone::default(), Tone::Neutral);
+    }
+
+    #[test]
+    fn corners_round_and_lines_cut() {
+        let line = round_corners(&[(0., 0.), (0., 20.), (20., 20.)], 10.);
+        assert_eq!(line.first(), Some(&(0., 0.)));
+        assert_eq!(line.last(), Some(&(20., 20.)));
+        assert!(line.contains(&(0., 10.)) && line.contains(&(10., 20.)));
+        let half = stretch(&[(0., 0.), (0., 10.), (10., 10.)], 0., 0.5);
+        assert_eq!(half, vec![(0., 0.), (0., 10.)]);
+        let middle = stretch(&[(0., 0.), (20., 0.)], 0.25, 0.75);
+        assert_eq!(middle, vec![(5., 0.), (15., 0.)]);
+        assert!(stretch(&[(0., 0.), (20., 0.)], -0.4, 0.).is_empty());
     }
 }

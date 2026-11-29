@@ -12,17 +12,16 @@ use std::{rc::Rc, time::Duration};
 
 use isonomic_ui::assets::IconName as CatalogIcon;
 use isonomic_ui::component::{
-    ActiveTheme as _, Icon, IconName, Sizable as _, StyledExt as _,
+    ActiveTheme as _, Disableable as _, Icon, IconName, Sizable as _, StyledExt as _,
     button::{Button, ButtonVariants as _},
-    clipboard::Clipboard,
     h_flex,
     rolling_number::RollingNumber,
     spinner::Spinner,
     tag::Tag,
 };
 use isonomic_ui::{
-    Animation, AnimationExt as _, App, ElementId, InteractiveElement as _, IntoElement,
-    ParentElement as _, Pixels, RenderOnce, Role, ScrollHandle, SharedString,
+    Animation, AnimationExt as _, App, ClipboardItem, ElementId, InteractiveElement as _,
+    IntoElement, ParentElement as _, Pixels, RenderOnce, Role, ScrollHandle, SharedString,
     StatefulInteractiveElement as _, StyleRefinement, Styled, Window, div,
     prelude::FluentBuilder as _, px,
 };
@@ -152,6 +151,30 @@ impl Follow {
 }
 
 type StopHandler = Rc<dyn Fn(&mut Window, &mut App)>;
+type CopyHandler = Rc<dyn Fn(&str, &mut Window, &mut App)>;
+
+/// How long the copy button says "Copied".
+const COPIED_FOR: Duration = Duration::from_millis(1400);
+
+/// What a screen reader hears when the command ends: "cargo test finished
+/// with exit code 0 after 4.2s". Nothing while it runs.
+pub fn finished_text(
+    command: &str,
+    status: RunStatus,
+    exit_code: Option<i32>,
+    time: &str,
+) -> String {
+    if status == RunStatus::Running {
+        return String::new();
+    }
+    let ended = if status == RunStatus::Succeeded {
+        "finished"
+    } else {
+        "failed"
+    };
+    let code = shown_exit_code(status, exit_code);
+    format!("{command} {ended} with exit code {code} after {time}")
+}
 
 /// A command and its output.
 #[derive(IntoElement)]
@@ -166,6 +189,7 @@ pub struct TerminalOutput {
     time: Duration,
     max_height: Pixels,
     on_stop: Option<StopHandler>,
+    on_copy: Option<CopyHandler>,
 }
 
 impl TerminalOutput {
@@ -182,6 +206,7 @@ impl TerminalOutput {
             time: Duration::ZERO,
             max_height: px(280.),
             on_stop: None,
+            on_copy: None,
         }
     }
 
@@ -224,6 +249,12 @@ impl TerminalOutput {
     /// Show a Stop button while the command runs.
     pub fn on_stop(mut self, handler: impl Fn(&mut Window, &mut App) + 'static) -> Self {
         self.on_stop = Some(Rc::new(handler));
+        self
+    }
+
+    /// Run with the full output after it was copied to the clipboard.
+    pub fn on_copy(mut self, handler: impl Fn(&str, &mut Window, &mut App) + 'static) -> Self {
+        self.on_copy = Some(Rc::new(handler));
         self
     }
 }
@@ -312,12 +343,21 @@ impl RenderOnce for TerminalOutput {
                 .into_any_element()
         });
 
-        let rows = self.lines.iter().map(|line| {
+        let line_id = self.id.clone();
+        let part_line = |id: &ElementId, index: usize| {
+            ElementId::NamedChild(id.clone().into(), format!("line-{index}").into())
+        };
+        let rows = self.lines.iter().enumerate().map(|(index, line)| {
             let error = line.stream == Stream::Error;
             h_flex()
                 .items_start()
                 .gap_2()
                 .px_4()
+                .id(part_line(&line_id, index))
+                .when(error, |this| {
+                    this.role(Role::Group)
+                        .aria_label(format!("Error: {}", line.text))
+                })
                 .when(error, |this| {
                     this.bg(danger.opacity(0.1)).text_color(danger)
                 })
@@ -369,6 +409,7 @@ impl RenderOnce for TerminalOutput {
         let stop = self.on_stop.clone().filter(|_| running).map(|stop| {
             Button::new(part("stop"))
                 .danger()
+                .rounded_full()
                 .icon(Icon::new(CatalogIcon::StopFilled))
                 .label("Stop")
                 .on_click(move |_, window, cx| stop(window, cx))
@@ -440,9 +481,58 @@ impl RenderOnce for TerminalOutput {
                     .child(
                         h_flex()
                             .gap(px(6.))
-                            .child(Clipboard::new(part("copy")).label("Copy").value(copy_text))
+                            .child({
+                                let copied =
+                                    window.use_keyed_state(part("copied"), cx, |_, _| false);
+                                let shown = *copied.read(cx);
+                                let on_copy = self.on_copy.clone();
+                                Button::new(part("copy"))
+                                    .secondary()
+                                    .rounded_full()
+                                    .icon(if shown {
+                                        IconName::Check
+                                    } else {
+                                        IconName::Copy
+                                    })
+                                    .label(if shown { "Copied" } else { "Copy" })
+                                    .disabled(count == 0)
+                                    .on_click(move |_, window, cx| {
+                                        cx.write_to_clipboard(ClipboardItem::new_string(
+                                            copy_text.clone(),
+                                        ));
+                                        if let Some(on_copy) = &on_copy {
+                                            on_copy(&copy_text, window, cx);
+                                        }
+                                        copied.update(cx, |state, cx| {
+                                            *state = true;
+                                            cx.notify();
+                                        });
+                                        let copied = copied.clone();
+                                        cx.spawn(async move |cx| {
+                                            cx.background_executor().timer(COPIED_FOR).await;
+                                            copied.update(cx, |state, cx| {
+                                                *state = false;
+                                                cx.notify();
+                                            });
+                                        })
+                                        .detach();
+                                    })
+                            })
                             .children(stop),
                     ),
+            )
+            .child(
+                div()
+                    .id(part("finished"))
+                    .role(Role::Status)
+                    .aria_label(finished_text(
+                        &self.command,
+                        self.status,
+                        self.exit_code,
+                        &time,
+                    ))
+                    .size_0()
+                    .overflow_hidden(),
             )
             .refine_style(&self.style)
     }
@@ -466,6 +556,19 @@ mod tests {
         assert_eq!(status_text(RunStatus::Succeeded, None), "Exit 0");
         assert_eq!(status_text(RunStatus::Failed, None), "Exit 1");
         assert_eq!(status_text(RunStatus::Failed, Some(137)), "Exit 137");
+    }
+
+    #[test]
+    fn the_end_of_a_run_is_announced_in_words() {
+        assert_eq!(finished_text("make", RunStatus::Running, None, "1.0s"), "");
+        assert_eq!(
+            finished_text("make", RunStatus::Succeeded, None, "4.2s"),
+            "make finished with exit code 0 after 4.2s"
+        );
+        assert_eq!(
+            finished_text("make", RunStatus::Failed, Some(2), "310ms"),
+            "make failed with exit code 2 after 310ms"
+        );
     }
 
     #[test]

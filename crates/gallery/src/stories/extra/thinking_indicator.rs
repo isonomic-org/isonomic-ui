@@ -110,6 +110,10 @@ impl Render for ThinkingIndicatorStory {
                             .elapsed("12s"),
                     )
                     .child(
+                        ThinkingIndicator::new("rolling", OrbState::Searching)
+                            .words(["Reading", "Matching", "Writing"], 1800),
+                    )
+                    .child(
                         ThinkingIndicator::new("finished", OrbState::Reasoning)
                             .finished(true)
                             .label("Thought for 2 seconds"),

@@ -375,6 +375,16 @@ fn the_issue_stack_moves_with_arrows_and_wraps_round(cx: &mut TestAppContext) {
     .unwrap();
 }
 
+struct OrgChartHarness {
+    chart: Entity<isonomic_ui_extra::agent_org_chart::AgentOrgChart>,
+}
+
+impl Render for OrgChartHarness {
+    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+        div().size_full().p_4().child(self.chart.clone())
+    }
+}
+
 /// Holds a question card and keeps the answers it gives.
 struct QuestionHarness {
     card: Entity<isonomic_ui_extra::question_card::QuestionCard>,
@@ -386,6 +396,200 @@ impl Render for QuestionHarness {
     fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
         div().size_full().p_4().child(self.card.clone())
     }
+}
+
+#[isonomic_ui::test]
+fn the_org_chart_walks_the_tree_and_opens_a_card(cx: &mut TestAppContext) {
+    use isonomic_ui::Focusable as _;
+    use isonomic_ui_extra::agent_org_chart::{AgentOrgChart, OrgEscalation, OrgNode};
+
+    let slot = std::rc::Rc::new(std::cell::RefCell::new(None));
+    let keep = slot.clone();
+    let window = open_view(cx, move |cx| {
+        let chart = cx.new(|cx| {
+            AgentOrgChart::new(
+                vec![
+                    OrgNode::person("lead", "Lead"),
+                    OrgNode::person("left", "Left").parent("lead"),
+                    OrgNode::person("right", "Right").parent("lead"),
+                    OrgNode::agent("helper", "Helper").parent("right"),
+                ],
+                cx,
+            )
+            .escalations(vec![OrgEscalation::new("ask", "helper", "May I?")])
+        });
+        *keep.borrow_mut() = Some(chart.clone());
+        cx.new(|_| OrgChartHarness { chart })
+    });
+    let chart = slot.borrow().clone().expect("chart built");
+    cx.update_window(window.into(), |_, window, cx| {
+        window.render_frame(cx);
+        chart.read(cx).focus_handle(cx).focus(window, cx);
+    })
+    .unwrap();
+    let cursor = |cx: &mut TestAppContext| cx.update(|cx| chart.read(cx).cursor().cloned());
+    let press = |key: &str, cx: &mut TestAppContext| {
+        cx.update_window(window.into(), |_, window, cx| {
+            window.press(key, cx);
+            window.render_frame(cx);
+        })
+        .unwrap();
+        cx.run_until_parked();
+    };
+    assert_eq!(cursor(cx).as_deref(), Some("lead"));
+    press("down", cx);
+    assert_eq!(cursor(cx).as_deref(), Some("left"));
+    press("right", cx);
+    assert_eq!(cursor(cx).as_deref(), Some("right"));
+    // The helper's question goes to Right, so Right's details hold it.
+    press("enter", cx);
+    assert_eq!(
+        cx.update(|cx| chart.read(cx).opened().cloned()).as_deref(),
+        Some("right")
+    );
+    cx.update_window(window.into(), |_, window, _| {
+        assert!(window.try_find_by_label("Approve").is_some());
+    })
+    .unwrap();
+    press("escape", cx);
+    assert!(cx.update(|cx| chart.read(cx).opened().cloned()).is_none());
+    press("down", cx);
+    assert_eq!(cursor(cx).as_deref(), Some("helper"));
+    press("up", cx);
+    press("up", cx);
+    assert_eq!(cursor(cx).as_deref(), Some("lead"));
+}
+
+struct WorkbenchHarness {
+    bench: Entity<isonomic_ui_extra::agent_workbench::AgentWorkbench>,
+}
+
+impl Render for WorkbenchHarness {
+    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+        div().size_full().p_4().child(self.bench.clone())
+    }
+}
+
+#[isonomic_ui::test]
+fn the_workbench_opens_and_closes_an_info_card_from_the_keyboard(cx: &mut TestAppContext) {
+    use isonomic_ui_extra::agent_workbench::{
+        AgentWorkbench, WorkbenchAgent, WorkbenchStep, WorkbenchTarget, WorkbenchTool,
+        WorkbenchUser,
+    };
+
+    let slot = std::rc::Rc::new(std::cell::RefCell::new(None));
+    let keep = slot.clone();
+    let window = open_view(cx, move |cx| {
+        let bench = cx.new(|cx| {
+            AgentWorkbench::new(
+                WorkbenchUser::new("Ada", "Book a room"),
+                WorkbenchAgent::new("helper", "Helper").detail("Model", "Fast"),
+                cx,
+            )
+            .tools(vec![WorkbenchTool::new(
+                "calendar",
+                "Calendar",
+                isonomic_ui::assets::IconName::Calendar,
+            )])
+            .steps(vec![
+                WorkbenchStep::new("a", "Finding a room")
+                    .tool("calendar")
+                    .running(true),
+            ])
+        });
+        *keep.borrow_mut() = Some(bench.clone());
+        cx.new(|_| WorkbenchHarness { bench })
+    });
+    let bench = slot.borrow().clone().expect("workbench built");
+    let press = |key: &str, cx: &mut TestAppContext| {
+        cx.update_window(window.into(), |_, window, cx| {
+            window.press(key, cx);
+            window.render_frame(cx);
+        })
+        .unwrap();
+        cx.run_until_parked();
+    };
+    cx.update_window(window.into(), |_, window, cx| {
+        window.render_frame(cx);
+        window.focus_next(cx);
+        window.render_frame(cx);
+    })
+    .unwrap();
+    let opened = |cx: &mut TestAppContext| cx.update(|cx| bench.read(cx).opened().cloned());
+    press("enter", cx);
+    assert_eq!(opened(cx), Some(WorkbenchTarget::Agent));
+    press("escape", cx);
+    assert_eq!(opened(cx), None);
+    press("tab", cx);
+    press("space", cx);
+    assert_eq!(opened(cx), Some(WorkbenchTarget::Tool("calendar".into())));
+    cx.update_window(window.into(), |_, window, _| {
+        assert!(window.try_find_by_label("Calendar details").is_some());
+    })
+    .unwrap();
+}
+
+struct ResearchHarness {
+    view: Entity<isonomic_ui_extra::deep_research_progress::DeepResearchProgress>,
+}
+
+impl Render for ResearchHarness {
+    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+        div().size_full().p_4().child(self.view.clone())
+    }
+}
+
+#[isonomic_ui::test]
+fn the_research_sources_walk_with_arrows_and_show_their_card(cx: &mut TestAppContext) {
+    use isonomic_ui::Focusable as _;
+    use isonomic_ui_extra::deep_research_progress::{
+        DeepResearchProgress, ResearchSection, ResearchSource,
+    };
+
+    let slot = std::rc::Rc::new(std::cell::RefCell::new(None));
+    let keep = slot.clone();
+    let window = open_view(cx, move |cx| {
+        let view = cx.new(|cx| {
+            DeepResearchProgress::new("Why?", "scout", "Scout", cx)
+                .sources(vec![
+                    ResearchSource::new("a", "First", "a.test").feeds(&["s"]),
+                    ResearchSource::new("b", "Second", "b.test"),
+                    ResearchSource::new("c", "Third", "c.test"),
+                ])
+                .sections(vec![ResearchSection::new("s", "Only section")])
+        });
+        *keep.borrow_mut() = Some(view.clone());
+        cx.new(|_| ResearchHarness { view })
+    });
+    let view = slot.borrow().clone().expect("view built");
+    cx.update_window(window.into(), |_, window, cx| {
+        window.render_frame(cx);
+        view.read(cx).focus_handle(cx).focus(window, cx);
+        window.render_frame(cx);
+    })
+    .unwrap();
+    let press = |key: &str, cx: &mut TestAppContext| {
+        cx.update_window(window.into(), |_, window, cx| {
+            window.press(key, cx);
+            window.render_frame(cx);
+        })
+        .unwrap();
+        cx.run_until_parked();
+    };
+    let card = |cx: &mut TestAppContext| cx.update(|cx| view.read(cx).card().cloned());
+    press("down", cx);
+    assert_eq!(card(cx).as_deref(), Some("b"));
+    press("end", cx);
+    assert_eq!(card(cx).as_deref(), Some("c"));
+    press("home", cx);
+    press("enter", cx);
+    assert_eq!(card(cx).as_deref(), Some("a"));
+    cx.update_window(window.into(), |_, window, _| {
+        assert!(window.try_find_by_label("First card").is_some());
+    })
+    .unwrap();
+    press("escape", cx);
+    assert_eq!(card(cx), None);
 }
 
 #[isonomic_ui::test]

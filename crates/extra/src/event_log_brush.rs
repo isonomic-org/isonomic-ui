@@ -914,7 +914,7 @@ impl Render for EventLogBrush {
                     .flex_none()
                     .gap_3()
                     .px_3()
-                    .rounded(px(8.))
+                    .rounded(px(16.))
                     .bg(look::mix(wash.opacity(0.), wash, lit))
                     .when(is_picked, |this| {
                         this.bg(picked_fill)

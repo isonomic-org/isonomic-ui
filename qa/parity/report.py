@@ -1,0 +1,228 @@
+#!/usr/bin/env python3
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+"""Build the parity page from out-parity/<slug>/<theme>-<width>/compare.json.
+
+  python3.12 report.py [--out DIR]   ->  DIR/report/index.html (one self-contained page)
+
+Each step is judged on four things, and anything that differs is flagged:
+  look    the at-rest crops differ by more than a few pixels in size, or visibly in content
+  motion  the reference animates (100 ms or more) and ours finishes in under half that time,
+          or ours animates where the reference does not
+  focus   after a keyboard step, the focused element is not the same one
+  action  a step could be played on one side but not the other
+"""
+from __future__ import annotations
+
+import argparse
+import base64
+import html
+import json
+import os
+from io import BytesIO
+from pathlib import Path
+
+from PIL import Image, ImageChops
+
+HERE = Path(__file__).resolve().parent
+MAXW = int(os.environ.get("PARITY_IMG_MAXW", "1100"))
+Q = int(os.environ.get("PARITY_IMG_Q", "70"))
+KEY_STEPS = {"key", "tabstart"}
+
+
+def img64(path: str, maxw=MAXW) -> str:
+    im = Image.open(path).convert("RGB")
+    if im.width > maxw:
+        im = im.resize((maxw, round(im.height * maxw / im.width)), Image.LANCZOS)
+    buf = BytesIO()
+    im.save(buf, "JPEG", quality=Q, optimize=True)
+    return "data:image/jpeg;base64," + base64.b64encode(buf.getvalue()).decode()
+
+
+def pixel_diff(ref_png: str, ours_png: str) -> float:
+    a = Image.open(ref_png).convert("L")
+    b = Image.open(ours_png).convert("L")
+    w, h = max(a.width, b.width), max(a.height, b.height)
+    bg = a.getpixel((a.width - 1, a.height - 1))
+    A = Image.new("L", (w, h), bg); A.paste(a, (0, 0))
+    B = Image.new("L", (w, h), bg); B.paste(b, (0, 0))
+    d = ImageChops.difference(A, B).point(lambda v: 255 if v > 24 else 0)
+    return d.histogram()[255] / (w * h)
+
+
+def norm(s: str) -> str:
+    return "".join(ch for ch in (s or "").lower() if ch.isalnum())
+
+
+def judge(s: dict) -> list[tuple[str, str]]:
+    out = []
+    if s["ref_ok"] and not s["ours_ok"]:
+        out.append(("action", f"Could not be played on ours: {s['ours_note']}"))
+    if s["ours_ok"] and not s["ref_ok"]:
+        out.append(("action", f"Could not be played on the reference: {s['ref_note']}"))
+    rb, ob = s.get("ref_box"), s.get("ours_box")
+    if rb and ob:
+        dw, dh = ob["w"] - rb["w"], ob["h"] - rb["h"]
+        if abs(dw) > 4 or abs(dh) > 4:
+            out.append(("look", f"Size {ob['w']}×{ob['h']} against {rb['w']}×{rb['h']} ({dw:+d}, {dh:+d} px)"))
+    if s.get("pixels") is not None and s["pixels"] > 0.04:
+        out.append(("look", f"{s['pixels'] * 100:.0f}% of the pixels differ at rest"))
+    rm, om = s.get("ref_motion"), s.get("ours_motion")
+    rdur = (rm["end_ms"] - rm["start_ms"]) if rm else 0
+    odur = (om["end_ms"] - om["start_ms"]) if om else 0
+    declared = max([a["duration"] + a["delay"] for a in s.get("ref_anims", []) if isinstance(a["duration"], int)] or [0])
+    if max(rdur, declared) >= 100 and odur < 0.5 * max(rdur, declared):
+        what = sorted({a["name"] for a in s.get("ref_anims", []) if isinstance(a["duration"], int) and a["duration"] >= 100})
+        out.append(("motion", f"The reference animates for about {max(rdur, declared)} ms ({', '.join(what) or 'frames change'}); "
+                              f"ours {'changes in a single step' if odur < 34 else f'takes {odur} ms'}"))
+    elif odur >= 150 and max(rdur, declared) < 50:
+        out.append(("motion", f"Ours moves for {odur} ms; the reference does not move"))
+    if s["do"] in KEY_STEPS:
+        rf, of = s.get("ref_focus"), s.get("ours_focus")
+        # Same element when every word of one name appears in the other ("Remove Overdue" / "Remove filter Overdue").
+        rw = set((rf or {}).get("name", "").lower().replace(",", " ").split())
+        ow = set((of or {}).get("name", "").lower().replace(",", " ").split())
+        same = bool(rw and ow and (rw <= ow or ow <= rw))
+        if bool(rf) != bool(of) or (rf and of and not same):
+            out.append(("focus", f"Focus on the reference: {fmt_focus(rf)}; on ours: {fmt_focus(of)}"))
+    return out
+
+
+def fmt_focus(f):
+    if not f:
+        return "nothing"
+    return f"“{(f.get('name') or '').strip()[:60]}”" + (f" ({f['role']})" if f.get("role") else "")
+
+
+def fmt_motion(m):
+    return "none" if not m else f"{m['start_ms']}–{m['end_ms']} ms after the input"
+
+
+def anim_rows(anims):
+    seen, rows = set(), []
+    for a in anims:
+        if not isinstance(a["duration"], int) or a["duration"] < 60:
+            continue
+        k = (a["name"], a["duration"], a["easing"], a["target"][:40])
+        if k in seen:
+            continue
+        seen.add(k)
+        rows.append(f"<tr><td>{html.escape(a['name'])}</td><td>{a['duration']} ms</td><td>{a['delay']} ms</td>"
+                    f"<td><code>{html.escape(a['easing'])}</code></td><td>{html.escape(a['target'][:70])}</td></tr>")
+    if not rows:
+        return ""
+    return ("<table class=anim><tr><th>Reference animates</th><th>Duration</th><th>Delay</th><th>Easing</th><th>Element</th></tr>"
+            + "".join(rows) + "</table>")
+
+
+def chip(lab) -> str:
+    if not lab:
+        return ""
+    return f"<span class=origin>{lab.get('icon', '')}<span>{html.escape(lab['text'])}</span></span>"
+
+
+def build(out_dir: Path, origins: dict | None = None) -> Path:
+    labels = (origins or {}).get("labels", {})
+    ref_lab, ours_lab = labels.get("extra"), labels.get("base")
+    runs = sorted(out_dir.glob("*/*/compare.json"))
+    comps: dict[str, list] = {}
+    for p in runs:
+        c = json.loads(p.read_text())
+        for s in c["steps"]:
+            base = p.parent
+            rp, op = base / "ref" / f"{s['n']:02d}.png", base / "ours" / f"{s['n']:02d}.png"
+            s["pixels"] = pixel_diff(str(rp), str(op)) if rp.exists() and op.exists() else None
+            s["flags"] = judge(s)
+            s["_vs"] = s.get("vs")
+        c["_base"] = p.parent
+        comps.setdefault(c["slug"], []).append(c)
+
+    total_flags = {}
+    parts = []
+    for slug, runs_ in comps.items():
+        counts = {}
+        for c in runs_:
+            for s in c["steps"]:
+                for k, _ in s["flags"]:
+                    counts[k] = counts.get(k, 0) + 1
+        total_flags[slug] = counts
+        sec = [f"<section id='{slug}'><h2>{html.escape(slug.replace('-', ' ').capitalize())} {chip(ref_lab)}</h2>"]
+        for c in runs_:
+            base = c["_base"]
+            sec.append(f"<h3>{c['theme'].capitalize()} theme, {c['width']} px wide</h3>")
+            init_r, init_o = base / "ref" / "00-initial.png", base / "ours" / "00-initial.png"
+            if init_r.exists() and init_o.exists():
+                sec.append("<div class=pair><figure><figcaption>Reference, at start</figcaption>"
+                           f"<img src='{img64(str(init_r), 560)}'></figure><figure><figcaption>Ours, at start</figcaption>"
+                           f"<img src='{img64(str(init_o), 560)}'></figure></div>")
+            for s in c["steps"]:
+                flags = s["flags"]
+                cls = "step bad" if flags else "step ok"
+                sec.append(f"<div class='{cls}'><h4>{s['n']}. {html.escape(s['name'])} "
+                           f"<span class=tag>{'differs' if flags else 'matches'}</span></h4>")
+                if flags:
+                    sec.append("<ul class=flags>" + "".join(
+                        f"<li><b>{k}</b> {html.escape(v)}</li>" for k, v in flags) + "</ul>")
+                sec.append("<table class=facts>"
+                           f"<tr><th></th><th>Reference {chip(ref_lab)}</th><th>Ours</th></tr>"
+                           f"<tr><td>Motion</td><td>{fmt_motion(s.get('ref_motion'))}</td><td>{fmt_motion(s.get('ours_motion'))}</td></tr>"
+                           f"<tr><td>Size at rest</td><td>{box(s.get('ref_box'))}</td><td>{box(s.get('ours_box'))}</td></tr>"
+                           f"<tr><td>Focus</td><td>{html.escape(fmt_focus(s.get('ref_focus')))}</td><td>{html.escape(fmt_focus(s.get('ours_focus')))}</td></tr>"
+                           "</table>")
+                sec.append(anim_rows(s.get("ref_anims", [])))
+                if s.get("_vs") and Path(s["_vs"]).exists():
+                    sec.append(f"<figure class=vs><figcaption>Reference · ours · difference (red)</figcaption>"
+                               f"<img src='{img64(s['_vs'])}'></figure>")
+                sec.append("</div>")
+        sec.append("</section>")
+        parts.append("".join(sec))
+
+    summary = "".join(
+        f"<tr><td><a href='#{slug}'>{html.escape(slug.replace('-', ' ').capitalize())}</a></td>"
+        + "".join(f"<td>{cnt.get(k, 0)}</td>" for k in ("look", "motion", "focus", "action")) + "</tr>"
+        for slug, cnt in total_flags.items())
+    page = f"""<!DOCTYPE html><html><head><meta charset=utf-8><title>Isonomic UI parity against the reference</title>
+<style>
+body{{font:14px/1.5 "IBM Plex Sans",system-ui,sans-serif;margin:0;background:#fafafa;color:#171717}}
+main{{max-width:1180px;margin:0 auto;padding:32px 24px 80px}}
+h1{{font-size:24px;margin:0 0 4px}} h2{{font-size:20px;margin:48px 0 8px;border-top:1px solid #e5e5e5;padding-top:24px}}
+h3{{font-size:15px;margin:24px 0 8px;color:#525252}} h4{{font-size:14px;margin:0 0 6px}}
+p.lede{{color:#525252;max-width:760px}}
+table{{border-collapse:collapse}} td,th{{text-align:left;padding:4px 10px;border-bottom:1px solid #eee;vertical-align:top}}
+.summary td:not(:first-child),.summary th:not(:first-child){{text-align:right}}
+.step{{background:#fff;border:1px solid #e5e5e5;border-radius:10px;padding:14px 16px;margin:12px 0}}
+.step.bad{{border-color:#f3c3b5}} .tag{{font-size:12px;font-weight:500;border-radius:99px;padding:1px 8px;margin-left:6px}}
+.bad .tag{{background:#fde7df;color:#a13207}} .ok .tag{{background:#e3f4e8;color:#1d6b35}}
+.flags{{margin:4px 0 8px;padding-left:18px}} .flags b{{display:inline-block;min-width:56px;color:#a13207}}
+.facts td:first-child{{color:#737373}} .anim{{margin-top:8px;font-size:12.5px}} code{{font:12px "IBM Plex Mono",monospace}}
+figure{{margin:10px 0 0}} figcaption{{font-size:12px;color:#737373;margin-bottom:4px}} img{{max-width:100%;border:1px solid #eee;border-radius:6px}}
+.pair{{display:flex;gap:16px}} .pair figure{{flex:1}}
+.origin{{display:inline-flex;align-items:center;gap:4px;font:500 11px/1 "IBM Plex Sans",system-ui,sans-serif;color:#6b6b76;border:1px solid #e4e4e9;border-radius:99px;padding:3px 7px 3px 5px;vertical-align:3px;white-space:nowrap}}
+.origin svg{{width:12px;height:12px}}
+</style></head><body><main>
+<h1>Isonomic UI parity against the reference</h1>
+<p class=lede>Each component is played step by step on the reference{(' ' + chip(ref_lab)) if ref_lab else ''} and on ours with the same script. For every step
+the page shows both at rest, the difference between them, how long each side moves after the input, and what the
+reference declares for its animations. Steps that differ are marked. Times are measured from the moment the input
+reaches each side; both sides are recorded at 60 frames a second, so anything under about 34 ms is a single frame.</p>
+<table class=summary><tr><th>Component</th><th>Look</th><th>Motion</th><th>Focus</th><th>Action</th></tr>{summary}</table>
+{''.join(parts)}
+</main></body></html>"""
+    dest = out_dir / "report" / "index.html"
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    dest.write_text(page)
+    return dest
+
+
+def box(b):
+    return "—" if not b else f"{b['w']} × {b['h']} px"
+
+
+if __name__ == "__main__":
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--out", default=str(HERE.parent / "out-parity"))
+    ap.add_argument("--origins", default="", help="JSON file outside the repo naming design sources (see report/build_report.py)")
+    a = ap.parse_args()
+    d = build(Path(a.out), json.loads(Path(a.origins).read_text()) if a.origins else None)
+    print(d, f"{d.stat().st_size / 1e6:.1f} MB")

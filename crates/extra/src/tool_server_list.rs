@@ -375,7 +375,7 @@ impl RenderOnce for ToolServerList {
             };
             h_flex()
                 .gap_3()
-                .rounded(px(12.))
+                .rounded(px(16.))
                 .px_3()
                 .py_2()
                 .hover(|this| this.bg(wash))
@@ -609,7 +609,7 @@ impl RenderOnce for ToolServerList {
                         div()
                             .mx(px(14.))
                             .mb_3()
-                            .rounded(px(12.))
+                            .rounded(px(16.))
                             .bg(danger.opacity(0.1))
                             .px_3()
                             .py_2()

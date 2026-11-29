@@ -628,7 +628,7 @@ impl RenderOnce for HexagonDensityMap {
                             .w_full()
                             .h(px(self.height + BOTTOM))
                             .pl(px(LEFT))
-                            .rounded(px(8.))
+                            .rounded(px(16.))
                             .role(Role::Group)
                             .aria_label(spoken)
                             .tab_index(0)

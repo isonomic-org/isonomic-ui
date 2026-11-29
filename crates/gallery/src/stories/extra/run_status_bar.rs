@@ -12,7 +12,9 @@ use isonomic_ui::{
     Styled as _, Task, Window, div, px,
 };
 use isonomic_ui_extra::prompt_composer::PromptComposer;
-use isonomic_ui_extra::run_status_bar::{RunStatus, RunStatusBar, RunStatusButton};
+use isonomic_ui_extra::run_status_bar::{
+    AgentLineState, AgentStatusLine, FinishedStep, RunStatus, RunStatusBar, RunStatusButton,
+};
 
 /// A chat with a local model: the bar in each of its states with the buttons
 /// each one carries, the bar where it lives above the composer, and the bar
@@ -122,10 +124,63 @@ impl Render for RunStatusBarStory {
         let heading = |text: &'static str| div().text_xs().text_color(quiet).child(text);
         let elapsed = self.started.elapsed();
 
+        // The agent moves to its next step every few seconds.
+        let plan = [
+            ("Reading the planting calendar", "notes/plots.md"),
+            ("Matching seeds to beds", "beds/north-row.toml"),
+            ("Checking frost dates", "weather/last-frost.csv"),
+            ("Writing the sowing plan", "plan/spring.md"),
+        ];
+        let at = (elapsed.as_secs() / 4) as usize % plan.len();
+        let (label, detail) = plan[at];
+        let finished: Vec<FinishedStep> = plan[..at]
+            .iter()
+            .enumerate()
+            .map(|(ix, (label, _))| {
+                FinishedStep::new(format!("plan-{ix}"), *label)
+                    .took(Duration::from_secs(4 + ix as u64 * 3))
+            })
+            .collect();
+
         v_flex()
             .w_full()
             .max_w(px(720.))
             .gap_6()
+            .child(
+                v_flex()
+                    .gap_2()
+                    .w_full()
+                    .child(heading("Agent status line: working, then how it ended"))
+                    .child(
+                        AgentStatusLine::new("agent-line", label)
+                            .detail(detail)
+                            .steps(finished)
+                            .since(self.started)
+                            .on_stop(cx.listener(|this, _, _, cx| {
+                                this.last = "Stop agent pressed".into();
+                                cx.notify();
+                            })),
+                    )
+                    .child(
+                        AgentStatusLine::new("agent-done", "Writing the sowing plan")
+                            .state(AgentLineState::Done)
+                            .steps(vec![
+                                FinishedStep::new("d1", "Checking frost dates")
+                                    .took(Duration::from_secs(9)),
+                            ])
+                            .elapsed(Duration::from_secs(74)),
+                    )
+                    .child(
+                        AgentStatusLine::new("agent-stopped", "Matching seeds to beds")
+                            .state(AgentLineState::Stopped)
+                            .elapsed(Duration::from_secs(12)),
+                    )
+                    .child(
+                        AgentStatusLine::new("agent-failed", "Checking frost dates")
+                            .state(AgentLineState::Failed)
+                            .elapsed(Duration::from_secs(31)),
+                    ),
+            )
             .child(
                 v_flex()
                     .gap_2()

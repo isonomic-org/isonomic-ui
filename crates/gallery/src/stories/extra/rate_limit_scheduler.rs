@@ -9,10 +9,10 @@ use std::time::Duration;
 
 use isonomic_ui::{
     App, AppContext as _, Context, Entity, IntoElement, ParentElement as _, Render, Styled as _,
-    Task, Window, div,
+    Task, Window, div, prelude::FluentBuilder as _,
 };
 use isonomic_ui_extra::rate_limit_scheduler::{
-    CallTiming, QueuedCall, RateLimit, RateLimitScheduler, schedule,
+    CallTiming, QueuedCall, RateLimit, RateLimitCard, RateLimitScheduler, schedule,
 };
 
 /// Shows a bookkeeping assistant's calls queued against three services.
@@ -22,6 +22,10 @@ use isonomic_ui_extra::rate_limit_scheduler::{
 /// as buckets; two calls were turned away and count down to their retry.
 /// A clock ticks every second: buckets refill, countdowns run down, and a
 /// retry that reaches zero goes.
+///
+/// Between the two, the compact card for a model's per-minute limits: requests run
+/// out, the card turns throttled and counts down to a retry with two calls
+/// waiting, then capacity comes back.
 pub struct RateLimitSchedulerStory {
     limits: Vec<RateLimit>,
     calls: Vec<QueuedCall>,
@@ -96,6 +100,16 @@ fn tick(second: u32, limits: &mut [RateLimit], calls: &mut Vec<QueuedCall>) {
     if calls.is_empty() {
         *calls = bucket_calls();
         limits.clone_from_slice(&buckets());
+    }
+}
+
+/// The compact card's scene at second `t` of its twenty-second loop:
+/// requests spent, the retry countdown, and how many calls wait.
+fn card_scene(t: u32) -> (u32, Option<u32>, usize) {
+    match t {
+        0..10 => (30 + t * 2, None, 0),
+        10..18 => (50, Some(17 - t), if t < 14 { 2 } else { 1 }),
+        _ => (12, None, 0),
     }
 }
 
@@ -220,6 +234,27 @@ impl Render for RateLimitSchedulerStory {
                     .text_color(cx.theme().muted_foreground)
                     .child("Tab to a call, then Alt with Up or Down moves it and Delete drops it."),
             )
+            .child({
+                let (requests, retry, waiting) = card_scene(self.second % 20);
+                let resets = 60 - self.second % 60;
+                let queued = [
+                    QueuedCall::new("c1", "draft_reply", "requests").source("1.2k tok"),
+                    QueuedCall::new("c2", "classify_receipts", "requests").source("8.4k tok"),
+                ];
+                RateLimitCard::new(
+                    "model-limits",
+                    vec![
+                        RateLimit::new("requests", "Requests", 50, 60).spent(requests, resets),
+                        RateLimit::new("input", "Input tokens", 400_000, 60)
+                            .spent(118_000 + self.second % 20 * 4_000, resets),
+                        RateLimit::new("output", "Output tokens", 80_000, 60).spent(9_600, resets),
+                    ],
+                )
+                .model("ledger-large \u{b7} Tier 2")
+                .queued(queued[..waiting].to_vec())
+                .when_some(retry, |this, left| this.retry_after(left, 8))
+                .on_retry(|_, _| {})
+            })
             .child({
                 let retry = cx.entity();
                 let drop = cx.entity();

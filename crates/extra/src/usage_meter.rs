@@ -13,6 +13,16 @@
 //! switch between tokens and cost; under them the running spend climbs
 //! toward the budget line, with the pace carried on to the period's end.
 //! Pointing at a day, or moving along with the arrow keys, reads it out.
+//!
+//! [`UsageSummary`] is the standalone card for the same history: cost per
+//! day stacked by model, the total with its change on the previous period,
+//! the models' tokens and cost, and a striped budget bar.
+
+mod summary;
+
+pub use summary::{
+    BudgetState, UsageSummary, budget_state, period_change, shown_labels, summary_tokens,
+};
 
 use std::{rc::Rc, time::Duration};
 

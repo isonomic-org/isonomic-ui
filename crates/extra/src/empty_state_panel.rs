@@ -25,7 +25,7 @@ use isonomic_ui::component::{
 use isonomic_ui::{
     App, ElementId, InteractiveElement as _, IntoElement, ParentElement as _, RenderOnce, Role,
     SharedString, StatefulInteractiveElement as _, StyleRefinement, Styled, Window, div,
-    prelude::FluentBuilder as _, px, relative,
+    prelude::FluentBuilder as _, px,
 };
 
 use crate::common::Tone;
@@ -193,13 +193,23 @@ impl RenderOnce for EmptyStatePanel {
         let line = theme.border;
         let (icon, tone) = self.reason.look();
         let color = tone.color(cx);
-        let tint = tone.tint(cx);
+        // A toned reason tints its tile; a neutral one sits on a faint wash.
+        let tint = match tone {
+            Tone::Neutral => isonomic_ui::component::look::ink::wash_strong(cx),
+            tone => tone.tint(cx),
+        };
+        let failed = self.reason == EmptyReason::Failed;
         let busy = self.busy;
         let button = |which: &'static str, action: Option<(SharedString, Handler)>, main: bool| {
             action.map(|(label, handler)| {
                 Button::new(ElementId::NamedChild(self.id.clone().into(), which.into()))
                     .small()
-                    .map(|b| if main { b.primary() } else { b.ghost() })
+                    // A failure's retry is the plain button, not the loud one.
+                    .map(|b| match (main, failed) {
+                        (true, false) => b.primary(),
+                        (true, true) => b,
+                        (false, _) => b.ghost(),
+                    })
                     .label(label)
                     .when(main, |b| b.loading(busy))
                     .on_click(move |_, window, cx| handler(window, cx))
@@ -226,7 +236,7 @@ impl RenderOnce for EmptyStatePanel {
                 .id(self.id.clone())
                 .gap_3()
                 .px_3()
-                .py_2p5()
+                .py_3()
                 .rounded(theme.radius)
                 .when(!bare, |this| {
                     this.border_1().border_dashed().border_color(line)
@@ -234,15 +244,32 @@ impl RenderOnce for EmptyStatePanel {
                 .text_body()
                 .role(role)
                 .aria_label(spoken)
-                .child(Icon::new(icon).small().text_color(color))
+                .child(
+                    div()
+                        .flex()
+                        .flex_none()
+                        .items_center()
+                        .justify_center()
+                        .size(px(36.))
+                        .rounded(px(16.))
+                        .bg(tint)
+                        .child(Icon::new(icon).size(px(16.)).text_color(color)),
+                )
                 .child(
                     v_flex()
                         .flex_1()
                         .min_w_0()
-                        .child(div().font_medium().truncate().child(self.title.clone()))
                         .child(
                             div()
-                                .text_caption()
+                                .text_size(px(14.))
+                                .line_height(px(20.))
+                                .font_medium()
+                                .truncate()
+                                .child(self.title.clone()),
+                        )
+                        .child(
+                            div()
+                                .mt_0p5()
                                 .text_color(quiet)
                                 .truncate()
                                 .child(self.body.clone()),
@@ -258,9 +285,8 @@ impl RenderOnce for EmptyStatePanel {
             .id(self.id.clone())
             .w_full()
             .items_center()
-            .gap_3()
             .px_6()
-            .py_8()
+            .py_10()
             .rounded(theme.radius_lg)
             .when(!bare, |this| {
                 this.border_1().border_dashed().border_color(line)
@@ -270,37 +296,37 @@ impl RenderOnce for EmptyStatePanel {
             .aria_label(spoken)
             .child(
                 div()
-                    .size(px(44.))
+                    .mb_4()
+                    .size(px(48.))
                     .flex()
                     .items_center()
                     .justify_center()
-                    .rounded_full()
+                    .rounded(px(16.))
                     .bg(tint)
-                    .child(Icon::new(icon).text_color(color)),
+                    .child(Icon::new(icon).size(px(20.)).text_color(color)),
             )
             .child(
                 v_flex()
                     .items_center()
                     .gap_1()
-                    .max_w(px(340.))
-                    .child(
-                        div()
-                            .text_base()
-                            .font_medium()
-                            .text_center()
-                            .child(self.title.clone()),
-                    )
+                    .max_w(px(320.))
+                    .child(div().text_title().text_center().child(self.title.clone()))
                     .child(
                         div()
                             .text_center()
                             .text_color(quiet)
-                            .line_height(relative(1.45))
                             .child(self.body.clone()),
                     )
                     .children(detail.map(|d| d.text_center().mt_1())),
             )
             .when(primary.is_some() || secondary.is_some(), |this| {
-                this.child(h_flex().gap_2().children(secondary).children(primary))
+                this.child(
+                    h_flex()
+                        .mt_5()
+                        .gap_2()
+                        .children(secondary)
+                        .children(primary),
+                )
             })
             .refine_style(&self.style)
             .into_any_element()

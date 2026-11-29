@@ -3,9 +3,8 @@
 
 //! Chart card: one set of series shown as bars, lines, an area or a donut.
 //!
-//! A switch in the header picks the chart type. The legend lists every series
-//! with its total; pressing one hides it or brings it back. When the data
-//! changes, or a series is hidden, the values glide to their new heights; a
+//! A switch in the header picks the chart type. The legend lists every
+//! series; pressing one hides it or brings it back. When the data changes, or a series is hidden, the values glide to their new heights; a
 //! new chart type grows in from zero. Under reduced motion every change is
 //! instant. Pointing at the chart shows a tooltip; from the keyboard the
 //! arrow keys step through the months (or the slices of the donut) and the
@@ -18,12 +17,12 @@ use std::{
 };
 
 use isonomic_ui::assets::IconName as CatalogIcon;
-use isonomic_ui::base::TestSupportExt as _;
+use isonomic_ui::base::{PressableExt as _, TestSupportExt as _};
 use isonomic_ui::component::{
     ActiveTheme as _, Icon, Sizable as _, StyledExt as _, TextRole as _,
     button::{Button, ButtonVariants as _},
     chart::{AreaChart, PieChart},
-    h_flex,
+    h_flex, look,
     plot::{
         AxisLabelSide, AxisText, Grid, IntoPlot, Plot, PlotAxis, TooltipState,
         tooltip::{CrossLine, Tooltip},
@@ -43,7 +42,7 @@ use crate::common::{panel, shell, shell_header};
 /// Values closer to zero than this count as gone.
 const GONE: f64 = 1e-6;
 /// Room left of the bars for the value labels, and under them for the months.
-const VALUE_GUTTER: f32 = 40.;
+const VALUE_GUTTER: f32 = 36.;
 const LABEL_GUTTER: f32 = 22.;
 
 /// How the card draws its series.
@@ -372,7 +371,7 @@ impl ChartCard {
             kind: ChartKind::Bar,
             kinds: ChartKind::ALL.to_vec(),
             hidden: BTreeSet::new(),
-            height: px(220.),
+            height: px(200.),
             format: Rc::new(compact),
             on_kind_change: None,
             on_toggle: None,
@@ -413,7 +412,7 @@ impl ChartCard {
         self
     }
 
-    /// The height of the plot. 220px by default.
+    /// The height of the plot. 200px by default.
     pub fn height(mut self, height: impl Into<Pixels>) -> Self {
         self.height = height.into();
         self
@@ -468,6 +467,7 @@ impl RenderOnce for ChartCard {
         let part = |name: &str| ElementId::NamedChild(self.id.clone().into(), name.into());
         let theme = cx.theme();
         let quiet = theme.muted_foreground;
+        let ink = theme.foreground;
         let mono = theme.mono_font_family.clone();
         let duration = if cx.reduce_motion() {
             Duration::ZERO
@@ -661,12 +661,7 @@ impl RenderOnce for ChartCard {
                                 .items_center()
                                 .justify_center()
                                 .child(div().text_caption().text_color(quiet).child("Total"))
-                                .child(
-                                    div()
-                                        .text_title()
-                                        .font_family(mono.clone())
-                                        .child(format(total)),
-                                ),
+                                .child(div().text_title().font_family(mono).child(format(total))),
                         )
                         .into_any_element()
                 }
@@ -706,7 +701,7 @@ impl RenderOnce for ChartCard {
 
         let legend = h_flex()
             .flex_wrap()
-            .gap_1()
+            .gap(px(6.))
             .children(self.series.iter().enumerate().map(|(ix, series)| {
                 let shown = !hidden.contains(&ix);
                 let color = colors[ix];
@@ -717,6 +712,12 @@ impl RenderOnce for ChartCard {
                     .ghost()
                     .small()
                     .toggled(shown)
+                    .pressable(true)
+                    .h(px(28.))
+                    .px(px(10.))
+                    .rounded_full()
+                    .when(shown, |this| this.bg(look::ink::wash_strong(cx)))
+                    .when(!shown, |this| this.opacity(0.6))
                     .accessibility_label(format!(
                         "{}, {}, total {total}",
                         series.name,
@@ -727,24 +728,17 @@ impl RenderOnce for ChartCard {
                             .gap(px(6.))
                             .child(
                                 div()
-                                    .size(px(8.))
-                                    .rounded(px(2.))
-                                    .border_1()
-                                    .border_color(color)
-                                    .when(shown, |this| this.bg(color)),
-                            )
-                            .child(
-                                div()
-                                    .text_label_small()
-                                    .when(!shown, |this| this.text_color(quiet).line_through())
-                                    .child(series.name.clone()),
+                                    .flex_none()
+                                    .size(px(10.))
+                                    .rounded(px(3.))
+                                    .when(shown, |this| this.bg(color))
+                                    .when(!shown, |this| this.border(px(1.5)).border_color(color)),
                             )
                             .child(
                                 div()
                                     .text_caption()
-                                    .font_family(mono.clone())
-                                    .text_color(quiet)
-                                    .child(total),
+                                    .text_color(if shown { ink } else { quiet })
+                                    .child(series.name.clone()),
                             ),
                     )
                     .on_click(move |_, window, cx| {
@@ -815,7 +809,7 @@ impl RenderOnce for ChartCard {
                             .test_support()
                             .w_full()
                             .h(self.height)
-                            .rounded(px(8.))
+                            .rounded(px(16.))
                             .role(Role::Group)
                             .aria_label(spoken)
                             .tab_index(0)

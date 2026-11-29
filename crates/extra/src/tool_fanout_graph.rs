@@ -1037,7 +1037,7 @@ impl RenderOnce for ToolFanoutGraph {
                             .relative()
                             .w_full()
                             .p(px(6.))
-                            .rounded(px(12.))
+                            .rounded(px(16.))
                             .role(Role::Group)
                             .aria_label(spoken)
                             .tab_index(0)

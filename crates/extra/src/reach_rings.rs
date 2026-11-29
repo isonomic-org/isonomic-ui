@@ -738,7 +738,7 @@ impl RenderOnce for ReachRings {
                 .max_w(px((room * scale - 12.).clamp(96., 208.)))
                 .px_3()
                 .py_2()
-                .rounded(px(12.))
+                .rounded(px(16.))
                 .bg(raised)
                 .shadow_md()
                 .text_caption()

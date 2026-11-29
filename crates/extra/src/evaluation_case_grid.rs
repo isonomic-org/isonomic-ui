@@ -422,6 +422,15 @@ struct GridState {
 
 impl RenderOnce for EvaluationCaseGrid {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let mut regressed_hovers = crate::common::tracked_hovers(
+            &self.id,
+            "regressed-hover",
+            self.cases
+                .iter()
+                .map(|case| case.status == CaseStatus::Regressed),
+            window,
+            cx,
+        );
         let part = |name: String| ElementId::NamedChild(self.id.clone().into(), name.into());
         let start_filter = self.filter;
         let state = window.use_keyed_state(part("state".into()), cx, |_, cx| GridState {
@@ -546,7 +555,7 @@ impl RenderOnce for EvaluationCaseGrid {
                     .test_support()
                     .relative()
                     .aspect_square()
-                    .rounded(px(7.))
+                    .rounded(px(5.))
                     .border_1()
                     .border_color(if focused && cursor == ix {
                         ring
@@ -743,15 +752,20 @@ impl RenderOnce for EvaluationCaseGrid {
             let rows = regressed.iter().map(|(ix, case)| {
                 let ix = *ix;
                 let pick = pick.clone();
+                let (fade, on_hover) = regressed_hovers
+                    .get_mut(ix)
+                    .and_then(Option::take)
+                    .unwrap_or_else(|| (0., Box::new(|_: &bool, _: &mut Window, _: &mut App| {})));
                 h_flex()
                     .id(part(format!("regressed-{ix}")))
                     .test_support()
                     .w_full()
                     .gap_2()
                     .p_2()
-                    .rounded(px(12.))
+                    .rounded(px(16.))
                     .cursor_pointer()
-                    .hover(move |style| style.bg(hover))
+                    .bg(crate::common::faded(hover, fade))
+                    .on_hover(on_hover)
                     .when(selected == Some(ix), |this| this.bg(hover))
                     .role(Role::Button)
                     .aria_label(format!("{}: regressed", case.name))
@@ -809,7 +823,7 @@ impl RenderOnce for EvaluationCaseGrid {
                     .flex_1()
                     .min_w_0()
                     .p_2()
-                    .rounded(px(8.))
+                    .rounded(px(12.))
                     .bg(slot)
                     .child(div().mb_1().text_caption().text_color(quiet).child(name))
                     .child(
