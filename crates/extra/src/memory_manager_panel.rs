@@ -21,10 +21,15 @@
 //! Undo for a few seconds after something is forgotten. Rows can be marked
 //! pinned or new; each row's scope is a tinted pill.
 
-use std::time::Duration;
+use std::{
+    cell::RefCell,
+    collections::{HashMap, HashSet},
+    rc::Rc,
+    time::Duration,
+};
 
 use isonomic_ui::assets::IconName as CatalogIcon;
-use isonomic_ui::base::PressableExt as _;
+use isonomic_ui::base::{Presence, PressableExt as _, Transition};
 use isonomic_ui::component::TextRole as _;
 use isonomic_ui::component::{
     ActiveTheme as _, Icon, IconName, Sizable as _,
@@ -37,13 +42,15 @@ use isonomic_ui::component::{
     v_flex,
 };
 use isonomic_ui::{
-    AppContext as _, Context, ElementId, Entity, EventEmitter, Focusable as _, Hsla,
+    AppContext as _, Context, ElementId, Entity, EventEmitter, FocusHandle, Focusable as _, Hsla,
     InteractiveElement as _, IntoElement, KeyDownEvent, ParentElement as _, Render, Role,
-    SharedString, StatefulInteractiveElement as _, Styled as _, Subscription, Task, Window, div,
-    prelude::FluentBuilder as _, px,
+    SharedString, StatefulInteractiveElement as _, Styled as _, Subscription, Task, Window, canvas,
+    div, prelude::FluentBuilder as _, px,
 };
 
-use crate::common::{Tone, icon_tile, panel, shell, shell_header};
+use crate::common::{
+    Tone, ease_out, hover_state, icon_tile, over, panel, shell, shell_header, track_hover,
+};
 
 /// How long Undo stays in the footer after something is forgotten.
 pub const UNDO_WINDOW: Duration = Duration::from_secs(5);
@@ -226,6 +233,56 @@ pub fn matches_search(item: &MemoryItem, query: &str) -> bool {
         || item.source.to_lowercase().contains(&query)
 }
 
+/// The rows to draw: the shown items in order, with each item that has just
+/// gone (`leaving`) kept after the row it followed in `previous`, so it can
+/// slide out where it was. The flag marks a leaving row.
+fn rows_with_leaving(
+    previous: &[MemoryItem],
+    shown: &[MemoryItem],
+    leaving: &HashSet<SharedString>,
+) -> Vec<(MemoryItem, bool)> {
+    let is_shown = |id: &SharedString| shown.iter().any(|i| &i.id == id);
+    // Each leaving row hangs off the nearest row before it that stays.
+    let mut anchored: Vec<(Option<SharedString>, MemoryItem)> = Vec::new();
+    let mut anchor = None;
+    for item in previous {
+        if is_shown(&item.id) {
+            anchor = Some(item.id.clone());
+        } else if leaving.contains(&item.id) {
+            anchored.push((anchor.clone(), item.clone()));
+        }
+    }
+    let hanging = |anchor: Option<&SharedString>| -> Vec<(MemoryItem, bool)> {
+        anchored
+            .iter()
+            .filter(|(a, _)| a.as_ref() == anchor)
+            .map(|(_, item)| (item.clone(), true))
+            .collect()
+    };
+    let mut rows = hanging(None);
+    for item in shown {
+        rows.push((item.clone(), false));
+        rows.extend(hanging(Some(&item.id)));
+    }
+    rows
+}
+
+/// Rows on the first paint rise in one after another this far apart.
+const CASCADE_STEP: Duration = Duration::from_millis(40);
+
+/// How a row enters: the first paint cascades the rows in, later rows grow
+/// open, and a row that goes collapses and slides toward the start edge.
+fn row_transition(cascade: Option<usize>, leaving: bool) -> Transition {
+    if leaving {
+        // Exits run quicker than entrances.
+        over(180, ease_out())
+    } else if let Some(ix) = cascade {
+        over(350, ease_out()).delay(CASCADE_STEP * ix.min(12) as u32)
+    } else {
+        over(350, ease_out())
+    }
+}
+
 /// What an assistant remembers, to look after.
 pub struct MemoryManagerPanel {
     items: Vec<MemoryItem>,
@@ -238,6 +295,18 @@ pub struct MemoryManagerPanel {
     _search_events: Subscription,
     _edit_events: Option<Subscription>,
     _undo_timer: Option<Task<()>>,
+    /// The editing row's focus, so leaving the edit box cancels the edit.
+    edit_focus: Option<FocusHandle>,
+    _edit_blur: Option<Subscription>,
+    /// Each row's Edit, Pause and Forget focus, so a focused action shows
+    /// the row's actions.
+    action_focus: HashMap<SharedString, [FocusHandle; 3]>,
+    /// The rows drawn last time, leaving ones included.
+    drawn: Vec<MemoryItem>,
+    /// Each row's height as last laid out.
+    row_heights: Rc<RefCell<HashMap<SharedString, f32>>>,
+    /// Rows on the panel's first paint and their place, which cascade in.
+    cascade: Option<HashMap<SharedString, usize>>,
 }
 
 impl EventEmitter<MemoryEvent> for MemoryManagerPanel {}
@@ -263,6 +332,12 @@ impl MemoryManagerPanel {
             _search_events: search_events,
             _edit_events: None,
             _undo_timer: None,
+            edit_focus: None,
+            _edit_blur: None,
+            action_focus: HashMap::new(),
+            drawn: Vec::new(),
+            row_heights: Rc::default(),
+            cascade: None,
         }
     }
 
@@ -295,11 +370,19 @@ impl MemoryManagerPanel {
         }));
         self.edit_scope = Some(item.scope.clone()).filter(|scope| !scope.is_empty());
         self.editing = Some((id.clone(), field));
+        // Leaving the edit box, by keyboard or by pointer, cancels the edit.
+        let row = cx.focus_handle();
+        self._edit_blur = Some(cx.on_focus_out(&row, window, |this, _, _, cx| {
+            this.cancel_edit(cx);
+        }));
+        self.edit_focus = Some(row);
         cx.notify();
     }
 
     fn save_edit(&mut self, cx: &mut Context<Self>) {
         self._edit_events = None;
+        self._edit_blur = None;
+        self.edit_focus = None;
         if let Some((id, field)) = self.editing.take() {
             let text = field.read(cx).value();
             let text = text.trim().to_string();
@@ -324,7 +407,12 @@ impl MemoryManagerPanel {
     }
 
     fn cancel_edit(&mut self, cx: &mut Context<Self>) {
+        if self.editing.is_none() {
+            return;
+        }
         self._edit_events = None;
+        self._edit_blur = None;
+        self.edit_focus = None;
         self.editing = None;
         self.edit_scope = None;
         cx.notify();
@@ -402,13 +490,61 @@ impl Render for MemoryManagerPanel {
             .filter(|i| scope.as_ref().is_none_or(|scope| &i.scope == scope))
             .cloned()
             .collect();
-        let mut hovers = crate::common::tracked_hovers(
-            &ElementId::Name("memory-panel".into()),
-            "row",
-            shown.iter().map(|_| true),
-            window,
-            cx,
-        );
+        // Rows that just went stay a moment to slide out where they were.
+        let leaving: HashSet<SharedString> = self
+            .drawn
+            .iter()
+            .filter(|d| !shown.iter().any(|i| i.id == d.id))
+            .map(|d| d.id.clone())
+            .collect();
+        let entries = rows_with_leaving(&self.drawn, &shown, &leaving);
+        let cascade = self
+            .cascade
+            .get_or_insert_with(|| {
+                shown
+                    .iter()
+                    .enumerate()
+                    .map(|(ix, i)| (i.id.clone(), ix))
+                    .collect()
+            })
+            .clone();
+        // Each row's entrance, hover and focus: a row's actions show while
+        // the pointer is over it or one of them has keyboard focus.
+        let mut motion = Vec::with_capacity(entries.len());
+        let mut gone = HashSet::new();
+        for (item, leaving) in &entries {
+            let key = |part: &str| ElementId::Name(format!("memory-{part}-{}", item.id).into());
+            let sample = Presence::new(key("presence"), !leaving)
+                .transition(row_transition(cascade.get(&item.id).copied(), *leaving))
+                .sample(window, cx);
+            if !sample.should_render() {
+                gone.insert(item.id.clone());
+            }
+            let focus = self
+                .action_focus
+                .entry(item.id.clone())
+                .or_insert_with(|| [cx.focus_handle(), cx.focus_handle(), cx.focus_handle()])
+                .clone();
+            let focused = focus.iter().any(|h| h.is_focused(window));
+            let hovered = hover_state(key("hovered"), window, cx);
+            let lit = !leaving && (*hovered.read(cx) || focused);
+            let fade = look::hover_fade(key("lit"), lit, window, cx);
+            motion.push(Some((sample.progress, fade, track_hover(hovered), focus)));
+        }
+        if let Some(cascade) = self.cascade.as_mut() {
+            // A first-paint row that leaves comes back by growing open.
+            cascade.retain(|id, _| !leaving.contains(id));
+        }
+        self.drawn = entries
+            .iter()
+            .filter(|(i, _)| !gone.contains(&i.id))
+            .map(|(i, _)| i.clone())
+            .collect();
+        let drawn_ids: HashSet<SharedString> = self.drawn.iter().map(|i| i.id.clone()).collect();
+        self.action_focus.retain(|id, _| drawn_ids.contains(id));
+        self.row_heights
+            .borrow_mut()
+            .retain(|id, _| drawn_ids.contains(id));
         let theme = cx.theme();
         let ink = theme.foreground;
         let quiet = theme.muted_foreground;
@@ -488,20 +624,24 @@ impl Render for MemoryManagerPanel {
                 .and_then(|ix| scope_tones.get(ix).copied())
                 .unwrap_or(neutral)
         };
-        let rows: Vec<_> = shown
-            .iter()
-            .enumerate()
-            .map(|(ix, item)| {
-                let editing = self
-                    .editing
-                    .as_ref()
-                    .filter(|(id, _)| id == &item.id)
-                    .map(|(_, f)| f.clone());
-                let is_editing = editing.is_some();
-                let id = item.id.clone();
-                let (fade, on_hover) = hovers[ix].take().expect("one hover per row");
-                let meta =
-                    h_flex()
+        let rows: Vec<_> =
+            entries
+                .iter()
+                .enumerate()
+                .filter(|(_, (item, _))| !gone.contains(&item.id))
+                .map(|(ix, (item, leaving))| {
+                    let leaving = *leaving;
+                    let editing = self
+                        .editing
+                        .as_ref()
+                        .filter(|(id, _)| id == &item.id)
+                        .map(|(_, f)| f.clone());
+                    let is_editing = editing.is_some();
+                    let id = item.id.clone();
+                    let (progress, fade, on_hover, focus) =
+                        motion[ix].take().expect("one motion per row");
+                    let first_paint = cascade.contains_key(&item.id) && !leaving;
+                    let meta = h_flex()
                         .mt_1p5()
                         .flex_wrap()
                         .gap_1p5()
@@ -534,156 +674,202 @@ impl Render for MemoryManagerPanel {
                                 },
                             ))
                         });
-                let row = h_flex()
-                    .id(ElementId::Name(format!("memory-{}", item.id).into()))
-                    .items_start()
-                    .gap_3()
-                    .px_2p5()
-                    .py_2p5()
-                    .rounded(px(16.))
-                    .bg(look::mix(wash.opacity(0.), wash, fade))
-                    .on_hover(on_hover)
-                    .role(Role::ListItem)
-                    .aria_label(memory_words(item));
-                match editing {
-                    Some(field) => row
-                        .on_key_down(cx.listener(|this, event: &KeyDownEvent, _, cx| {
-                            let modifiers = event.keystroke.modifiers;
-                            match edit_key_with_shift(
-                                event.keystroke.key.as_str(),
-                                modifiers.shift,
-                                modifiers.secondary(cx),
-                            ) {
-                                Some(EditKey::Cancel) => this.cancel_edit(cx),
-                                // Enter arrives from the field as a submit.
-                                _ => return,
-                            }
-                            cx.stop_propagation();
-                        }))
-                        .child(
-                            v_flex()
-                                .flex_1()
-                                .min_w_0()
-                                .child(Textarea::new(&field).aria_label("Edit memory"))
+                    let row = h_flex()
+                        .id(ElementId::Name(format!("memory-{}", item.id).into()))
+                        .items_start()
+                        .gap_3()
+                        .px_2p5()
+                        .py_2p5()
+                        .rounded(px(16.))
+                        .bg(look::mix(wash.opacity(0.), wash, fade))
+                        .when(!leaving, |this| this.on_hover(on_hover))
+                        .role(Role::ListItem)
+                        .aria_label(memory_words(item));
+                    let [edit_focus, pause_focus, remove_focus] = focus;
+                    let row =
+                        match editing {
+                            Some(field) => row
+                                .when_some(self.edit_focus.as_ref(), |this, focus| {
+                                    this.track_focus(focus)
+                                })
+                                // A press outside the row leaves the edit box too.
+                                .on_mouse_down_out(
+                                    cx.listener(|this, _, _, cx| this.cancel_edit(cx)),
+                                )
+                                .on_key_down(cx.listener(|this, event: &KeyDownEvent, _, cx| {
+                                    let modifiers = event.keystroke.modifiers;
+                                    match edit_key_with_shift(
+                                        event.keystroke.key.as_str(),
+                                        modifiers.shift,
+                                        modifiers.secondary(cx),
+                                    ) {
+                                        Some(EditKey::Cancel) => this.cancel_edit(cx),
+                                        // Enter arrives from the field as a submit.
+                                        _ => return,
+                                    }
+                                    cx.stop_propagation();
+                                }))
                                 .child(
-                                    meta.when(!scopes.is_empty(), |this| {
-                                        let names: Vec<SharedString> =
-                                            scopes.iter().map(|(s, _)| s.clone()).collect();
-                                        let at = self
-                                            .edit_scope
-                                            .as_ref()
-                                            .and_then(|s| names.iter().position(|n| n == s))
-                                            .unwrap_or(0);
-                                        this.child(
-                                            TabBar::new(ElementId::Name(
-                                                format!("scope-{}", item.id).into(),
-                                            ))
-                                            .segmented()
-                                            .xsmall()
-                                            .selected_index(at)
-                                            .on_click(cx.listener(
-                                                move |this, ix: &usize, _, cx| {
-                                                    this.edit_scope = names.get(*ix).cloned();
-                                                    cx.notify();
-                                                },
-                                            ))
-                                            .children(
-                                                scopes.iter().map(|(name, _)| {
-                                                    Tab::new().label(name.clone())
-                                                }),
-                                            ),
+                                    v_flex()
+                                        .flex_1()
+                                        .min_w_0()
+                                        .child(Textarea::new(&field).aria_label("Edit memory"))
+                                        .child(
+                                            meta.when(!scopes.is_empty(), |this| {
+                                                let names: Vec<SharedString> =
+                                                    scopes.iter().map(|(s, _)| s.clone()).collect();
+                                                let at = self
+                                                    .edit_scope
+                                                    .as_ref()
+                                                    .and_then(|s| names.iter().position(|n| n == s))
+                                                    .unwrap_or(0);
+                                                this.child(
+                                                    TabBar::new(ElementId::Name(
+                                                        format!("scope-{}", item.id).into(),
+                                                    ))
+                                                    .segmented()
+                                                    .xsmall()
+                                                    .selected_index(at)
+                                                    .on_click(cx.listener(
+                                                        move |this, ix: &usize, _, cx| {
+                                                            this.edit_scope =
+                                                                names.get(*ix).cloned();
+                                                            cx.notify();
+                                                        },
+                                                    ))
+                                                    .children(scopes.iter().map(|(name, _)| {
+                                                        Tab::new().label(name.clone())
+                                                    })),
+                                                )
+                                            })
+                                            .child(div().flex_1())
+                                            .child("Enter to save \u{b7} Esc to cancel"),
+                                        ),
+                                ),
+                            None => {
+                                let (edit_id, pause_id, remove_id) = (id.clone(), id.clone(), id);
+                                let was_paused = item.paused;
+                                row.child(
+                                    v_flex()
+                                        .flex_1()
+                                        .min_w_0()
+                                        .child(
+                                            div()
+                                                .text_size(px(14.))
+                                                .line_height(px(20.))
+                                                .when(item.paused, |this| this.text_color(quiet))
+                                                .child(item.text.clone()),
                                         )
-                                    })
-                                    .child(div().flex_1())
-                                    .child("Enter to save \u{b7} Esc to cancel"),
-                                ),
-                        ),
-                    None => {
-                        let (edit_id, pause_id, remove_id) = (id.clone(), id.clone(), id);
-                        let was_paused = item.paused;
-                        row.child(
-                            v_flex()
-                                .flex_1()
-                                .min_w_0()
-                                .child(
-                                    div()
-                                        .text_size(px(14.))
-                                        .line_height(px(20.))
-                                        .when(item.paused, |this| this.text_color(quiet))
-                                        .child(item.text.clone()),
+                                        .child(meta),
                                 )
-                                .child(meta),
+                                .child(
+                                    h_flex()
+                                        .flex_none()
+                                        .items_start()
+                                        .gap_0p5()
+                                        // Hidden at rest; shown on hover or when one
+                                        // has focus, and always in the tab order.
+                                        .opacity(fade)
+                                        .child(
+                                            Button::new(ElementId::Name(
+                                                format!("edit-{}", item.id).into(),
+                                            ))
+                                            .small()
+                                            .ghost()
+                                            .icon(CatalogIcon::Edit)
+                                            .accessibility_label(format!("Edit: {}", item.text))
+                                            .track_focus(&edit_focus)
+                                            .pressable(true)
+                                            .on_click(cx.listener(move |this, _, window, cx| {
+                                                this.start_edit(&edit_id, window, cx)
+                                            })),
+                                        )
+                                        .child(
+                                            Button::new(ElementId::Name(
+                                                format!("pause-{}", item.id).into(),
+                                            ))
+                                            .small()
+                                            .ghost()
+                                            .icon(if was_paused {
+                                                IconName::Play
+                                            } else {
+                                                IconName::Pause
+                                            })
+                                            .accessibility_label(format!(
+                                                "{}: {}",
+                                                if was_paused { "Use again" } else { "Pause" },
+                                                item.text
+                                            ))
+                                            .track_focus(&pause_focus)
+                                            .pressable(true)
+                                            .on_click(cx.listener(move |_, _, _, cx| {
+                                                cx.emit(MemoryEvent::Paused {
+                                                    id: pause_id.clone(),
+                                                    paused: !was_paused,
+                                                });
+                                            })),
+                                        )
+                                        .child(
+                                            Button::new(ElementId::Name(
+                                                format!("remove-{}", item.id).into(),
+                                            ))
+                                            .small()
+                                            .custom(
+                                                ButtonCustomVariant::new(cx)
+                                                    .color(danger.opacity(0.))
+                                                    .foreground(look::ink::icon(cx))
+                                                    .hover(danger.opacity(0.15))
+                                                    .active(danger.opacity(0.22)),
+                                            )
+                                            .icon(IconName::Delete)
+                                            .accessibility_label(format!("Forget: {}", item.text))
+                                            .track_focus(&remove_focus)
+                                            .pressable(true)
+                                            .on_click(cx.listener(move |this, _, _, cx| {
+                                                this.remove(&remove_id, cx)
+                                            })),
+                                        ),
+                                )
+                            }
+                        };
+                    // First paint: the row fades and rises 6px into place. Later
+                    // rows grow open; a row that goes collapses and slides 16px
+                    // toward the start edge as it fades.
+                    let reveal = if first_paint { 1. } else { progress };
+                    let shift = 1. - progress;
+                    // The row's height as laid out, kept for when it grows
+                    // in or collapses out.
+                    let heights = self.row_heights.clone();
+                    let known = heights.borrow().get(&item.id).copied();
+                    let measured_id = item.id.clone();
+                    let row = div().relative().child(row).child(
+                        canvas(
+                            move |bounds, _, _| {
+                                heights
+                                    .borrow_mut()
+                                    .insert(measured_id, f32::from(bounds.size.height));
+                            },
+                            |_, _, _, _| {},
                         )
-                        .child(
-                            h_flex()
-                                .flex_none()
-                                .items_start()
-                                .gap_0p5()
-                                .child(
-                                    Button::new(ElementId::Name(
-                                        format!("edit-{}", item.id).into(),
-                                    ))
-                                    .small()
-                                    .ghost()
-                                    .icon(CatalogIcon::Edit)
-                                    .accessibility_label(format!("Edit: {}", item.text))
-                                    .pressable(true)
-                                    .on_click(cx.listener(
-                                        move |this, _, window, cx| {
-                                            this.start_edit(&edit_id, window, cx)
-                                        },
-                                    )),
-                                )
-                                .child(
-                                    Button::new(ElementId::Name(
-                                        format!("pause-{}", item.id).into(),
-                                    ))
-                                    .small()
-                                    .ghost()
-                                    .icon(if was_paused {
-                                        IconName::Play
-                                    } else {
-                                        IconName::Pause
-                                    })
-                                    .accessibility_label(format!(
-                                        "{}: {}",
-                                        if was_paused { "Use again" } else { "Pause" },
-                                        item.text
-                                    ))
-                                    .pressable(true)
-                                    .on_click(cx.listener(
-                                        move |_, _, _, cx| {
-                                            cx.emit(MemoryEvent::Paused {
-                                                id: pause_id.clone(),
-                                                paused: !was_paused,
-                                            });
-                                        },
-                                    )),
-                                )
-                                .child(
-                                    Button::new(ElementId::Name(
-                                        format!("remove-{}", item.id).into(),
-                                    ))
-                                    .small()
-                                    .custom(
-                                        ButtonCustomVariant::new(cx)
-                                            .color(danger.opacity(0.))
-                                            .foreground(look::ink::icon(cx))
-                                            .hover(danger.opacity(0.15))
-                                            .active(danger.opacity(0.22)),
-                                    )
-                                    .icon(IconName::Delete)
-                                    .accessibility_label(format!("Forget: {}", item.text))
-                                    .pressable(true)
-                                    .on_click(cx.listener(
-                                        move |this, _, _, cx| this.remove(&remove_id, cx),
-                                    )),
-                                ),
-                        )
-                    }
-                }
-            })
-            .collect();
+                        .absolute()
+                        .inset_0(),
+                    );
+                    let moved = div()
+                        .relative()
+                        .opacity(progress)
+                        .when(first_paint, |this| this.top(px(6. * shift)))
+                        .when(leaving, |this| this.left(px(-16. * shift)))
+                        .child(row);
+                    // Clipping drops the row's minimum height, so keep the
+                    // scrolling list from squeezing it further.
+                    div()
+                        .flex_shrink_0()
+                        .when(reveal < 1., |this| {
+                            this.h(px(known.unwrap_or(0.) * reveal)).overflow_hidden()
+                        })
+                        .child(moved)
+                })
+                .collect();
 
         let undo = self
             .removed
@@ -839,6 +1025,28 @@ mod tests {
         assert_eq!(
             edit_key_with_shift("enter", true, true),
             Some(EditKey::Save)
+        );
+    }
+
+    #[test]
+    fn leaving_rows_stay_where_they_were() {
+        let item = |id: &str| MemoryItem::new(id, id, "");
+        let ids = |rows: Vec<(MemoryItem, bool)>| {
+            rows.into_iter()
+                .map(|(i, leaving)| format!("{}{}", i.id, if leaving { "-" } else { "" }))
+                .collect::<Vec<_>>()
+        };
+        let previous = [item("a"), item("b"), item("c"), item("d")];
+        let leaving: HashSet<SharedString> = ["a".into(), "c".into()].into_iter().collect();
+        let shown = [item("b"), item("d"), item("e")];
+        assert_eq!(
+            ids(rows_with_leaving(&previous, &shown, &leaving)),
+            ["a-", "b", "c-", "d", "e"]
+        );
+        // Nothing leaving: just the shown rows.
+        assert_eq!(
+            ids(rows_with_leaving(&previous, &shown, &HashSet::new())),
+            ["b", "d", "e"]
         );
     }
 

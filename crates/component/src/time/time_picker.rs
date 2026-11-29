@@ -618,6 +618,7 @@ impl RenderOnce for TimePicker {
                                 ),
                             )
                             .children(columns),
+                        window.last_input_was_keyboard(),
                         cx,
                     ))
                     .with_priority(isonomic_ui_base::POPUP_PRIORITY),

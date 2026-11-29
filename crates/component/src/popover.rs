@@ -84,10 +84,14 @@ fn dropdown_positioner(bounds: Bounds<Pixels>) -> isonomic_ui_base::Positioner {
 ///
 /// Reduced motion needs no handling here: GPUI's animation element adopts the
 /// final value on the first frame when the system asks for it.
+///
+/// `still` skips the entrance, for a popup opened from the keyboard: someone
+/// moving by keys should not wait on motion.
 pub(crate) fn dropdown_popup(
     id: impl Into<ElementId>,
     bounds: Bounds<Pixels>,
     surface: impl IntoElement + Styled + 'static,
+    still: bool,
     cx: &App,
 ) -> isonomic_ui_base::Positioner {
     let travel: f32 = DROPDOWN_ENTER_OFFSET.into();
@@ -98,6 +102,7 @@ pub(crate) fn dropdown_popup(
         id,
         Animation::new(DROPDOWN_ENTER_DURATION).with_easing(ease_out_cubic),
         move |surface, delta| {
+            let delta = if still { 1. } else { delta };
             surface
                 .top(px(travel * (1. - delta)))
                 .opacity(delta)
@@ -373,6 +378,9 @@ impl RenderOnce for Popover {
             .overlay_closable(self.overlay_closable)
             .trap_focus(trap_focus)
             .content(move |state, window, cx| {
+                // Opened from the keyboard, it is simply there: someone
+                // moving by keys should not wait on motion.
+                let still = reduce_motion || window.last_input_was_keyboard();
                 v_flex()
                     .id("content")
                     .occlude()
@@ -430,7 +438,7 @@ impl RenderOnce for Popover {
                         "popover-enter",
                         Animation::new(POPOVER_ENTER_DURATION).with_easing(ease_out_cubic),
                         move |surface, delta| {
-                            let delta = if reduce_motion { 1. } else { delta };
+                            let delta = if still { 1. } else { delta };
                             let rest = 1. - delta;
                             surface
                                 .left(enter_x * rest)
@@ -1030,6 +1038,7 @@ mod tests {
                     "dropdown",
                     Bounds::new(point(px(0.), px(100.)), size(px(120.), px(30.))),
                     div().debug_selector(|| "surface".into()).size(px(50.)),
+                    false,
                     cx,
                 ))
             })

@@ -6,7 +6,8 @@
 use std::time::Duration;
 
 use crate::Story;
-use isonomic_ui::component::{ActiveTheme as _, v_flex};
+use isonomic_ui::base::PressableExt as _;
+use isonomic_ui::component::{ActiveTheme as _, Sizable as _, button::Button, h_flex, v_flex};
 use isonomic_ui::{
     App, AppContext as _, Context, Entity, IntoElement, ParentElement as _, Render, SharedString,
     Styled as _, Window, div,
@@ -44,14 +45,17 @@ const MODEL_DAYS: [(&str, f64, [f64; 18]); 3] = [
     ),
 ];
 
-/// Shows a month with room left and a month that ran low, switched by period,
+/// Opens on the summary card for one week of three models, with a button
+/// that swaps in the week before so the day bars ease to their new heights.
+/// Then a month with room left and a month that ran low, switched by period,
 /// and under it a team's model spend over a month against its budget, by model,
-/// on pace to run over. Last, the standalone summary card for one week of
-/// the same models, up on the week before, and the eighteen days so far
-/// close to their budget.
+/// on pace to run over. Last, a summary of eighteen days so far close to
+/// their budget.
 pub struct UsageMeterStory {
     period: SharedString,
     last: SharedString,
+    /// Whether the summary at the top shows the week before.
+    week_before: bool,
 }
 
 impl UsageMeterStory {
@@ -60,6 +64,7 @@ impl UsageMeterStory {
         cx.new(|_| Self {
             period: "this".into(),
             last: "Nothing pressed yet".into(),
+            week_before: false,
         })
     }
 }
@@ -109,8 +114,49 @@ impl Render for UsageMeterStory {
             )
         };
 
+        let swap = cx.entity();
+        let week_before = self.week_before;
         v_flex()
             .gap_3()
+            .child(
+                h_flex().child(
+                    Button::new("summary-week")
+                        .small()
+                        .pressable(true)
+                        .label(if week_before {
+                            "Show this week"
+                        } else {
+                            "Show the week before"
+                        })
+                        .on_click(move |_, _, cx| {
+                            swap.update(cx, |this, cx| {
+                                this.week_before = !this.week_before;
+                                cx.notify();
+                            })
+                        }),
+                ),
+            )
+            .child({
+                let week = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+                // The week before is the next seven made-up days, a little lighter.
+                let (days, scale, previous) = if week_before {
+                    (7..14, 2.1, 31.8)
+                } else {
+                    (0..7, 2.5, 26.4)
+                };
+                let history = MODEL_DAYS.iter().fold(
+                    UsageHistory::new(week).budget(60.),
+                    |history, (name, price, tokens)| {
+                        history.model(UsageModel::new(
+                            *name,
+                            tokens[days.clone()]
+                                .iter()
+                                .map(|k| (k * 1000., k * price * scale)),
+                        ))
+                    },
+                );
+                UsageSummary::new("week-usage", history).previous_cost(previous)
+            })
             .child(
                 UsageMeter::new("plan-usage", 5000.)
                     .title("Harbour Books")
@@ -175,19 +221,6 @@ impl Render for UsageMeterStory {
                     .part(UsagePart::new("Medium", 4_720_000. * 0.2).color(colors[1]))
                     .part(UsagePart::new("Small", 9_870_000. * 0.2).color(colors[2]))
                     .history(history)
-            })
-            .child({
-                let week = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
-                let history = MODEL_DAYS.iter().fold(
-                    UsageHistory::new(week).budget(60.),
-                    |history, (name, price, days)| {
-                        history.model(UsageModel::new(
-                            *name,
-                            days[..7].iter().map(|k| (k * 1000., k * price * 2.5)),
-                        ))
-                    },
-                );
-                UsageSummary::new("week-usage", history).previous_cost(26.4)
             })
             .child({
                 let days: Vec<String> = (1..=18).map(|d| format!("Jun {d}")).collect();

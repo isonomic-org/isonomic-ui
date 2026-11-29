@@ -234,9 +234,27 @@ impl RenderOnce for Switch {
             window,
             cx,
         );
+        // A toggle from the keyboard lands at once; a pointer toggle slides.
+        // Each keyboard toggle starts the thumb and track on fresh motion
+        // state, which adopts its target without travelling.
+        let keyboard_toggles = window.use_keyed_state(
+            ElementId::NamedChild(
+                std::sync::Arc::new(self.id.clone()),
+                "keyboard-toggles".into(),
+            ),
+            cx,
+            |_, _| 0_u32,
+        );
+        let generation = *keyboard_toggles.read(cx);
+        let motion_id = |part: &str| {
+            ElementId::NamedChild(
+                std::sync::Arc::new(self.id.clone()),
+                format!("{part}-{generation}").into(),
+            )
+        };
         let full_travel = bg_width - bar_width - inset * 2;
         let travel = spring(
-            (self.id.clone(), "thumb"),
+            motion_id("thumb"),
             if checked { full_travel } else { px(0.) },
             cx.theme().motion_tokens().spring_move,
             window,
@@ -248,7 +266,7 @@ impl RenderOnce for Switch {
         // The track's colour fades between off and on over the normal
         // duration rather than switching on the frame the state flips.
         let on = isonomic_ui_base::motion::transition(
-            (self.id.clone(), "track-fill"),
+            motion_id("track-fill"),
             if checked { 1.0_f32 } else { 0.0 },
             isonomic_ui_base::motion::Transition::new(cx.theme().motion.duration_normal),
             window,
@@ -269,7 +287,12 @@ impl RenderOnce for Switch {
                     this.accessibility_label(label)
                 })
                 .when_some(on_click, |this, on_click| {
-                    this.on_change(move |next, _, window, cx| on_click(&next, window, cx))
+                    this.on_change(move |next, event, window, cx| {
+                        if matches!(event, gpui::ClickEvent::Keyboard(_)) {
+                            keyboard_toggles.update(cx, |count, _| *count = count.wrapping_add(1));
+                        }
+                        on_click(&next, window, cx)
+                    })
                 })
                 .tab_stop(self.tab_stop)
                 .tab_index(self.tab_index)

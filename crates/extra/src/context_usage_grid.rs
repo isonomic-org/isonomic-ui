@@ -22,10 +22,10 @@
 //! for a composer footer, and a Compact button for the whole context, with
 //! a working state while that runs.
 
-use std::{collections::HashSet, rc::Rc};
+use std::{collections::HashSet, rc::Rc, time::Duration};
 
 use isonomic_ui::assets::IconName as CatalogIcon;
-use isonomic_ui::base::PressableExt as _;
+use isonomic_ui::base::{Easing, PressableExt as _, Transition, transition};
 use isonomic_ui::component::TextRole as _;
 use isonomic_ui::component::{
     ActiveTheme as _, Disableable as _, Icon, IconName, Sizable as _, StyledExt as _,
@@ -36,8 +36,8 @@ use isonomic_ui::component::{
 };
 use isonomic_ui::{
     App, ElementId, Hsla, InteractiveElement as _, IntoElement, ParentElement as _, RenderOnce,
-    SharedString, StatefulInteractiveElement as _, StyleRefinement, Styled, Window, div,
-    prelude::FluentBuilder as _, px, relative,
+    Rgba, SharedString, StatefulInteractiveElement as _, StyleRefinement, Styled, Window, canvas,
+    div, prelude::FluentBuilder as _, px, relative,
 };
 
 use crate::common::{panel, shell};
@@ -396,6 +396,84 @@ pub fn meter_words(labels: &[SharedString], sizes: &[u64], limit: u64) -> String
 struct GridState {
     hovered: Option<usize>,
     open: HashSet<SharedString>,
+    /// The legend's width at the last paint, which picks one or two columns.
+    legend_width: f32,
+}
+
+/// The legend takes two columns once the card is at least this wide.
+const TWO_COLUMN_WIDTH: f32 = 384.;
+
+/// How many columns the legend takes in a card `width` wide.
+fn legend_columns(width: f32) -> u16 {
+    if width >= TWO_COLUMN_WIDTH { 2 } else { 1 }
+}
+
+/// Mixes two colours channel by channel in RGB, so a fade between two hues
+/// does not pass through a third.
+fn mix_rgb(from: Hsla, to: Hsla, t: f32) -> Hsla {
+    let t = t.clamp(0., 1.);
+    let (a, b) = (Rgba::from(from), Rgba::from(to));
+    let lerp = |x: f32, y: f32| x + (y - x) * t;
+    Hsla::from(Rgba {
+        r: lerp(a.r, b.r),
+        g: lerp(a.g, b.g),
+        b: lerp(a.b, b.b),
+        a: lerp(a.a, b.a),
+    })
+}
+
+/// Where one cell's colour fade stands.
+#[derive(Clone, Copy)]
+struct CellFade {
+    from: Hsla,
+    to: Hsla,
+    /// Counts the colour changes; the fade's clock runs toward it.
+    step: f32,
+    /// The clock's value when the latest change began.
+    start: f32,
+    /// The clock's value at the last render.
+    clock: f32,
+}
+
+impl CellFade {
+    fn progress(&self, clock: f32) -> f32 {
+        let span = self.step - self.start;
+        if span <= 0. {
+            1.
+        } else {
+            ((clock - self.start) / span).clamp(0., 1.)
+        }
+    }
+}
+
+/// A cell's colour, eased over 200ms whenever it changes: a part filling
+/// it, a part dimming while another is pointed at, or the cell emptying.
+/// A change in the middle of a fade starts from the colour shown.
+fn eased_cell_color(id: ElementId, target: Hsla, window: &mut Window, cx: &mut App) -> Hsla {
+    let state = window.use_keyed_state(id.clone(), cx, |_, _| CellFade {
+        from: target,
+        to: target,
+        step: 0.,
+        start: 0.,
+        clock: 0.,
+    });
+    let mut fade = *state.read(cx);
+    if fade.to != target {
+        fade.from = mix_rgb(fade.from, fade.to, fade.progress(fade.clock));
+        fade.to = target;
+        fade.start = fade.clock;
+        fade.step += 1.;
+    }
+    let ease_out = Easing::cubic_bezier(0., 0., 0.2, 1.).expect("static curve is valid");
+    fade.clock = transition(
+        ElementId::NamedChild(std::sync::Arc::new(id), "fade".into()),
+        fade.step,
+        Transition::new(Duration::from_millis(200)).easing(ease_out),
+        window,
+        cx,
+    );
+    state.update(cx, |state, _| *state = fade);
+    mix_rgb(fade.from, fade.to, fade.progress(fade.clock))
 }
 
 /// The six part hues in fill order: blue, indigo, violet, teal, green and
@@ -415,9 +493,9 @@ fn part_palette(cx: &App) -> [Hsla; 6] {
 impl RenderOnce for ContextUsageGrid {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let state = window.use_keyed_state(self.id.clone(), cx, |_, _| GridState::default());
-        let (hovered, open) = {
+        let (hovered, open, legend_width) = {
             let state = state.read(cx);
-            (state.hovered, state.open.clone())
+            (state.hovered, state.open.clone(), state.legend_width)
         };
         let palette = part_palette(cx);
         let theme = cx.theme();
@@ -534,6 +612,14 @@ impl RenderOnce for ContextUsageGrid {
         if self.display == ContextDisplay::Inline {
             const INLINE_CELLS: usize = 20;
             let cells = fill_cells(INLINE_CELLS);
+            let shown: Vec<Hsla> = cells
+                .iter()
+                .enumerate()
+                .map(|(index, cell)| {
+                    let target = cell_color(*cell, index, INLINE_CELLS);
+                    eased_cell_color(part(&format!("inline-cell-{index}")), target, window, cx)
+                })
+                .collect();
             return h_flex()
                 .id(self.id.clone())
                 .gap_2()
@@ -555,13 +641,11 @@ impl RenderOnce for ContextUsageGrid {
                         .role(isonomic_ui::Role::Meter)
                         .aria_label(spoken)
                         .aria_numeric_value(used as f64)
-                        .children(cells.iter().enumerate().map(|(index, cell)| {
-                            div().flex_1().h(px(10.)).rounded(px(2.)).bg(cell_color(
-                                *cell,
-                                index,
-                                INLINE_CELLS,
-                            ))
-                        })),
+                        .children(
+                            shown
+                                .iter()
+                                .map(|color| div().flex_1().h(px(10.)).rounded(px(2.)).bg(*color)),
+                        ),
                 )
                 .child(
                     h_flex()
@@ -584,23 +668,29 @@ impl RenderOnce for ContextUsageGrid {
             ContextDisplay::Cells | ContextDisplay::Inline => {
                 let count = self.cells;
                 let cells = fill_cells(count);
+                let shown: Vec<Hsla> = cells
+                    .iter()
+                    .enumerate()
+                    .map(|(index, cell)| {
+                        let target = cell_color(*cell, index, count);
+                        eased_cell_color(part(&format!("cell-{index}")), target, window, cx)
+                    })
+                    .collect();
                 v_flex()
                     .id(part("meter"))
                     .gap(px(4.))
                     .role(isonomic_ui::Role::Meter)
                     .aria_label(spoken)
                     .aria_numeric_value(used as f64)
-                    .children(cells.chunks(self.columns).enumerate().map(|(row, chunk)| {
+                    .children(shown.chunks(self.columns).map(|chunk| {
                         let columns = self.columns;
                         h_flex()
                             .gap(px(4.))
-                            .children(chunk.iter().enumerate().map(move |(col, cell)| {
-                                div().flex_1().h(px(16.)).rounded(px(3.)).bg(cell_color(
-                                    *cell,
-                                    row * columns + col,
-                                    count,
-                                ))
-                            }))
+                            .children(
+                                chunk.iter().map(|color| {
+                                    div().flex_1().h(px(16.)).rounded(px(3.)).bg(*color)
+                                }),
+                            )
                             // A short last row keeps the cells the same width.
                             .children((chunk.len()..columns).map(|_| div().flex_1().h(px(16.))))
                     }))
@@ -842,17 +932,29 @@ impl RenderOnce for ContextUsageGrid {
                                         )
                                     }),
                             )
-                            .when_some(budget.detail.clone(), |this, detail| {
+                            // The detail line also holds Compact, so the
+                            // label keeps its room in a two-column legend.
+                            .when(budget.detail.is_some() || compact.is_some(), |this| {
                                 this.child(
-                                    div()
-                                        .truncate()
-                                        .text_caption()
-                                        .text_color(quiet)
-                                        .child(detail),
+                                    h_flex()
+                                        .gap_2()
+                                        .min_w_0()
+                                        .when_some(budget.detail.clone(), |this, detail| {
+                                            this.child(
+                                                div()
+                                                    .flex_shrink_0()
+                                                    .min_w_0()
+                                                    .max_w_full()
+                                                    .truncate()
+                                                    .text_caption()
+                                                    .text_color(quiet)
+                                                    .child(detail),
+                                            )
+                                        })
+                                        .children(compact),
                                 )
                             }),
                     )
-                    .children(compact)
                     .child(
                         div()
                             .flex_none()
@@ -971,7 +1073,36 @@ impl RenderOnce for ContextUsageGrid {
                             .child(div().min_w_0().child(zone)),
                     ),
             )
-            .child(v_flex().px_3().py_3().children(rows))
+            .child({
+                // Two columns once the card is wide enough, one below that.
+                let columns = legend_columns(legend_width);
+                let measure = state.clone();
+                div()
+                    .relative()
+                    .grid()
+                    .grid_cols(columns)
+                    .gap_x_4()
+                    .gap_y_1()
+                    .px_3()
+                    .py_3()
+                    .children(rows)
+                    .child(
+                        canvas(
+                            move |bounds, _, cx| {
+                                let width = f32::from(bounds.size.width);
+                                measure.update(cx, |state, cx| {
+                                    if (state.legend_width - width).abs() > 0.5 {
+                                        state.legend_width = width;
+                                        cx.notify();
+                                    }
+                                })
+                            },
+                            |_, _, _, _| {},
+                        )
+                        .absolute()
+                        .inset_0(),
+                    )
+            })
             .children(action.map(|action| h_flex().px_1p5().pb_1p5().child(action)))
             .refine_style(&self.style)
             .into_any_element()
@@ -1042,6 +1173,44 @@ mod tests {
             zone_words(210_000, 200_000, 0.8, None),
             "In the warning zone, 0 tokens left"
         );
+    }
+
+    #[test]
+    fn the_legend_takes_two_columns_on_a_wide_card() {
+        assert_eq!(legend_columns(0.), 1);
+        assert_eq!(legend_columns(383.), 1);
+        assert_eq!(legend_columns(384.), 2);
+        assert_eq!(legend_columns(448.), 2);
+    }
+
+    #[test]
+    fn cell_fades_mix_in_rgb_and_end_on_the_target() {
+        let red = Hsla::from(Rgba {
+            r: 1.,
+            g: 0.,
+            b: 0.,
+            a: 1.,
+        });
+        let blue = Hsla::from(Rgba {
+            r: 0.,
+            g: 0.,
+            b: 1.,
+            a: 1.,
+        });
+        let half = Rgba::from(mix_rgb(red, blue, 0.5));
+        assert!((half.r - 0.5).abs() < 0.01 && (half.b - 0.5).abs() < 0.01);
+        assert!(half.g.abs() < 0.01, "no green on the way from red to blue");
+        assert_eq!(Rgba::from(mix_rgb(red, blue, 1.)), Rgba::from(blue));
+        let fade = CellFade {
+            from: red,
+            to: blue,
+            step: 2.,
+            start: 1.5,
+            clock: 1.5,
+        };
+        assert_eq!(fade.progress(1.5), 0.);
+        assert_eq!(fade.progress(1.75), 0.5);
+        assert_eq!(fade.progress(2.), 1.);
     }
 
     #[test]
