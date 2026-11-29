@@ -183,7 +183,7 @@ impl WritingAssistantCard {
             .relative()
             .w_full()
             .h(px(PAD_HEIGHT))
-            .rounded(px(12.))
+            .rounded(px(16.))
             .bg(ink.opacity(0.04))
             .overflow_hidden()
             .cursor_crosshair()

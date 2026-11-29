@@ -488,7 +488,7 @@ impl SortableTable {
                 .mx(px(-6.))
                 .px(px(6.))
                 .py(px(2.))
-                .rounded(px(6.))
+                .rounded(px(10.))
                 .when(c.numeric, |this| this.flex_row_reverse())
                 .bg(crate::common::faded(look::ink::wash_strong(cx), fade))
                 .text_color(if here.is_some() {
@@ -597,7 +597,7 @@ impl SortableTable {
                 h_flex()
                     .id(self.part(&format!("row-{}", row.id)))
                     .h(px(ROW_HEIGHT))
-                    .rounded(px(12.))
+                    .rounded(px(16.))
                     .bg(if picked {
                         tint
                     } else {
@@ -679,7 +679,7 @@ impl SortableTable {
         let banner = h_flex()
             .w_full()
             .gap_2()
-            .rounded(px(12.))
+            .rounded(px(16.))
             .bg(tint)
             .py(px(6.))
             .pl_3()
