@@ -1222,3 +1222,65 @@ fn a_rule_card_opens_from_the_keyboard(cx: &mut TestAppContext) {
     })
     .unwrap();
 }
+
+struct RouterHarness {
+    view: Entity<isonomic_ui_extra::agent_router::AgentRouter>,
+}
+
+impl Render for RouterHarness {
+    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+        div().size_full().p_4().child(self.view.clone())
+    }
+}
+
+#[isonomic_ui::test]
+fn routed_requests_open_and_agents_take_the_spotlight(cx: &mut TestAppContext) {
+    use isonomic_ui_extra::agent_router::{AgentRouter, RouteRequest, RouteStatus, RouterAgent};
+
+    let slot = std::rc::Rc::new(std::cell::RefCell::new(None));
+    let keep = slot.clone();
+    let window = open_window_with(cx, move |window, cx| {
+        let view = cx.new(|cx| {
+            AgentRouter::new("kb", "Desk", RouterAgent::new("r", "Router"), window, cx)
+                .agents(vec![
+                    RouterAgent::new("a", "Billing"),
+                    RouterAgent::new("b", "Sales"),
+                ])
+                .requests(vec![
+                    RouteRequest::new("x", "Refund")
+                        .status(RouteStatus::Routed)
+                        .to("a", 0.9),
+                ])
+        });
+        *keep.borrow_mut() = Some(view.clone());
+        cx.new(|_| RouterHarness { view })
+    });
+    let view = slot.borrow().clone().expect("router built");
+    cx.update_window(window.into(), |_, window, cx| {
+        window.render_frame(cx);
+        window.focus_next(cx);
+        // Router, Billing.
+        window.press("right", cx);
+        window.press("enter", cx);
+        window.render_frame(cx);
+        assert!(
+            window
+                .try_find_by_label("Billing, 1 in queue, kept clear")
+                .is_some()
+        );
+        window.press("escape", cx);
+        window.press("end", cx);
+        window.press("enter", cx);
+        window.render_frame(cx);
+        assert!(
+            window
+                .try_find_by_label("Why Refund went where it went")
+                .is_some()
+        );
+    })
+    .unwrap();
+    assert_eq!(
+        cx.update(|cx| view.read(cx).opened().cloned()).as_deref(),
+        Some("x")
+    );
+}
