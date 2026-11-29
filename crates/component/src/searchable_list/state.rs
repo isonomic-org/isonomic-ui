@@ -76,6 +76,8 @@ where
     pub(crate) menu_side: MenuSide,
     pub(crate) scroll_bounce: Option<bool>,
     pub(crate) disabled: bool,
+    /// Draw the trigger in the danger colour.
+    pub(crate) invalid: bool,
     pub(crate) appearance: bool,
     pub(crate) empty: Option<Box<dyn Fn(&mut Window, &App) -> AnyElement + 'static>>,
 
@@ -166,6 +168,7 @@ where
             menu_side: MenuSide::default(),
             scroll_bounce: None,
             disabled: false,
+            invalid: false,
             appearance: true,
             empty: None,
             _subscriptions,

@@ -113,6 +113,7 @@ struct SelectOptions {
     menu_max_h: Length,
     scroll_bounce: Option<bool>,
     disabled: bool,
+    invalid: bool,
     appearance: bool,
     focus_ring_enabled: bool,
 }
@@ -131,6 +132,7 @@ impl Default for SelectOptions {
             menu_max_h: rems(20.).into(),
             scroll_bounce: None,
             disabled: false,
+            invalid: false,
             appearance: true,
             focus_ring_enabled: true,
             search_placeholder: None,
@@ -641,7 +643,13 @@ where
         let allow_open = !(self.state.open || self.state.disabled);
         let outline_visible = self.state.open || (is_focused && !self.state.disabled);
 
+        let invalid = self.state.invalid && !self.state.disabled;
         let (bg, fg) = input_style(self.state.disabled, cx);
+        let bg = if invalid {
+            crate::input::invalid_fill(cx)
+        } else {
+            bg
+        };
         let size = self.state.size;
         let boxed = self.state.appearance;
 
@@ -660,6 +668,8 @@ where
                     ring
                 })
                 .collect()
+        } else if invalid {
+            crate::look::surface::field_invalid(cx)
         } else if self.state.open {
             crate::look::surface::field_focus(cx)
         } else {
@@ -930,6 +940,13 @@ where
         self
     }
 
+    /// Mark the choice wrong: the trigger's ring and fill turn to the danger
+    /// colour, as on an invalid input. Say what is wrong next to the field.
+    pub fn invalid(mut self, invalid: bool) -> Self {
+        self.options.invalid = invalid;
+        self
+    }
+
     /// Set a custom closure that renders the empty-state element.
     pub fn empty<E: IntoElement + 'static>(
         mut self,
@@ -1035,6 +1052,7 @@ where
             this.state.menu_max_h = opts.menu_max_h;
             this.state.scroll_bounce = opts.scroll_bounce;
             this.state.disabled = opts.disabled;
+            this.state.invalid = opts.invalid;
             this.state.appearance = opts.appearance;
             this.focus_ring_enabled = opts.focus_ring_enabled;
             this.icon = opts.icon;
