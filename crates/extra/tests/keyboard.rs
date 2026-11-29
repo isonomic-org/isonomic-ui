@@ -515,3 +515,66 @@ fn the_workbench_opens_and_closes_an_info_card_from_the_keyboard(cx: &mut TestAp
     })
     .unwrap();
 }
+
+struct ResearchHarness {
+    view: Entity<isonomic_ui_extra::deep_research_progress::DeepResearchProgress>,
+}
+
+impl Render for ResearchHarness {
+    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+        div().size_full().p_4().child(self.view.clone())
+    }
+}
+
+#[isonomic_ui::test]
+fn the_research_sources_walk_with_arrows_and_show_their_card(cx: &mut TestAppContext) {
+    use isonomic_ui::Focusable as _;
+    use isonomic_ui_extra::deep_research_progress::{
+        DeepResearchProgress, ResearchSection, ResearchSource,
+    };
+
+    let slot = std::rc::Rc::new(std::cell::RefCell::new(None));
+    let keep = slot.clone();
+    let window = open_view(cx, move |cx| {
+        let view = cx.new(|cx| {
+            DeepResearchProgress::new("Why?", "scout", "Scout", cx)
+                .sources(vec![
+                    ResearchSource::new("a", "First", "a.test").feeds(&["s"]),
+                    ResearchSource::new("b", "Second", "b.test"),
+                    ResearchSource::new("c", "Third", "c.test"),
+                ])
+                .sections(vec![ResearchSection::new("s", "Only section")])
+        });
+        *keep.borrow_mut() = Some(view.clone());
+        cx.new(|_| ResearchHarness { view })
+    });
+    let view = slot.borrow().clone().expect("view built");
+    cx.update_window(window.into(), |_, window, cx| {
+        window.render_frame(cx);
+        view.read(cx).focus_handle(cx).focus(window, cx);
+        window.render_frame(cx);
+    })
+    .unwrap();
+    let press = |key: &str, cx: &mut TestAppContext| {
+        cx.update_window(window.into(), |_, window, cx| {
+            window.press(key, cx);
+            window.render_frame(cx);
+        })
+        .unwrap();
+        cx.run_until_parked();
+    };
+    let card = |cx: &mut TestAppContext| cx.update(|cx| view.read(cx).card().cloned());
+    press("down", cx);
+    assert_eq!(card(cx).as_deref(), Some("b"));
+    press("end", cx);
+    assert_eq!(card(cx).as_deref(), Some("c"));
+    press("home", cx);
+    press("enter", cx);
+    assert_eq!(card(cx).as_deref(), Some("a"));
+    cx.update_window(window.into(), |_, window, _| {
+        assert!(window.try_find_by_label("First card").is_some());
+    })
+    .unwrap();
+    press("escape", cx);
+    assert_eq!(card(cx), None);
+}
