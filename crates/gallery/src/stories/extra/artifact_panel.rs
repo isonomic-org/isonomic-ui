@@ -75,6 +75,8 @@ impl Render for ArtifactPanelStory {
         let on_download = say(cx);
         let on_version = say(cx);
         let on_tab = say(cx);
+        let on_open = say(cx);
+        let on_restore = say(cx);
 
         v_flex()
             .gap_6()
@@ -171,6 +173,40 @@ impl Render for ArtifactPanelStory {
                                 .time("Today"),
                             ),
                     ),
+            )
+            .child(
+                ArtifactPanel::new("notes", "Trip notes", "trip-notes.md")
+                    .kind("Document")
+                    .w(px(680.))
+                    .min_height(px(220.))
+                    .version_list()
+                    .selected_version(1)
+                    .tab(ArtifactTab::Source)
+                    .version(
+                        ArtifactVersion::new("v1", "# Trip notes\n\n- Train at 8:10\n")
+                            .note("Times only")
+                            .time("Monday"),
+                    )
+                    .version(
+                        ArtifactVersion::new(
+                            "v2",
+                            "# Trip notes\n\n- Train at 8:10, platform 4\n- Hotel by the river\n",
+                        )
+                        .note("Platform and hotel")
+                        .time("Tuesday"),
+                    )
+                    .version(
+                        ArtifactVersion::new(
+                            "v3",
+                            "# Trip notes\n\n- Train at 8:10, platform 4\n- Hotel by the river\n- Museum on Thursday\n",
+                        )
+                        .note("Added the museum day")
+                        .time("Today"),
+                    )
+                    .on_open(move |ix, _, cx| on_open(format!("Open version {}", ix + 1), cx))
+                    .on_restore(move |ix, _, cx| {
+                        on_restore(format!("Restore version {}", ix + 1), cx)
+                    }),
             )
             .font_family(cx.theme().font_family.clone())
     }

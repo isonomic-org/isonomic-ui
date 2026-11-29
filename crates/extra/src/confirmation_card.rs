@@ -13,7 +13,7 @@
 //! The host owns the items: the card reports a new quantity or a removal and
 //! is rendered again with the result.
 
-use std::rc::Rc;
+use std::{rc::Rc, time::Duration};
 
 use isonomic_ui::assets::IconName as CatalogIcon;
 use isonomic_ui::component::{
@@ -27,12 +27,21 @@ use isonomic_ui::component::{
     v_flex,
 };
 use isonomic_ui::{
-    App, ElementId, InteractiveElement as _, IntoElement, ParentElement as _, RenderOnce, Role,
-    SharedString, StatefulInteractiveElement as _, StyleRefinement, Styled, Window, div,
-    prelude::FluentBuilder as _, px,
+    Animation, AnimationExt as _, AnyElement, App, ElementId, InteractiveElement as _, IntoElement,
+    ParentElement as _, RenderOnce, Role, SharedString, StatefulInteractiveElement as _,
+    StyleRefinement, Styled, Window, div, prelude::FluentBuilder as _, px,
 };
 
-use crate::common::{icon_tile, inset, panel, shell, shell_header};
+use crate::common::{ease_out, icon_tile, inset, panel, shell, shell_header};
+
+/// How long the done summary takes to rise in, and how far it rises.
+const ENTER: Duration = Duration::from_millis(200);
+const RISE: f32 = 6.;
+
+/// How far into its entrance a part is, eased, for a time from 0 to 1.
+pub fn entered(time: f32) -> f32 {
+    ease_out().sample(time.clamp(0., 1.))
+}
 
 /// One thing in the list.
 #[derive(Clone)]
@@ -302,6 +311,7 @@ impl Styled for ConfirmationCard {
 impl RenderOnce for ConfirmationCard {
     fn render(self, _: &mut Window, cx: &mut App) -> impl IntoElement {
         let part = |name: String| ElementId::NamedChild(self.id.clone().into(), name.into());
+        let still = cx.reduce_motion();
         let theme = cx.theme();
         let quiet = theme.muted_foreground;
         let good = theme.success;
@@ -332,7 +342,7 @@ impl RenderOnce for ConfirmationCard {
                 .clone()
                 .zip(self.undo)
                 .filter(|(_, (left, _))| *left > 0);
-            return frame
+            let summary = v_flex()
                 .child(
                     panel(cx)
                         .flex()
@@ -405,8 +415,24 @@ impl RenderOnce for ConfirmationCard {
                                     .on_click(move |_, window, cx| undo(window, cx)),
                             ),
                     )
-                })
-                .refine_style(&self.style);
+                });
+            // The summary rises in as the review folds away.
+            let summary: AnyElement = if still {
+                summary.into_any_element()
+            } else {
+                summary
+                    .relative()
+                    .with_animation(
+                        part("done-enter".into()),
+                        Animation::new(ENTER),
+                        |this, time| {
+                            let shown = entered(time);
+                            this.opacity(shown).top(px(RISE * (1. - shown)))
+                        },
+                    )
+                    .into_any_element()
+            };
+            return frame.child(summary).refine_style(&self.style);
         }
 
         let rows = self.items.iter().map(|item| {
@@ -658,6 +684,14 @@ impl RenderOnce for ConfirmationCard {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_done_summary_eases_in_and_settles() {
+        assert_eq!(entered(-1.), 0.);
+        assert!(entered(0.5) > 0.5);
+        assert!((entered(1.) - 1.).abs() < 1e-4);
+        assert!((entered(2.) - 1.).abs() < 1e-4);
+    }
 
     #[test]
     fn money_is_grouped_with_two_decimals() {

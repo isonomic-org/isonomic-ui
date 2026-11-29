@@ -21,12 +21,12 @@ use isonomic_ui::component::{
 };
 use isonomic_ui::{
     Animation, AnimationExt as _, AnyElement, App, ElementId, Hsla, InteractiveElement as _,
-    IntoElement, ParentElement as _, RenderOnce, Role, ScrollHandle, SharedString,
+    IntoElement, KeyDownEvent, ParentElement as _, RenderOnce, Role, ScrollHandle, SharedString,
     StatefulInteractiveElement as _, StyleRefinement, Styled, Window, div, linear_color_stop,
     linear_gradient, point, prelude::FluentBuilder as _, px,
 };
 
-use crate::common::{shell, shell_header};
+use crate::common::{shell, shell_header, tracked_hovers};
 
 const CARD: f32 = 240.;
 const CARD_COMPACT: f32 = 208.;
@@ -101,6 +101,18 @@ impl ResultItem {
 /// start and `most`.
 pub fn step_target(from: f32, direction: f32, card: f32, most: f32) -> f32 {
     (from + direction * (card + GAP)).clamp(0., most.max(0.))
+}
+
+/// Where a key moves the row from `from`: one card either way with the
+/// arrows, or all the way to an end. `None` for any other key.
+pub fn key_target(key: &str, from: f32, card: f32, most: f32) -> Option<f32> {
+    match key {
+        "left" => Some(step_target(from, -1., card, most)),
+        "right" => Some(step_target(from, 1., card, most)),
+        "home" => Some(0.),
+        "end" => Some(most.max(0.)),
+        _ => None,
+    }
 }
 
 /// Whether the row is at its start and at its end.
@@ -204,6 +216,13 @@ impl RenderOnce for ResultCarousel {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let part = |name: String| ElementId::NamedChild(self.id.clone().into(), name.into());
         let still = cx.reduce_motion();
+        let mut title_hovers = tracked_hovers(
+            &self.id,
+            "title",
+            self.items.iter().map(|_| self.on_open.is_some()),
+            window,
+            cx,
+        );
         let theme = cx.theme();
         let quiet = theme.muted_foreground;
         let surface = theme.background;
@@ -288,7 +307,7 @@ impl RenderOnce for ResultCarousel {
                     .m(px(6.))
                     .mb_0()
                     .h(px((card - 12.) * 0.75))
-                    .rounded(px(12.))
+                    .rounded(px(16.))
                     .bg(linear_gradient(
                         160.,
                         linear_color_stop(tint.opacity(0.45), 0.),
@@ -317,15 +336,17 @@ impl RenderOnce for ResultCarousel {
                         )
                     })
             });
-            let title = match open.clone() {
-                Some(open) => {
+            let hover = title_hovers.get_mut(ix).and_then(Option::take);
+            let title = match (open.clone(), hover) {
+                (Some(open), Some((fade, listener))) => {
                     let id = item.id.clone();
                     div()
                         .id(part(format!("title-{}", item.id)))
                         .test_support()
                         .truncate()
                         .cursor_pointer()
-                        .hover(|style| style.underline())
+                        .on_hover(listener)
+                        .when(fade >= 0.5, |this| this.underline())
                         .role(Role::Link)
                         .aria_label(item.title.clone())
                         .tab_index(0)
@@ -333,7 +354,7 @@ impl RenderOnce for ResultCarousel {
                         .child(item.title.clone())
                         .into_any_element()
                 }
-                None => div()
+                _ => div()
                     .truncate()
                     .child(item.title.clone())
                     .into_any_element(),
@@ -424,6 +445,27 @@ impl RenderOnce for ResultCarousel {
             }
         });
         let cards: Vec<AnyElement> = cards.collect();
+        let keys = {
+            let handle = handle.clone();
+            let glide = glide.clone();
+            move |event: &KeyDownEvent, window: &mut Window, cx: &mut App| {
+                let from = -f32::from(handle.offset().x);
+                let most = f32::from(handle.max_offset().x);
+                let Some(to) = key_target(event.keystroke.key.as_str(), from, card, most) else {
+                    return;
+                };
+                glide.update(cx, |state, _| {
+                    *state = Glide {
+                        from,
+                        to,
+                        turn: state.turn + 1,
+                        live: true,
+                    };
+                });
+                window.refresh();
+                cx.stop_propagation();
+            }
+        };
 
         let subtitle = match self.subtitle.clone() {
             Some(line) => line.into_any_element(),
@@ -461,6 +503,10 @@ impl RenderOnce for ResultCarousel {
                     .items_stretch()
                     .gap(px(GAP))
                     .rounded(px(16.))
+                    .role(Role::Group)
+                    .aria_label(format!("{}, use the arrow keys to move", self.title))
+                    .tab_index(0)
+                    .on_key_down(keys)
                     .overflow_x_scroll()
                     .track_scroll(&handle)
                     .on_scroll(|_, window, _| window.refresh())
@@ -473,6 +519,16 @@ impl RenderOnce for ResultCarousel {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn keys_page_by_a_card_or_jump_to_an_end() {
+        assert_eq!(key_target("right", 0., 240., 1000.), Some(246.));
+        assert_eq!(key_target("left", 246., 240., 1000.), Some(0.));
+        assert_eq!(key_target("left", 0., 240., 1000.), Some(0.));
+        assert_eq!(key_target("end", 0., 240., 1000.), Some(1000.));
+        assert_eq!(key_target("home", 600., 240., 1000.), Some(0.));
+        assert_eq!(key_target("a", 0., 240., 1000.), None);
+    }
 
     #[test]
     fn an_arrow_moves_one_card_and_stops_at_the_ends() {

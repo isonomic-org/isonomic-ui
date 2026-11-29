@@ -667,7 +667,7 @@ impl RenderOnce for IsometricStackedBars {
                             .flex()
                             .justify_center()
                             .overflow_hidden()
-                            .rounded(px(8.))
+                            .rounded(px(16.))
                             .role(Role::Group)
                             .aria_label(spoken)
                             .tab_index(0)
