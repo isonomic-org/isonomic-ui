@@ -14,32 +14,35 @@ use isonomic_ui_extra::time_slot_picker::{SlotDay, SlotZone, TimeSlotPicker, wri
 /// Booking a 30-minute review call with a client, with some slots taken,
 /// and the same day written the 24-hour way.
 ///
-/// Under them, the panel: a week of days with what's free on each, a time
-/// zone menu for a client abroad, and the confirm step once a slot is
-/// picked.
+/// Under them, the card: five days of half-hour pills with booked and
+/// suggested slots, a switch to the client's time zone, and the confirm bar
+/// once a slot is picked.
 pub struct TimeSlotPickerStory {
     call: Option<u32>,
     payroll: Option<u32>,
     day: Option<SharedString>,
     zone: usize,
     slot: Option<u32>,
-    confirming: bool,
     confirmed: bool,
 }
 
 fn week() -> Vec<SlotDay> {
     vec![
         SlotDay::new("mon", "Mon", "17", "Monday 17 November").booked([540, 570, 600, 630, 660]),
-        SlotDay::new("tue", "Tue", "18", "Tuesday 18 November").booked([540, 630, 900]),
+        SlotDay::new("tue", "Tue", "18", "Tuesday 18 November")
+            .booked([540, 630, 900])
+            .suggested([600]),
         SlotDay::new("wed", "Wed", "19", "Wednesday 19 November").booked(day_all()),
-        SlotDay::new("thu", "Thu", "20", "Thursday 20 November").booked([600, 840, 870]),
+        SlotDay::new("thu", "Thu", "20", "Thursday 20 November")
+            .booked([600, 840, 870])
+            .suggested([570]),
         SlotDay::new("fri", "Fri", "21", "Friday 21 November").booked([780, 810, 840, 870, 900]),
     ]
 }
 
 /// Every slot of the day, for a day that's fully booked.
 fn day_all() -> Vec<u32> {
-    (9 * 60..=16 * 60).step_by(30).collect()
+    (9 * 60..=12 * 60).step_by(30).collect()
 }
 
 impl TimeSlotPickerStory {
@@ -50,8 +53,7 @@ impl TimeSlotPickerStory {
             payroll: Some(14 * 60),
             day: Some("tue".into()),
             zone: 0,
-            slot: Some(10 * 60 + 30),
-            confirming: false,
+            slot: Some(11 * 60),
             confirmed: false,
         })
     }
@@ -125,18 +127,15 @@ impl Render for TimeSlotPickerStory {
                 );
                 TimeSlotPicker::new("week", self.slot)
                     .label("Book a review call")
-                    .hours(9 * 60, 16 * 60, 30)
+                    .hours(9 * 60, 12 * 60, 30)
                     .length(30)
                     .days(week())
                     .day(self.day.clone())
                     .zones(vec![
                         SlotZone::new("London", 0),
                         SlotZone::new("New York", -300),
-                        SlotZone::new("Mumbai", 330),
-                        SlotZone::new("Sydney", 660),
                     ])
                     .zone(self.zone)
-                    .confirming(self.confirming)
                     .confirmed(self.confirmed)
                     .on_day(move |id, _, cx| {
                         day.update(cx, |this, cx| {
@@ -154,7 +153,6 @@ impl Render for TimeSlotPickerStory {
                     .on_pick(move |start, _, cx| {
                         pick.update(cx, |this, cx| {
                             this.slot = Some(start);
-                            this.confirming = true;
                             this.confirmed = false;
                             cx.notify();
                         })
@@ -167,7 +165,7 @@ impl Render for TimeSlotPickerStory {
                     })
                     .on_back(move |_, cx| {
                         back.update(cx, |this, cx| {
-                            this.confirming = false;
+                            this.slot = None;
                             this.confirmed = false;
                             cx.notify();
                         })

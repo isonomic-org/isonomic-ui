@@ -8,30 +8,37 @@
 //! to the last and ticks the picked one; booked slots show but can't be
 //! picked.
 //!
-//! Given days, it opens up into a panel instead: a strip of days with how
-//! many slots are free on each, the free slots of the chosen day as a grid,
-//! a time zone menu that rewrites every time in that zone, and a confirm
-//! step that says the pick back in full before Confirm. Every part is a
-//! button, so Tab reaches it and Enter or Space presses it.
+//! Given days, it opens up into a card instead: five days side by side,
+//! each a column of pill-shaped slots. Booked slots are hatched and struck
+//! through, recommended ones carry a sparkle, and the picked one fills
+//! with the selection colour. A switch in the header flips every time to
+//! the guest's zone (a menu when there are more than two zones). Picking a
+//! slot slides in a bar that says it back with Confirm; once confirmed the
+//! card becomes a summary with Pick another time. The grid is one Tab stop:
+//! the arrow keys move up and down a day and across days, and Enter or
+//! Space picks.
 
 use std::rc::Rc;
 
+use isonomic_ui::assets::IconName as CatalogIcon;
+use isonomic_ui::base::{MotionReveal, PressableExt as _, transition};
 use isonomic_ui::component::TextRole as _;
 use isonomic_ui::component::{
-    ActiveTheme as _, Disableable as _, Icon, IconName, Selectable as _, Sizable as _,
-    StyledExt as _,
+    ActiveTheme as _, Icon, IconName, Sizable as _, StyledExt as _,
     button::{Button, ButtonVariants as _},
-    h_flex,
+    h_flex, look,
     menu::{DropdownMenu as _, PopupMenuItem},
+    switch::Switch,
     v_flex,
 };
 use isonomic_ui::{
-    App, ElementId, InteractiveElement as _, IntoElement, ParentElement as _, RenderOnce, Role,
-    SharedString, StatefulInteractiveElement as _, StyleRefinement, Styled, Window, div,
-    prelude::FluentBuilder as _, px, relative,
+    App, Bounds, ElementId, FocusHandle, Hsla, InteractiveElement as _, IntoElement, KeyDownEvent,
+    ParentElement as _, PathBuilder, Pixels, RenderOnce, Role, SharedString,
+    StatefulInteractiveElement as _, StyleRefinement, Styled, Window, canvas, div, point,
+    prelude::FluentBuilder as _, px, white,
 };
 
-use crate::common::resting_shadow;
+use crate::common::{ease_out, over, panel, shell, shell_header};
 
 /// A day to offer slots on.
 #[derive(Debug, Clone, PartialEq)]
@@ -46,6 +53,8 @@ pub struct SlotDay {
     pub long: SharedString,
     /// Start times already taken.
     pub booked: Vec<u32>,
+    /// Start times recommended, marked with a sparkle.
+    pub suggested: Vec<u32>,
 }
 
 impl SlotDay {
@@ -62,7 +71,14 @@ impl SlotDay {
             date: date.into(),
             long: long.into(),
             booked: Vec::new(),
+            suggested: Vec::new(),
         }
+    }
+
+    /// Mark these start times as recommended.
+    pub fn suggested(mut self, starts: impl IntoIterator<Item = u32>) -> Self {
+        self.suggested = starts.into_iter().collect();
+        self
     }
 
     /// Mark these start times as taken.
@@ -344,310 +360,570 @@ impl Styled for TimeSlotPicker {
     }
 }
 
+/// Where an arrow key moves the focus in the week grid: up and down within
+/// a day, left and right across days, held at the edges. Days with no slots
+/// are skipped over sideways.
+pub fn grid_step(
+    (col, row): (usize, usize),
+    key: &str,
+    lengths: &[usize],
+) -> Option<(usize, usize)> {
+    let fit = |col: usize, row: usize| (col, row.min(lengths[col].saturating_sub(1)));
+    match key {
+        "up" => Some(fit(col, row.saturating_sub(1))),
+        "down" => Some(fit(col, row + 1)),
+        "left" => (0..col)
+            .rev()
+            .find(|c| lengths[*c] > 0)
+            .map(|c| fit(c, row))
+            .or(Some((col, row))),
+        "right" => (col + 1..lengths.len())
+            .find(|c| lengths[*c] > 0)
+            .map(|c| fit(c, row))
+            .or(Some((col, row))),
+        _ => None,
+    }
+}
+
+/// A slot's spoken name: "Tuesday 18 November 10:30 – 11:00 am, busy,
+/// suggested, selected".
+pub fn slot_words(day: &str, time: &str, busy: bool, suggested: bool, picked: bool) -> String {
+    format!(
+        "{day} {time}{}{}{}",
+        if busy { ", busy" } else { "" },
+        if suggested && !busy {
+            ", suggested"
+        } else {
+            ""
+        },
+        if picked { ", selected" } else { "" }
+    )
+}
+
+/// Diagonal hatching inside a pill-shaped box: 3px strokes 7px apart,
+/// clipped to the rounded ends.
+fn paint_hatch(bounds: Bounds<Pixels>, color: Hsla, window: &mut Window) {
+    let (w, h) = (f32::from(bounds.size.width), f32::from(bounds.size.height));
+    let r = h / 2.;
+    let inside = |x: f32, y: f32| {
+        let cx = x.clamp(r, (w - r).max(r));
+        (x - cx).powi(2) + (y - r).powi(2) <= r * r
+    };
+    let spacing = 7. * std::f32::consts::SQRT_2;
+    let mut c = -h;
+    while c < w + h {
+        // The stroke runs up and to the right: x = c + (h - y).
+        let mut run: Option<(f32, f32)> = None;
+        let mut flush = |from: (f32, f32), to: (f32, f32)| {
+            let mut line = PathBuilder::stroke(px(3.));
+            line.move_to(point(
+                bounds.origin.x + px(from.0),
+                bounds.origin.y + px(from.1),
+            ));
+            line.line_to(point(
+                bounds.origin.x + px(to.0),
+                bounds.origin.y + px(to.1),
+            ));
+            if let Ok(path) = line.build() {
+                window.paint_path(path, color);
+            }
+        };
+        let mut y = h;
+        while y >= 0. {
+            let x = c + (h - y);
+            if inside(x, y) {
+                if run.is_none() {
+                    run = Some((x, y));
+                }
+            } else if let Some(from) = run.take() {
+                flush(from, (x - 1., y + 1.));
+            }
+            y -= 1.;
+        }
+        if let Some(from) = run.take() {
+            flush(from, (c + h, 0.));
+        }
+        c += spacing;
+    }
+}
+
 impl TimeSlotPicker {
-    fn render_panel(self, cx: &mut App) -> isonomic_ui::AnyElement {
-        let theme = cx.theme();
-        let ink = theme.foreground;
-        let quiet = theme.muted_foreground;
-        let fill = theme.background;
-        let line = theme.border;
-        let success = theme.success;
-        let radius_lg = theme.radius_lg;
-        let part = |name: String| ElementId::NamedChild(self.id.clone().into(), name.into());
+    fn part(&self, name: String) -> ElementId {
+        ElementId::NamedChild(self.id.clone().into(), name.into())
+    }
+
+    fn render_confirmed(&self, day: &SlotDay, start: u32, cx: &App) -> isonomic_ui::AnyElement {
+        let quiet = cx.theme().muted_foreground;
+        let success = cx.theme().success;
+        let zone = self.zones.get(self.zone).cloned();
+        let offset = zone.as_ref().map_or(0, |z| z.offset);
+        let time = zoned_span(start, self.length, offset, self.twelve_hour);
+        let on_back = self.on_back.clone();
+        let mono = cx.theme().mono_font_family.clone();
+        shell(cx)
+            .id(self.id.clone())
+            .max_w(px(448.))
+            .role(Role::Group)
+            .aria_label(format!("Meeting time: confirmed {} {time}", day.long))
+            .child(
+                panel(cx)
+                    .flex()
+                    .items_center()
+                    .gap_3()
+                    .p_3()
+                    .child(
+                        div()
+                            .flex()
+                            .flex_none()
+                            .items_center()
+                            .justify_center()
+                            .size(px(36.))
+                            .rounded(px(16.))
+                            .bg(success.opacity(0.15))
+                            .text_color(success)
+                            .child(Icon::new(CatalogIcon::EventSchedule).size(px(16.))),
+                    )
+                    .child(
+                        v_flex()
+                            .flex_1()
+                            .min_w_0()
+                            .child(
+                                div()
+                                    .text_size(px(15.))
+                                    .line_height(px(22.))
+                                    .font_medium()
+                                    .child(day.long.clone()),
+                            )
+                            .child(
+                                div()
+                                    .truncate()
+                                    .text_size(px(13.))
+                                    .line_height(px(20.))
+                                    .font_family(mono)
+                                    .text_color(quiet)
+                                    .child(format!(
+                                        "{time} \u{b7} {}",
+                                        zone.as_ref().map(|z| z.name.clone()).unwrap_or_default()
+                                    )),
+                            ),
+                    )
+                    .child(
+                        h_flex()
+                            .flex_none()
+                            .gap_1()
+                            .h(px(24.))
+                            .px(px(10.))
+                            .rounded_full()
+                            .bg(success.opacity(0.12))
+                            .text_color(success)
+                            .text_label_small()
+                            .child(Icon::new(CatalogIcon::CheckmarkFilled).size(px(12.)))
+                            .child("Invite sent"),
+                    ),
+            )
+            .child(
+                h_flex().justify_end().pt(px(6.)).child(
+                    Button::new(self.part("pick-another".into()))
+                        .ghost()
+                        .h(px(32.))
+                        .px(px(14.))
+                        .rounded_full()
+                        .label("Pick another time")
+                        .on_click(move |_, window, cx| {
+                            if let Some(on_back) = &on_back {
+                                on_back(window, cx);
+                            }
+                        }),
+                ),
+            )
+            .refine_style(&self.style)
+            .into_any_element()
+    }
+
+    fn render_panel(self, window: &mut Window, cx: &mut App) -> isonomic_ui::AnyElement {
         let slots = day_slots(self.first, self.last, self.step);
-        let free_of = |day: &SlotDay| free_slots(&slots, &day.booked);
-        let day = self
+        let picked_day = self
             .day
             .as_ref()
             .and_then(|id| self.days.iter().find(|d| &d.id == id))
-            .or_else(|| self.days.iter().find(|d| !free_of(d).is_empty()))
-            .or(self.days.first())
             .cloned();
+        let picked = picked_day.zip(self.picked);
+        if self.confirmed
+            && let Some((day, start)) = &picked
+        {
+            return self.render_confirmed(day, *start, cx);
+        }
         let zone = self.zones.get(self.zone).cloned();
         let offset = zone.as_ref().map_or(0, |z| z.offset);
         let (twelve, length) = (self.twelve_hour, self.length);
         let words = move |start: u32| zoned_span(start, length, offset, twelve);
+        let week: Vec<SlotDay> = self.days.iter().take(5).cloned().collect();
+        let lengths: Vec<usize> = week.iter().map(|_| slots.len()).collect();
 
-        let zone_menu = (!self.zones.is_empty()).then(|| {
-            let zones = self.zones.clone();
-            let current = self.zone;
-            let on_zone = self.on_zone.clone();
-            Button::new(part("zone".into()))
-                .ghost()
-                .small()
-                .icon(Icon::new(IconName::Globe))
-                .label(zone.as_ref().map(|z| z.name.clone()).unwrap_or_default())
-                .accessibility_label(format!(
-                    "Time zone: {}",
-                    zone.as_ref().map(|z| z.name.clone()).unwrap_or_default()
-                ))
-                .dropdown_menu(move |mut menu, _, _| {
-                    for (ix, z) in zones.iter().enumerate() {
-                        let on_zone = on_zone.clone();
-                        menu = menu.item(
-                            PopupMenuItem::new(format!(
-                                "{}  \u{b7}  {}",
-                                z.name,
-                                offset_words(z.offset)
-                            ))
-                            .checked(ix == current)
-                            .on_click(move |_, window, cx| {
-                                if let Some(on_zone) = &on_zone {
-                                    on_zone(ix, window, cx);
-                                }
-                            }),
-                        );
-                    }
-                    menu.min_w(px(200.))
-                })
-        });
+        // One focus handle per slot; the picked slot, or the first free one,
+        // is the grid's Tab stop and the arrows move from there.
+        let handles: Vec<Vec<FocusHandle>> = week
+            .iter()
+            .enumerate()
+            .map(|(col, _)| {
+                (0..slots.len())
+                    .map(|row| {
+                        window
+                            .use_keyed_state(self.part(format!("cell-{col}-{row}")), cx, |_, cx| {
+                                cx.focus_handle()
+                            })
+                            .read(cx)
+                            .clone()
+                    })
+                    .collect()
+            })
+            .collect();
+        let entry = picked
+            .as_ref()
+            .and_then(|(day, start)| {
+                let col = week.iter().position(|d| d.id == day.id)?;
+                Some((col, slots.iter().position(|s| s == start)?))
+            })
+            .unwrap_or((0, 0));
 
-        let strip = h_flex().gap_1().children(self.days.iter().map(|d| {
-            let free = free_of(d).len();
-            let here = day.as_ref().is_some_and(|day| day.id == d.id);
-            let on_day = self.on_day.clone();
-            let id = d.id.clone();
-            Button::new(part(format!("day-{}", d.id)))
-                .ghost()
-                .selected(here)
-                .flex_1()
-                .h(px(54.))
-                .disabled(free == 0)
-                .accessibility_label(format!(
-                    "{}, {}{}",
-                    d.long,
-                    match free {
-                        0 => "fully booked".to_string(),
-                        1 => "1 free slot".to_string(),
-                        n => format!("{n} free slots"),
-                    },
-                    if here { ", showing" } else { "" }
-                ))
-                .on_click(move |_, window, cx| {
-                    if let Some(on_day) = &on_day {
-                        on_day(&id, window, cx);
-                    }
-                })
-                .child(
-                    v_flex()
-                        .items_center()
-                        .child(
-                            div()
-                                .text_caption()
-                                .text_color(quiet)
-                                .child(d.weekday.clone()),
-                        )
-                        .child(div().text_title().child(d.date.clone()))
-                        .child(
-                            div()
-                                .text_size(px(10.))
-                                .line_height(px(12.))
-                                .text_color(if free == 0 { quiet } else { success })
-                                .child(if free == 0 {
-                                    "full".to_string()
-                                } else {
-                                    format!("{free} free")
-                                }),
-                        ),
-                )
-        }));
+        let theme = cx.theme();
+        let ink = theme.foreground;
+        let quiet = theme.muted_foreground;
+        let brand = theme.table_active_border;
+        let ring = theme.ring;
+        let mono = theme.mono_font_family.clone();
+        let hatch = quiet.alpha(0.2);
 
-        let body = match (&day, self.confirming, self.picked) {
-            (Some(day), true, Some(start)) => {
-                let on_back = self.on_back.clone();
-                let on_confirm = self.on_confirm.clone();
-                let day_id = day.id.clone();
-                let summary = format!(
-                    "{}, {}{}",
-                    day.long,
-                    words(start),
-                    zone.as_ref()
-                        .map(|z| format!(" ({})", z.name))
-                        .unwrap_or_default()
+        let mut columns = Vec::new();
+        for (col, day) in week.iter().enumerate() {
+            let mut pills = Vec::new();
+            for (row, start) in slots.iter().copied().enumerate() {
+                let busy = day.booked.contains(&start);
+                let suggested = day.suggested.contains(&start);
+                let here = picked
+                    .as_ref()
+                    .is_some_and(|(d, s)| d.id == day.id && *s == start);
+                let (fade, listener) = look::tracked_hover(
+                    self.part(format!("slot-hover-{col}-{row}")),
+                    !busy,
+                    window,
+                    cx,
                 );
-                v_flex()
-                    .id(part("confirm".into()))
-                    .gap_3()
-                    .role(Role::Group)
-                    .aria_label(if self.confirmed {
-                        format!("Booked: {summary}")
-                    } else {
-                        format!("Confirm: {summary}")
-                    })
-                    .child(
-                        h_flex()
-                            .gap_2()
-                            .items_start()
-                            .child(
-                                Icon::new(if self.confirmed {
-                                    IconName::CircleCheck
-                                } else {
-                                    IconName::Calendar
-                                })
-                                .small()
-                                .text_color(if self.confirmed { success } else { quiet }),
-                            )
-                            .child(
-                                v_flex()
-                                    .flex_1()
-                                    .min_w_0()
-                                    .child(div().font_medium().child(if self.confirmed {
-                                        "Booked"
-                                    } else {
-                                        "Check the time"
-                                    }))
-                                    .child(div().child(summary))
-                                    .when_some(
-                                        zone.as_ref().filter(|z| z.offset != 0),
-                                        |this, _| {
-                                            let own = self.zones.first().map(|z| z.name.clone());
-                                            this.child(
-                                                div().text_caption().text_color(quiet).child(
-                                                    format!(
-                                                        "{} in {}",
-                                                        zoned_span(start, length, 0, twelve),
-                                                        own.unwrap_or_else(
-                                                            || "the host's zone".into()
-                                                        )
-                                                    ),
-                                                ),
-                                            )
+                let pick = self.on_pick.clone();
+                let on_day = self.on_day.clone();
+                let day_id = day.id.clone();
+                let handle = handles[col][row].clone();
+                let rest = ink.opacity(0.06);
+                pills.push(
+                    div()
+                        .id(self.part(format!("slot-{}-{start}", day.id)))
+                        .track_focus(&handle.tab_stop((col, row) == entry))
+                        .relative()
+                        .flex()
+                        .items_center()
+                        .justify_center()
+                        .h(px(36.))
+                        .px_2()
+                        .rounded_full()
+                        .font_family(mono.clone())
+                        .text_size(px(12.))
+                        .line_height(px(16.))
+                        .map(|this| {
+                            if busy {
+                                this.text_color(quiet.opacity(0.6)).line_through().child(
+                                    canvas(
+                                        |_, _, _| {},
+                                        move |bounds, _, window, _| {
+                                            paint_hatch(bounds, hatch, window)
                                         },
-                                    ),
-                            ),
-                    )
-                    .when(!self.confirmed, |this| {
-                        this.child(
-                            h_flex()
-                                .gap_2()
-                                .justify_end()
-                                .child(
-                                    Button::new(part("back".into()))
-                                        .ghost()
-                                        .small()
-                                        .label("Change")
-                                        .on_click(move |_, window, cx| {
-                                            if let Some(on_back) = &on_back {
-                                                on_back(window, cx);
-                                            }
-                                        }),
+                                    )
+                                    .absolute()
+                                    .inset_0(),
                                 )
-                                .child(
-                                    Button::new(part("confirm-button".into()))
-                                        .primary()
-                                        .small()
-                                        .label("Confirm")
-                                        .on_click(move |_, window, cx| {
-                                            if let Some(on_confirm) = &on_confirm {
-                                                on_confirm(&day_id, start, window, cx);
-                                            }
-                                        }),
-                                ),
+                            } else if here {
+                                this.bg(brand).text_color(white())
+                            } else {
+                                this.bg(look::mix(rest, ink.opacity(0.1), fade))
+                            }
+                        })
+                        .focus_visible(move |s| s.border_2().border_color(ring))
+                        .pressable(!busy)
+                        .on_hover(listener)
+                        .role(Role::Button)
+                        .aria_label(slot_words(&day.long, &words(start), busy, suggested, here))
+                        .on_click(move |_, window, cx| {
+                            if busy {
+                                return;
+                            }
+                            if let Some(on_day) = &on_day {
+                                on_day(&day_id, window, cx);
+                            }
+                            if let Some(pick) = &pick {
+                                pick(start, window, cx);
+                            }
+                        })
+                        .child(
+                            div()
+                                .truncate()
+                                .child(write_time(zone_shift(start, offset).0, twelve)),
                         )
-                    })
-                    .into_any_element()
+                        .when(suggested && !busy, |this| {
+                            this.child(
+                                div()
+                                    .absolute()
+                                    .top(px(4.))
+                                    .right(px(4.))
+                                    .text_color(if here { white() } else { brand })
+                                    .child(Icon::new(CatalogIcon::Sparkles).size(px(10.))),
+                            )
+                        }),
+                );
             }
-            (Some(day), _, _) => {
-                let free = free_of(day);
-                let taken = slots.len() - free.len();
+            columns.push(
                 v_flex()
-                    .gap_2()
+                    .id(self.part(format!("day-{}", day.id)))
+                    .flex_1()
+                    .min_w_0()
+                    .gap(px(6.))
+                    .role(Role::Group)
+                    .aria_label(day.long.clone())
                     .child(
-                        h_flex()
+                        v_flex()
+                            .items_center()
+                            .pb_1()
                             .text_caption()
                             .text_color(quiet)
-                            .child(div().flex_1().child(day.long.clone()))
-                            .when(taken > 0, |this| this.child(format!("{taken} taken"))),
+                            .child(
+                                div()
+                                    .font_medium()
+                                    .text_color(ink)
+                                    .child(day.weekday.clone()),
+                            )
+                            .child(day.date.clone()),
                     )
-                    .child(
-                        h_flex()
-                            .flex_wrap()
-                            .gap_1p5()
-                            .children(free.into_iter().map(|start| {
-                                let pick = self.on_pick.clone();
-                                Button::new(part(format!("slot-{}-{start}", day.id)))
-                                    .outline()
-                                    .small()
-                                    .selected(self.picked == Some(start))
-                                    .w(relative(0.31))
-                                    .label(match length {
-                                        Some(_) => zoned_span(start, None, offset, twelve),
-                                        None => words(start),
-                                    })
-                                    .accessibility_label(format!(
-                                        "{}, free{}",
-                                        words(start),
-                                        if self.picked == Some(start) {
-                                            ", picked"
-                                        } else {
-                                            ""
-                                        }
-                                    ))
-                                    .on_click(move |_, window, cx| {
-                                        if let Some(pick) = &pick {
-                                            pick(start, window, cx);
-                                        }
-                                    })
-                            })),
-                    )
-                    .when(free_of(day).is_empty(), |this| {
-                        this.child(
-                            div()
-                                .py_4()
-                                .text_center()
-                                .text_color(quiet)
-                                .child("Nothing free on this day."),
-                        )
-                    })
-                    .into_any_element()
-            }
-            (None, _, _) => div()
-                .py_4()
-                .text_color(quiet)
-                .child("No days to pick from.")
-                .into_any_element(),
-        };
+                    .children(pills),
+            );
+        }
 
-        v_flex()
-            .id(self.id.clone())
-            .w_full()
-            .max_w(px(380.))
-            .gap_3()
-            .p_4()
-            .rounded(radius_lg)
-            .bg(fill)
-            .text_color(ink)
-            .text_body()
-            .shadow(resting_shadow(cx))
+        let key_handles = handles;
+        let grid = h_flex()
+            .id(self.part("grid".into()))
+            .items_start()
+            .gap_2()
             .role(Role::Group)
-            .aria_label(self.label.clone())
+            .aria_label("Available times")
+            .on_key_down(move |event: &KeyDownEvent, window, cx| {
+                let Some(at) = key_handles.iter().enumerate().find_map(|(col, rows)| {
+                    rows.iter()
+                        .position(|h| h.is_focused(window))
+                        .map(|row| (col, row))
+                }) else {
+                    return;
+                };
+                let Some((col, row)) = grid_step(at, event.keystroke.key.as_str(), &lengths) else {
+                    return;
+                };
+                window.focus(&key_handles[col][row], cx);
+                cx.stop_propagation();
+            })
+            .children(columns);
+
+        let legend = h_flex()
+            .mt_3()
+            .px_1()
+            .gap_3()
+            .text_size(px(11.))
+            .line_height(px(16.))
+            .text_color(quiet)
             .child(
                 h_flex()
-                    .gap_2()
-                    .child(Icon::new(IconName::Time).small().text_color(quiet))
-                    .child(div().flex_1().font_medium().child(self.label.clone()))
-                    .when_some(length, |this, len| {
-                        this.child(
-                            div()
-                                .text_caption()
-                                .text_color(quiet)
-                                .child(format!("{len} min")),
-                        )
-                    })
-                    .children(zone_menu),
+                    .gap(px(6.))
+                    .child(
+                        div()
+                            .text_color(brand)
+                            .child(Icon::new(CatalogIcon::Sparkles).size(px(12.))),
+                    )
+                    .child("Suggested"),
             )
-            .when(!self.confirming, |this| this.child(strip))
-            .child(div().h(px(1.)).bg(line))
-            .child(body)
+            .child(
+                h_flex()
+                    .gap(px(6.))
+                    .child(
+                        div().w(px(12.)).h(px(8.)).rounded(px(2.)).child(
+                            canvas(
+                                |_, _, _| {},
+                                move |bounds, _, window, _| paint_hatch(bounds, hatch, window),
+                            )
+                            .size_full(),
+                        ),
+                    )
+                    .child("Busy"),
+            );
+
+        // Two zones are the host's and the guest's: a switch flips between
+        // them. More get a menu.
+        let aside: Option<isonomic_ui::AnyElement> = match self.zones.len() {
+            0 | 1 => None,
+            2 => {
+                let on_zone = self.on_zone.clone();
+                Some(
+                    h_flex()
+                        .gap_2()
+                        .child(
+                            Switch::new(self.part("their-time".into()))
+                                .checked(self.zone == 1)
+                                .accessibility_label(format!("Their time, {}", self.zones[1].name))
+                                .on_click(move |on, window, cx| {
+                                    if let Some(on_zone) = &on_zone {
+                                        on_zone(usize::from(*on), window, cx);
+                                    }
+                                }),
+                        )
+                        .child(div().text_body().text_color(quiet).child("Their time"))
+                        .into_any_element(),
+                )
+            }
+            _ => {
+                let zones = self.zones.clone();
+                let current = self.zone;
+                let on_zone = self.on_zone.clone();
+                Some(
+                    Button::new(self.part("zone".into()))
+                        .ghost()
+                        .h(px(32.))
+                        .rounded_full()
+                        .icon(Icon::new(IconName::Globe))
+                        .label(zone.as_ref().map(|z| z.name.clone()).unwrap_or_default())
+                        .accessibility_label(format!(
+                            "Time zone: {}",
+                            zone.as_ref().map(|z| z.name.clone()).unwrap_or_default()
+                        ))
+                        .dropdown_menu(move |mut menu, _, _| {
+                            for (ix, z) in zones.iter().enumerate() {
+                                let on_zone = on_zone.clone();
+                                menu = menu.item(
+                                    PopupMenuItem::new(format!(
+                                        "{}  \u{b7}  {}",
+                                        z.name,
+                                        offset_words(z.offset)
+                                    ))
+                                    .checked(ix == current)
+                                    .on_click(
+                                        move |_, window, cx| {
+                                            if let Some(on_zone) = &on_zone {
+                                                on_zone(ix, window, cx);
+                                            }
+                                        },
+                                    ),
+                                );
+                            }
+                            menu.min_w(px(200.))
+                        })
+                        .into_any_element(),
+                )
+            }
+        };
+
+        let open = picked.is_some();
+        let height = transition(
+            self.part("bar".into()),
+            if open { 1.0_f32 } else { 0. },
+            over(if open { 220 } else { 140 }, ease_out()),
+            window,
+            cx,
+        );
+        let bar = (height > 0.)
+            .then(|| picked.clone())
+            .flatten()
+            .map(|(day, start)| {
+                let on_confirm = self.on_confirm.clone();
+                let day_id = day.id.clone();
+                MotionReveal::new(
+                    self.part("bar-reveal".into()),
+                    height,
+                    h_flex()
+                        .w_full()
+                        .justify_between()
+                        .gap_3()
+                        .pl_3()
+                        .pr(px(1.))
+                        .pt(px(6.))
+                        .pb(px(1.))
+                        .child(
+                            h_flex()
+                                .min_w_0()
+                                .gap_1()
+                                .text_body()
+                                .child(div().font_medium().child(day.long))
+                                .child(
+                                    div()
+                                        .truncate()
+                                        .font_family(cx.theme().mono_font_family.clone())
+                                        .text_color(quiet)
+                                        .child(words(start)),
+                                ),
+                        )
+                        .child(
+                            Button::new(self.part("confirm-button".into()))
+                                .primary()
+                                .h(px(32.))
+                                .px(px(14.))
+                                .rounded_full()
+                                .label("Confirm")
+                                .on_click(move |_, window, cx| {
+                                    if let Some(on_confirm) = &on_confirm {
+                                        on_confirm(&day_id, start, window, cx);
+                                    }
+                                }),
+                        )
+                        .into_any_element(),
+                )
+            });
+
+        let status = picked
+            .as_ref()
+            .map(|(day, start)| format!("Selected {} {}", day.long, words(*start)))
+            .unwrap_or_default();
+        shell(cx)
+            .id(self.id.clone())
+            .max_w(px(576.))
+            .role(Role::Group)
+            .aria_label(self.label.clone())
+            .child(shell_header(
+                Some(Icon::new(CatalogIcon::Calendar)),
+                self.label.clone(),
+                Some(
+                    format!(
+                        "Times in {}",
+                        zone.as_ref()
+                            .map(|z| z.name.clone())
+                            .unwrap_or_else(|| "your time zone".into())
+                    )
+                    .into_any_element(),
+                ),
+                aside,
+                cx,
+            ))
+            .child(panel(cx).p_3().text_color(ink).child(grid).child(legend))
+            .children(bar)
+            .child(
+                div()
+                    .id(self.part("status".into()))
+                    .absolute()
+                    .size_0()
+                    .overflow_hidden()
+                    .role(Role::Status)
+                    .aria_label(status),
+            )
             .refine_style(&self.style)
             .into_any_element()
     }
 }
 
 impl RenderOnce for TimeSlotPicker {
-    fn render(self, _: &mut Window, cx: &mut App) -> impl IntoElement {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         if !self.days.is_empty() {
-            return self.render_panel(cx);
+            return self.render_panel(window, cx);
         }
         let quiet = cx.theme().muted_foreground;
         let twelve = self.twelve_hour;
@@ -748,5 +1024,33 @@ mod tests {
         assert_eq!(offset_words(0), "same time");
         assert_eq!(offset_words(330), "+5:30");
         assert_eq!(offset_words(-480), "-8h");
+    }
+
+    #[test]
+    fn arrows_walk_the_week_grid() {
+        let lengths = [4, 4, 0, 4];
+        assert_eq!(grid_step((0, 0), "up", &lengths), Some((0, 0)));
+        assert_eq!(grid_step((0, 3), "down", &lengths), Some((0, 3)));
+        assert_eq!(grid_step((0, 1), "down", &lengths), Some((0, 2)));
+        assert_eq!(
+            grid_step((1, 2), "right", &lengths),
+            Some((3, 2)),
+            "skips an empty day"
+        );
+        assert_eq!(grid_step((3, 2), "right", &lengths), Some((3, 2)));
+        assert_eq!(grid_step((1, 2), "left", &lengths), Some((0, 2)));
+        assert_eq!(grid_step((1, 2), "enter", &lengths), None);
+    }
+
+    #[test]
+    fn slots_say_their_state() {
+        assert_eq!(
+            slot_words("Tuesday 18 November", "9:30 am", false, true, true),
+            "Tuesday 18 November 9:30 am, suggested, selected"
+        );
+        assert_eq!(
+            slot_words("Mon", "9:00 am", true, true, false),
+            "Mon 9:00 am, busy"
+        );
     }
 }
