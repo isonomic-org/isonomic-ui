@@ -4,6 +4,7 @@
 //! Gallery story for the question card.
 
 use crate::Story;
+use isonomic_ui::assets::IconName as CatalogIcon;
 use isonomic_ui::component::{ActiveTheme as _, button::Button, v_flex};
 use isonomic_ui::{
     App, AppContext as _, Context, Entity, IntoElement, ParentElement as _, Render, SharedString,
@@ -47,18 +48,23 @@ fn agent_samples() -> Vec<Question> {
             .layout(QuestionLayout::Cards)
             .option(
                 QuestionOption::new("one-page", "One page")
+                    .icon(CatalogIcon::Document)
                     .summary("Headline numbers and three charts")
                     .reason("The board asked for shorter packs last quarter"),
             )
             .option(
                 QuestionOption::new("detailed", "Detailed")
+                    .icon(CatalogIcon::ListBulleted)
                     .summary("Every account, with notes on each change"),
             )
             .option(
-                QuestionOption::new("by-team", "By team").summary("One section per budget holder"),
+                QuestionOption::new("by-team", "By team")
+                    .icon(CatalogIcon::Group)
+                    .summary("One section per budget holder"),
             )
             .option(
                 QuestionOption::new("compare", "Year on year")
+                    .icon(CatalogIcon::ChartLine)
                     .summary("This quarter beside the same quarter last year"),
             ),
         Question::new("checks", "Which checks should run before the close?")

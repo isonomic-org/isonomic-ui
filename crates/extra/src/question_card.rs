@@ -15,6 +15,8 @@
 //! number key or Space ticks an option, and Enter or Send answers with every
 //! option ticked.
 
+use isonomic_ui::assets::IconName as CatalogIcon;
+use isonomic_ui::base::PressableExt as _;
 use isonomic_ui::component::TextRole as _;
 use isonomic_ui::component::{
     ActiveTheme as _, Disableable as _, Icon, IconName, Sizable as _, StyledExt as _,
@@ -32,7 +34,7 @@ use isonomic_ui::{
     hsla, point, prelude::FluentBuilder as _, px,
 };
 
-use crate::common::resting_shadow;
+use crate::common::{icon_tile, resting_shadow};
 
 /// One of the answers a question offers.
 #[derive(Debug, Clone)]
@@ -42,6 +44,7 @@ pub struct QuestionOption {
     summary: Option<SharedString>,
     recommended: bool,
     reason: Option<SharedString>,
+    icon: Option<CatalogIcon>,
 }
 
 impl QuestionOption {
@@ -53,7 +56,14 @@ impl QuestionOption {
             summary: None,
             recommended: false,
             reason: None,
+            icon: None,
         }
+    }
+
+    /// Put an icon in a tile at the start of the option's card.
+    pub fn icon(mut self, icon: impl Into<CatalogIcon>) -> Self {
+        self.icon = Some(icon.into());
+        self
     }
 
     /// Say why this is the suggested answer. It shows under the option and
@@ -193,6 +203,7 @@ struct Row {
     summary: Option<SharedString>,
     recommended: bool,
     reason: Option<SharedString>,
+    icon: Option<CatalogIcon>,
 }
 
 /// The rows a question offers, in number-key order.
@@ -204,6 +215,7 @@ fn rows(question: &Question) -> Vec<Row> {
             summary: None,
             recommended: false,
             reason: None,
+            icon: None,
         };
         return vec![
             row(QuestionAnswer::Approve, "Approve"),
@@ -219,6 +231,7 @@ fn rows(question: &Question) -> Vec<Row> {
             summary: option.summary.clone(),
             recommended: option.recommended,
             reason: option.reason.clone(),
+            icon: option.icon,
         })
         .collect()
 }
@@ -557,13 +570,15 @@ impl Render for QuestionCard {
         let radius = theme.radius;
         let radius_lg = theme.radius_lg;
         let accent = theme.info;
-        let line = theme.border;
+        let theme_on_accent = theme.info_foreground;
 
         let count = self.questions.len();
         let Some(question) = self.questions.get(self.current) else {
             // Nothing waits: the card takes no room.
             return div().into_any_element();
         };
+        // Choice cards sit in a shell: layers told apart by fill alone.
+        let cards_frame = question.layout == QuestionLayout::Cards && !self.folded;
         let card = v_flex()
             .id("question-card")
             .w_full()
@@ -578,16 +593,19 @@ impl Render for QuestionCard {
             .text_body()
             // A question waits above the page: the raised edge plus a long,
             // soft drop.
-            .shadow({
-                let mut shadow = resting_shadow(cx);
-                shadow.push(BoxShadow {
-                    color: hsla(0., 0., 0., if theme.mode.is_dark() { 0.5 } else { 0.16 }),
-                    offset: point(px(0.), px(10.)),
-                    blur_radius: px(14.),
-                    spread_radius: px(-12.),
-                    inset: false,
-                });
-                shadow
+            .when(cards_frame, |this| this.rounded(px(22.)).bg(theme.muted))
+            .when(!cards_frame, |this| {
+                this.shadow({
+                    let mut shadow = resting_shadow(cx);
+                    shadow.push(BoxShadow {
+                        color: hsla(0., 0., 0., if theme.mode.is_dark() { 0.5 } else { 0.16 }),
+                        offset: point(px(0.), px(10.)),
+                        blur_radius: px(14.),
+                        spread_radius: px(-12.),
+                        inset: false,
+                    });
+                    shadow
+                })
             });
 
         if self.folded {
@@ -718,33 +736,78 @@ impl Render for QuestionCard {
                     }
                 }));
             let element = if cards {
+                // A card on the panel fill, tinted while ticked or under the
+                // pointer, with its icon tile, a Suggested pill and a check.
+                let on = ticked;
+                let rest = if on { accent.opacity(0.1) } else { fill };
+                let hover = if on {
+                    accent.opacity(0.15)
+                } else {
+                    look::mix(fill, ink, 0.04)
+                };
                 base.flex()
-                    .flex_col()
-                    .gap_1()
-                    .p_2p5()
-                    .border_1()
-                    .border_color(if row.recommended || ticked {
-                        accent
-                    } else {
-                        line
+                    .items_start()
+                    .gap_3()
+                    .min_h(px(64.))
+                    .p(px(14.))
+                    .rounded(px(16.))
+                    .bg(look::mix(rest, hover, fades[ix]))
+                    .when(focused, |this| this.focus_ring_style(window, cx))
+                    .pressable(true)
+                    .when_some(row.icon, |this, icon| {
+                        this.child(
+                            div()
+                                .flex()
+                                .flex_none()
+                                .items_center()
+                                .justify_center()
+                                .size(px(32.))
+                                .rounded(px(12.))
+                                .bg(if on { accent } else { ink.opacity(0.05) })
+                                .text_color(if on { theme_on_accent } else { quiet })
+                                .child(Icon::new(icon).size(px(16.))),
+                        )
                     })
                     .child(
-                        h_flex()
-                            .gap_2()
-                            .child(lead)
+                        v_flex()
+                            .flex_1()
+                            .min_w_0()
                             .child(
-                                div()
-                                    .flex_1()
-                                    .min_w_0()
+                                h_flex()
+                                    .gap_2()
+                                    .text_size(px(14.))
+                                    .line_height(px(20.))
                                     .font_medium()
-                                    .child(row.title.clone()),
+                                    .child(div().min_w_0().child(row.title.clone()))
+                                    .when(row.recommended, |this| {
+                                        this.child(
+                                            div()
+                                                .flex_none()
+                                                .px_1p5()
+                                                .rounded_full()
+                                                .bg(accent.opacity(0.12))
+                                                .text_color(accent)
+                                                .text_badge()
+                                                .line_height(px(18.))
+                                                .child("Suggested"),
+                                        )
+                                    }),
                             )
-                            .children(badge),
+                            .when_some(row.summary.clone(), |this, summary| {
+                                this.child(
+                                    div().mt_0p5().text_body().text_color(quiet).child(summary),
+                                )
+                            }),
                     )
-                    .when_some(row.summary.clone(), |this, summary| {
-                        this.child(div().text_caption().text_color(subtle).child(summary))
+                    .when(on, |this| {
+                        this.child(
+                            div().flex_none().mt_0p5().child(
+                                Icon::new(CatalogIcon::Checkmark)
+                                    .size(px(16.))
+                                    .text_color(accent),
+                            ),
+                        )
                     })
-                    .children(reason)
                     .into_any_element()
             } else {
                 base.flex()
@@ -777,36 +840,41 @@ impl Render for QuestionCard {
             row_elements.push(element);
         }
 
-        let pager = (count > 1).then(|| {
-            let current = self.current;
-            h_flex()
-                .flex_none()
-                .gap_0p5()
-                .child(
-                    Button::new("previous")
-                        .ghost()
-                        .xsmall()
-                        .icon(IconName::ChevronLeft)
-                        .accessibility_label("Previous question")
-                        .on_click(cx.listener(move |this, _, _, cx| {
-                            this.show(current.saturating_sub(1), cx)
-                        })),
-                )
-                .child(
-                    div()
-                        .text_caption()
-                        .text_color(quiet)
-                        .child(format!("{} of {count}", current + 1)),
-                )
-                .child(
-                    Button::new("next")
-                        .ghost()
-                        .xsmall()
-                        .icon(IconName::ChevronRight)
-                        .accessibility_label("Next question")
-                        .on_click(cx.listener(move |this, _, _, cx| this.show(current + 1, cx))),
-                )
-        });
+        let current = self.current;
+        let make_pager = |cx: &mut Context<Self>| {
+            (count > 1).then(|| {
+                h_flex()
+                    .flex_none()
+                    .gap_0p5()
+                    .child(
+                        Button::new("previous")
+                            .ghost()
+                            .xsmall()
+                            .icon(IconName::ChevronLeft)
+                            .accessibility_label("Previous question")
+                            .on_click(cx.listener(move |this, _, _, cx| {
+                                this.show(current.saturating_sub(1), cx)
+                            })),
+                    )
+                    .child(
+                        div()
+                            .text_caption()
+                            .text_color(quiet)
+                            .child(format!("{} of {count}", current + 1)),
+                    )
+                    .child(
+                        Button::new("next")
+                            .ghost()
+                            .xsmall()
+                            .icon(IconName::ChevronRight)
+                            .accessibility_label("Next question")
+                            .on_click(
+                                cx.listener(move |this, _, _, cx| this.show(current + 1, cx)),
+                            ),
+                    )
+            })
+        };
+        let mut pagers = [make_pager(cx), make_pager(cx)].into_iter();
 
         card.track_focus(&self.focus)
             .role(Role::Group)
@@ -826,48 +894,121 @@ impl Render for QuestionCard {
                     }
                 }),
             )
-            .gap_2()
-            .p_3()
-            .child(
-                h_flex()
-                    .gap_2()
-                    .child(
-                        div()
-                            .flex_none()
-                            .px_1p5()
-                            .rounded(px(5.))
-                            .bg(warning.opacity(0.16))
-                            .text_color(warning)
-                            .text_badge()
-                            .line_height(px(18.))
-                            .child("Your call"),
-                    )
-                    .child(
-                        div()
-                            .flex_1()
-                            .min_w_0()
-                            .truncate()
-                            .text_caption()
-                            .line_height(px(20.))
-                            .text_color(subtle)
-                            .children(question.task.clone()),
-                    )
-                    .children(pager)
-                    .child(
-                        Button::new("later")
-                            .ghost()
-                            .xsmall()
-                            .label("Not now")
-                            .on_click(cx.listener(|this, _, _, cx| this.later(cx))),
-                    ),
-            )
-            .child(
-                div()
-                    .text_size(px(14.))
-                    .line_height(px(20.))
-                    .font_medium()
-                    .child(question.text.clone()),
-            )
+            .map(|this| {
+                if cards {
+                    this.p(px(6.))
+                } else {
+                    this.gap_2().p_3()
+                }
+            })
+            .when(cards, |this| {
+                let suggested = rows.iter().find(|row| row.recommended).cloned();
+                this.child(
+                    h_flex()
+                        .gap_3()
+                        .pl(px(6.))
+                        .pr_2()
+                        .pt(px(6.))
+                        .pb_3()
+                        .child(icon_tile(Icon::new(CatalogIcon::Chat), cx))
+                        .child(
+                            v_flex()
+                                .flex_1()
+                                .min_w_0()
+                                .child(
+                                    div().text_caption().text_color(quiet).child(
+                                        question
+                                            .task
+                                            .clone()
+                                            .unwrap_or_else(|| "The assistant asks".into()),
+                                    ),
+                                )
+                                .child(div().mt_0p5().text_title().child(question.text.clone())),
+                        )
+                        .children(pagers.next().flatten())
+                        .child(
+                            Button::new("later")
+                                .ghost()
+                                .xsmall()
+                                .label("Not now")
+                                .on_click(cx.listener(|this, _, _, cx| this.later(cx))),
+                        ),
+                )
+                .when_some(
+                    suggested.and_then(|row| Some((row.title, row.reason?))),
+                    |this, (title, reason)| {
+                        this.child(
+                            h_flex()
+                                .items_start()
+                                .gap_1p5()
+                                .mt(px(-4.))
+                                .px(px(14.))
+                                .pb_3()
+                                .text_body()
+                                .text_color(quiet)
+                                .child(
+                                    div().flex_none().pt(px(3.)).child(
+                                        Icon::new(CatalogIcon::Sparkles)
+                                            .size(px(14.))
+                                            .text_color(accent),
+                                    ),
+                                )
+                                .child(
+                                    div().min_w_0().child(
+                                        h_flex()
+                                            .flex_wrap()
+                                            .gap_x_1()
+                                            .child("Suggests")
+                                            .child(div().text_color(ink).child(title))
+                                            .child(format!("\u{2014} {reason}")),
+                                    ),
+                                ),
+                        )
+                    },
+                )
+            })
+            .when(!cards, |this| {
+                this.child(
+                    h_flex()
+                        .gap_2()
+                        .child(
+                            div()
+                                .flex_none()
+                                .px_1p5()
+                                .rounded(px(5.))
+                                .bg(warning.opacity(0.16))
+                                .text_color(warning)
+                                .text_badge()
+                                .line_height(px(18.))
+                                .child("Your call"),
+                        )
+                        .child(
+                            div()
+                                .flex_1()
+                                .min_w_0()
+                                .truncate()
+                                .text_caption()
+                                .line_height(px(20.))
+                                .text_color(subtle)
+                                .children(question.task.clone()),
+                        )
+                        .children(pagers.next().flatten())
+                        .child(
+                            Button::new("later")
+                                .ghost()
+                                .xsmall()
+                                .label("Not now")
+                                .on_click(cx.listener(|this, _, _, cx| this.later(cx))),
+                        ),
+                )
+                .child(
+                    div()
+                        .text_size(px(14.))
+                        .line_height(px(20.))
+                        .font_medium()
+                        .child(question.text.clone()),
+                )
+            })
             .when(!question.facts.is_empty(), |this| {
                 this.child(v_flex().gap_0p5().children(question.facts.iter().map(
                     |(label, value)| {
@@ -886,47 +1027,83 @@ impl Render for QuestionCard {
                     },
                 )))
             })
-            .child(
-                v_flex()
-                    .gap_1()
-                    .map(|this| {
-                        if cards {
-                            this.child(
-                                div()
-                                    .grid()
-                                    .grid_cols(CARD_COLUMNS as u16)
-                                    .gap_2()
-                                    .children(row_elements),
-                            )
-                        } else {
-                            this.child(v_flex().children(row_elements))
-                        }
-                    })
+            .map(|this| {
+                if cards {
+                    let ticked = self.ticked.len();
+                    this.child(
+                        div()
+                            .grid()
+                            .grid_cols(CARD_COLUMNS as u16)
+                            .gap_1p5()
+                            .children(row_elements),
+                    )
+                    // Something else: the field for an answer in your own words.
                     .child(
                         h_flex()
-                            .gap_1()
-                            .pl_2()
-                            .child(number(rows.len() + 1))
+                            .mt_1p5()
+                            .gap_3()
+                            .min_h(px(64.))
+                            .px(px(14.))
+                            .rounded(px(16.))
+                            .bg(fill.opacity(0.5))
+                            .text_color(quiet)
+                            .child(Icon::new(CatalogIcon::Edit).size(px(16.)).flex_none())
                             .child(
                                 div()
                                     .flex_1()
                                     .min_w_0()
                                     .child(Input::new(&self.input).appearance(false)),
-                            )
-                            .when(multiple, |this| {
+                            ),
+                    )
+                    .child(
+                        h_flex().min_h(px(48.)).gap_3().px_2().pt_1p5().when(
+                            multiple && ticked > 0,
+                            |this| {
                                 this.child(
-                                    Button::new("send-ticked")
-                                        .primary()
-                                        .small()
-                                        .label(send_label(self.ticked.len()))
-                                        .disabled(self.ticked.is_empty())
-                                        .on_click(cx.listener(|this, _, window, cx| {
-                                            this.send_ticked(window, cx)
-                                        })),
+                                    div().ml_auto().child(
+                                        Button::new("send-ticked")
+                                            .primary()
+                                            .label(send_label(ticked))
+                                            .on_click(cx.listener(|this, _, window, cx| {
+                                                this.send_ticked(window, cx)
+                                            })),
+                                    ),
                                 )
-                            }),
-                    ),
-            )
+                            },
+                        ),
+                    )
+                } else {
+                    this.child(
+                        v_flex()
+                            .gap_1()
+                            .child(v_flex().children(row_elements))
+                            .child(
+                                h_flex()
+                                    .gap_1()
+                                    .pl_2()
+                                    .child(number(rows.len() + 1))
+                                    .child(
+                                        div()
+                                            .flex_1()
+                                            .min_w_0()
+                                            .child(Input::new(&self.input).appearance(false)),
+                                    )
+                                    .when(multiple, |this| {
+                                        this.child(
+                                            Button::new("send-ticked")
+                                                .primary()
+                                                .small()
+                                                .label(send_label(self.ticked.len()))
+                                                .disabled(self.ticked.is_empty())
+                                                .on_click(cx.listener(|this, _, window, cx| {
+                                                    this.send_ticked(window, cx)
+                                                })),
+                                        )
+                                    }),
+                            ),
+                    )
+                }
+            })
             .into_any_element()
     }
 }
