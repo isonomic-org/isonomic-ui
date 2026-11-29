@@ -248,6 +248,9 @@ impl<D: ListDelegate> RenderOnce for ListInput<D> {
                             .on_mouse_down_out(move |_, _, cx| {
                                 dismiss.update(cx, |popup, cx| popup.set_open(false, cx));
                             }),
+                        // Suggestions open as the field is typed in; keep the
+                        // entrance, as the other text-field popups do.
+                        false,
                         cx,
                     ))
                     .with_priority(isonomic_ui_base::POPUP_PRIORITY),
