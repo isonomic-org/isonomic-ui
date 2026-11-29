@@ -377,8 +377,18 @@ impl ComponentTooltip {
 
 // ── Internal managed tooltip trait ──────────────────────────────────────────
 
+/// The lifetime marker of a tooltip trigger, and whether its keyboard
+/// focus has the tooltip open.
 #[derive(Default)]
-struct TooltipLifetime(Rc<()>);
+struct TooltipLifetime(Rc<()>, bool);
+
+/// Whether a tooltip trigger has focus, and whether that focus came from
+/// the keyboard, for a trigger whose tooltip opens on keyboard focus.
+#[derive(Clone, Copy, Debug, Default)]
+pub(crate) struct TooltipFocus {
+    pub(crate) focused: bool,
+    pub(crate) from_keyboard: bool,
+}
 
 #[derive(Default)]
 struct TooltipTrigger {
@@ -428,23 +438,75 @@ pub(crate) trait ManagedTooltipExt:
         also: Option<HoverListener>,
         build_tooltip: impl Fn(&mut Window, &mut App) -> AnyView + 'static,
     ) -> Self {
+        self.managed_tooltip_with_focus(
+            preferred_placement,
+            show_delay,
+            also,
+            TooltipFocus::default(),
+            build_tooltip,
+        )
+    }
+
+    /// As [`Self::managed_tooltip_with_hover`], also opening the tooltip at
+    /// once while the trigger has focus that came from the keyboard, and
+    /// closing it when the trigger loses focus.
+    fn managed_tooltip_with_focus(
+        self,
+        preferred_placement: Option<Placement>,
+        show_delay: Option<Duration>,
+        also: Option<HoverListener>,
+        focus: TooltipFocus,
+        build_tooltip: impl Fn(&mut Window, &mut App) -> AnyView + 'static,
+    ) -> Self {
         let build_tooltip = Rc::new(build_tooltip);
         let trigger = Rc::new(RefCell::new(TooltipTrigger::default()));
         let trigger_writer = trigger.clone();
+        let focus_build = build_tooltip.clone();
 
-        self.on_prepaint(move |bounds, window, _| {
+        self.on_prepaint(move |bounds, window, cx| {
             let id = window.with_global_id("managed-tooltip-trigger".into(), |id, _| id.clone());
             // GPUI retains keyed element state for cached subtrees too, and
             // drops it after a frame that no longer contains the trigger.
-            let lifetime = window.with_element_state(&id, |state: Option<TooltipLifetime>, _| {
-                let state = state.unwrap_or_default();
-                (Rc::downgrade(&state.0), state)
-            });
+            let (lifetime, opened_by_focus) =
+                window.with_element_state(&id, |state: Option<TooltipLifetime>, _| {
+                    let mut state = state.unwrap_or_default();
+                    let was = state.1;
+                    // Focus from the keyboard opens it; it stays open while
+                    // the trigger keeps focus, whatever is used next.
+                    state.1 = focus.focused && (was || focus.from_keyboard);
+                    ((Rc::downgrade(&state.0), (was, state.1)), state)
+                });
             *trigger_writer.borrow_mut() = TooltipTrigger {
-                id: Some(id),
-                lifetime,
+                id: Some(id.clone()),
+                lifetime: lifetime.clone(),
                 bounds,
             };
+            let (was, now) = opened_by_focus;
+            if was != now {
+                let build = focus_build.clone();
+                window.defer(cx, move |window, cx| {
+                    let Some(overlay) =
+                        WindowState::tooltip_overlay_for_trigger(&id, lifetime, now, window, cx)
+                    else {
+                        return;
+                    };
+                    overlay.update(cx, |o: &mut BaseTooltipOverlay, cx| {
+                        if now {
+                            let request = BaseTooltipRequest::new(bounds, move |window, cx| {
+                                build(window, cx)
+                            })
+                            .with_show_delay(Duration::ZERO);
+                            let request = match preferred_placement {
+                                Some(placement) => request.with_placement(placement),
+                                None => request,
+                            };
+                            o.request_show(request, window, cx);
+                        } else {
+                            o.request_hide(window, cx);
+                        }
+                    });
+                });
+            }
         })
         .on_hover({
             let trigger = trigger.clone();

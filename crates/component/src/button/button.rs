@@ -885,6 +885,7 @@ impl RenderOnce for Button {
                 )
             })
         });
+        let has_tooltip = self.tooltip.is_some() || self.tooltip_builder.is_some();
         let content = h_flex()
             .flex_row_dir(cx)
             .id("label")
@@ -983,6 +984,17 @@ impl RenderOnce for Button {
         // `Ghost`, `Link` and `Text` are transparent, so an alpha on their
         // background changes nothing.
         .when(loading && !disabled, |this| this.opacity(0.8))
+        // Escape puts away a tooltip the button's focus opened; the key still
+        // reaches whatever else listens for it, such as a dialog.
+        .when(has_tooltip, |this| {
+            this.on_key_down(|event, window, cx| {
+                if event.keystroke.key == "escape"
+                    && let Some(overlay) = crate::root::WindowState::tooltip_overlay(window, cx)
+                {
+                    overlay.update(cx, |overlay, cx| overlay.hide(cx));
+                }
+            })
+        })
         .when(!disabled, |this| {
             this.on_any_mouse_down(move |event, window, cx| {
                 // A press with any mouse button must not focus the button.
@@ -1031,18 +1043,25 @@ impl RenderOnce for Button {
                     on_hover(&hovered, window, cx);
                 }
             });
+            // Keyboard focus opens the tooltip at once; it closes on blur.
+            let focus = crate::tooltip::TooltipFocus {
+                focused: is_focused,
+                from_keyboard: window.last_input_was_keyboard(),
+            };
             if let Some(builder) = self.tooltip_builder {
-                this.managed_tooltip_with_hover(
+                this.managed_tooltip_with_focus(
                     tooltip_placement,
                     tooltip_show_delay,
                     Some(hover),
+                    focus,
                     move |window, cx| builder(window, cx),
                 )
             } else if let Some((tooltip, action)) = self.tooltip {
-                this.managed_tooltip_with_hover(
+                this.managed_tooltip_with_focus(
                     tooltip_placement,
                     tooltip_show_delay,
                     Some(hover),
+                    focus,
                     move |window, cx| {
                         Tooltip::new(tooltip.clone())
                             .when_some(action.clone(), |this, (action, context)| {
