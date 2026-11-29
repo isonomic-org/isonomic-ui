@@ -27,14 +27,23 @@ use isonomic_ui::{
 
 use crate::common::{panel, shell, shell_header};
 
-/// The dial is laid out on a 340 box (300 plus room for month labels) and
-/// scaled to its width.
-const BOX: f32 = 340.;
-const PAD: f32 = 20.;
-const CENTRE: f32 = 150.;
-/// The outermost ring's radius and the room the rings may take inward.
-const OUTER: f32 = 134.;
-const DEPTH: f32 = 72.;
+/// The dial is laid out on a 320 box, month labels included, and scaled to
+/// its width.
+const BOX: f32 = 320.;
+const PAD: f32 = 0.;
+const CENTRE: f32 = 160.;
+/// Where the month labels sit, the outermost ring, and the innermost a ring
+/// may reach.
+const LABELS: f32 = 151.;
+const OUTER: f32 = 127.;
+const INNER: f32 = 58.;
+/// The most room between rings, and the widest a ring is drawn.
+const STEP: f32 = 15.;
+const WIDE: f32 = 8.;
+/// How much a ring fades while another is picked.
+const DIMMED: f32 = 0.32;
+/// A contract renewing within this many days draws its term darker.
+const RENEWAL_WINDOW_DAYS: i64 = 90;
 /// A notice deadline this close reads as a warning.
 pub const SOON_DAYS: i64 = 30;
 
@@ -238,15 +247,24 @@ pub fn clip_arc(
 
 /// The radius of ring `ix` of `count`, and the width of its arcs.
 pub fn ring_radius(ix: usize, count: usize) -> (f32, f32) {
-    let gap = (DEPTH / count.max(1) as f32).min(18.);
-    (OUTER - gap * ix as f32, (gap * 0.55).clamp(3., 9.))
+    let gap = ring_step(count);
+    (OUTER - gap * ix as f32, (gap * 0.56).min(WIDE))
+}
+
+/// The room between rings: up to 15, tighter when many must fit.
+pub fn ring_step(count: usize) -> f32 {
+    if count > 1 {
+        ((OUTER - INNER) / (count - 1) as f32).min(STEP)
+    } else {
+        STEP
+    }
 }
 
 /// The ring under a distance from the middle of the dial, if any.
 pub fn ring_at(distance: f32, count: usize) -> Option<usize> {
     (0..count).find(|ix| {
         let (radius, _) = ring_radius(*ix, count);
-        let gap = (DEPTH / count.max(1) as f32).min(18.);
+        let gap = ring_step(count);
         (distance - radius).abs() <= gap / 2.
     })
 }
@@ -393,6 +411,7 @@ impl RenderOnce for RenewalClock {
             notice: Option<(f32, f32)>,
             renews: Option<f32>,
             notice_color: Hsla,
+            soon: bool,
         }
         let rings: Vec<Ring> = self
             .contracts
@@ -403,6 +422,7 @@ impl RenderOnce for RenewalClock {
                     term: clip_arc(contract.start, contract.renews, window_range),
                     notice: clip_arc(contract.deadline(), contract.renews, window_range),
                     renews: (0. ..=1.).contains(&renews).then_some(renews),
+                    soon: contract.renews.days() - today.days() <= RENEWAL_WINDOW_DAYS,
                     notice_color: match status(contract, today) {
                         RenewalStatus::Locked(_) => danger,
                         _ => warning,
@@ -454,59 +474,89 @@ impl RenderOnce for RenewalClock {
                     }
                 };
 
-                // Month ticks across the rings.
+                // A dot between each two month labels.
                 for month in 0..12 {
-                    let turn = month as f32 / 12.;
-                    let mut tick = PathBuilder::stroke(px(1. * scale));
-                    tick.move_to(at(dial_point(turn, OUTER - DEPTH - 8.)));
-                    tick.line_to(at(dial_point(turn, OUTER + 10.)));
-                    if let Ok(tick) = tick.build() {
-                        window.paint_path(tick, ink.opacity(if month == 0 { 0.3 } else { 0.1 }));
-                    }
+                    let turn = (month as f32 + 0.5) / 12.;
+                    dot(window, dial_point(turn, LABELS), 1.1, ink.opacity(0.25));
                 }
+                let step = ring_step(count);
+                let innermost = ring_radius(count.saturating_sub(1), count).0;
 
                 for (ix, ring) in rings.iter().enumerate() {
                     let (radius, wide) = ring_radius(ix, count);
-                    let dim = if picked.is_some_and(|at| at != ix) {
-                        0.4
+                    let on = picked == Some(ix);
+                    let dim = if picked.is_some() && !on { DIMMED } else { 1. };
+                    let track = if on {
+                        data.opacity(0.15)
                     } else {
-                        1.
+                        ink.opacity(0.06)
                     };
-                    arc(window, 0., 1., radius, wide, ink.opacity(0.06));
+                    arc(window, 0., 1., radius, wide, track.opacity(track.a * dim));
                     let reach = drawn;
                     if let Some((from, to)) = ring.term {
+                        // The term runs up to the notice window, which is
+                        // hatched after it.
+                        let to = ring.notice.map_or(to, |(start, _)| start.max(from));
                         let to = from + (to - from) * reach;
-                        let term = if picked == Some(ix) {
+                        let term = if on {
                             data
+                        } else if ring.soon {
+                            ink.opacity(0.55)
                         } else {
                             ink.opacity(0.3)
                         };
-                        arc(window, from, to, radius, wide, term.opacity(term.a * dim));
+                        if to > from {
+                            arc(window, from, to, radius, wide, term.opacity(term.a * dim));
+                        }
                     }
                     if let Some((from, to)) = ring.notice {
+                        let shown = dim * reach;
                         arc(
                             window,
                             from,
                             to,
                             radius,
                             wide,
-                            ring.notice_color.opacity(dim * reach),
+                            ring.notice_color.opacity(0.2 * shown),
                         );
+                        // Hatching: dashes 1.3 long every 3 along the window.
+                        let period = 3. / (TAU * radius);
+                        let mut start = from;
+                        while start < to {
+                            let end = (start + period * 1.3 / 3.).min(to);
+                            arc(
+                                window,
+                                start,
+                                end,
+                                radius,
+                                wide,
+                                ring.notice_color.opacity(shown),
+                            );
+                            start += period;
+                        }
                     }
                     if let Some(turn) = ring.renews {
-                        let spot = dial_point(turn, radius);
-                        dot(window, spot, wide * 0.5 + 2.5, ink.opacity(dim * reach));
+                        // The renewal: a short cross line through the ring.
+                        let mut mark = PathBuilder::stroke(px(1.5 * scale));
+                        mark.move_to(at(dial_point(turn, radius - wide / 2. - 2.5)));
+                        mark.line_to(at(dial_point(turn, radius + wide / 2. + 2.5)));
+                        if let Ok(mark) = mark.build() {
+                            let color = if on { data } else { ink.opacity(0.8) };
+                            window.paint_path(mark, color.opacity(color.a * dim * reach));
+                        }
                     }
                 }
 
-                // Today's needle.
-                let mut needle = PathBuilder::stroke(px(2. * scale));
-                needle.move_to(at(dial_point(today_turn, OUTER - DEPTH - 10.)));
-                needle.line_to(at(dial_point(today_turn, OUTER + 12.)));
-                if let Ok(needle) = needle.build() {
-                    window.paint_path(needle, data);
+                // Today's needle, with its head above the outer ring.
+                if count > 0 {
+                    let mut needle = PathBuilder::stroke(px(1.5 * scale));
+                    needle.move_to(at(dial_point(today_turn, innermost - step / 2. + 2.)));
+                    needle.line_to(at(dial_point(today_turn, OUTER + 10.)));
+                    if let Ok(needle) = needle.build() {
+                        window.paint_path(needle, data);
+                    }
+                    dot(window, dial_point(today_turn, OUTER + 10.), 2.75, data);
                 }
-                dot(window, dial_point(today_turn, OUTER + 12.), 3.5, data);
             },
         )
         .w_full()
@@ -514,7 +564,7 @@ impl RenderOnce for RenewalClock {
 
         let month_labels = (0..12).map(|month| {
             let date = window_range.0.month_start(month);
-            let (x, y) = dial_point((month as f32 + 0.5) / 12., OUTER + 16.);
+            let (x, y) = dial_point(month as f32 / 12., LABELS);
             div()
                 .absolute()
                 .left(relative((PAD + x) / BOX))
@@ -628,7 +678,7 @@ impl RenderOnce for RenewalClock {
             .track_focus(&focus)
             .relative()
             .flex_none()
-            .w(px(300.))
+            .w(px(BOX))
             .max_w_full()
             .role(Role::Group)
             .aria_label(spoken_all)
@@ -849,7 +899,13 @@ impl RenderOnce for RenewalClock {
             .child(
                 h_flex()
                     .gap(px(6.))
-                    .child(div().size(px(8.)).rounded_full().bg(ink))
+                    .child(
+                        div()
+                            .w(px(1.5))
+                            .h(px(10.))
+                            .rounded_full()
+                            .bg(ink.opacity(0.8)),
+                    )
                     .child("Renewal"),
             )
             .child(
@@ -980,12 +1036,16 @@ mod tests {
 
     #[test]
     fn rings_step_inward_and_are_found_by_distance() {
-        assert_eq!(ring_radius(0, 4), (OUTER, 9.));
-        assert_eq!(ring_radius(1, 4).0, OUTER - 18.);
+        assert_eq!(ring_radius(0, 4), (OUTER, 8.));
+        assert_eq!(ring_radius(1, 4).0, OUTER - 15.);
         assert_eq!(ring_at(OUTER + 3., 4), Some(0));
-        assert_eq!(ring_at(OUTER - 18., 4), Some(1));
+        assert_eq!(ring_at(OUTER - 15., 4), Some(1));
+        // Many rings tighten to fit between the outer and inner bounds.
+        assert!((ring_radius(9, 10).0 - INNER).abs() < 1e-3);
+        assert!(ring_radius(0, 10).1 < WIDE);
+        assert_eq!(ring_step(1), STEP);
         assert_eq!(ring_at(10., 4), None);
         let (x, y) = dial_point(0.25, 100.);
-        assert!((x - 250.).abs() < 0.01 && (y - 150.).abs() < 0.01);
+        assert!((x - (CENTRE + 100.)).abs() < 0.01 && (y - CENTRE).abs() < 0.01);
     }
 }
