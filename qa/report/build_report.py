@@ -84,6 +84,9 @@ def main():
     ap.add_argument("--meta", default="")
     ap.add_argument("--dest", default=str(QA / "out/report"))
     ap.add_argument("--label", default="")
+    ap.add_argument("--origins", default="", help="JSON file outside the repo that names where each component's design "
+                    "comes from: {labels: {group: {text, icon}}, slugs: {slug: group}}. Groups are 'base' for base-* stories "
+                    "and 'extra' for the rest unless slugs overrides them. Without it, no origin labels are shown.")
     args = ap.parse_args()
     run, dest = Path(args.run), Path(args.dest)
     meta = Path(args.meta) if args.meta else run / "meta"
@@ -169,6 +172,12 @@ def main():
         c["tier"] = tier_of.get(c["branch"], tier_of.get(c["slug"], ""))
         c["name"] = next((q["name"] for q in queue if q["slug"] in (c["branch"], c["slug"])),
                          c["slug"].replace("-", " ").capitalize())
+
+    origins = json.loads(Path(args.origins).read_text()) if args.origins else {"labels": {}, "slugs": {}}
+    for c in components:
+        group = origins.get("slugs", {}).get(c["slug"]) or ("base" if c["slug"].startswith("base-") else "extra")
+        lab = origins.get("labels", {}).get(group)
+        c["origin"] = {"text": lab["text"], "icon": lab.get("icon", "")} if lab else None
 
     counts = {v: sum(1 for c in components if c["verdict"] == v)
               for v in ["Pass", "Pass with polish", "Needs fixes", "Blocked", "Pending"]}
@@ -265,6 +274,10 @@ h3 { font: 600 13px/1.3 var(--display); margin: 0 0 6px; color: var(--quiet); te
 .card .body { padding: 10px 12px 12px; display: grid; gap: 8px; }
 .row { display: flex; align-items: center; gap: 8px; justify-content: space-between; }
 .name { font-weight: 500; }
+.origin { display: inline-flex; align-items: center; gap: 4px; font: 500 11px/1 var(--body); color: var(--quiet);
+  border: 1px solid var(--line); border-radius: 999px; padding: 3px 7px 3px 5px; margin-left: 6px; vertical-align: 2px; white-space: nowrap; }
+h1 .origin { font-size: 12px; vertical-align: 5px; }
+.origin svg { width: 12px; height: 12px; flex: none; }
 .pill { font-size: 11px; font-weight: 500; padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
 .v-Pass { background: var(--ok-bg); color: var(--ok); } .v-Pass-with-polish { background: var(--warn-bg); color: var(--warn); }
 .v-Needs-fixes { background: var(--bad-bg); color: var(--bad); } .v-Blocked, .v-Pending { background: var(--idle-bg); color: var(--quiet); }
@@ -295,6 +308,8 @@ ul.plain { margin: 0; padding-left: 18px; display: grid; gap: 4px; }
 const DATA = /*DATA*/null;
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c]));
 const vclass = v => "v-" + v.replace(/ /g, "-");
+// Where the component's design comes from; icon is trusted SVG from the --origins file.
+const origin = c => c.origin ? ` <span class="origin" title="Design source: ${esc(c.origin.text)}">${c.origin.icon}<span>${esc(c.origin.text)}</span></span>` : "";
 const R = DATA.repo;
 function dots(c) {
   return `<div class="dots" aria-label="checks">` + DATA.checks.map(k => {
@@ -350,7 +365,7 @@ function overview(filter) {
         <div class="thumbs">${c.imgs["thumb-light-960"] ? `<img src="${c.imgs["thumb-light-960"]}" alt="${esc(c.name)}, light theme">` : "<span></span>"}
           ${c.imgs["thumb-dark-960"] ? `<img src="${c.imgs["thumb-dark-960"]}" alt="${esc(c.name)}, dark theme">` : "<span></span>"}</div>
         <div class="body">
-          <div class="row"><span class="name">${esc(c.name)}</span><span class="pill ${vclass(c.verdict)}">${esc(c.verdict)}</span></div>
+          <div class="row"><span class="name">${esc(c.name)}${origin(c)}</span><span class="pill ${vclass(c.verdict)}">${esc(c.verdict)}</span></div>
           ${dots(c)}
           <div class="small">${esc(c.tier)} · PR #${c.pr} · <span class="mono">${esc(c.sha.slice(0,7))}</span>${c.issues.length ? ` · ${c.issues.length} issue${c.issues.length>1?"s":""}` : ""}</div>
         </div></a>`).join("")}</div>
@@ -373,7 +388,7 @@ function detail(c) {
   const stepShots = Object.keys(c.imgs).filter(k => k.startsWith("step:"));
   return `<div class="detail">
   <a class="back" href="#overview">← All components</a>
-  <header><h1>${esc(c.name)} <span class="pill ${vclass(c.verdict)}" style="vertical-align:middle">${esc(c.verdict)}</span></h1>
+  <header><h1>${esc(c.name)}${origin(c)} <span class="pill ${vclass(c.verdict)}" style="vertical-align:middle">${esc(c.verdict)}</span></h1>
     <div class="meta"><span>${esc(c.tier)}</span><a href="${R}/pull/${c.pr}">PR #${c.pr}</a><span>branch <span class="mono">extra/${esc(c.branch)}</span> @ <span class="mono">${esc(c.sha.slice(0,10))}</span></span>
     <span>tested ${esc(c.tested_at)}</span></div></header>
   <section class="panel"><h2>Checks</h2><div class="scroll"><table><thead><tr><th></th><th>Check</th><th>Result</th><th>Notes</th></tr></thead><tbody>

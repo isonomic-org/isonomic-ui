@@ -1,0 +1,14 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Parity script: quick decision list against the reference decision inbox.
+component: quick-decision-list
+reference: quick-decision-list
+ref_root: ".ui-di"
+steps:
+  - {name: point at the main answer, do: hover, ref: {role: button, name: "Refund"}, ours: {name: "Refund"}}
+  - {name: answer the first decision, do: click, ref: {role: button, name: "Refund"}, ours: {name: "Refund"}, watch_ms: 2600}
+  - {name: the folded decision opens by itself, do: wait, seconds: 0.2}
+  - {name: answer the next one with its other answer, do: click, ref: {role: button, name: "Keep"}, ours: {name: "Keep"}, watch_ms: 2600}
+  - {name: first Tab stop, do: tabstart}
+  - {name: second Tab stop, do: key, key: Tab}
+  - {name: Enter answers, do: key, key: Return, watch_ms: 2600}

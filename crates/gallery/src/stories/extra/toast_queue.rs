@@ -4,17 +4,19 @@
 //! Gallery story for the toast queue.
 
 use crate::Story;
+use isonomic_ui::base::PressableExt as _;
 use isonomic_ui::component::{ActiveTheme as _, Sizable as _, button::Button, h_flex, v_flex};
 use isonomic_ui::{
     App, AppContext as _, Context, Entity, IntoElement, ParentElement as _, Render, Styled as _,
-    Subscription, Window, div, px,
+    Subscription, Task, Window, div, px,
 };
 use isonomic_ui_extra::common::Tone;
 use isonomic_ui_extra::toast_queue::{Toast, ToastEvent, ToastQueue};
 
 /// Bookkeeping notices: an archived invoice you can undo, a paid invoice, a
 /// failed bank sync that stays until closed. Rest the pointer on a notice
-/// to keep it.
+/// to keep it. Exporting the ledger shows a notice with a spinner that
+/// settles into a done notice in place.
 pub struct ToastQueueStory {
     queue: Entity<ToastQueue>,
     /// A folded queue, already holding a few notices.
@@ -22,6 +24,7 @@ pub struct ToastQueueStory {
     archived: usize,
     undone: usize,
     _events: Subscription,
+    _export: Option<Task<()>>,
 }
 
 impl ToastQueueStory {
@@ -57,6 +60,7 @@ impl ToastQueueStory {
                 archived: 0,
                 undone: 0,
                 _events: events,
+                _export: None,
             }
         })
     }
@@ -115,6 +119,37 @@ impl Render for ToastQueueStory {
                                         .body("$4,200.00 from Harbor Dental"),
                                     cx,
                                 );
+                            })),
+                    )
+                    .child(
+                        Button::new("export")
+                            .small()
+                            .outline()
+                            .label("Export the ledger")
+                            .pressable(true)
+                            .on_click(cx.listener(|this, _, _, cx| {
+                                let id = this.queue.update(cx, |queue, cx| {
+                                    queue.push(
+                                        Toast::new(Tone::Info, "Exporting the ledger")
+                                            .body("March, 1,240 lines")
+                                            .loading(true),
+                                        cx,
+                                    )
+                                });
+                                let queue = this.queue.clone();
+                                this._export = Some(cx.spawn(async move |_, cx| {
+                                    cx.background_executor()
+                                        .timer(std::time::Duration::from_millis(1_600))
+                                        .await;
+                                    queue.update(cx, |queue, cx| {
+                                        queue.update(
+                                            id,
+                                            Toast::new(Tone::Success, "Ledger exported")
+                                                .body("march-ledger.csv is ready"),
+                                            cx,
+                                        );
+                                    });
+                                }));
                             })),
                     )
                     .child(

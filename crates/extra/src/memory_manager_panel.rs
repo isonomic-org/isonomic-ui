@@ -13,26 +13,40 @@
 //! When any do, tabs above the list filter by scope with a count each, every
 //! row names its scope, editing offers to move an item to another scope,
 //! and a filtered scope can be forgotten as a whole after a confirm step.
-//! While editing, Escape cancels and the secondary key with Enter saves.
+//! While editing, Enter saves, Shift with Enter starts a new line and
+//! Escape cancels.
+//!
+//! The panel is a shell: a header with the count, search and the scope
+//! tabs in its padding, the rows on one panel, and a footer line that holds
+//! Undo for a few seconds after something is forgotten. Rows can be marked
+//! pinned or new; each row's scope is a tinted pill.
 
+use std::time::Duration;
+
+use isonomic_ui::assets::IconName as CatalogIcon;
+use isonomic_ui::base::PressableExt as _;
 use isonomic_ui::component::TextRole as _;
 use isonomic_ui::component::{
-    ActiveTheme as _, Icon, IconName, Sizable as _, StyledExt as _,
-    button::{Button, ButtonVariants as _},
+    ActiveTheme as _, Icon, IconName, Sizable as _,
+    button::{Button, ButtonCustomVariant, ButtonVariants as _},
     h_flex,
     input::{Input, InputEvent, InputState, Textarea, TextareaState},
+    look,
+    rolling_number::RollingNumber,
     tab::{Tab, TabBar},
-    tag::Tag,
     v_flex,
 };
 use isonomic_ui::{
-    AppContext as _, Context, ElementId, Entity, EventEmitter, Focusable as _,
+    AppContext as _, Context, ElementId, Entity, EventEmitter, Focusable as _, Hsla,
     InteractiveElement as _, IntoElement, KeyDownEvent, ParentElement as _, Render, Role,
-    SharedString, StatefulInteractiveElement as _, Styled as _, Subscription, Window, div,
-    prelude::FluentBuilder as _, px, relative,
+    SharedString, StatefulInteractiveElement as _, Styled as _, Subscription, Task, Window, div,
+    prelude::FluentBuilder as _, px,
 };
 
-use crate::common::{Tone, resting_shadow};
+use crate::common::{Tone, icon_tile, panel, shell, shell_header};
+
+/// How long Undo stays in the footer after something is forgotten.
+pub const UNDO_WINDOW: Duration = Duration::from_secs(5);
 
 /// One remembered item.
 #[derive(Debug, Clone, PartialEq)]
@@ -50,6 +64,10 @@ pub struct MemoryItem {
     /// Who or what it applies to, such as a person, a workspace or a
     /// project; empty for none.
     pub scope: SharedString,
+    /// Whether it's pinned, shown with a pin by its scope.
+    pub pinned: bool,
+    /// Whether it was added during this session, shown with a New pill.
+    pub fresh: bool,
 }
 
 impl MemoryItem {
@@ -66,7 +84,21 @@ impl MemoryItem {
             updated: SharedString::default(),
             paused: false,
             scope: SharedString::default(),
+            pinned: false,
+            fresh: false,
         }
+    }
+
+    /// Pin it.
+    pub fn pinned(mut self, pinned: bool) -> Self {
+        self.pinned = pinned;
+        self
+    }
+
+    /// Mark it as added during this session.
+    pub fn fresh(mut self, fresh: bool) -> Self {
+        self.fresh = fresh;
+        self
     }
 
     /// Say when it last changed.
@@ -147,14 +179,25 @@ pub enum EditKey {
     Cancel,
 }
 
-/// Map a key pressed while editing: Escape cancels, Enter with the
-/// secondary modifier saves; anything else is typing.
+/// Map a key pressed while editing: Escape cancels, Enter saves (with or
+/// without the secondary modifier); anything else is typing.
 pub fn edit_key(key: &str, secondary: bool) -> Option<EditKey> {
-    match (key, secondary) {
-        ("escape", _) => Some(EditKey::Cancel),
-        ("enter", true) => Some(EditKey::Save),
+    edit_key_with_shift(key, false, secondary)
+}
+
+/// Map a key pressed while editing, minding Shift: Shift with Enter is a
+/// new line, so it is typing.
+pub fn edit_key_with_shift(key: &str, shift: bool, secondary: bool) -> Option<EditKey> {
+    match (key, shift, secondary) {
+        ("escape", _, _) => Some(EditKey::Cancel),
+        ("enter", false, _) | ("enter", _, true) => Some(EditKey::Save),
         _ => None,
     }
+}
+
+/// The count in the header: "1 memory", "12 memories".
+pub fn count_words(count: usize) -> &'static str {
+    if count == 1 { "memory" } else { "memories" }
 }
 
 /// The spoken name of a row: its text, scope and state.
@@ -162,6 +205,12 @@ pub fn memory_words(item: &MemoryItem) -> String {
     let mut words = item.text.to_string();
     if !item.scope.is_empty() {
         words.push_str(&format!(", for {}", item.scope));
+    }
+    if item.pinned {
+        words.push_str(", pinned");
+    }
+    if item.fresh {
+        words.push_str(", new");
     }
     if item.paused {
         words.push_str(", paused");
@@ -187,6 +236,8 @@ pub struct MemoryManagerPanel {
     edit_scope: Option<SharedString>,
     confirm_forget: bool,
     _search_events: Subscription,
+    _edit_events: Option<Subscription>,
+    _undo_timer: Option<Task<()>>,
 }
 
 impl EventEmitter<MemoryEvent> for MemoryManagerPanel {}
@@ -210,6 +261,8 @@ impl MemoryManagerPanel {
             edit_scope: None,
             confirm_forget: false,
             _search_events: search_events,
+            _edit_events: None,
+            _undo_timer: None,
         }
     }
 
@@ -225,17 +278,28 @@ impl MemoryManagerPanel {
         };
         let text = item.text.clone();
         let field = cx.new(|cx| {
-            let mut field = TextareaState::new(window, cx).auto_grow(2, 6);
+            let mut field = TextareaState::new(window, cx)
+                .auto_grow(2, 6)
+                .submit_on_enter(true);
             field.set_value(text, window, cx);
             field
         });
         field.focus_handle(cx).focus(window, cx);
+        // Enter saves; Shift with Enter is a new line inside the field.
+        self._edit_events = Some(cx.subscribe(&field, |this, _, event: &InputEvent, cx| {
+            if let InputEvent::PressEnter { shift, secondary } = event
+                && edit_key_with_shift("enter", *shift, *secondary) == Some(EditKey::Save)
+            {
+                this.save_edit(cx);
+            }
+        }));
         self.edit_scope = Some(item.scope.clone()).filter(|scope| !scope.is_empty());
         self.editing = Some((id.clone(), field));
         cx.notify();
     }
 
     fn save_edit(&mut self, cx: &mut Context<Self>) {
+        self._edit_events = None;
         if let Some((id, field)) = self.editing.take() {
             let text = field.read(cx).value();
             let text = text.trim().to_string();
@@ -260,6 +324,7 @@ impl MemoryManagerPanel {
     }
 
     fn cancel_edit(&mut self, cx: &mut Context<Self>) {
+        self._edit_events = None;
         self.editing = None;
         self.edit_scope = None;
         cx.notify();
@@ -296,20 +361,34 @@ impl MemoryManagerPanel {
     fn remove(&mut self, id: &SharedString, cx: &mut Context<Self>) {
         self.removed = self.items.iter().find(|i| &i.id == id).cloned();
         cx.emit(MemoryEvent::Removed(id.clone()));
+        // Undo stays for a few seconds, then the footer settles.
+        self._undo_timer = Some(cx.spawn(async move |this, cx| {
+            cx.background_executor().timer(UNDO_WINDOW).await;
+            this.update(cx, |this, cx| {
+                this.removed = None;
+                cx.notify();
+            })
+            .ok();
+        }));
         cx.notify();
     }
 }
 
+/// A small rounded pill in a tone: 20px tall, 12px medium text.
+fn pill(fill: Hsla, ink: Hsla, label: impl Into<SharedString>) -> isonomic_ui::Div {
+    h_flex()
+        .flex_none()
+        .h(px(20.))
+        .px_2()
+        .rounded_full()
+        .bg(fill)
+        .text_color(ink)
+        .text_label_small()
+        .child(label.into())
+}
+
 impl Render for MemoryManagerPanel {
-    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let theme = cx.theme();
-        let ink = theme.foreground;
-        let quiet = theme.muted_foreground;
-        let fill = theme.background;
-        let line = theme.border;
-        let chip = theme.muted;
-        let radius_lg = theme.radius_lg;
-        let warning = Tone::Warning.color(cx);
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let query = self.search.read(cx).value().to_string();
         let scopes = scopes_of(&self.items);
         let scope = self
@@ -323,7 +402,29 @@ impl Render for MemoryManagerPanel {
             .filter(|i| scope.as_ref().is_none_or(|scope| &i.scope == scope))
             .cloned()
             .collect();
+        let mut hovers = crate::common::tracked_hovers(
+            &ElementId::Name("memory-panel".into()),
+            "row",
+            shown.iter().map(|_| true),
+            window,
+            cx,
+        );
+        let theme = cx.theme();
+        let ink = theme.foreground;
+        let quiet = theme.muted_foreground;
+        let warning = Tone::Warning.color(cx);
+        let danger = theme.danger;
+        let success = theme.success;
+        // Scope pills: the first scope in the accent, the second violet, the
+        // rest neutral.
+        let scope_tones = [
+            (theme.info.opacity(0.15), theme.info),
+            (theme.magenta.opacity(0.15), theme.magenta),
+        ];
+        let neutral = (ink.opacity(0.07), quiet);
+        let wash = look::ink::wash(cx);
         let paused = self.items.iter().filter(|i| i.paused).count();
+        let total = self.items.len();
         let scope_tabs = (!scopes.is_empty()).then(|| {
             let at = scope
                 .as_ref()
@@ -345,7 +446,7 @@ impl Render for MemoryManagerPanel {
                         .map(|(name, count)| Tab::new().label(format!("{name} {count}"))),
                 )
         });
-        let forget = scope.map(|scope| {
+        let forget = scope.clone().map(|scope| {
             let count = scopes
                 .iter()
                 .find(|(s, _)| *s == scope)
@@ -380,6 +481,13 @@ impl Render for MemoryManagerPanel {
                 )
         });
 
+        let tone_of = |name: &SharedString| {
+            scopes
+                .iter()
+                .position(|(s, _)| s == name)
+                .and_then(|ix| scope_tones.get(ix).copied())
+                .unwrap_or(neutral)
+        };
         let rows: Vec<_> = shown
             .iter()
             .enumerate()
@@ -389,125 +497,137 @@ impl Render for MemoryManagerPanel {
                     .as_ref()
                     .filter(|(id, _)| id == &item.id)
                     .map(|(_, f)| f.clone());
+                let is_editing = editing.is_some();
                 let id = item.id.clone();
-                let row = v_flex()
+                let (fade, on_hover) = hovers[ix].take().expect("one hover per row");
+                let meta =
+                    h_flex()
+                        .mt_1p5()
+                        .flex_wrap()
+                        .gap_1p5()
+                        .text_caption()
+                        .text_color(quiet)
+                        .when(item.paused, |this| {
+                            this.child(pill(warning.opacity(0.15), warning, "Paused"))
+                        })
+                        .when(!item.scope.is_empty() && !is_editing, |this| {
+                            let (fill, tone) = tone_of(&item.scope);
+                            this.child(pill(fill, tone, item.scope.clone()))
+                        })
+                        .when(item.fresh, |this| {
+                            this.child(pill(success.opacity(0.15), success, "New"))
+                        })
+                        .when(item.pinned, |this| {
+                            this.child(
+                                h_flex()
+                                    .gap_1()
+                                    .child(Icon::new(CatalogIcon::PinFilled).size(px(12.)))
+                                    .child("Pinned"),
+                            )
+                        })
+                        .when(!is_editing, |this| {
+                            this.child(div().min_w_0().truncate().child(
+                                if item.updated.is_empty() {
+                                    item.source.to_string()
+                                } else {
+                                    format!("{} \u{b7} {}", item.source, item.updated)
+                                },
+                            ))
+                        });
+                let row = h_flex()
                     .id(ElementId::Name(format!("memory-{}", item.id).into()))
-                    .gap_1p5()
-                    .px_4()
+                    .items_start()
+                    .gap_3()
+                    .px_2p5()
                     .py_2p5()
-                    .when(ix > 0, |this| this.border_t_1().border_color(line))
+                    .rounded(px(16.))
+                    .bg(look::mix(wash.opacity(0.), wash, fade))
+                    .on_hover(on_hover)
                     .role(Role::ListItem)
                     .aria_label(memory_words(item));
                 match editing {
                     Some(field) => row
                         .on_key_down(cx.listener(|this, event: &KeyDownEvent, _, cx| {
-                            let secondary = event.keystroke.modifiers.secondary(cx);
-                            match edit_key(event.keystroke.key.as_str(), secondary) {
-                                Some(EditKey::Save) => this.save_edit(cx),
+                            let modifiers = event.keystroke.modifiers;
+                            match edit_key_with_shift(
+                                event.keystroke.key.as_str(),
+                                modifiers.shift,
+                                modifiers.secondary(cx),
+                            ) {
                                 Some(EditKey::Cancel) => this.cancel_edit(cx),
-                                None => return,
+                                // Enter arrives from the field as a submit.
+                                _ => return,
                             }
                             cx.stop_propagation();
                         }))
-                        .child(Textarea::new(&field).aria_label("Edit what's remembered"))
                         .child(
-                            h_flex()
-                                .gap_2()
-                                .justify_end()
-                                .when(!scopes.is_empty(), |this| {
-                                    let names: Vec<SharedString> =
-                                        scopes.iter().map(|(s, _)| s.clone()).collect();
-                                    let at = self
-                                        .edit_scope
-                                        .as_ref()
-                                        .and_then(|s| names.iter().position(|n| n == s))
-                                        .unwrap_or(0);
-                                    this.child(
-                                        div().text_caption().text_color(quiet).child("Applies to"),
-                                    )
-                                    .child(
-                                        TabBar::new(ElementId::Name(
-                                            format!("scope-{}", item.id).into(),
-                                        ))
-                                        .segmented()
-                                        .small()
-                                        .selected_index(at)
-                                        .on_click(cx.listener(move |this, ix: &usize, _, cx| {
-                                            this.edit_scope = names.get(*ix).cloned();
-                                            cx.notify();
-                                        }))
-                                        .children(
-                                            scopes
-                                                .iter()
-                                                .map(|(name, _)| Tab::new().label(name.clone())),
-                                        ),
-                                    )
+                            v_flex()
+                                .flex_1()
+                                .min_w_0()
+                                .child(Textarea::new(&field).aria_label("Edit memory"))
+                                .child(
+                                    meta.when(!scopes.is_empty(), |this| {
+                                        let names: Vec<SharedString> =
+                                            scopes.iter().map(|(s, _)| s.clone()).collect();
+                                        let at = self
+                                            .edit_scope
+                                            .as_ref()
+                                            .and_then(|s| names.iter().position(|n| n == s))
+                                            .unwrap_or(0);
+                                        this.child(
+                                            TabBar::new(ElementId::Name(
+                                                format!("scope-{}", item.id).into(),
+                                            ))
+                                            .segmented()
+                                            .xsmall()
+                                            .selected_index(at)
+                                            .on_click(cx.listener(
+                                                move |this, ix: &usize, _, cx| {
+                                                    this.edit_scope = names.get(*ix).cloned();
+                                                    cx.notify();
+                                                },
+                                            ))
+                                            .children(
+                                                scopes.iter().map(|(name, _)| {
+                                                    Tab::new().label(name.clone())
+                                                }),
+                                            ),
+                                        )
+                                    })
                                     .child(div().flex_1())
-                                })
-                                .child(
-                                    Button::new(ElementId::Name(
-                                        format!("cancel-{}", item.id).into(),
-                                    ))
-                                    .xsmall()
-                                    .ghost()
-                                    .label("Cancel")
-                                    .on_click(cx.listener(|this, _, _, cx| this.cancel_edit(cx))),
-                                )
-                                .child(
-                                    Button::new(ElementId::Name(
-                                        format!("save-{}", item.id).into(),
-                                    ))
-                                    .xsmall()
-                                    .primary()
-                                    .label("Save")
-                                    .on_click(cx.listener(|this, _, _, cx| this.save_edit(cx))),
+                                    .child("Enter to save \u{b7} Esc to cancel"),
                                 ),
                         ),
                     None => {
                         let (edit_id, pause_id, remove_id) = (id.clone(), id.clone(), id);
                         let was_paused = item.paused;
                         row.child(
-                            div()
-                                .line_height(relative(1.45))
-                                .when(item.paused, |this| this.text_color(quiet))
-                                .child(item.text.clone()),
+                            v_flex()
+                                .flex_1()
+                                .min_w_0()
+                                .child(
+                                    div()
+                                        .text_size(px(14.))
+                                        .line_height(px(20.))
+                                        .when(item.paused, |this| this.text_color(quiet))
+                                        .child(item.text.clone()),
+                                )
+                                .child(meta),
                         )
                         .child(
                             h_flex()
-                                .gap_1()
-                                .text_caption()
-                                .text_color(quiet)
-                                .when(item.paused, |this| {
-                                    this.child(
-                                        div()
-                                            .text_color(warning)
-                                            .font_medium()
-                                            .child("Paused \u{b7}"),
-                                    )
-                                })
-                                .when(!item.scope.is_empty(), |this| {
-                                    this.child(
-                                        Tag::secondary()
-                                            .xsmall()
-                                            .rounded_full()
-                                            .child(item.scope.clone()),
-                                    )
-                                })
-                                .child(div().flex_1().min_w_0().truncate().child(
-                                    if item.updated.is_empty() {
-                                        item.source.to_string()
-                                    } else {
-                                        format!("{} \u{b7} {}", item.source, item.updated)
-                                    },
-                                ))
+                                .flex_none()
+                                .items_start()
+                                .gap_0p5()
                                 .child(
                                     Button::new(ElementId::Name(
                                         format!("edit-{}", item.id).into(),
                                     ))
-                                    .xsmall()
+                                    .small()
                                     .ghost()
-                                    .icon(IconName::Replace)
+                                    .icon(CatalogIcon::Edit)
                                     .accessibility_label(format!("Edit: {}", item.text))
+                                    .pressable(true)
                                     .on_click(cx.listener(
                                         move |this, _, window, cx| {
                                             this.start_edit(&edit_id, window, cx)
@@ -518,7 +638,7 @@ impl Render for MemoryManagerPanel {
                                     Button::new(ElementId::Name(
                                         format!("pause-{}", item.id).into(),
                                     ))
-                                    .xsmall()
+                                    .small()
                                     .ghost()
                                     .icon(if was_paused {
                                         IconName::Play
@@ -530,6 +650,7 @@ impl Render for MemoryManagerPanel {
                                         if was_paused { "Use again" } else { "Pause" },
                                         item.text
                                     ))
+                                    .pressable(true)
                                     .on_click(cx.listener(
                                         move |_, _, _, cx| {
                                             cx.emit(MemoryEvent::Paused {
@@ -543,10 +664,17 @@ impl Render for MemoryManagerPanel {
                                     Button::new(ElementId::Name(
                                         format!("remove-{}", item.id).into(),
                                     ))
-                                    .xsmall()
-                                    .ghost()
+                                    .small()
+                                    .custom(
+                                        ButtonCustomVariant::new(cx)
+                                            .color(danger.opacity(0.))
+                                            .foreground(look::ink::icon(cx))
+                                            .hover(danger.opacity(0.15))
+                                            .active(danger.opacity(0.22)),
+                                    )
                                     .icon(IconName::Delete)
-                                    .accessibility_label(format!("Remove: {}", item.text))
+                                    .accessibility_label(format!("Forget: {}", item.text))
+                                    .pressable(true)
                                     .on_click(cx.listener(
                                         move |this, _, _, cx| this.remove(&remove_id, cx),
                                     )),
@@ -561,94 +689,115 @@ impl Render for MemoryManagerPanel {
             .removed
             .clone()
             .filter(|gone| !self.items.iter().any(|i| i.id == gone.id));
+        let filtered = !query.trim().is_empty() || scope.is_some();
+        let empty = shown.is_empty().then(|| {
+            v_flex()
+                .items_center()
+                .gap_1()
+                .px_4()
+                .py_6()
+                .child(
+                    icon_tile(
+                        if filtered {
+                            Icon::new(IconName::Search)
+                        } else {
+                            Icon::new(CatalogIcon::MachineLearning)
+                        },
+                        cx,
+                    )
+                    .mb_2(),
+                )
+                .child(div().text_label().child(if filtered {
+                    "No memories match"
+                } else {
+                    "Nothing remembered yet"
+                }))
+                .child(div().text_caption().text_color(quiet).child(if filtered {
+                    "Try another search or scope."
+                } else {
+                    "Memories appear as the assistant learns."
+                }))
+        });
+        let count = h_flex()
+            .text_body()
+            .text_color(quiet)
+            .child(RollingNumber::new("memory-count", total.to_string()))
+            .child(format!(
+                "\u{a0}{}{}",
+                count_words(total),
+                if paused > 0 {
+                    format!(", {paused} paused")
+                } else {
+                    String::new()
+                }
+            ));
 
-        v_flex()
-            .w_full()
-            .max_w(px(560.))
-            .rounded(radius_lg)
-            .bg(fill)
+        shell(cx)
+            .max_w(px(512.))
             .text_color(ink)
             .text_body()
-            .shadow(resting_shadow(cx))
+            .child(shell_header(
+                Some(Icon::new(CatalogIcon::MachineLearning)),
+                "Memory",
+                None,
+                Some(count.into_any_element()),
+                cx,
+            ))
             .child(
-                v_flex()
-                    .gap_2()
-                    .px_4()
-                    .py_3()
-                    .border_b_1()
-                    .border_color(line)
-                    .child(
-                        h_flex()
-                            .gap_2()
-                            .child(Icon::new(IconName::MemoryStick).small().text_color(quiet))
-                            .child(div().flex_1().font_medium().child("What's remembered"))
-                            .child(div().text_caption().text_color(quiet).child(format!(
-                                "{} items{}",
-                                self.items.len(),
-                                if paused > 0 {
-                                    format!(", {paused} paused")
-                                } else {
-                                    String::new()
-                                }
-                            ))),
-                    )
-                    .child(Input::new(&self.search).small().cleanable(true))
-                    .when_some(scope_tabs, |this, tabs| {
-                        this.child(
-                            h_flex()
-                                .gap_2()
-                                .flex_wrap()
-                                .child(tabs)
-                                .child(div().flex_1())
-                                .children(forget),
-                        )
-                    }),
-            )
-            .child(
-                v_flex()
-                    .id("memory-list")
-                    .max_h(px(380.))
-                    .overflow_y_scroll()
-                    .children(rows)
-                    .when(shown.is_empty(), |this| {
-                        this.child(div().px_4().py_4().text_color(quiet).child(
-                            if query.is_empty() {
-                                "Nothing remembered yet.".to_string()
-                            } else {
-                                format!("Nothing matches \u{201c}{query}\u{201d}.")
-                            },
-                        ))
-                    }),
-            )
-            .children(undo.map(|gone| {
-                let id = gone.id.clone();
                 h_flex()
+                    .flex_wrap()
                     .gap_2()
-                    .px_4()
-                    .py_2()
-                    .border_t_1()
-                    .border_color(line)
-                    .bg(chip.opacity(0.5))
-                    .text_caption()
+                    .px_1p5()
+                    .pb_2p5()
                     .child(
                         div()
                             .flex_1()
-                            .min_w_0()
-                            .truncate()
-                            .child(format!("Removed \u{201c}{}\u{201d}", gone.text)),
+                            .min_w(px(200.))
+                            .child(Input::new(&self.search).cleanable(true)),
                     )
+                    .children(scope_tabs)
+                    .children(forget),
+            )
+            .child(
+                panel(cx).p_1p5().child(
+                    v_flex()
+                        .id("memory-list")
+                        .max_h(px(380.))
+                        .overflow_y_scroll()
+                        .children(rows)
+                        .children(empty),
+                ),
+            )
+            .child(
+                h_flex()
+                    .justify_between()
+                    .gap_3()
+                    .min_h(px(44.))
+                    .py_1p5()
+                    .pl(px(14.))
+                    .pr_1p5()
+                    .text_color(quiet)
                     .child(
+                        div()
+                            .min_w_0()
+                            .child("The assistant reads these at the start of every run."),
+                    )
+                    .children(undo.map(|gone| {
+                        let id = gone.id.clone();
                         Button::new("memory-undo")
-                            .xsmall()
-                            .ghost()
-                            .label("Undo")
+                            .small()
+                            .icon(IconName::Undo2)
+                            .label("Undo forget")
+                            .accessibility_label(format!("Undo forget: {}", gone.text))
+                            .pressable(true)
                             .on_click(cx.listener(move |this, _, _, cx| {
                                 this.removed = None;
+                                this._undo_timer = None;
                                 cx.emit(MemoryEvent::Undo(id.clone()));
                                 cx.notify();
-                            })),
-                    )
-            }))
+                            }))
+                    })),
+            )
     }
 }
 
@@ -684,8 +833,13 @@ mod tests {
     fn edit_keys_save_and_cancel() {
         assert_eq!(edit_key("escape", false), Some(EditKey::Cancel));
         assert_eq!(edit_key("enter", true), Some(EditKey::Save));
-        assert_eq!(edit_key("enter", false), None);
+        assert_eq!(edit_key("enter", false), Some(EditKey::Save));
         assert_eq!(edit_key("a", true), None);
+        assert_eq!(edit_key_with_shift("enter", true, false), None);
+        assert_eq!(
+            edit_key_with_shift("enter", true, true),
+            Some(EditKey::Save)
+        );
     }
 
     #[test]
@@ -698,5 +852,14 @@ mod tests {
             "Year end is December, for Workspace, paused"
         );
         assert_eq!(memory_words(&MemoryItem::new("b", "Hi", "x")), "Hi");
+        let pinned = MemoryItem::new("c", "Hi", "x").pinned(true).fresh(true);
+        assert_eq!(memory_words(&pinned), "Hi, pinned, new");
+    }
+
+    #[test]
+    fn the_count_agrees_with_its_number() {
+        assert_eq!(count_words(1), "memory");
+        assert_eq!(count_words(0), "memories");
+        assert_eq!(count_words(12), "memories");
     }
 }

@@ -84,6 +84,7 @@ pub struct StatusBadge {
     max: u32,
     solid: bool,
     lead: Lead,
+    medium: bool,
     on_remove: Option<Rc<dyn Fn(&mut Window, &mut App)>>,
 }
 
@@ -100,6 +101,7 @@ impl StatusBadge {
             max: 99,
             solid: false,
             lead: Lead::None,
+            medium: false,
             on_remove: None,
         }
     }
@@ -142,6 +144,13 @@ impl StatusBadge {
         self
     }
 
+    /// Use the medium size: 24px tall with 12px text and a 14px icon, in
+    /// place of the small 20px pill.
+    pub fn medium(mut self) -> Self {
+        self.medium = true;
+        self
+    }
+
     /// Fill it with the tone instead of tinting it.
     pub fn solid(mut self, solid: bool) -> Self {
         self.solid = solid;
@@ -179,23 +188,27 @@ impl RenderOnce for StatusBadge {
             Tone::Neutral => theme.foreground,
             tone => tone.color(cx),
         };
-        let (bg, fg) = if self.solid {
-            (color, theme.background)
-        } else {
-            (self.tone.tint(cx), color)
+        // Tinted: the tone at 15% behind the tone's ink; neutral is a faint
+        // ink wash behind quiet text.
+        let (bg, fg) = match (self.solid, self.tone) {
+            (true, _) => (color, theme.background),
+            (false, Tone::Neutral) => (color.opacity(0.07), theme.muted_foreground),
+            (false, _) => (color.opacity(0.15), color),
         };
+        let medium = self.medium;
         let label = self.label.clone();
         h_flex()
             .id(self.id.clone())
             .flex_none()
-            .gap_1()
-            .h(px(20.))
-            .px_2()
+            .gap(px(if medium { 6. } else { 4. }))
+            .h(px(if medium { 24. } else { 20. }))
+            .px(px(if medium { 10. } else { 8. }))
             .when(self.on_remove.is_some(), |this| this.pr_0p5())
             .rounded_full()
             .bg(bg)
             .text_color(fg)
-            .text_label_small()
+            .when(medium, |this| this.text_label_small())
+            .when(!medium, |this| this.text_badge())
             .role(Role::Status)
             .aria_label(spoken_label(&self.label, self.count, self.live))
             .when(self.live, |this| {
@@ -214,7 +227,9 @@ impl RenderOnce for StatusBadge {
                     Lead::ToneIcon if !self.live => Some(Icon::new(tone_icon(self.tone))),
                     _ => None,
                 },
-                |this, icon| this.pl(px(6.)).child(icon.size(px(12.)).text_color(fg)),
+                |this, icon| {
+                    this.child(icon.size(px(if medium { 14. } else { 12. })).text_color(fg))
+                },
             )
             .child(label)
             .children(self.count.map(|n| {

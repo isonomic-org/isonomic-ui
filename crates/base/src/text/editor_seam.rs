@@ -17,6 +17,8 @@ use std::{cell::RefCell, ops::Range, rc::Rc};
 
 use gpui::{Bounds, Hsla, Pixels, TextLayout};
 
+use super::editor_host::TextLine;
+
 pub(crate) trait EditorSink {
     /// The leaf `key` was laid out this frame as one `TextLayout`.
     fn report(&self, key: u64, layout: &TextLayout);
@@ -34,6 +36,10 @@ pub(crate) trait EditorSink {
     fn report_empty_piece(&self, key: u64, start: usize, bounds: Bounds<Pixels>);
     /// Extra backgrounds to paint behind the leaf `key`, in its text's bytes.
     fn backgrounds(&self, key: u64) -> Vec<(Range<usize>, Hsla)>;
+    /// Lines to draw over the text of the leaf `key`, in its text's bytes.
+    fn lines(&self, _key: u64) -> Vec<(Range<usize>, TextLine)> {
+        Vec::new()
+    }
 }
 
 thread_local! {

@@ -17,6 +17,16 @@
 //!
 //! Keyboard: each queued call is a Tab stop. Alt with Up or Down moves it,
 //! Delete drops it, and R retries a waiting retry now.
+//!
+//! [`RateLimitCard`] is the compact card for the same limits: each one a
+//! striped level with what is left and when it resets, and a throttled
+//! block with the retry countdown and the calls waiting.
+
+mod buckets;
+
+pub use buckets::{
+    BucketLevel, RateLimitCard, bucket_count, bucket_level, bucket_words, per_window, waiting_words,
+};
 
 use std::rc::Rc;
 

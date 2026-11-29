@@ -340,6 +340,29 @@ pub struct ThinkingIndicator {
     default_expanded: bool,
     on_toggle: Option<ToggleHandler>,
     size: Size,
+    words: Vec<SharedString>,
+    word_ms: u64,
+}
+
+/// How long a rolling word takes to come up, in milliseconds.
+const WORD_ENTER_MS: f32 = 240.;
+
+/// Which of `count` rolling words shows `elapsed_ms` in, at `interval_ms`
+/// each, and how far it has come up (0 to 1, eased out).
+pub fn rolling_word(elapsed_ms: f32, interval_ms: f32, count: usize) -> (usize, f32) {
+    if count == 0 {
+        return (0, 1.);
+    }
+    let interval = interval_ms.max(1.);
+    // The first word is there from the start; only later words come up.
+    if elapsed_ms < interval {
+        return (0, 1.);
+    }
+    let index = (elapsed_ms / interval).floor().max(0.) as usize % count;
+    let local = elapsed_ms.rem_euclid(interval);
+    let t = (local / WORD_ENTER_MS).clamp(0., 1.);
+    // Ease out: quick to arrive, gentle to settle.
+    (index, 1. - (1. - t).powi(3))
 }
 
 impl Sizable for ThinkingIndicator {
@@ -368,7 +391,23 @@ impl ThinkingIndicator {
             default_expanded: false,
             on_toggle: None,
             size: Size::Medium,
+            words: Vec::new(),
+            word_ms: 1800,
         }
+    }
+
+    /// Roll through these words in place of the label while working, such
+    /// as "Thinking", "Searching", "Writing", each for `interval_ms`. Each
+    /// comes up from below with a trailing ellipsis; one word stays put.
+    /// The label, or the default one, stays the spoken name.
+    pub fn words(
+        mut self,
+        words: impl IntoIterator<Item = impl Into<SharedString>>,
+        interval_ms: u64,
+    ) -> Self {
+        self.words = words.into_iter().map(Into::into).collect();
+        self.word_ms = interval_ms.max(1);
+        self
     }
 
     /// Say what's happening, such as "Reading 3 statements…", or once
@@ -464,8 +503,34 @@ impl RenderOnce for ThinkingIndicator {
                 .color(quiet)
                 .into_any_element()
         };
+        let rolling = (!finished && !self.words.is_empty()).then(|| self.words.clone());
+        let word_ms = self.word_ms;
+        let line = m.text.1;
         let words_el = text_role(div()).text_color(quiet).map(|this| {
-            if shimmer {
+            if let Some(rolling) = rolling {
+                let count = rolling.len();
+                let start = *window
+                    .use_keyed_state(part("words-start"), cx, |_, _| Instant::now())
+                    .read(cx);
+                if count > 1 {
+                    window.request_animation_frame();
+                }
+                let elapsed = start.elapsed().as_secs_f32() * 1000.;
+                let (ix, up) = if count > 1 {
+                    rolling_word(elapsed, word_ms as f32, count)
+                } else {
+                    (0, 1.)
+                };
+                let up = if still { 1. } else { up };
+                this.h(px(line)).overflow_hidden().child(
+                    div()
+                        .relative()
+                        .top(px((1. - up) * line))
+                        .opacity(up)
+                        .whitespace_nowrap()
+                        .child(format!("{}\u{2026}", rolling[ix])),
+                )
+            } else if shimmer {
                 this.child(ShimmerText::new(label.clone()).id(part("shine")))
             } else {
                 this.child(label.clone())
@@ -560,6 +625,17 @@ impl RenderOnce for ThinkingIndicator {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn rolling_words_take_turns_and_rise_quickly() {
+        assert_eq!(rolling_word(0., 1800., 3), (0, 1.));
+        assert_eq!(rolling_word(1800., 1800., 3), (1, 0.));
+        assert_eq!(rolling_word(2040., 1800., 3), (1, 1.));
+        assert_eq!(rolling_word(5500., 1800., 3).0, 0);
+        let (_, half) = rolling_word(1920., 1800., 3);
+        assert!(half > 0.8 && half < 1.);
+        assert_eq!(rolling_word(10., 1800., 0), (0, 1.));
+    }
 
     #[test]
     fn states_carry_labels_and_phases_wrap() {

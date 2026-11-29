@@ -24,6 +24,7 @@
 //!   focus <path>          write the focused element's debug name to <path>
 //!   ping <path>           write "ok" to <path> after the next frame
 //!   tabstart              move focus to the first tab stop, as an app's initial focus would
+//!   blur                  drop focus, so the next tabstart starts from the top
 //!   frames <path> <n>     redraw n frames back to back and write each frame's time (ms) as JSON
 //!   quit                  exit
 
@@ -116,6 +117,7 @@ enum Command {
     Ping(String),
     Frames(String, usize),
     TabStart,
+    Blur,
     Quit,
 }
 
@@ -137,6 +139,7 @@ fn parse_command(line: &str) -> Option<Command> {
             Some(Command::Frames(path, n))
         }
         "tabstart" => Some(Command::TabStart),
+        "blur" => Some(Command::Blur),
         "quit" => Some(Command::Quit),
         _ => None,
     }
@@ -275,6 +278,7 @@ fn main() {
                             record_frames(window, n.max(1), Instant::now(), Vec::new(), path)
                         }
                         Command::TabStart => window.focus_next(cx),
+                        Command::Blur => window.blur(cx),
                         Command::Quit => cx.quit(),
                     });
                     if quit {

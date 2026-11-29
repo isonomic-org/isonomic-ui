@@ -828,10 +828,10 @@ impl Render for FileDropzone {
                                     cx.listener(|this, _, window, cx| this.browse(window, cx)),
                                 )
                                 .flex_col()
-                                .gap_1()
+                                .gap_3()
                                 .w_full()
-                                .px_4()
-                                .py_6()
+                                .px_6()
+                                .py_8()
                                 .rounded(radius)
                                 .cursor_pointer()
                                 .when(is_focused, |this| this.focus_ring_style(window, cx))
@@ -840,22 +840,26 @@ impl Render for FileDropzone {
                                         .flex()
                                         .items_center()
                                         .justify_center()
-                                        .size_8()
-                                        .mb_1()
-                                        .rounded(radius)
-                                        .border_1()
-                                        .border_color(line)
+                                        .size(px(44.))
+                                        .rounded(px(16.))
+                                        .bg(isonomic_ui::component::look::ink::wash_strong(cx))
                                         .text_color(quiet)
-                                        .child(Icon::new(IconName::ArrowUp).small()),
+                                        .child(Icon::new(IconName::ArrowUp).size(px(20.))),
                                 )
                                 .child(
-                                    h_flex()
-                                        .gap_1()
-                                        .font_medium()
-                                        .child("Drop files here or")
-                                        .child(div().text_color(accent).child("browse")),
-                                )
-                                .child(div().text_caption().text_color(quiet).child(hint)),
+                                    v_flex()
+                                        .items_center()
+                                        .child(
+                                            h_flex()
+                                                .gap_1()
+                                                .text_size(px(14.))
+                                                .line_height(px(20.))
+                                                .font_medium()
+                                                .child("Drop files here or")
+                                                .child(div().text_color(accent).child("browse")),
+                                        )
+                                        .child(div().mt_0p5().text_color(quiet).child(hint)),
+                                ),
                         ),
                 ),
             )
