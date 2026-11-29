@@ -9,19 +9,30 @@
 //! removed one by one, and a long part can be compacted: the card asks, and
 //! its owner passes the parts as they are afterwards.
 //!
+//! The card is a shell around one panel: the head names the model, the
+//! headline rolls to the tokens used, the field has a cell for each
+//! hundredth of the budget, and the empty cells past the warning share are
+//! tinted. Under the field one line says what the tint means, or, once the
+//! budget is in the warning zone, how much room is left. The parts are
+//! listed under the panel with a swatch, an optional detail line and a lock
+//! when they are kept.
+//!
 //! Opt-in extras: a slim meter (one bar split by part, with a tick where
-//! the warning starts) in place of the field, and a near-limit warning
-//! that says how much room is left and offers to compact the whole
-//! context, with a working state while that runs.
+//! the warning starts) in place of the field, an inline row of twenty cells
+//! for a composer footer, and a Compact button for the whole context, with
+//! a working state while that runs.
 
 use std::{collections::HashSet, rc::Rc};
 
+use isonomic_ui::assets::IconName as CatalogIcon;
+use isonomic_ui::base::PressableExt as _;
 use isonomic_ui::component::TextRole as _;
 use isonomic_ui::component::{
     ActiveTheme as _, Disableable as _, Icon, IconName, Sizable as _, StyledExt as _,
-    alert::Alert,
-    button::{Button, ButtonVariants as _},
-    h_flex, look, v_flex,
+    button::{Button, ButtonCustomVariant, ButtonVariants as _},
+    h_flex, look,
+    rolling_number::RollingNumber,
+    v_flex,
 };
 use isonomic_ui::{
     App, ElementId, Hsla, InteractiveElement as _, IntoElement, ParentElement as _, RenderOnce,
@@ -29,7 +40,7 @@ use isonomic_ui::{
     prelude::FluentBuilder as _, px, relative,
 };
 
-use crate::common::resting_shadow;
+use crate::common::{panel, shell};
 
 /// One thing inside a part, such as an attached file.
 #[derive(Debug, Clone)]
@@ -61,6 +72,7 @@ pub struct BudgetPart {
     compactable: bool,
     compacted: bool,
     color: Option<Hsla>,
+    detail: Option<SharedString>,
 }
 
 impl BudgetPart {
@@ -75,6 +87,7 @@ impl BudgetPart {
             compactable: false,
             compacted: false,
             color: None,
+            detail: None,
         }
     }
 
@@ -84,7 +97,13 @@ impl BudgetPart {
         self
     }
 
-    /// Keep its items from being removed.
+    /// Add a quieter line under the label, such as "14 tools".
+    pub fn detail(mut self, detail: impl Into<SharedString>) -> Self {
+        self.detail = Some(detail.into());
+        self
+    }
+
+    /// Keep it: its items cannot be removed and a lock shows by its label.
     pub fn locked(mut self, locked: bool) -> Self {
         self.locked = locked;
         self
@@ -117,6 +136,10 @@ pub enum ContextDisplay {
     Cells,
     /// One slim bar split by part, with a tick where the warning starts.
     Meter,
+    /// A single row for a composer footer: twenty cells, the count, and
+    /// Compact once the budget is in the warning zone. The parts list is
+    /// left out.
+    Inline,
 }
 
 type RemoveHandler = Rc<dyn Fn(&SharedString, &SharedString, &mut Window, &mut App)>;
@@ -156,8 +179,8 @@ impl ContextUsageGrid {
             limit,
             parts: Vec::new(),
             warn_at: 0.8,
-            cells: 216,
-            columns: 36,
+            cells: 100,
+            columns: 20,
             on_remove_item: None,
             on_compact: None,
             action: None,
@@ -174,9 +197,10 @@ impl ContextUsageGrid {
         self
     }
 
-    /// Near the limit, warn and offer to compact the whole context; run
-    /// when Compact is pressed. Pass `compacting` while it runs, then the
-    /// parts at their new sizes.
+    /// Offer to compact the whole context: a Compact button in the card's
+    /// head (tinted once the budget is in the warning zone), and in the
+    /// inline row once it is. Run when it is pressed; pass `compacting`
+    /// while it runs, then the parts at their new sizes.
     pub fn on_compact_all(mut self, handler: impl Fn(&mut Window, &mut App) + 'static) -> Self {
         self.on_compact_all = Some(Rc::new(handler));
         self
@@ -219,7 +243,8 @@ impl ContextUsageGrid {
         self
     }
 
-    /// Set how many cells the field has, and how many make a row.
+    /// Set how many cells the field has, and how many make a row. 100 in
+    /// rows of 20 by default, so each cell is a hundredth of the budget.
     pub fn cells(mut self, cells: usize, columns: usize) -> Self {
         self.cells = cells.max(1);
         self.columns = columns.max(1);
@@ -263,21 +288,42 @@ impl Styled for ContextUsageGrid {
     }
 }
 
-/// A token count in a few characters: "950", "4.2K", "1.2M".
+/// A token count in a few characters: "950", "4.2k", "23.5k", "200k",
+/// "1.3M". One decimal below a hundred thousand, none above.
 fn tokens_words(tokens: u64) -> String {
-    let (scaled, suffix) = if tokens >= 1_000_000 {
-        (tokens as f64 / 1e6, "M")
-    } else if tokens >= 1000 {
-        (tokens as f64 / 1e3, "K")
+    if tokens < 1000 {
+        tokens.to_string()
+    } else if tokens < 100_000 {
+        format!("{:.1}k", (tokens as f64 / 100.).round() / 10.)
+    } else if tokens < 1_000_000 {
+        format!("{:.0}k", tokens as f64 / 1e3)
     } else {
-        (tokens as f64, "")
-    };
-    let rounded = (scaled * 10.).round() / 10.;
-    if rounded.fract() == 0. {
-        format!("{rounded:.0}{suffix}")
-    } else {
-        format!("{rounded:.1}{suffix}")
+        format!("{:.1}M", (tokens as f64 / 1e5).round() / 10.)
     }
+}
+
+/// Whether the empty cell at `index` of `count` lies past the warning
+/// share, where it is tinted.
+fn in_warning_zone(index: usize, count: usize, warn_at: f32) -> bool {
+    index >= (warn_at.clamp(0., 1.) * count as f32).round() as usize
+}
+
+/// The line under the field: what the tinted cells mean, or, in the
+/// warning zone, how much room is left and what compacting would free.
+pub fn zone_words(used: u64, limit: u64, warn_at: f32, frees: Option<u64>) -> String {
+    let share = used as f32 / limit.max(1) as f32;
+    if share < warn_at {
+        let last = 100u32.saturating_sub((warn_at.clamp(0., 1.) * 100.).round() as u32);
+        return format!("Tinted cells mark the last {last}%");
+    }
+    let mut words = format!(
+        "In the warning zone, {} tokens left",
+        tokens_words(limit.saturating_sub(used))
+    );
+    if let Some(frees) = frees.filter(|frees| *frees > 0) {
+        words.push_str(&format!(". Compacting frees about {}", tokens_words(frees)));
+    }
+    words
 }
 
 /// How many cells each part takes. A part with any tokens gets at least one
@@ -352,35 +398,40 @@ struct GridState {
     open: HashSet<SharedString>,
 }
 
+/// The six part hues in fill order: blue, indigo, violet, teal, green and
+/// grey, all from the theme.
+fn part_palette(cx: &App) -> [Hsla; 6] {
+    let theme = cx.theme();
+    [
+        theme.blue,
+        look::mix(theme.blue, theme.magenta, 0.4),
+        theme.magenta,
+        theme.cyan,
+        theme.green,
+        theme.muted_foreground,
+    ]
+}
+
 impl RenderOnce for ContextUsageGrid {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
-        let theme = cx.theme();
-        let ink = theme.foreground;
-        let quiet = theme.muted_foreground;
-        let fill = theme.background;
-        let line = theme.border;
-        let chip = theme.muted;
-        let success = theme.success;
-        let warning = theme.warning;
-        let danger = theme.danger;
-        let radius = theme.radius;
-        let radius_lg = theme.radius_lg;
-        let ring = theme.ring;
-        // Distinct hues, so neighbouring parts can be told apart.
-        let palette = [
-            theme.blue,
-            theme.cyan,
-            theme.yellow,
-            theme.magenta,
-            theme.green,
-            theme.red,
-        ];
-
         let state = window.use_keyed_state(self.id.clone(), cx, |_, _| GridState::default());
         let (hovered, open) = {
             let state = state.read(cx);
             (state.hovered, state.open.clone())
         };
+        let palette = part_palette(cx);
+        let theme = cx.theme();
+        let ink = theme.foreground;
+        let quiet = theme.muted_foreground;
+        let success = theme.success;
+        let warning = theme.warning;
+        let radius = theme.radius;
+        let ring = theme.ring;
+        let mono = theme.mono_font_family.clone();
+        // Empty cells: a faint ink wash, tinted past the warning share.
+        let empty = ink.opacity(0.07);
+        let empty_warn = warning.opacity(0.2);
+        let part = |name: &str| ElementId::NamedChild(self.id.clone().into(), name.into());
 
         // A part with items takes its size from them.
         let sizes: Vec<u64> = self
@@ -394,10 +445,12 @@ impl RenderOnce for ContextUsageGrid {
                 }
             })
             .collect();
+        let labels: Vec<SharedString> = self.parts.iter().map(|part| part.label.clone()).collect();
+        let spoken = meter_words(&labels, &sizes, self.limit);
         let used: u64 = sizes.iter().sum();
         let share = used as f32 / self.limit.max(1) as f32;
-        let full = share >= 0.95;
         let warn = share >= self.warn_at;
+        let percent = (share * 100.).round() as u32;
         let hovered = hovered.filter(|ix| *ix < self.parts.len());
         let colors: Vec<Hsla> = self
             .parts
@@ -405,7 +458,6 @@ impl RenderOnce for ContextUsageGrid {
             .enumerate()
             .map(|(ix, part)| part.color.unwrap_or(palette[ix % palette.len()]))
             .collect();
-        let counts = cell_counts(&sizes, self.limit, self.cells);
         let hover = |ix: usize| {
             let state = state.clone();
             move |hovered: &bool, _: &mut Window, cx: &mut App| {
@@ -420,66 +472,171 @@ impl RenderOnce for ContextUsageGrid {
                 })
             }
         };
+        // Every cell of a field of `count`, in part order, then the empty ones.
+        let fill_cells = |count: usize| {
+            let mut cells: Vec<Option<usize>> = Vec::with_capacity(count);
+            for (ix, n) in cell_counts(&sizes, self.limit, count).iter().enumerate() {
+                cells.extend(std::iter::repeat_n(Some(ix), *n));
+            }
+            cells.resize(count, None);
+            cells
+        };
+        let cell_color = |cell: Option<usize>, index: usize, count: usize| match cell {
+            Some(ix) => {
+                let lit = hovered.is_none_or(|hovered| hovered == ix);
+                colors[ix].opacity(if lit { 1. } else { 0.3 })
+            }
+            None if in_warning_zone(index, count, self.warn_at) => empty_warn,
+            None => empty,
+        };
 
-        // Every cell, in part order, then the empty ones.
-        let mut cells: Vec<Option<usize>> = Vec::with_capacity(self.cells);
-        for (ix, count) in counts.iter().enumerate() {
-            cells.extend(std::iter::repeat_n(Some(ix), *count));
-        }
-        cells.resize(self.cells, None);
-        let cell_field = v_flex()
-            .gap(px(2.))
-            .children(cells.chunks(self.columns).map(|row| {
-                h_flex().gap(px(2.)).children(row.iter().map(|cell| {
-                    let color = match cell {
-                        Some(ix) => {
-                            let lit = hovered.is_none_or(|hovered| hovered == *ix);
-                            colors[*ix].opacity(if lit { 0.85 } else { 0.25 })
-                        }
-                        None => chip,
-                    };
-                    div().flex_1().h(px(7.)).rounded(px(1.5)).bg(color)
+        let compact_button = |inline: bool, cx: &App| {
+            self.on_compact_all.clone().map(|handler| {
+                let label = if self.compacting {
+                    "Compacting…"
+                } else {
+                    "Compact"
+                };
+                let button = Button::new(part(if inline {
+                    "compact-inline"
+                } else {
+                    "compact-all"
                 }))
-            }));
+                .icon(IconName::Minimize)
+                .label(label)
+                .accessibility_label(if self.compacting {
+                    "Compacting context"
+                } else {
+                    "Compact context"
+                })
+                .loading(self.compacting)
+                .disabled(self.compacting)
+                .on_click(move |_, window, cx| handler(window, cx));
+                let button = if inline {
+                    button.xsmall()
+                } else {
+                    button.small()
+                };
+                if warn {
+                    button.custom(
+                        ButtonCustomVariant::new(cx)
+                            .color(warning.opacity(0.15))
+                            .foreground(warning)
+                            .hover(warning.opacity(0.25))
+                            .active(warning.opacity(0.3)),
+                    )
+                } else {
+                    button
+                }
+            })
+        };
+
+        if self.display == ContextDisplay::Inline {
+            const INLINE_CELLS: usize = 20;
+            let cells = fill_cells(INLINE_CELLS);
+            return h_flex()
+                .id(self.id.clone())
+                .gap_2()
+                .text_caption()
+                .text_color(quiet)
+                .when(warn, |this| {
+                    this.child(
+                        Icon::new(CatalogIcon::WarningFilled)
+                            .size(px(14.))
+                            .text_color(warning),
+                    )
+                })
+                .child(
+                    h_flex()
+                        .id(part("meter"))
+                        .flex_none()
+                        .w(px(112.))
+                        .gap(px(1.))
+                        .role(isonomic_ui::Role::Meter)
+                        .aria_label(spoken)
+                        .aria_numeric_value(used as f64)
+                        .children(cells.iter().enumerate().map(|(index, cell)| {
+                            div().flex_1().h(px(10.)).rounded(px(2.)).bg(cell_color(
+                                *cell,
+                                index,
+                                INLINE_CELLS,
+                            ))
+                        })),
+                )
+                .child(
+                    h_flex()
+                        .flex_none()
+                        .font_family(mono)
+                        .child(
+                            div().text_color(if warn { warning } else { ink }).child(
+                                RollingNumber::new(part("inline-used"), tokens_words(used))
+                                    .line_height(px(16.)),
+                            ),
+                        )
+                        .child(format!("\u{a0}/\u{a0}{}", tokens_words(self.limit))),
+                )
+                .when(warn, |this| this.children(compact_button(true, cx)))
+                .refine_style(&self.style)
+                .into_any_element();
+        }
+
         let field = match self.display {
-            ContextDisplay::Cells => cell_field.into_any_element(),
+            ContextDisplay::Cells | ContextDisplay::Inline => {
+                let count = self.cells;
+                let cells = fill_cells(count);
+                v_flex()
+                    .id(part("meter"))
+                    .gap(px(4.))
+                    .role(isonomic_ui::Role::Meter)
+                    .aria_label(spoken)
+                    .aria_numeric_value(used as f64)
+                    .children(cells.chunks(self.columns).enumerate().map(|(row, chunk)| {
+                        let columns = self.columns;
+                        h_flex()
+                            .gap(px(4.))
+                            .children(chunk.iter().enumerate().map(move |(col, cell)| {
+                                div().flex_1().h(px(16.)).rounded(px(3.)).bg(cell_color(
+                                    *cell,
+                                    row * columns + col,
+                                    count,
+                                ))
+                            }))
+                            // A short last row keeps the cells the same width.
+                            .children((chunk.len()..columns).map(|_| div().flex_1().h(px(16.))))
+                    }))
+                    .into_any_element()
+            }
             ContextDisplay::Meter => {
-                let labels: Vec<SharedString> =
-                    self.parts.iter().map(|part| part.label.clone()).collect();
-                let spoken = meter_words(&labels, &sizes, self.limit);
                 let limit = self.limit.max(1) as f32;
                 let segments = sizes.iter().enumerate().map(|(ix, size)| {
                     let lit = hovered.is_none_or(|hovered| hovered == ix);
                     div()
-                        .id(ElementId::NamedChild(
-                            self.id.clone().into(),
-                            format!("segment-{ix}").into(),
-                        ))
+                        .id(part(&format!("segment-{ix}")))
                         .h_full()
                         .flex_basis(relative((*size as f32 / limit).min(1.)))
                         .flex_shrink(1.)
-                        .bg(colors[ix].opacity(if lit { 0.85 } else { 0.25 }))
-                        .when(ix > 0, |this| this.border_l_1().border_color(fill))
+                        .bg(colors[ix].opacity(if lit { 1. } else { 0.3 }))
+                        .when(ix > 0, |this| {
+                            this.border_l_1().border_color(cx.theme().background)
+                        })
                         .on_hover(hover(ix))
                 });
                 v_flex()
                     .gap_1()
                     .child(
                         div()
-                            .id(ElementId::NamedChild(
-                                self.id.clone().into(),
-                                "meter".into(),
-                            ))
+                            .id(part("meter"))
                             .relative()
                             .h(px(10.))
                             .role(isonomic_ui::Role::Meter)
                             .aria_label(spoken)
+                            .aria_numeric_value(used as f64)
                             .child(
                                 h_flex()
                                     .size_full()
                                     .rounded(px(3.))
                                     .overflow_hidden()
-                                    .bg(chip)
+                                    .bg(empty)
                                     .children(segments),
                             )
                             .child(
@@ -519,129 +676,196 @@ impl RenderOnce for ContextUsageGrid {
             }
         };
 
+        // The headline: the tokens used, or the pointed-at part's.
         let (figure, caption) = match hovered {
             Some(ix) => (
                 tokens_words(sizes[ix]),
-                format!("{} tokens", self.parts[ix].label),
+                h_flex()
+                    .child(format!("{} tokens", self.parts[ix].label))
+                    .into_any_element(),
             ),
             None => (
                 tokens_words(used),
-                format!("of {} tokens", tokens_words(self.limit)),
+                h_flex()
+                    .child(format!("of {}\u{a0}·\u{a0}", tokens_words(self.limit)))
+                    .child(RollingNumber::new(part("percent"), format!("{percent}%")))
+                    .child("\u{a0}full")
+                    .into_any_element(),
             ),
         };
-        let percent = (share * 100.).round() as u32;
-        let tag = div()
-            .flex_none()
-            .px_1p5()
-            .rounded(px(5.))
-            .text_label_small()
-            .map(|this| {
-                if full {
-                    this.bg(danger.opacity(0.16))
-                        .child(format!("{percent}%, full"))
-                } else if warn {
-                    this.bg(warning.opacity(0.18)).child(format!("{percent}%"))
-                } else {
-                    this.bg(chip).child(format!("{percent}%"))
-                }
-            });
+        let zone = if self.display == ContextDisplay::Meter && !warn {
+            format!(
+                "{} tokens left",
+                tokens_words(self.limit.saturating_sub(used))
+            )
+        } else {
+            zone_words(used, self.limit, self.warn_at, self.frees)
+        };
 
-        let rows = self.parts.iter().enumerate().map(|(ix, part)| {
-            let items = &part.items;
-            let tokens = &sizes[ix];
-            let is_open = open.contains(&part.id);
-            let has_items = !part.items.is_empty();
-            let compact = part.compactable.then(|| {
-                if part.compacted {
-                    h_flex()
-                        .gap_1()
-                        .text_caption()
-                        .text_color(success)
-                        .child(Icon::new(IconName::Check).xsmall())
-                        .child("Compacted")
-                        .into_any_element()
-                } else {
-                    let id = part.id.clone();
-                    let on_compact = self.on_compact.clone();
-                    Button::new(("compact", ix))
-                        .ghost()
-                        .xsmall()
-                        .icon(IconName::Minimize)
-                        .label("Compact")
-                        .on_click(move |_, window, cx| {
-                            if let Some(handler) = &on_compact {
-                                handler(&id, window, cx);
-                            }
-                        })
-                        .into_any_element()
-                }
-            });
-            let lit = look::hover_fade(
-                ElementId::NamedChild(self.id.clone().into(), format!("head-{ix}").into()),
-                hovered == Some(ix),
-                window,
-                cx,
-            );
-            let head = h_flex()
-                .id(("part", ix))
-                .gap_2()
-                .h(px(30.))
-                .px_1()
-                .rounded(radius)
-                .bg(look::mix(chip.opacity(0.), chip, lit))
-                .on_hover(hover(ix))
-                .when(has_items, |this| {
-                    let state = state.clone();
-                    let id = part.id.clone();
-                    this.cursor_pointer()
-                        .tab_index(0)
-                        .focus_visible(move |s| s.border_1().border_color(ring))
-                        .role(isonomic_ui::Role::Button)
-                        .aria_label(format!(
-                            "{}, {} tokens, {}",
-                            part.label,
-                            tokens_words(*tokens),
-                            if is_open { "open" } else { "closed" }
-                        ))
-                        .aria_expanded(is_open)
-                        .on_click(move |_, _, cx| {
-                            state.update(cx, |state, cx| {
-                                if !state.open.remove(&id) {
-                                    state.open.insert(id.clone());
-                                }
-                                cx.notify();
-                            })
-                        })
-                })
-                .child(div().flex_none().size_2().rounded(px(2.)).bg(colors[ix]))
-                .child(div().min_w_0().truncate().child(part.label.clone()))
-                .when(has_items, |this| {
-                    this.child(
-                        Icon::new(if is_open {
-                            IconName::ChevronUp
-                        } else {
-                            IconName::ChevronDown
-                        })
-                        .xsmall()
-                        .text_color(quiet),
+        let model_tag = self.model.clone().map(|model| {
+            div()
+                .flex_none()
+                .h(px(20.))
+                .px_2()
+                .flex()
+                .items_center()
+                .rounded_full()
+                .bg(look::ink::wash_strong(cx))
+                .font_family(mono.clone())
+                .text_size(px(11.))
+                .line_height(px(16.))
+                .text_color(ink)
+                .child(model)
+        });
+        let head = h_flex()
+            .mb_1()
+            .gap_3()
+            .justify_between()
+            .child(
+                h_flex()
+                    .min_w_0()
+                    .gap_2()
+                    .child(
+                        div()
+                            .min_w_0()
+                            .truncate()
+                            .text_body()
+                            .text_color(quiet)
+                            .child(self.title.clone()),
                     )
-                })
-                .child(div().flex_1())
-                .children(compact)
-                .child(
-                    div()
-                        .flex_none()
-                        .w(px(48.))
-                        .text_right()
-                        .font_medium()
-                        .child(tokens_words(*tokens)),
-                );
-            let list = (is_open && has_items).then(|| {
-                v_flex()
-                    .pl(px(22.))
-                    .children(items.iter().map(|item| {
+                    .children(model_tag),
+            )
+            .children(compact_button(false, cx));
+
+        let rows: Vec<_> = self
+            .parts
+            .iter()
+            .enumerate()
+            .map(|(ix, budget)| {
+                let items = &budget.items;
+                let tokens = &sizes[ix];
+                let is_open = open.contains(&budget.id);
+                let has_items = !budget.items.is_empty();
+                let compact = budget.compactable.then(|| {
+                    if budget.compacted {
+                        h_flex()
+                            .gap_1()
+                            .text_caption()
+                            .text_color(success)
+                            .child(Icon::new(IconName::Check).xsmall())
+                            .child("Compacted")
+                            .into_any_element()
+                    } else {
+                        let id = budget.id.clone();
+                        let on_compact = self.on_compact.clone();
+                        Button::new(("compact", ix))
+                            .ghost()
+                            .xsmall()
+                            .icon(IconName::Minimize)
+                            .label("Compact")
+                            .on_click(move |_, window, cx| {
+                                if let Some(handler) = &on_compact {
+                                    handler(&id, window, cx);
+                                }
+                            })
+                            .into_any_element()
+                    }
+                });
+                let lit =
+                    look::hover_fade(part(&format!("head-{ix}")), hovered == Some(ix), window, cx);
+                let wash = look::ink::wash(cx);
+                let head = h_flex()
+                    .id(("part", ix))
+                    .items_start()
+                    .gap(px(10.))
+                    .py_1()
+                    .px_1()
+                    .rounded(radius)
+                    .bg(look::mix(wash.opacity(0.), wash, lit))
+                    .on_hover(hover(ix))
+                    .when(has_items, |this| {
+                        let state = state.clone();
+                        let id = budget.id.clone();
+                        this.pressable(true)
+                            .tab_index(0)
+                            .focus_visible(move |s| s.border_1().border_color(ring))
+                            .role(isonomic_ui::Role::Button)
+                            .aria_label(format!(
+                                "{}, {} tokens, {}",
+                                budget.label,
+                                tokens_words(*tokens),
+                                if is_open { "open" } else { "closed" }
+                            ))
+                            .aria_expanded(is_open)
+                            .on_click(move |_, _, cx| {
+                                state.update(cx, |state, cx| {
+                                    if !state.open.remove(&id) {
+                                        state.open.insert(id.clone());
+                                    }
+                                    cx.notify();
+                                })
+                            })
+                    })
+                    .child(
+                        div()
+                            .flex_none()
+                            .mt(px(5.))
+                            .size(px(10.))
+                            .rounded(px(3.))
+                            .bg(colors[ix]),
+                    )
+                    .child(
+                        v_flex()
+                            .flex_1()
+                            .min_w_0()
+                            .child(
+                                h_flex()
+                                    .gap_1()
+                                    .min_w_0()
+                                    .child(div().min_w_0().truncate().child(budget.label.clone()))
+                                    .when(budget.locked, |this| {
+                                        this.child(
+                                            Icon::new(CatalogIcon::LockedFilled)
+                                                .size(px(12.))
+                                                .text_color(quiet),
+                                        )
+                                    })
+                                    .when(has_items, |this| {
+                                        this.child(
+                                            Icon::new(if is_open {
+                                                IconName::ChevronUp
+                                            } else {
+                                                IconName::ChevronDown
+                                            })
+                                            .xsmall()
+                                            .text_color(quiet),
+                                        )
+                                    }),
+                            )
+                            .when_some(budget.detail.clone(), |this, detail| {
+                                this.child(
+                                    div()
+                                        .truncate()
+                                        .text_caption()
+                                        .text_color(quiet)
+                                        .child(detail),
+                                )
+                            }),
+                    )
+                    .children(compact)
+                    .child(
+                        div()
+                            .flex_none()
+                            .font_family(mono.clone())
+                            .text_caption()
+                            .line_height(px(20.))
+                            .text_color(quiet)
+                            .child(tokens_words(*tokens)),
+                    );
+                let list = (is_open && has_items).then(|| {
+                    v_flex().pl(px(24.)).children(items.iter().map(|item| {
                         let on_remove = self.on_remove_item.clone();
-                        let (part_id, item_id) = (part.id.clone(), item.id.clone());
+                        let (part_id, item_id) = (budget.id.clone(), item.id.clone());
                         h_flex()
                             .gap_2()
                             .h(px(26.))
@@ -655,8 +879,13 @@ impl RenderOnce for ContextUsageGrid {
                                     .truncate()
                                     .child(item.label.clone()),
                             )
-                            .child(div().text_color(quiet).child(tokens_words(item.tokens)))
-                            .when(!part.locked, |this| {
+                            .child(
+                                div()
+                                    .font_family(mono.clone())
+                                    .text_color(quiet)
+                                    .child(tokens_words(item.tokens)),
+                            )
+                            .when(!budget.locked, |this| {
                                 this.child(
                                     Button::new(SharedString::from(format!(
                                         "remove-{part_id}-{item_id}"
@@ -675,148 +904,77 @@ impl RenderOnce for ContextUsageGrid {
                                 )
                             })
                     }))
-                    .when(items.is_empty(), |this| {
-                        this.child(
-                            div()
-                                .h(px(26.))
-                                .text_caption()
-                                .text_color(quiet)
-                                .child("Nothing left"),
-                        )
-                    })
-            });
-            v_flex().child(head).children(list)
-        });
-        let rows: Vec<_> = rows.collect();
+                });
+                v_flex().child(head).children(list)
+            })
+            .collect();
 
-        let left = self.limit.saturating_sub(used);
-        let footer_words = if full {
-            "Nearly full: remove something or compact".to_string()
-        } else {
-            format!("{} left", tokens_words(left))
-        };
-        let warning_note = self
-            .on_compact_all
-            .is_some()
-            .then(|| limit_warning(used, self.limit, self.warn_at, self.frees))
-            .flatten()
-            .map(|(title, words)| {
-                Alert::warning(
-                    ElementId::NamedChild(self.id.clone().into(), "warning".into()),
-                    words,
-                )
-                .small()
-                .title(title)
-            });
-        let compact_all = self
-            .on_compact_all
-            .clone()
-            .filter(|_| warn || self.compacting)
-            .map(|handler| {
-                Button::new((self.id.clone(), "compact-all"))
-                    .when(full, |this| this.primary())
-                    .when(!full, |this| this.outline())
-                    .small()
-                    .icon(IconName::Minimize)
-                    .label(if self.compacting {
-                        "Compacting…"
-                    } else {
-                        "Compact"
-                    })
-                    .loading(self.compacting)
-                    .disabled(self.compacting)
-                    .on_click(move |_, window, cx| handler(window, cx))
-            });
         let action = self.action.map(|(label, handler)| {
-            Button::new((self.id.clone(), "action"))
-                .outline()
+            Button::new(part("action"))
+                .ghost()
                 .small()
                 .label(label)
                 .on_click(move |_, window, cx| handler(window, cx))
         });
 
-        v_flex()
+        shell(cx)
             .id(self.id.clone())
-            .w_full()
-            .max_w(px(380.))
-            .rounded(radius_lg)
-            .bg(fill)
+            .max_w(px(448.))
             .text_color(ink)
             .text_body()
-            .line_height(relative(1.4))
-            .shadow(resting_shadow(cx))
+            .role(isonomic_ui::Role::Group)
+            .aria_label(self.title.clone())
             .child(
-                v_flex()
-                    .gap_3()
+                panel(cx)
                     .p_4()
+                    .child(head)
                     .child(
                         h_flex()
+                            .mb_4()
+                            .items_baseline()
                             .gap_2()
                             .child(
-                                div()
-                                    .flex_1()
-                                    .min_w_0()
-                                    .truncate()
-                                    .font_medium()
-                                    .child(self.title),
-                            )
-                            .children(self.model.map(|model| {
                                 div()
                                     .flex_none()
-                                    .px_1p5()
-                                    .rounded(px(5.))
-                                    .bg(chip)
-                                    .text_caption()
-                                    .text_color(quiet)
-                                    .child(model)
-                            })),
-                    )
-                    .child(
-                        h_flex()
-                            .items_end()
-                            .gap_2()
-                            .child(
-                                div()
-                                    .text_2xl()
+                                    .font_family(mono)
+                                    .text_size(px(32.))
                                     .font_medium()
-                                    .line_height(relative(1.1))
-                                    .child(figure),
+                                    .text_color(if warn { warning } else { ink })
+                                    .child(
+                                        RollingNumber::new(part("used"), figure)
+                                            .line_height(px(40.)),
+                                    ),
                             )
                             .child(
                                 div()
-                                    .flex_1()
                                     .min_w_0()
                                     .truncate()
+                                    .text_body()
                                     .text_color(quiet)
                                     .child(caption),
-                            )
-                            .child(tag),
+                            ),
                     )
                     .child(field)
-                    .children(warning_note)
-                    .child(v_flex().children(rows)),
-            )
-            .child(
-                h_flex()
-                    .gap_3()
-                    .min_h(px(44.))
-                    .px_4()
-                    .py_2()
-                    .border_t_1()
-                    .border_color(line)
                     .child(
-                        div()
-                            .flex_1()
-                            .min_w_0()
-                            .truncate()
+                        h_flex()
+                            .mt_3()
+                            .gap_1p5()
                             .text_caption()
                             .text_color(if warn { warning } else { quiet })
-                            .child(footer_words),
-                    )
-                    .children(compact_all)
-                    .children(action),
+                            .when(warn, |this| {
+                                this.child(
+                                    Icon::new(CatalogIcon::WarningFilled)
+                                        .size(px(14.))
+                                        .flex_none(),
+                                )
+                            })
+                            .child(div().min_w_0().child(zone)),
+                    ),
             )
+            .child(v_flex().px_3().py_3().children(rows))
+            .children(action.map(|action| h_flex().px_1p5().pb_1p5().child(action)))
             .refine_style(&self.style)
+            .into_any_element()
     }
 }
 
@@ -827,8 +985,9 @@ mod tests {
     #[test]
     fn token_counts_shorten() {
         assert_eq!(tokens_words(950), "950");
-        assert_eq!(tokens_words(4200), "4.2K");
-        assert_eq!(tokens_words(200_000), "200K");
+        assert_eq!(tokens_words(4200), "4.2k");
+        assert_eq!(tokens_words(23_500), "23.5k");
+        assert_eq!(tokens_words(200_000), "200k");
         assert_eq!(tokens_words(1_250_000), "1.3M");
     }
 
@@ -845,7 +1004,7 @@ mod tests {
         assert_eq!(title, "Context is nearly full");
         assert_eq!(
             words,
-            "84% used, 16K tokens left. Older turns will be dropped soon. Compacting frees about 30K."
+            "84% used, 16.0k tokens left. Older turns will be dropped soon. Compacting frees about 30.0k."
         );
         let (title, words) = limit_warning(97_000, 100_000, 0.8, Some(0)).unwrap();
         assert_eq!(title, "Context is full");
@@ -857,7 +1016,31 @@ mod tests {
         let labels: Vec<SharedString> = vec!["Tools".into(), "Files".into(), "Notes".into()];
         assert_eq!(
             meter_words(&labels, &[9_800, 0, 2_700], 128_000),
-            "12.5K of 128K tokens used, 10%, Tools 9.8K, Notes 2.7K"
+            "12.5k of 128k tokens used, 10%, Tools 9.8k, Notes 2.7k"
+        );
+    }
+
+    #[test]
+    fn empty_cells_past_the_warning_share_are_tinted() {
+        assert!(!in_warning_zone(79, 100, 0.8));
+        assert!(in_warning_zone(80, 100, 0.8));
+        assert!(in_warning_zone(16, 20, 0.8));
+        assert!(!in_warning_zone(15, 20, 0.8));
+    }
+
+    #[test]
+    fn the_line_under_the_field_explains_the_tint_or_the_room_left() {
+        assert_eq!(
+            zone_words(41_900, 200_000, 0.8, None),
+            "Tinted cells mark the last 20%"
+        );
+        assert_eq!(
+            zone_words(170_000, 200_000, 0.8, Some(70_000)),
+            "In the warning zone, 30.0k tokens left. Compacting frees about 70.0k"
+        );
+        assert_eq!(
+            zone_words(210_000, 200_000, 0.8, None),
+            "In the warning zone, 0 tokens left"
         );
     }
 
