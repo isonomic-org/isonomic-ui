@@ -338,7 +338,11 @@ impl Render for SliderStory {
                                             .child(format!("${}", self.slider3.read(cx).value())),
                                     ),
                             )
-                            .child(Slider::new(&self.slider3).disabled(self.disabled)),
+                            .child(
+                                Slider::new(&self.slider3)
+                                    .striped(true)
+                                    .disabled(self.disabled),
+                            ),
                     ),
             )
             .child(

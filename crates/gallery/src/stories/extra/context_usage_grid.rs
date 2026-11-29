@@ -4,7 +4,7 @@
 //! Gallery story for the context usage grid.
 
 use crate::Story;
-use isonomic_ui::component::{ActiveTheme as _, v_flex};
+use isonomic_ui::component::{ActiveTheme as _, TextRole as _, h_flex, v_flex};
 use isonomic_ui::{
     App, AppContext as _, Context, Entity, IntoElement, ParentElement as _, Render, SharedString,
     Styled as _, Task, Window, div, px,
@@ -26,7 +26,8 @@ const FILES: [(&str, &str, u64); 3] = [
 ///
 /// Under it, the same budget as a slim meter for a coding session close to
 /// its limit: the warning offers to compact everything, shows it working
-/// for a moment, then the conversation shrinks.
+/// for a moment, then the conversation shrinks. Last, the same session as
+/// an inline row in a composer's footer.
 pub struct ContextUsageGridStory {
     removed: Vec<SharedString>,
     compacted: bool,
@@ -83,15 +84,20 @@ impl Render for ContextUsageGridStory {
             .child(
                 ContextUsageGrid::new("assistant-context", 128_000)
                     .model("ledger-large")
-                    .part(BudgetPart::new("rules", "Instructions", 3_100).locked(true))
-                    .part(BudgetPart::new("tools", "Tools", 9_800))
+                    .part(
+                        BudgetPart::new("rules", "Instructions", 3_100)
+                            .detail("house rules")
+                            .locked(true),
+                    )
+                    .part(BudgetPart::new("tools", "Tools", 9_800).detail("12 tools"))
                     .part(files)
                     .part(
                         BudgetPart::new("chat", "Conversation", chat)
+                            .detail("31 turns")
                             .compactable(true)
                             .compacted(self.compacted),
                     )
-                    .part(BudgetPart::new("notes", "Saved notes", 2_700))
+                    .part(BudgetPart::new("notes", "Saved notes", 2_700).detail("4 notes"))
                     .on_remove_item(move |_, item, _, cx| {
                         let item = item.clone();
                         let name = FILES
@@ -174,6 +180,61 @@ impl Render for ContextUsageGridStory {
                             cx.notify();
                         })
                     })
+            })
+            .child(div().h(px(12.)))
+            .child({
+                let compact = cx.entity();
+                let history = if self.meter_compacted {
+                    21_000
+                } else {
+                    148_500
+                };
+                let theme = cx.theme();
+                v_flex()
+                    .w_full()
+                    .max_w(px(576.))
+                    .p(px(6.))
+                    .rounded(px(22.))
+                    .bg(theme.muted)
+                    .child(
+                        div()
+                            .px_4()
+                            .pt(px(14.))
+                            .pb_6()
+                            .rounded(px(16.))
+                            .bg(theme.background)
+                            .text_body()
+                            .text_color(theme.muted_foreground)
+                            .child("Move the invoice exporter onto the new ledger format…"),
+                    )
+                    .child(
+                        h_flex()
+                            .justify_between()
+                            .gap_3()
+                            .px(px(14.))
+                            .py(px(10.))
+                            .child(
+                                div()
+                                    .text_caption()
+                                    .text_color(theme.muted_foreground)
+                                    .child("exporter.rs"),
+                            )
+                            .child(
+                                ContextUsageGrid::new("composer-meter", 200_000)
+                                    .display(ContextDisplay::Inline)
+                                    .part(BudgetPart::new("rules", "Instructions", 4_200))
+                                    .part(BudgetPart::new("tools", "Tools", 12_600))
+                                    .part(BudgetPart::new("repo", "Open files", 18_900))
+                                    .part(BudgetPart::new("chat", "Conversation", history))
+                                    .compacting(self.meter_compacting)
+                                    .on_compact_all(move |_, cx| {
+                                        compact.update(cx, |this, cx| {
+                                            this.meter_compacted = true;
+                                            cx.notify();
+                                        })
+                                    }),
+                            ),
+                    )
             })
     }
 }

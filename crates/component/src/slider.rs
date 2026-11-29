@@ -186,6 +186,7 @@ pub struct Slider {
     step_marks: bool,
     value_label: SliderValueLabel,
     format_value: Option<ValueFormatter>,
+    striped: bool,
 }
 
 impl Slider {
@@ -204,7 +205,15 @@ impl Slider {
             step_marks: false,
             value_label: SliderValueLabel::default(),
             format_value: None,
+            striped: false,
         }
+    }
+
+    /// Draw diagonal stripes over the filled part of the track, like a
+    /// striped progress bar.
+    pub fn striped(mut self, striped: bool) -> Self {
+        self.striped = striped;
+        self
     }
 
     /// Draws a dot on the track at each mark, and its label beneath.
@@ -338,6 +347,7 @@ impl RenderOnce for Slider {
             percentage.clone()
         };
 
+        let striped = self.striped;
         let bar_color = self
             .style
             .background
@@ -619,7 +629,16 @@ impl RenderOnce for Slider {
                                         this.w_full().bottom(bar_start).top(bar_end)
                                     })
                                     .bg(bar_color)
-                                    .rounded_full_style(cx),
+                                    .rounded_full_style(cx)
+                                    .when(striped, |this| {
+                                        this.overflow_hidden().child(div().absolute().inset_0().bg(
+                                            gpui::pattern_slash(
+                                                cx.theme().tokens.primary_foreground.opacity(0.16),
+                                                3.,
+                                                4.,
+                                            ),
+                                        ))
+                                    }),
                             )
                             .children(mark_elements)
                             .children(mark_labels)

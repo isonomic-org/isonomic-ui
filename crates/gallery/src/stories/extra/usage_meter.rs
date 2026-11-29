@@ -12,7 +12,7 @@ use isonomic_ui::{
     Styled as _, Window, div,
 };
 use isonomic_ui_extra::usage_meter::{
-    UsageHistory, UsageLevel, UsageLimit, UsageMeter, UsageModel, UsagePart,
+    UsageHistory, UsageLevel, UsageLimit, UsageMeter, UsageModel, UsagePart, UsageSummary,
 };
 
 /// Tokens (thousands) a day for three made-up models over 18 days, with the
@@ -46,7 +46,9 @@ const MODEL_DAYS: [(&str, f64, [f64; 18]); 3] = [
 
 /// Shows a month with room left and a month that ran low, switched by period,
 /// and under it a team's model spend over a month against its budget, by model,
-/// on pace to run over.
+/// on pace to run over. Last, the standalone summary card for one week of
+/// the same models, up on the week before, and the eighteen days so far
+/// close to their budget.
 pub struct UsageMeterStory {
     period: SharedString,
     last: SharedString,
@@ -173,6 +175,34 @@ impl Render for UsageMeterStory {
                     .part(UsagePart::new("Medium", 4_720_000. * 0.2).color(colors[1]))
                     .part(UsagePart::new("Small", 9_870_000. * 0.2).color(colors[2]))
                     .history(history)
+            })
+            .child({
+                let week = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+                let history = MODEL_DAYS.iter().fold(
+                    UsageHistory::new(week).budget(60.),
+                    |history, (name, price, days)| {
+                        history.model(UsageModel::new(
+                            *name,
+                            days[..7].iter().map(|k| (k * 1000., k * price * 2.5)),
+                        ))
+                    },
+                );
+                UsageSummary::new("week-usage", history).previous_cost(26.4)
+            })
+            .child({
+                let days: Vec<String> = (1..=18).map(|d| format!("Jun {d}")).collect();
+                let history = MODEL_DAYS.iter().fold(
+                    UsageHistory::new(days).budget(110.),
+                    |history, (name, price, days)| {
+                        history.model(UsageModel::new(
+                            *name,
+                            days.iter().map(|k| (k * 1000., k * price * 1.4)),
+                        ))
+                    },
+                );
+                UsageSummary::new("month-usage", history)
+                    .previous_cost(98.)
+                    .budget_label("June budget")
             })
     }
 }

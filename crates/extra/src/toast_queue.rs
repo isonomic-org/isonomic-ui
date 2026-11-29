@@ -21,7 +21,9 @@ use isonomic_ui::component::look;
 use isonomic_ui::component::{
     ActiveTheme as _, Icon, IconName, Sizable as _, StyledExt as _,
     button::{Button, ButtonVariants as _},
-    h_flex, v_flex,
+    h_flex,
+    spinner::Spinner,
+    v_flex,
 };
 use isonomic_ui::{
     Context, ElementId, EventEmitter, InteractiveElement as _, IntoElement, MouseButton,
@@ -45,6 +47,9 @@ pub struct Toast {
     pub action: Option<SharedString>,
     /// An optional second, quieter action, such as "View".
     pub second_action: Option<SharedString>,
+    /// Whether it stands for work still under way: a spinner in place of
+    /// the icon, and it stays until updated or closed.
+    pub loading: bool,
 }
 
 impl Toast {
@@ -56,7 +61,16 @@ impl Toast {
             body: None,
             action: None,
             second_action: None,
+            loading: false,
         }
+    }
+
+    /// Mark it as work under way, such as "Exporting the ledger": it shows a
+    /// spinner and stays until [`ToastQueue::update`] settles it or it is
+    /// closed.
+    pub fn loading(mut self, loading: bool) -> Self {
+        self.loading = loading;
+        self
     }
 
     /// Add a second line.
@@ -108,8 +122,12 @@ pub fn folded_widths(shown: usize, width: f32) -> Vec<f32> {
         .collect()
 }
 
-/// How long a notice stays: errors until closed, notices with an action longer.
+/// How long a notice stays: errors and work under way until closed or
+/// settled, notices with an action longer.
 pub fn stay_for(toast: &Toast) -> Option<Duration> {
+    if toast.loading {
+        return None;
+    }
     match (toast.tone, toast.action.is_some()) {
         (Tone::Danger, _) => None,
         (_, true) => Some(Duration::from_secs(8)),
@@ -207,6 +225,20 @@ impl ToastQueue {
         });
         cx.notify();
         id
+    }
+
+    /// Change a notice in place, such as work under way that has finished
+    /// or failed. Its stay starts again from the new contents. Returns
+    /// whether the notice was still there.
+    pub fn update(&mut self, id: u64, toast: Toast, cx: &mut Context<Self>) -> bool {
+        let timer = stay_for(&toast).map(|wait| self.timer(id, wait, cx));
+        let Some(entry) = self.entries.iter_mut().find(|e| e.id == id) else {
+            return false;
+        };
+        entry.toast = toast;
+        entry._timer = timer;
+        cx.notify();
+        true
     }
 
     /// Take a notice away.
@@ -353,7 +385,13 @@ impl Render for ToastQueue {
                             this.start_swipe(id, event, cx)
                         }),
                     )
-                    .child(Icon::new(icon).small().text_color(tone).mt_0p5())
+                    .map(|this| {
+                        if toast.loading {
+                            this.child(div().mt_0p5().child(Spinner::new().small().color(quiet)))
+                        } else {
+                            this.child(Icon::new(icon).small().text_color(tone).mt_0p5())
+                        }
+                    })
                     .child(
                         v_flex()
                             .flex_1()
@@ -471,6 +509,10 @@ mod tests {
         assert_eq!(
             stay_for(&Toast::new(Tone::Info, "Saved").body("All changes")),
             Some(Duration::from_secs(5))
+        );
+        assert_eq!(
+            stay_for(&Toast::new(Tone::Info, "Exporting").loading(true)),
+            None
         );
         assert_eq!(shown_and_waiting(5, 3), (3, 2));
         assert_eq!(shown_and_waiting(2, 3), (2, 0));
