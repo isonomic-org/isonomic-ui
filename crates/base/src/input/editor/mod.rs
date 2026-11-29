@@ -252,6 +252,17 @@ impl crate::input::InputExtras for super::EditorExtras {
         self.decorations.iter().collect()
     }
 
+    fn line_decorations(
+        &self,
+        lines: std::ops::Range<usize>,
+        cx: &App,
+    ) -> Vec<super::LineDecoration> {
+        if self.line_decorations.is_empty() {
+            return Vec::new();
+        }
+        self.line_decorations.collect(lines, cx)
+    }
+
     fn range_decorations(&self, ranges: &[std::ops::Range<usize>]) -> Vec<&super::RangeDecoration> {
         self.range_decorations.intersecting(ranges)
     }

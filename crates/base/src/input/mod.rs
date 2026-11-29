@@ -38,6 +38,8 @@ mod indent;
 #[path = "base/inline_tokens.rs"]
 mod inline_tokens;
 mod input;
+#[path = "editor/line_decorations.rs"]
+mod line_decorations;
 #[path = "base/token_presentation.rs"]
 mod token_presentation;
 pub use inline_tokens::{InlineToken, InlineTokenError, InlineTokenSpan, InputContent};
@@ -118,6 +120,7 @@ pub(crate) use language::EditorLanguage;
 pub use language::{LanguageProvider, set_language_config, set_language_provider};
 pub(crate) use language_config::LanguageConfig;
 pub use language_config::{AutoClosingPair, BracketPair, IndentationRules};
+pub use line_decorations::{LineDecoration, LineDecorationProvider, LineDecorationsId};
 pub use lsp::{
     CodeActionItem, CodeActionMenuState, CodeActionProvider, CompletionHighlighter,
     CompletionMenuOptions, CompletionMenuState, CompletionProvider, DefinitionProvider,

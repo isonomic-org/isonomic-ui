@@ -86,6 +86,15 @@ pub trait InputExtras: Default + 'static {
         Vec::new()
     }
 
+    /// Whole-line decorations of buffer lines within `lines`, sorted by line.
+    fn line_decorations(
+        &self,
+        _lines: std::ops::Range<usize>,
+        _cx: &gpui::App,
+    ) -> Vec<super::LineDecoration> {
+        Vec::new()
+    }
+
     /// Geometric decorations intersecting visible, non-folded buffer spans.
     fn range_decorations(&self, _ranges: &[std::ops::Range<usize>]) -> Vec<&RangeDecoration> {
         Vec::new()
@@ -412,6 +421,7 @@ pub struct EditorExtras {
     pub(crate) gutter_decorations: DecorationCollections<GutterDecoration>,
     pub(crate) gutter_decorations_width: gpui::Pixels,
     pub(crate) overview_ruler_decorations: DecorationCollections<OverviewRulerDecoration>,
+    pub(crate) line_decorations: super::line_decorations::LineDecorationProviders,
     pub(crate) inline_completion: InlineCompletion,
     pub(crate) context_menu_content: ContextMenuContent,
     pub(crate) hover_popover: Option<HoverPopoverState>,
@@ -428,6 +438,7 @@ impl Default for EditorExtras {
             gutter_decorations: DecorationCollections::default(),
             gutter_decorations_width: gpui::px(3.),
             overview_ruler_decorations: DecorationCollections::default(),
+            line_decorations: Default::default(),
             inline_completion: InlineCompletion::default(),
             context_menu_content: ContextMenuContent::default(),
             hover_popover: None,

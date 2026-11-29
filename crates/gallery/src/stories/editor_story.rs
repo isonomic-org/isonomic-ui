@@ -265,6 +265,23 @@ impl EditorStory {
                 cx,
             )
         });
+        // The same lines as whole-row bands, the way a diff view shows them.
+        decorations_state.update(cx, |state, cx| {
+            state.add_line_decorations(
+                move |lines: std::ops::Range<usize>, _: &App| {
+                    [(2, modified), (3, added)]
+                        .into_iter()
+                        .filter(|(line, _)| lines.contains(line))
+                        .map(|(line, color)| {
+                            LineDecoration::new(line)
+                                .with_background(color.opacity(0.1))
+                                .with_gutter(color.opacity(0.16))
+                        })
+                        .collect()
+                },
+                cx,
+            )
+        });
         let overview_ruler_decorations = decorations_state.update(cx, |state, cx| {
             let mark = |range, color: isonomic_ui::Hsla| {
                 OverviewRulerDecoration::new(range)
