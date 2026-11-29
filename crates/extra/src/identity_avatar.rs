@@ -247,7 +247,7 @@ impl RenderOnce for IdentityAvatar {
                 .flex()
                 .items_center()
                 .justify_center()
-                .rounded(px(size * 0.28))
+                .rounded(px(size * 0.3))
                 .bg(accent.opacity(0.14))
                 .child(
                     Icon::new(IconName::Bot)
@@ -293,7 +293,7 @@ impl RenderOnce for IdentityAvatar {
                 .left(px(-3.))
                 .size(px(size + 6.))
                 .rounded(if self.who.agent {
-                    px(size * 0.28 + 3.)
+                    px(size * 0.3 + 3.)
                 } else {
                     px(size)
                 })
