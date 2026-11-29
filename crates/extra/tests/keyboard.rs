@@ -446,3 +446,72 @@ fn the_org_chart_walks_the_tree_and_opens_a_card(cx: &mut TestAppContext) {
     press("up", cx);
     assert_eq!(cursor(cx).as_deref(), Some("lead"));
 }
+
+struct WorkbenchHarness {
+    bench: Entity<isonomic_ui_extra::agent_workbench::AgentWorkbench>,
+}
+
+impl Render for WorkbenchHarness {
+    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+        div().size_full().p_4().child(self.bench.clone())
+    }
+}
+
+#[isonomic_ui::test]
+fn the_workbench_opens_and_closes_an_info_card_from_the_keyboard(cx: &mut TestAppContext) {
+    use isonomic_ui_extra::agent_workbench::{
+        AgentWorkbench, WorkbenchAgent, WorkbenchStep, WorkbenchTarget, WorkbenchTool,
+        WorkbenchUser,
+    };
+
+    let slot = std::rc::Rc::new(std::cell::RefCell::new(None));
+    let keep = slot.clone();
+    let window = open_view(cx, move |cx| {
+        let bench = cx.new(|cx| {
+            AgentWorkbench::new(
+                WorkbenchUser::new("Ada", "Book a room"),
+                WorkbenchAgent::new("helper", "Helper").detail("Model", "Fast"),
+                cx,
+            )
+            .tools(vec![WorkbenchTool::new(
+                "calendar",
+                "Calendar",
+                isonomic_ui::assets::IconName::Calendar,
+            )])
+            .steps(vec![
+                WorkbenchStep::new("a", "Finding a room")
+                    .tool("calendar")
+                    .running(true),
+            ])
+        });
+        *keep.borrow_mut() = Some(bench.clone());
+        cx.new(|_| WorkbenchHarness { bench })
+    });
+    let bench = slot.borrow().clone().expect("workbench built");
+    let press = |key: &str, cx: &mut TestAppContext| {
+        cx.update_window(window.into(), |_, window, cx| {
+            window.press(key, cx);
+            window.render_frame(cx);
+        })
+        .unwrap();
+        cx.run_until_parked();
+    };
+    cx.update_window(window.into(), |_, window, cx| {
+        window.render_frame(cx);
+        window.focus_next(cx);
+        window.render_frame(cx);
+    })
+    .unwrap();
+    let opened = |cx: &mut TestAppContext| cx.update(|cx| bench.read(cx).opened().cloned());
+    press("enter", cx);
+    assert_eq!(opened(cx), Some(WorkbenchTarget::Agent));
+    press("escape", cx);
+    assert_eq!(opened(cx), None);
+    press("tab", cx);
+    press("space", cx);
+    assert_eq!(opened(cx), Some(WorkbenchTarget::Tool("calendar".into())));
+    cx.update_window(window.into(), |_, window, _| {
+        assert!(window.try_find_by_label("Calendar details").is_some());
+    })
+    .unwrap();
+}
