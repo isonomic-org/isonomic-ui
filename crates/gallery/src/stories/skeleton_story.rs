@@ -59,7 +59,10 @@ impl Render for SkeletonStory {
             .gap_6()
             .child(
                 section("Text")
-                    .description("Represents an avatar and text while profile content loads.")
+                    .description(
+                        "Represents an avatar and text while profile content loads; each line \
+                         pulses a moment after the one above.",
+                    )
                     .w(px(360.))
                     .child(
                         isonomic_ui::component::h_flex()
@@ -79,7 +82,11 @@ impl Render for SkeletonStory {
                                         Skeleton::new().w_full().h_4().rounded(cx.theme().radius),
                                     )
                                     .child(
-                                        Skeleton::new().w_2_3().h_4().rounded(cx.theme().radius),
+                                        Skeleton::new()
+                                            .stagger(1)
+                                            .w_2_3()
+                                            .h_4()
+                                            .rounded(cx.theme().radius),
                                     ),
                             ),
                     ),
@@ -102,11 +109,13 @@ impl Render for SkeletonStory {
                                     .gap_2()
                                     .child(
                                         Skeleton::new()
+                                            .stagger(ix * 2)
                                             .w(isonomic_ui::relative([0.5, 0.65, 0.4][ix])),
                                     )
                                     .child(
                                         Skeleton::new()
                                             .secondary()
+                                            .stagger(ix * 2 + 1)
                                             .w(isonomic_ui::relative([0.8, 0.7, 0.85][ix])),
                                     ),
                             )
@@ -133,6 +142,7 @@ impl Render for SkeletonStory {
                                     )
                                     .child(
                                         Skeleton::new()
+                                            .stagger(1)
                                             .w(px(200.))
                                             .h_4()
                                             .rounded(cx.theme().radius),

@@ -16,6 +16,20 @@ pub struct Skeleton {
     secondary: bool,
     circle: Option<gpui::Pixels>,
     announce: Option<(ElementId, SharedString)>,
+    delay: Duration,
+}
+
+/// How long one pulse takes, from full to half strength and back.
+const PULSE_PERIOD: Duration = Duration::from_secs(2);
+
+/// The lag between one line of a placeholder and the next, so a stack of
+/// lines pulses as a wave rather than all at once.
+pub const SKELETON_STAGGER: Duration = Duration::from_millis(120);
+
+/// Where in its pulse a block that lags by `delay` is when the shared clock
+/// is at `t`, both as fractions of a pulse.
+fn lagged_phase(t: f32, delay: Duration) -> f32 {
+    (t - delay.as_secs_f32() / PULSE_PERIOD.as_secs_f32()).rem_euclid(1.)
 }
 
 impl Skeleton {
@@ -26,7 +40,20 @@ impl Skeleton {
             secondary: false,
             circle: None,
             announce: None,
+            delay: Duration::ZERO,
         }
+    }
+
+    /// Pulse `delay` behind a block without one.
+    pub fn delay(mut self, delay: Duration) -> Self {
+        self.delay = delay;
+        self
+    }
+
+    /// Pulse as line `index` of a stack: each line lags the one above it by
+    /// [`SKELETON_STAGGER`], so the stack pulses top to bottom.
+    pub fn stagger(self, index: usize) -> Self {
+        self.delay(SKELETON_STAGGER * index as u32)
     }
 
     /// Set use secondary color.
@@ -74,6 +101,7 @@ impl RenderOnce for Skeleton {
         let style = &self.style;
         let circle = self.circle;
         let still = cx.reduce_motion();
+        let delay = self.delay;
         match self.announce {
             Some((id, label)) => pulse(
                 div().id(id).role(Role::ProgressIndicator).aria_label(label),
@@ -81,8 +109,9 @@ impl RenderOnce for Skeleton {
                 circle,
                 style,
                 still,
+                delay,
             ),
-            None => pulse(div(), color, circle, style, still),
+            None => pulse(div(), color, circle, style, still, delay),
         }
     }
 }
@@ -95,6 +124,7 @@ fn pulse<E>(
     circle: Option<gpui::Pixels>,
     style: &StyleRefinement,
     still: bool,
+    delay: Duration,
 ) -> gpui::AnyElement
 where
     E: Styled + IntoElement + 'static,
@@ -114,11 +144,12 @@ where
     if still {
         return el.into_any_element();
     }
+    let wave = bounce(ease_in_out);
     el.with_animation(
         "skeleton",
-        Animation::new(Duration::from_secs(2))
+        Animation::new(PULSE_PERIOD)
             .repeat()
-            .with_easing(bounce(ease_in_out)),
+            .with_easing(move |t| wave(lagged_phase(t, delay))),
         move |this, delta| {
             let v = 1.0 - delta * 0.5;
             this.opacity(v)
@@ -141,6 +172,15 @@ mod tests {
                 .child(Skeleton::new().circle(px(24.)))
                 .child(Skeleton::new().w(px(40.)))
         }
+    }
+
+    #[test]
+    fn a_staggered_line_lags_the_one_above() {
+        assert_eq!(lagged_phase(0.5, Duration::ZERO), 0.5);
+        assert!((lagged_phase(0.5, Duration::from_millis(200)) - 0.4).abs() < 1e-6);
+        // Early on, a lagging line is at the end of its last pulse.
+        assert!((lagged_phase(0., SKELETON_STAGGER) - 0.94).abs() < 1e-6);
+        assert_eq!(Skeleton::new().stagger(2).delay, Duration::from_millis(240));
     }
 
     #[gpui::test]
