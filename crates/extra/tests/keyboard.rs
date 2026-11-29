@@ -1094,3 +1094,75 @@ fn plan_details_fold_from_the_keyboard(cx: &mut TestAppContext) {
     })
     .unwrap();
 }
+
+struct TrailHarness {
+    view: Entity<isonomic_ui_extra::commit_trail::CommitTrail>,
+}
+
+impl Render for TrailHarness {
+    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+        div().size_full().p_4().child(self.view.clone())
+    }
+}
+
+#[isonomic_ui::test]
+fn commits_open_and_merges_unfold_from_the_keyboard(cx: &mut TestAppContext) {
+    use isonomic_ui_extra::commit_trail::{CommitPerson, CommitTrail, TrailCommit};
+
+    let slot = std::rc::Rc::new(std::cell::RefCell::new(None));
+    let keep = slot.clone();
+    let window = open_window_with(cx, move |window, cx| {
+        let view = cx.new(|cx| {
+            CommitTrail::new("kb", "main", window, cx).commits(vec![
+                TrailCommit::new("a", "Fix the loader", CommitPerson::new("Lea")).kind("fix"),
+                TrailCommit::new("m", "Merge `side` into `main`", CommitPerson::new("Lea"))
+                    .commits(vec![TrailCommit::new(
+                        "s",
+                        "Side work",
+                        CommitPerson::new("Bo"),
+                    )]),
+            ])
+        });
+        *keep.borrow_mut() = Some(view.clone());
+        cx.new(|_| TrailHarness { view })
+    });
+    let view = slot.borrow().clone().expect("trail built");
+    cx.update_window(window.into(), |_, window, cx| {
+        window.render_frame(cx);
+        window.focus_next(cx);
+        window.render_frame(cx);
+        window.press("enter", cx);
+        window.render_frame(cx);
+    })
+    .unwrap();
+    assert_eq!(
+        cx.update(|cx| view.read(cx).opened().cloned()).as_deref(),
+        Some("a")
+    );
+    cx.update_window(window.into(), |_, window, cx| {
+        window.press("escape", cx);
+        window.press("down", cx);
+        window.press("space", cx);
+        window.render_frame(cx);
+        assert!(
+            window
+                .try_find_by_label("Merge side into main, by Lea, 1 commits shown")
+                .is_some()
+        );
+        window.press("down", cx);
+        window.press("enter", cx);
+        window.render_frame(cx);
+    })
+    .unwrap();
+    assert_eq!(
+        cx.update(|cx| view.read(cx).opened().cloned()).as_deref(),
+        Some("s")
+    );
+    cx.update_window(window.into(), |_, window, cx| {
+        window.press("escape", cx);
+        window.press("escape", cx);
+        window.render_frame(cx);
+    })
+    .unwrap();
+    assert!(!cx.update(|cx| view.read(cx).is_unfolded("m")));
+}
