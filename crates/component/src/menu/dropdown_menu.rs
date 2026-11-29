@@ -84,6 +84,9 @@ where
 #[derive(Default)]
 struct DropdownMenuState {
     menu: Option<Entity<PopupMenu>>,
+    /// The menu was dismissed: it is drawn while it fades out, and the next
+    /// open builds a fresh one.
+    dismissed: bool,
 }
 
 impl<T> RenderOnce for DropdownMenuPopover<T>
@@ -117,17 +120,30 @@ where
             .overlay_closable(false)
             .trigger(self.trigger)
             .anchor(self.anchor)
+            .exit_duration(MENU_EXIT_DURATION)
             .when_some(self.on_open_change, |this, callback| {
                 this.on_open_change(move |open, window, cx| callback(open, window, cx))
             })
-            .content(move |_, window, cx| {
+            .content(move |popover, window, cx| {
+                // Closed and fading out: draw the menu that was open, as it
+                // was, and never build one.
+                if !popover.is_open() {
+                    return match menu_state.read(cx).menu.clone() {
+                        Some(menu) => menu.into_any_element(),
+                        None => gpui::div().into_any_element(),
+                    };
+                }
                 // Here is special logic to only create the PopupMenu once and reuse it.
                 // Because this `content` will called in every time render, so we need to store the menu
                 // in state to avoid recreating at every render.
                 //
                 // And we also need to rebuild the menu when it is dismissed, to rebuild menu items
                 // dynamically for support `dropdown_menu` method, so we listen for DismissEvent below.
-                let menu = match menu_state.read(cx).menu.clone() {
+                let current = {
+                    let state = menu_state.read(cx);
+                    state.menu.clone().filter(|_| !state.dismissed)
+                };
+                let menu = match current {
                     Some(menu) => menu,
                     None => {
                         let builder = builder.clone();
@@ -139,6 +155,7 @@ where
                         });
                         menu_state.update(cx, |state, _| {
                             state.menu = Some(menu.clone());
+                            state.dismissed = false;
                         });
                         menu.focus_handle(cx).focus(window, cx);
 
@@ -161,7 +178,7 @@ where
                                         });
                                     }
                                     _ = menu_state.update(cx, |state, _| {
-                                        state.menu = None;
+                                        state.dismissed = true;
                                     });
                                 }
                             })
@@ -171,10 +188,14 @@ where
                     }
                 };
 
-                menu
+                menu.into_any_element()
             })
     }
 }
+
+/// How long a closed dropdown menu takes to fade back toward its trigger:
+/// a little quicker than a popover, since a menu is picked from and left.
+const MENU_EXIT_DURATION: std::time::Duration = std::time::Duration::from_millis(100);
 
 type TriggerFocusBuild = Box<dyn FnOnce(FocusHandle, &mut Window, &mut App) -> AnyElement>;
 

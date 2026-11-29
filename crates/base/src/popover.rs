@@ -1,7 +1,11 @@
 // Copyright 2026 Anud Inc.
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-use std::rc::Rc;
+#[cfg(not(target_family = "wasm"))]
+use std::time::Instant;
+use std::{rc::Rc, time::Duration};
+#[cfg(target_family = "wasm")]
+use web_time::Instant;
 
 use gpui::{
     Anchor, AnyElement, App, Context, DismissEvent, ElementId, EventEmitter, FocusHandle,
@@ -50,6 +54,12 @@ pub struct PopoverState {
     /// Held while open, so that a state collected without being closed — this
     /// lives in element state — takes its registration with it.
     deferred_context: Option<DeferredPopover>,
+    /// How long the content lingers after a close, for an exit motion.
+    exit_duration: Duration,
+    /// When the popover last closed with an exit to play.
+    closed_at: Option<Instant>,
+    /// Whether the popover was last opened from the keyboard.
+    opened_from_keyboard: bool,
 }
 
 impl PopoverState {
@@ -62,11 +72,30 @@ impl PopoverState {
             on_open_change: None,
             dismiss_subscription: None,
             deferred_context: None,
+            exit_duration: Duration::ZERO,
+            closed_at: None,
+            opened_from_keyboard: false,
         }
     }
 
     pub fn is_open(&self) -> bool {
         self.open
+    }
+
+    /// Whether the popover was last opened by a key press rather than the
+    /// pointer. Someone moving by keys should not wait on motion, so a
+    /// keyboard-opened popover appears and leaves at once.
+    pub fn opened_from_keyboard(&self) -> bool {
+        self.opened_from_keyboard
+    }
+
+    /// How far a closed popover is through its exit, from 0 at the close to
+    /// just under 1, or `None` once it is gone (or while it is open).
+    ///
+    /// While this is `Some`, the content is still drawn, without focus,
+    /// key handling or dismissal, so it can fade out toward its trigger.
+    pub fn exit_progress(&self, now: Instant) -> Option<f32> {
+        exit_progress(self.open, self.closed_at, self.exit_duration, now)
     }
 
     pub fn dismiss(&mut self, window: &mut Window, cx: &mut Context<Self>) {
@@ -117,6 +146,14 @@ impl PopoverState {
         }
         if opening {
             self.previous_focus_handle = window.focused(cx);
+            self.opened_from_keyboard = window.last_input_was_keyboard();
+            self.closed_at = None;
+        } else {
+            // A keyboard-opened popover leaves as it came, at once, and so
+            // does every popover when the system asks for less motion.
+            let exits =
+                !self.exit_duration.is_zero() && !self.opened_from_keyboard && !cx.reduce_motion();
+            self.closed_at = exits.then(|| cx.background_executor().now());
         }
         self.set_open(opening, cx);
 
@@ -158,6 +195,11 @@ impl PopoverState {
     }
 
     #[doc(hidden)]
+    pub fn set_exit_duration(&mut self, duration: Duration) {
+        self.exit_duration = duration;
+    }
+
+    #[doc(hidden)]
     pub fn track_focus(&mut self, focus_handle: Option<FocusHandle>) {
         self.tracked_focus_handle = focus_handle;
     }
@@ -171,6 +213,21 @@ impl PopoverState {
     pub fn on_action_cancel(&mut self, _: &Cancel, window: &mut Window, cx: &mut Context<Self>) {
         self.dismiss(window, cx);
     }
+}
+
+/// How far an exit that began at `closed_at` has run by `now`, as a fraction
+/// of `duration`; `None` when nothing is leaving.
+fn exit_progress(
+    open: bool,
+    closed_at: Option<Instant>,
+    duration: Duration,
+    now: Instant,
+) -> Option<f32> {
+    if open || duration.is_zero() {
+        return None;
+    }
+    let elapsed = now.saturating_duration_since(closed_at?);
+    (elapsed < duration).then(|| elapsed.as_secs_f32() / duration.as_secs_f32())
 }
 
 impl Focusable for PopoverState {
@@ -211,6 +268,7 @@ pub struct Popover {
     mouse_button: MouseButton,
     overlay_closable: bool,
     trap_focus: bool,
+    exit_duration: Duration,
     on_open_change: Option<OpenChangeHandler>,
 }
 
@@ -230,8 +288,19 @@ impl Popover {
             mouse_button: MouseButton::Left,
             overlay_closable: true,
             trap_focus: false,
+            exit_duration: Duration::ZERO,
             on_open_change: None,
         }
+    }
+
+    /// Keep drawing the content for `duration` after the popover closes, so
+    /// the content builder can play an exit; it reads how far along it is
+    /// with [`PopoverState::exit_progress`]. Zero, the default, removes the
+    /// content in the frame it closes. A keyboard-opened popover, and any
+    /// popover under reduced motion, still closes at once.
+    pub fn exit_duration(mut self, duration: Duration) -> Self {
+        self.exit_duration = duration;
+        self
     }
 
     /// Keep Tab and Shift-Tab inside the open popover, cycling through its
@@ -343,6 +412,7 @@ impl RenderOnce for Popover {
         });
         state.update(cx, |state, cx| {
             state.track_focus(self.tracked_focus_handle);
+            state.set_exit_duration(self.exit_duration);
             state.set_on_open_change(self.on_open_change);
             if let Some(open) = self.open {
                 state.sync_open(open, window, cx);
@@ -383,7 +453,19 @@ impl RenderOnce for Popover {
                 }
             });
         if !open {
-            return popup.into_any_element();
+            let now = cx.background_executor().now();
+            if state.read(cx).exit_progress(now).is_none() {
+                return popup.into_any_element();
+            }
+            // Leaving: the content is drawn as a picture of itself, with no
+            // focus, keys or dismissal, until its exit has played out.
+            window.request_animation_frame();
+            let leaving = div()
+                .id("content")
+                .when_some(self.content, |this, content| {
+                    this.child(state.update(cx, |state, cx| (content)(state, window, cx)))
+                });
+            return popup.content(leaving).into_any_element();
         }
 
         let content = div()
@@ -709,6 +791,78 @@ mod tests {
         assert!(
             !calls.iter().any(|(name, _)| *name == "selected"),
             "opening must not touch the trigger's own selection, got {calls:?}"
+        );
+    }
+
+    #[test]
+    fn exit_progress_runs_from_the_close_to_the_duration() {
+        let closed = Instant::now();
+        let exit = Duration::from_millis(100);
+        let at = |ms| closed + Duration::from_millis(ms);
+        assert_eq!(exit_progress(false, Some(closed), exit, at(0)), Some(0.));
+        assert_eq!(exit_progress(false, Some(closed), exit, at(50)), Some(0.5));
+        assert_eq!(exit_progress(false, Some(closed), exit, at(100)), None);
+        assert_eq!(exit_progress(true, Some(closed), exit, at(50)), None);
+        assert_eq!(exit_progress(false, None, exit, at(50)), None);
+        assert_eq!(
+            exit_progress(false, Some(closed), Duration::ZERO, at(0)),
+            None
+        );
+    }
+
+    struct ExitPopoverHarness {
+        trigger_focus: FocusHandle,
+    }
+
+    impl Render for ExitPopoverHarness {
+        fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+            Popover::new("exit-popover")
+                .exit_duration(Duration::from_millis(100))
+                .trigger(
+                    crate::Button::new("exit-trigger")
+                        .track_focus(&self.trigger_focus)
+                        .child("Open"),
+                )
+                .content(|_, _, _| div().debug_selector(|| "exit-content".into()).size(px(40.)))
+        }
+    }
+
+    /// A pointer-opened popover lingers for its exit after it closes, then
+    /// goes; one opened from the keyboard goes at once.
+    #[gpui::test]
+    fn a_pointer_opened_popover_plays_its_exit(cx: &mut gpui::TestAppContext) {
+        cx.update(crate::init);
+        let (view, cx) = cx.add_window_view(|_, cx| ExitPopoverHarness {
+            trigger_focus: cx.focus_handle(),
+        });
+        cx.update(|window, cx| window.draw(cx).clear(cx));
+
+        cx.simulate_click(point(px(10.), px(10.)), Default::default());
+        cx.update(|window, cx| window.draw(cx).clear(cx));
+        assert!(cx.debug_bounds("exit-content").is_some());
+
+        cx.simulate_click(point(px(300.), px(300.)), Default::default());
+        cx.update(|window, cx| window.draw(cx).clear(cx));
+        assert!(
+            cx.debug_bounds("exit-content").is_some(),
+            "the content stays for its exit"
+        );
+        cx.executor().advance_clock(Duration::from_millis(120));
+        cx.update(|window, cx| window.draw(cx).clear(cx));
+        assert!(cx.debug_bounds("exit-content").is_none());
+
+        cx.update(|window, cx| {
+            let focus = view.read(cx).trigger_focus.clone();
+            focus.focus(window, cx);
+        });
+        cx.simulate_keystrokes("enter");
+        cx.update(|window, cx| window.draw(cx).clear(cx));
+        assert!(cx.debug_bounds("exit-content").is_some());
+        cx.simulate_keystrokes("escape");
+        cx.update(|window, cx| window.draw(cx).clear(cx));
+        assert!(
+            cx.debug_bounds("exit-content").is_none(),
+            "a keyboard-opened popover closes at once"
         );
     }
 

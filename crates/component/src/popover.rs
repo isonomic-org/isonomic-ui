@@ -137,6 +137,7 @@ pub struct Popover {
     appearance: bool,
     overlay_closable: bool,
     trap_focus: bool,
+    exit_duration: Duration,
     on_open_change: Option<Rc<dyn Fn(&bool, &mut Window, &mut App)>>,
 }
 
@@ -158,6 +159,7 @@ impl Popover {
             appearance: true,
             overlay_closable: true,
             trap_focus: false,
+            exit_duration: POPOVER_EXIT_DURATION,
             default_open: false,
             open: None,
             on_open_change: None,
@@ -169,6 +171,15 @@ impl Popover {
     /// Escape still closes it and gives focus back to the trigger.
     pub fn keep_focus_inside(mut self, keep: bool) -> Self {
         self.trap_focus = keep;
+        self
+    }
+
+    /// How long the surface takes to fade back toward its trigger after it
+    /// closes, default 120ms. Zero removes it in the frame it closes. A
+    /// popover opened from the keyboard, or under reduced motion, always
+    /// closes at once.
+    pub fn exit_duration(mut self, duration: Duration) -> Self {
+        self.exit_duration = duration;
         self
     }
 
@@ -370,6 +381,7 @@ impl RenderOnce for Popover {
         let reduce_motion = cx.reduce_motion();
 
         BasePopover::new(self.id)
+            .exit_duration(self.exit_duration)
             .anchor(self.anchor)
             .offset(offset)
             .on_position(move |position, trigger| resolved.set(Some((position, trigger))))
@@ -380,10 +392,18 @@ impl RenderOnce for Popover {
             .content(move |state, window, cx| {
                 // Opened from the keyboard, it is simply there: someone
                 // moving by keys should not wait on motion.
-                let still = reduce_motion || window.last_input_was_keyboard();
+                let still = reduce_motion
+                    || state.opened_from_keyboard()
+                    || window.last_input_was_keyboard();
+                // Closed, it plays the open in reverse, a little shorter
+                // and faster, before it goes.
+                let shown = state
+                    .exit_progress(cx.background_executor().now())
+                    .map_or(1., |progress| 1. - ease_out_cubic(progress));
+                let leaving = !state.is_open();
                 v_flex()
                     .id("content")
-                    .occlude()
+                    .when(!leaving, |this| this.occlude())
                     .tab_group()
                     .when(appearance, |this| this.popover_style(cx).p_3())
                     .when_some(content, |this, content| {
@@ -439,7 +459,8 @@ impl RenderOnce for Popover {
                         Animation::new(POPOVER_ENTER_DURATION).with_easing(ease_out_cubic),
                         move |surface, delta| {
                             let delta = if still { 1. } else { delta };
-                            let rest = 1. - delta;
+                            let rest = (1. - delta) + (1. - shown) * POPOVER_EXIT_TRAVEL;
+                            let delta = delta * shown;
                             surface
                                 .left(enter_x * rest)
                                 .top(enter_y * rest)
@@ -465,6 +486,14 @@ impl RenderOnce for Popover {
 
 /// How long a popover takes to grow out of its trigger.
 const POPOVER_ENTER_DURATION: Duration = Duration::from_millis(160);
+
+/// How long a closed popover takes to fade back toward its trigger. Exits
+/// run faster than entrances.
+pub(crate) const POPOVER_EXIT_DURATION: Duration = Duration::from_millis(120);
+
+/// How much of the entrance's travel toward the trigger the exit covers: it
+/// leaves with half the movement it came in with.
+const POPOVER_EXIT_TRAVEL: f32 = 0.5;
 
 /// Where a popover starts, relative to where it settles: 4px toward its
 /// trigger. One that opens below its trigger starts higher, one that opens to
@@ -992,6 +1021,13 @@ mod tests {
         assert!(cx.debug_bounds("runtime-popover-content").is_some());
 
         cx.simulate_click(point(px(300.), px(300.)), Default::default());
+        cx.update(|window, cx| crate::test_redraw(window, cx));
+        assert!(
+            cx.debug_bounds("runtime-popover-content").is_some(),
+            "a pointer-opened popover fades out before it goes"
+        );
+        cx.executor()
+            .advance_clock(POPOVER_EXIT_DURATION + Duration::from_millis(10));
         cx.update(|window, cx| crate::test_redraw(window, cx));
         assert!(cx.debug_bounds("runtime-popover-content").is_none());
         // A change callback reports state transitions, not redundant dismissal
