@@ -1,0 +1,299 @@
+# Component QA: every story's checks (C1 to C11) and, where a parity spec
+# exists, the side-by-side parity checks against the reference harness.
+#
+# When it runs
+# - nightly at 03:00 UTC: every story on every machine;
+# - manually (Actions > Component QA > Run workflow): the stories you name;
+# - on pull requests from this repository: only the components the pull
+#   request changed (qa/ci/plan.py), on one machine. Forks never run here.
+#
+# Where it runs
+# - The machines in the repository variable QA_RUNNERS, a JSON list such as
+#   [{"name": "mac2-m2pro", "os": "macos", "labels": ["self-hosted", "macOS",
+#   "ARM64", "isonomic-parity", "mac2-m2pro"], "scales": "1 2"}]. These are the
+#   project's own CI machines, so they cost no Actions minutes.
+# - With QA_RUNNERS unset, everything runs on GitHub's Linux machines in five
+#   shards, which cost nothing for a public repository.
+#
+# Where results go
+# - Every job copies its output to the private results bucket (qa/ci/store.sh),
+#   under runs/<date>/<run>/<machine>/. The bucket deletes runs after 90 days.
+# - Our own screenshots and status tables are also kept as a run artifact for
+#   7 days. Parity output holds reference screenshots, so it only goes to the
+#   private bucket.
+#
+# The reference harness lives in a private repository and is checked out with
+# the PARITY_REF_TOKEN secret, served on the machine for the job, and deleted
+# when the job ends. Without it the parity checks are skipped, not failed.
+# Set-up and what is still missing: qa/ci/README.md.
+name: Component QA
+
+on:
+  schedule:
+    - cron: "0 3 * * *"
+  workflow_dispatch:
+    inputs:
+      stories:
+        description: "Story slugs separated by spaces, or --all"
+        default: "--all"
+      parity:
+        description: "Also run the parity checks"
+        type: boolean
+        default: true
+      linux:
+        description: "Also run on GitHub's Linux machines when QA_RUNNERS is set"
+        type: boolean
+        default: false
+  pull_request:
+    paths:
+      - "crates/component/src/**"
+      - "crates/extra/src/**"
+      - "crates/gallery/src/stories/**"
+      - "qa/scripts/**"
+      - "qa/parity/specs/**"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: component-qa-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  CARGO_TERM_COLOR: always
+  QA_STORE_BUCKET: ${{ vars.QA_STORE_BUCKET || 'isonomic-ui-parity' }}
+  QA_STORE_REGION: ${{ vars.QA_STORE_REGION || 'us-east-1' }}
+  QA_STORE_ROLE: ${{ vars.QA_STORE_ROLE }}
+  PARITY_REF_URL: http://127.0.0.1:5173
+
+jobs:
+  plan:
+    name: Plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      run: ${{ steps.plan.outputs.run }}
+      slugs: ${{ steps.plan.outputs.slugs }}
+      parity: ${{ steps.plan.outputs.parity }}
+      shards: ${{ steps.plan.outputs.shards }}
+      machines: ${{ steps.plan.outputs.machines }}
+      linux: ${{ steps.plan.outputs.linux }}
+      prefix: ${{ steps.plan.outputs.prefix }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: qa/ci
+      - id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+          PR: ${{ github.event.pull_request.number }}
+          SAME_REPO: ${{ github.event.pull_request.head.repo.full_name == github.repository }}
+          STORIES: ${{ inputs.stories }}
+          PARITY: ${{ inputs.parity }}
+          LINUX: ${{ inputs.linux }}
+          MACHINES: ${{ vars.QA_RUNNERS || '[]' }}
+        run: |
+          run=true slugs="" parity=true linux=false shards='[0,1,2,3,4]' machines=$MACHINES
+          case $EVENT in
+            pull_request)
+              shards='[0]'
+              if [ "$SAME_REPO" != true ]; then run=false; fi
+              slugs=$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR/files" --jq '.[].filename' \
+                | python3 -I qa/ci/plan.py changed)
+              if [ -z "$slugs" ]; then run=false; fi
+              # One machine for a pull request: the first listed.
+              machines=$(python3 -I -c 'import json,sys; m=json.loads(sys.argv[1]); print(json.dumps(m[:1]))' "$MACHINES")
+              ;;
+            workflow_dispatch)
+              if [ "$STORIES" != "--all" ]; then slugs=$STORIES; shards='[0]'; fi
+              parity=$PARITY
+              ;;
+          esac
+          if [ "$machines" = "[]" ] || [ "$LINUX" = true ]; then linux=true; fi
+          {
+            echo "run=$run"
+            echo "slugs=$slugs"
+            echo "parity=$parity"
+            echo "shards=$shards"
+            echo "machines=$machines"
+            echo "linux=$linux"
+            echo "prefix=runs/$(date -u +%F)/$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          } >> "$GITHUB_OUTPUT"
+          echo "run=$run linux=$linux machines=$machines slugs=${slugs:-all}"
+
+  linux:
+    name: Linux shard ${{ matrix.shard }}
+    needs: plan
+    if: needs.plan.outputs.run == 'true' && needs.plan.outputs.linux == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    permissions:
+      contents: read
+      id-token: write
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ${{ fromJSON(needs.plan.outputs.shards) }}
+    env:
+      HAS_REF: ${{ secrets.PARITY_REF_TOKEN != '' }}
+      QA_DISPLAY: ":99"
+      QA_SCREEN: 4000x5200
+      QA_SCALES: "1 2"
+    steps:
+      - uses: actions/checkout@v4
+      - name: System packages
+        run: |
+          script/bootstrap
+          sudo apt-get install -y --no-install-recommends \
+            xvfb openbox xdotool imagemagick tesseract-ocr ffmpeg \
+            dbus dbus-x11 at-spi2-core python3-pyatspi python3-yaml python3-pil python3-numpy \
+            mesa-vulkan-drivers libvulkan1 libxkbcommon-x11-0 libxcb1 libx11-xcb1 \
+            libfontconfig1 libfreetype6 libwayland-client0 libasound2t64 libgtk-3-dev
+      - name: Rust toolchain
+        run: rustup toolchain install 1.98 --profile minimal && rustup default 1.98
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            qa/target
+          key: qa-${{ runner.os }}-${{ hashFiles('qa/Cargo.lock') }}
+          restore-keys: qa-${{ runner.os }}-
+      - name: Reference harness (private)
+        id: ref
+        if: needs.plan.outputs.parity == 'true' && env.HAS_REF == 'true'
+        uses: actions/checkout@v4
+        with:
+          repository: isonomic-org/isonomic-research
+          token: ${{ secrets.PARITY_REF_TOKEN }}
+          sparse-checkout: ui-parity-harness
+          path: .parity-ref
+      - name: Start the reference harness
+        id: harness
+        if: steps.ref.outcome == 'success'
+        run: |
+          python3 -m pip install --user --break-system-packages -q playwright
+          python3 -m playwright install --with-deps chromium > /dev/null
+          qa/ci/reference.sh start .parity-ref/ui-parity-harness
+      - name: Run the checks
+        env:
+          QA_SLUGS: ${{ needs.plan.outputs.slugs }}
+          QA_SHARD: ${{ matrix.shard }}
+          QA_SHARDS: ${{ strategy.job-total }}
+          QA_PARITY: ${{ steps.harness.outputs.harness == 'ready' && '1' || '0' }}
+        run: |
+          Xvfb "$QA_DISPLAY" -screen 0 "${QA_SCREEN}x24" -nolisten tcp &
+          sleep 1
+          qa/ci/run.sh qa/out-ci
+          cat qa/out-ci/qa/status.md >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || true
+      - name: Store results
+        if: always()
+        run: qa/ci/store.sh qa/out-ci "${{ needs.plan.outputs.prefix }}/linux-${{ matrix.shard }}"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: qa-linux-${{ matrix.shard }}
+          path: qa/out-ci/qa
+          retention-days: 7
+          if-no-files-found: ignore
+      - name: Remove the reference harness
+        if: always()
+        run: qa/ci/reference.sh clean .parity-ref
+
+  machines:
+    name: ${{ matrix.machine.name }}
+    needs: plan
+    if: needs.plan.outputs.run == 'true' && needs.plan.outputs.machines != '[]'
+    runs-on: ${{ matrix.machine.labels }}
+    timeout-minutes: 480
+    permissions:
+      contents: read
+      id-token: write
+    strategy:
+      fail-fast: false
+      matrix:
+        machine: ${{ fromJSON(needs.plan.outputs.machines) }}
+    env:
+      HAS_REF: ${{ secrets.PARITY_REF_TOKEN != '' }}
+      QA_SCALES: ${{ matrix.machine.scales || '1' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          clean: true
+      - name: Rust toolchain
+        run: rustup toolchain install 1.98 --profile minimal && rustup default 1.98
+      - name: Reference harness (private)
+        id: ref
+        if: needs.plan.outputs.parity == 'true' && env.HAS_REF == 'true'
+        uses: actions/checkout@v4
+        with:
+          repository: isonomic-org/isonomic-research
+          token: ${{ secrets.PARITY_REF_TOKEN }}
+          sparse-checkout: ui-parity-harness
+          path: .parity-ref
+      - name: Start the reference harness
+        id: harness
+        if: steps.ref.outcome == 'success'
+        run: qa/ci/reference.sh start .parity-ref/ui-parity-harness
+      - name: Run the checks
+        env:
+          QA_SLUGS: ${{ needs.plan.outputs.slugs }}
+          QA_PARITY: ${{ steps.harness.outputs.harness == 'ready' && '1' || '0' }}
+        run: |
+          qa/ci/run.sh qa/out-ci
+          cat qa/out-ci/qa/status.md >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || true
+      - name: Store results
+        if: always()
+        run: qa/ci/store.sh qa/out-ci "${{ needs.plan.outputs.prefix }}/${{ matrix.machine.name }}"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: qa-${{ matrix.machine.name }}
+          path: qa/out-ci/qa
+          retention-days: 7
+          if-no-files-found: ignore
+      - name: Remove the reference harness and this run's output
+        if: always()
+        run: |
+          qa/ci/reference.sh clean .parity-ref
+          rm -rf qa/out-ci
+
+  report:
+    name: Report
+    needs: [plan, linux, machines]
+    if: always() && needs.plan.outputs.run == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: qa/ci
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: qa-*
+          path: all
+      - name: One table for the run
+        run: |
+          mkdir -p summary
+          {
+            echo "# Component QA, run $GITHUB_RUN_ID"
+            echo
+            echo "Full results: s3://$QA_STORE_BUCKET/${{ needs.plan.outputs.prefix }}/"
+            for d in all/*/; do
+              [ -f "$d/status.md" ] || continue
+              echo
+              echo "## $(basename "$d")"
+              echo
+              cat "$d/status.md"
+            done
+          } > summary/index.md
+          cat summary/index.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Store the summary
+        run: qa/ci/store.sh summary "${{ needs.plan.outputs.prefix }}"
