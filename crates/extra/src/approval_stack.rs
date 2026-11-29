@@ -20,6 +20,7 @@
 
 use std::rc::Rc;
 
+use isonomic_ui::base::PressableExt as _;
 use isonomic_ui::component::TextRole as _;
 use isonomic_ui::component::{
     ActiveTheme as _, Disableable as _, Icon, IconName, Selectable as _, Sizable as _,
@@ -553,6 +554,7 @@ impl ApprovalStack {
                     .rounded(radius)
                     .bg(look::mix(rest, rest.blend(chip), hover))
                     .when(is_cursor, |this| this.focus_ring_style(window, cx))
+                    .pressable(true)
                     .on_hover({
                         let ui = ui.clone();
                         let id = id.clone();

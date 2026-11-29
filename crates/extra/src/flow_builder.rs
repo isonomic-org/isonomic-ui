@@ -20,6 +20,7 @@
 
 use std::rc::Rc;
 
+use isonomic_ui::component::PressTintExt as _;
 use isonomic_ui::component::TextRole as _;
 use isonomic_ui::component::{
     ActiveTheme as _, Disableable as _, Icon, IconName, Sizable as _, StyledExt as _,
@@ -480,6 +481,7 @@ impl Ctx<'_> {
             .bg(paint.fill)
             .shadow(resting_shadow(cx))
             .cursor_pointer()
+            .press_tint_on(paint.fill, cx)
             .when(faded, |this| this.opacity(0.55))
             .when(is_selected, |this| this.focus_ring_style(window, cx))
             .role(Role::Button)

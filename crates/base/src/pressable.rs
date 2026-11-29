@@ -11,6 +11,13 @@
 //!
 //! Base controls call [`PressableExt::pressable`] before they apply the
 //! caller's style, so a caller can still refine the cursor for one instance.
+//!
+//! Something a person moves by dragging it (a movable grid item, a reorder
+//! handle) shows the open hand at rest and the closed hand while it is held:
+//! [`PressableExt::grabbable`]. Edges that resize show a resize cursor.
+//!
+//! `crates/ui/tests/cursor_rule.rs` checks the sources: every press handler
+//! sits in a function that also sets a cursor.
 
 use gpui::{CursorStyle, Styled};
 
@@ -23,6 +30,12 @@ pub trait PressableExt: Styled + Sized {
     fn pressable(self, enabled: bool) -> Self {
         self.cursor(pressable_cursor(enabled))
     }
+
+    /// Shows the open hand while the element can be picked up, and the
+    /// closed hand while `dragging`.
+    fn grabbable(self, dragging: bool) -> Self {
+        self.cursor(grab_cursor(dragging))
+    }
 }
 
 impl<T: Styled> PressableExt for T {}
@@ -33,6 +46,15 @@ pub fn pressable_cursor(enabled: bool) -> CursorStyle {
         CursorStyle::PointingHand
     } else {
         CursorStyle::Arrow
+    }
+}
+
+/// The cursor something a person drags shows: the closed hand while held.
+pub fn grab_cursor(dragging: bool) -> CursorStyle {
+    if dragging {
+        CursorStyle::ClosedHand
+    } else {
+        CursorStyle::OpenHand
     }
 }
 
@@ -56,6 +78,20 @@ mod tests {
         assert_eq!(
             element.interactivity().base_style.mouse_cursor,
             Some(CursorStyle::Arrow)
+        );
+    }
+
+    #[test]
+    fn draggable_elements_show_the_hand_and_close_it_while_held() {
+        let mut element = div().id("grab").grabbable(false);
+        assert_eq!(
+            element.interactivity().base_style.mouse_cursor,
+            Some(CursorStyle::OpenHand)
+        );
+        let mut element = div().id("grab").grabbable(true);
+        assert_eq!(
+            element.interactivity().base_style.mouse_cursor,
+            Some(CursorStyle::ClosedHand)
         );
     }
 }

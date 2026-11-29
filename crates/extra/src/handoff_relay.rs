@@ -10,6 +10,7 @@
 
 use std::{any::Any, rc::Rc};
 
+use isonomic_ui::component::PressTintExt as _;
 use isonomic_ui::component::TextRole as _;
 use isonomic_ui::component::{
     ActiveTheme as _, Icon, IconName, Sizable as _, StyledExt as _,
@@ -656,6 +657,7 @@ impl RenderOnce for HandoffRelay {
                                             .text_color(warning)
                                             .line_through()
                                             .cursor_pointer()
+                                            .press_tint(cx)
                                             .on_click(move |_, _, cx| {
                                                 cx.stop_propagation();
                                                 ui.update(cx, |ui, cx| {
@@ -757,6 +759,7 @@ impl RenderOnce for HandoffRelay {
                     .border_color(if is_open { accent.opacity(0.5) } else { line })
                     .bg(fill)
                     .cursor_pointer()
+                    .press_tint_on(fill, cx)
                     .on_click(toggle)
                     .when(self.on_assign.is_some(), |this| {
                         this.on_drag(dragged, |dragged, _, _, cx| cx.new(|_| dragged.clone()))

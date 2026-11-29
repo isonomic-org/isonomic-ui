@@ -11,6 +11,7 @@
 
 use std::rc::Rc;
 
+use isonomic_ui::component::PressTintExt as _;
 use isonomic_ui::component::TextRole as _;
 use isonomic_ui::component::{
     ActiveTheme as _, Icon, IconName, Sizable as _, StyledExt as _, h_flex, v_flex,
@@ -298,6 +299,7 @@ impl RenderOnce for AgentTimelineLanes {
                                 this.border_r_2().border_color(color)
                             })
                             .cursor_pointer()
+                            .press_tint_on(color.opacity(if is_selected { 0.4 } else { 0.18 }), cx)
                             .role(Role::Button)
                             .aria_label(format!(
                                 "{}, {} to {}",
@@ -339,6 +341,8 @@ impl RenderOnce for AgentTimelineLanes {
                             .ml(px(-7.))
                             .size(px(14.))
                             .cursor_pointer()
+                            .rounded(px(3.))
+                            .press_tint(cx)
                             .role(Role::Button)
                             .aria_label(format!(
                                 "Decision at {}: {}",

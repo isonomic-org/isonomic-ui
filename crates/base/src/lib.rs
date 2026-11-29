@@ -167,7 +167,7 @@ pub use plot::PlotMotion;
 pub use popover::{Popover, PopoverState};
 pub use popup::{POPUP_PRIORITY, Popup, logical_anchor};
 pub use positioner::{Align, Positioner, ResolvedPosition};
-pub use pressable::{PressableExt, pressable_cursor};
+pub use pressable::{PressableExt, grab_cursor, pressable_cursor};
 pub use progress::{Progress, ProgressIndicator, ProgressTrack};
 pub use radio::{Radio, RadioStyles};
 pub use radio_group::RadioGroup;

@@ -9,6 +9,7 @@
 
 use std::rc::Rc;
 
+use isonomic_ui::component::PressTintExt as _;
 use isonomic_ui::component::TextRole as _;
 use isonomic_ui::component::{
     ActiveTheme as _, Icon, IconName, Selectable as _, Sizable as _, StyledExt as _,
@@ -336,6 +337,7 @@ impl RenderOnce for AutonomyLevelControl {
                             .py_1()
                             .rounded(radius)
                             .cursor_pointer()
+                            .when(option != level, |this| this.press_tint(cx))
                             .map(|this| {
                                 if option == level {
                                     this.bg(fill).font_medium().shadow(resting_shadow(cx))

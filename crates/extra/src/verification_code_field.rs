@@ -223,6 +223,8 @@ impl Render for VerificationCodeField {
                     .text_body()
                     .text_color(link)
                     .cursor_pointer()
+                    .hover(|this| this.underline())
+                    .active(|this| this.opacity(0.7))
                     .child(label)
                     .on_click(cx.listener(|this, _, _, cx| {
                         this.code.clear();
