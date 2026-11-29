@@ -1166,3 +1166,59 @@ fn commits_open_and_merges_unfold_from_the_keyboard(cx: &mut TestAppContext) {
     .unwrap();
     assert!(!cx.update(|cx| view.read(cx).is_unfolded("m")));
 }
+
+struct DecisionHarness {
+    view: Entity<isonomic_ui_extra::decision_table::DecisionTable>,
+}
+
+impl Render for DecisionHarness {
+    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+        div().size_full().p_4().child(self.view.clone())
+    }
+}
+
+#[isonomic_ui::test]
+fn a_rule_card_opens_from_the_keyboard(cx: &mut TestAppContext) {
+    use isonomic_ui_extra::decision_table::{
+        DecisionInput, DecisionRequest, DecisionRule, DecisionTable,
+    };
+
+    let slot = std::rc::Rc::new(std::cell::RefCell::new(None));
+    let keep = slot.clone();
+    let window = open_window_with(cx, move |window, cx| {
+        let view = cx.new(|cx| {
+            let mut t = DecisionTable::new("kb", "Refunds", window, cx)
+                .pace(std::time::Duration::ZERO)
+                .inputs(vec![DecisionInput::new("amount", "Amount", "number")])
+                .rules(vec![
+                    DecisionRule::new("big").when("amount", "> 100"),
+                    DecisionRule::new("small").when("amount", "<= 100"),
+                ]);
+            t.set_request(
+                DecisionRequest::new("r1", "Ana").value("amount", 40., "$40"),
+                cx,
+            );
+            t
+        });
+        *keep.borrow_mut() = Some(view.clone());
+        cx.new(|_| DecisionHarness { view })
+    });
+    let view = slot.borrow().clone().expect("table built");
+    assert_eq!(
+        cx.update(|cx| view.read(cx).matched()),
+        vec![isonomic_ui::SharedString::from("small")]
+    );
+    cx.update_window(window.into(), |_, window, cx| {
+        window.render_frame(cx);
+        assert!(window.try_find_by_label("Rule 2 matched").is_some());
+        window.focus_next(cx);
+        window.press("down", cx);
+        window.press("enter", cx);
+        window.render_frame(cx);
+        assert!(window.try_find_by_label("Rule 2 card").is_some());
+        window.press("escape", cx);
+        window.render_frame(cx);
+        assert!(window.try_find_by_label("Rule 2 card").is_none());
+    })
+    .unwrap();
+}
