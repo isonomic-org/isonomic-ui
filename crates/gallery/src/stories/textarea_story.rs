@@ -18,11 +18,68 @@ use isonomic_ui::component::{
     button::{Button, ButtonVariants as _},
     h_flex,
     hover_card::HoverCard,
-    input::{InputEvent, Textarea, TextareaState},
+    input::{InputEvent, SpellChecker, Textarea, TextareaState},
     v_flex,
 };
 
 pub fn init(_: &mut App) {}
+
+/// A tiny made-up dictionary for the spell check example.
+struct StoryWords {
+    known: std::cell::RefCell<std::collections::HashSet<String>>,
+}
+
+impl StoryWords {
+    fn new() -> Self {
+        let words = "the a an and of to in is it for on with as was we our this that release \
+            notes ship shipped week fixed faster search results now load sign in team review \
+            reviews queue queues every change before ships";
+        Self {
+            known: std::cell::RefCell::new(words.split_whitespace().map(str::to_string).collect()),
+        }
+    }
+}
+
+/// How many single-letter edits turn `a` into `b`.
+fn edits(a: &str, b: &str) -> usize {
+    let b: Vec<char> = b.chars().collect();
+    let mut row: Vec<usize> = (0..=b.len()).collect();
+    for (i, ca) in a.chars().enumerate() {
+        let mut prev = row[0];
+        row[0] = i + 1;
+        for (j, cb) in b.iter().enumerate() {
+            let next = (row[j + 1] + 1)
+                .min(row[j] + 1)
+                .min(prev + usize::from(ca != *cb));
+            prev = row[j + 1];
+            row[j + 1] = next;
+        }
+    }
+    row[b.len()]
+}
+
+impl SpellChecker for StoryWords {
+    fn is_known(&self, word: &str) -> bool {
+        self.known.borrow().contains(&word.to_lowercase())
+    }
+
+    fn suggestions(&self, word: &str) -> Vec<isonomic_ui::SharedString> {
+        let word = word.to_lowercase();
+        let mut close: Vec<(usize, String)> = self
+            .known
+            .borrow()
+            .iter()
+            .map(|known| (edits(&word, known), known.clone()))
+            .filter(|(distance, _)| *distance <= 2)
+            .collect();
+        close.sort();
+        close.into_iter().map(|(_, known)| known.into()).collect()
+    }
+
+    fn learn(&self, word: &str) {
+        self.known.borrow_mut().insert(word.to_lowercase());
+    }
+}
 
 struct ComposerAttachment {
     id: u64,
@@ -34,6 +91,7 @@ pub struct TextareaStory {
     tokens: Entity<super::input_tokens::TokenExample>,
     textarea: Entity<TextareaState>,
     textarea_auto_grow: Entity<TextareaState>,
+    textarea_spelling: Entity<TextareaState>,
     textarea_no_wrap: Entity<TextareaState>,
     textarea_auto_grow_no_wrap: Entity<TextareaState>,
     textarea_invalid: Entity<TextareaState>,
@@ -133,6 +191,13 @@ impl TextareaStory {
                 .default_value("Hello 世界，this is Isonomic UI.")
         });
 
+        let textarea_spelling = cx.new(|cx| {
+            TextareaState::new(window, cx)
+                .auto_grow(2, 5)
+                .spell_checker(StoryWords::new())
+                .default_value("Teh release notes: search reslts now load fastr.")
+        });
+
         let textarea_invalid = cx.new(|cx| {
             TextareaState::new(window, cx)
                 .auto_grow(2, 4)
@@ -174,6 +239,7 @@ impl TextareaStory {
             tokens: super::input_tokens::TokenExample::new(true, window, cx),
             textarea,
             textarea_auto_grow,
+            textarea_spelling,
             textarea_no_wrap,
             textarea_auto_grow_no_wrap,
             textarea_invalid,
@@ -272,6 +338,11 @@ impl Render for TextareaStory {
                 section("Auto Grow")
                     .w(px(560.))
                     .child(Textarea::new(&self.textarea_auto_grow).with_size(self.size)),
+            )
+            .child(
+                section("Spell Check")
+                    .w(px(560.))
+                    .child(Textarea::new(&self.textarea_spelling).with_size(self.size)),
             )
             .child(
                 section("Auto Grow with No Wrap")

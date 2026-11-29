@@ -2827,6 +2827,27 @@ impl<M: InputModeKind> TextElement<M> {
         let state = self.state.read(cx);
         let text = &state.text;
         let is_multi_line = state.is_multi_line();
+        // Misspelled words, as the lowest-precedence decoration layer.
+        let spelling: Vec<TextDecoration> = state
+            .misspellings(visible_byte_range.clone())
+            .into_iter()
+            .map(|range| {
+                TextDecoration::new(
+                    range,
+                    diagnostic_highlight_style(
+                        crate::input::DiagnosticSeverity::Error,
+                        state.editor_style.diagnostics,
+                    ),
+                )
+            })
+            .collect();
+        let layers = || {
+            let mut layers = state.extras.decoration_layers();
+            if !spelling.is_empty() {
+                layers.push(&spelling[..]);
+            }
+            layers
+        };
 
         let (mut highlighter, diagnostics) = match &state.mode {
             LayoutMode::CodeEditor {
@@ -2837,24 +2858,14 @@ impl<M: InputModeKind> TextElement<M> {
             _ => {
                 return (!state.masked)
                     .then(|| {
-                        compose_decoration_collections(
-                            Vec::new(),
-                            state.extras.decoration_layers().into_iter(),
-                            visible_byte_range,
-                        )
+                        compose_decoration_collections(Vec::new(), layers(), visible_byte_range)
                     })
                     .flatten();
             }
         };
         let Some(highlighter) = highlighter.as_mut() else {
             return (!state.masked)
-                .then(|| {
-                    compose_decoration_collections(
-                        Vec::new(),
-                        state.extras.decoration_layers().into_iter(),
-                        visible_byte_range,
-                    )
-                })
+                .then(|| compose_decoration_collections(Vec::new(), layers(), visible_byte_range))
                 .flatten();
         };
 
@@ -2949,12 +2960,8 @@ impl<M: InputModeKind> TextElement<M> {
         // Compose tree-sitter, semantic, application, then diagnostic styles.
         styles = combine_highlights(styles, custom_styles);
         if !state.masked {
-            styles = compose_decoration_collections(
-                styles,
-                state.extras.decoration_layers().into_iter(),
-                visible_byte_range,
-            )
-            .unwrap_or_default();
+            styles = compose_decoration_collections(styles, layers(), visible_byte_range)
+                .unwrap_or_default();
         }
         styles = combine_highlights(styles, diagnostic_styles);
 

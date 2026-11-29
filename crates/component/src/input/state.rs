@@ -172,6 +172,22 @@ impl TextInputState {
             .update(cx, |state, _| state.on_context_menu(handler)))
     }
 
+    /// The misspelled word the right-click menu was opened on, or else the
+    /// one at the caret, with the spell checker's suggestions for it.
+    pub(crate) fn spelling_at_menu(
+        &self,
+        cx: &App,
+    ) -> Option<(gpui::SharedString, Vec<gpui::SharedString>)> {
+        dispatch!(self, |state| {
+            let state = state.read(cx);
+            let offset = state.context_menu_offset().unwrap_or(state.cursor());
+            state.misspelled_word_at(offset).map(|(_, word)| {
+                let suggestions = state.spelling_suggestions(&word);
+                (word, suggestions)
+            })
+        })
+    }
+
     /// The selection a long press made, laid out for its handles and menu.
     pub(crate) fn touch_selection(
         &self,
