@@ -24,7 +24,7 @@ pub struct SelectableText {
     handle: Option<TextSelectionHandle>,
     text: SharedString,
     styled_text: StyledText,
-    document_order: u64,
+    document_order: Option<u64>,
     text_style: Option<TextStyleRefinement>,
     selection_color: Option<Hsla>,
 }
@@ -50,15 +50,18 @@ impl SelectableText {
             handle,
             styled_text: StyledText::new(text.clone()),
             text,
-            document_order: 0,
+            document_order: None,
             text_style: None,
             selection_color: None,
         }
     }
 
-    /// Places this run in reading order among the others sharing its handle.
+    /// Places this run at an explicit position in reading order. Without
+    /// one, the run is ordered by where it paints, together with the
+    /// TextViews and other runs in the window, which is right whenever the
+    /// layout reads top to bottom.
     pub fn document_order(mut self, order: u64) -> Self {
-        self.document_order = order;
+        self.document_order = Some(order);
         self
     }
 
@@ -208,19 +211,13 @@ impl Element for SelectableText {
         global_id: Option<&GlobalElementId>,
         inspector_id: Option<&InspectorElementId>,
         bounds: Bounds<Pixels>,
-        handle: &mut Self::RequestLayoutState,
+        _: &mut Self::RequestLayoutState,
         window: &mut Window,
         cx: &mut App,
     ) -> Self::PrepaintState {
         self.styled_text
             .prepaint(global_id, inspector_id, bounds, &mut (), window, cx);
-        let hitbox = window.insert_hitbox(bounds, HitboxBehavior::Normal);
-        let registration = TextSelectionRegistration::new(hitbox.clone(), bounds)
-            .with_document_order(self.document_order)
-            .with_text_bounds(vec![bounds])
-            .with_rendered_element(handle, window, cx);
-        handle.register(registration, window, cx);
-        hitbox
+        window.insert_hitbox(bounds, HitboxBehavior::Normal)
     }
 
     fn paint(
@@ -229,16 +226,26 @@ impl Element for SelectableText {
         inspector_id: Option<&InspectorElementId>,
         bounds: Bounds<Pixels>,
         handle: &mut Self::RequestLayoutState,
-        _: &mut Self::PrepaintState,
+        hitbox: &mut Self::PrepaintState,
         window: &mut Window,
         cx: &mut App,
     ) {
+        // Register while painting, as TextViews do, so that paint order
+        // numbers every participant in the order the window draws them.
+        let registration = TextSelectionRegistration::new(hitbox.clone(), bounds);
+        let registration = match self.document_order {
+            Some(order) => registration.with_document_order(order),
+            None => registration.in_paint_order(),
+        }
+        .with_text_bounds(vec![bounds])
+        .with_rendered_element(handle, window, cx);
+        handle.register(registration, window, cx);
         let layout = self.styled_text.layout().clone();
         let copy_text_before = handle.projected_copy_text(cx);
         let projection = handle.update_runs(
             &[
                 TextSelectionRun::new(self.text.clone(), layout.clone(), bounds)
-                    .with_document_order(self.document_order),
+                    .with_document_order(self.document_order.unwrap_or(0)),
             ],
             cx,
         );
