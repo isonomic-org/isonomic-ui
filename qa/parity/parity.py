@@ -335,12 +335,28 @@ async def ref_act(pg, step: dict):
 class Recorder:
     """60 fps recording of the top of the gallery window."""
 
-    def __init__(self, width: int, path: Path):
+    def __init__(self, width: int, path: Path, app: "Q.App | None" = None):
         self.path = path
         self.size = (width, REC_H)
+        if Q.MAC:
+            # The screen through the system capture device, cropped to the window's
+            # content. Needs the Screen Recording permission for the runner.
+            win = {}
+            if app is not None:
+                r = subprocess.run([Q.PY, "-I", str(Q.PROBE), "window", str(app.proc.pid)],
+                                   capture_output=True, text=True)
+                win = json.loads(r.stdout or "null") or {}
+            sc = getattr(app, "scale", 1.0) or 1.0
+            x, y = int(win.get("x", 0) * sc), int(win.get("y", 0) * sc) + getattr(app, "title_bar", 0)
+            w, h = int(width * sc) // 2 * 2, int(REC_H * sc) // 2 * 2
+            self.size = (w, h)
+            src = ["-f", "avfoundation", "-capture_cursor", "0", "-framerate", "60",
+                   "-i", os.environ.get("PARITY_SCREEN", "Capture screen 0") + ":none",
+                   "-vf", f"crop={w}:{h}:{x}:{y}"]
+        else:
+            src = ["-f", "x11grab", "-framerate", "60", "-video_size", f"{width}x{REC_H}", "-i", f"{Q.DISPLAY}+0,0"]
         self.proc = subprocess.Popen(
-            ["ffmpeg", "-loglevel", "error", "-y", "-use_wallclock_as_timestamps", "1", "-f", "x11grab",
-             "-framerate", "60", "-video_size", f"{width}x{REC_H}", "-i", f"{Q.DISPLAY}+0,0",
+            ["ffmpeg", "-loglevel", "error", "-y", "-use_wallclock_as_timestamps", "1", *src,
              "-c:v", "libx264", "-preset", "ultrafast", "-crf", "16", "-pix_fmt", "yuv444p",
              "-copyts", "-fps_mode", "passthrough", str(path)],
             stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
@@ -371,14 +387,8 @@ class Recorder:
         return out
 
 
-GALLERY_KEYS = {"Down": "down", "Up": "up", "Left": "left", "Right": "right", "Return": "enter",
-                "Enter": "enter", "space": "space", "Space": "space", "Escape": "escape", "Tab": "tab",
-                "Home": "home", "End": "end", "shift+Tab": "shift-tab", "BackSpace": "backspace",
-                "Backspace": "backspace", "Delete": "delete", "PageUp": "pageup", "PageDown": "pagedown"}
-
-
-def gallery_key(k: str) -> str:
-    return GALLERY_KEYS.get(k, k.replace("+", "-").lower())
+GALLERY_KEYS = Q.GALLERY_KEYS
+gallery_key = Q.gallery_key
 
 
 def ours_act(app: "Q.App", step: dict) -> tuple[bool, str, float | None]:
@@ -459,7 +469,7 @@ def run_ours(slug: str, spec: dict, theme: str, width: int, out: Path) -> dict:
         app.set_theme(theme)  # the start-up flag alone does not reach every story
         time.sleep(float(spec.get("load_wait_ms", 600)) / 1000)
         res["initial"] = ours_snapshot(app, "00-initial", out)
-        rec = Recorder(width, out / "recording.mkv")
+        rec = Recorder(width, out / "recording.mkv", app)
         ctx = {"shots": {}, "prefix": ""}
         for i, step in enumerate(spec["steps"], 1):
             r = {"n": i, "name": step["name"]}

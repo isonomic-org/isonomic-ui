@@ -47,10 +47,14 @@ COMPONENTS_DIR = REPO / "crates/extra/src"
 BASE_DIR = REPO / "crates/component/src"
 SCRIPTS_DIR = QA / "scripts"
 GALLERY = Path(os.environ.get("QA_GALLERY", QA / "target/debug/qa-gallery"))
-PROBE = QA / "runner/probe/atspi_probe.py"
-# The accessibility bindings are built for the system Python.
-PY = os.environ.get("QA_PYTHON") or next(
-    (p for p in ("/usr/bin/python3.12", "/usr/bin/python3") if Path(p).exists()), sys.executable)
+# On macOS the gallery runs on the real screen: windows are found and captured
+# with the system tools, the tree comes from the accessibility API, and input
+# goes through the gallery's own event dispatch.
+MAC = sys.platform == "darwin"
+PROBE = QA / ("runner/probe/ax_probe.py" if MAC else "runner/probe/atspi_probe.py")
+# The accessibility bindings are built for the system Python on Linux.
+PY = os.environ.get("QA_PYTHON") or (sys.executable if MAC else next(
+    (p for p in ("/usr/bin/python3.12", "/usr/bin/python3") if Path(p).exists()), sys.executable))
 DISPLAY = os.environ.get("QA_DISPLAY", ":99")
 SCREEN = (1600, 2600)
 THEMES = ["light", "dark"]
@@ -80,6 +84,8 @@ def log(*a):
 
 
 def ensure_display():
+    if MAC:
+        return
     os.environ["DISPLAY"] = DISPLAY
     ok = subprocess.run(["xdpyinfo"], capture_output=True).returncode == 0 if shutil.which("xdpyinfo") else \
         subprocess.run(["xdotool", "getdisplaygeometry"], capture_output=True).returncode == 0
@@ -101,7 +107,10 @@ def ensure_display():
 
 
 def ensure_a11y():
-    """The app only builds its accessibility tree once an assistive client asks."""
+    """The app only builds its accessibility tree once an assistive client asks.
+    On macOS the probe asks itself, on every call."""
+    if MAC:
+        return
     if not os.environ.get("DBUS_SESSION_BUS_ADDRESS"):
         # Re-run inside a private session bus.
         os.execvp("dbus-run-session", ["dbus-run-session", "--", PY, *sys.argv])
@@ -134,17 +143,36 @@ class App:
                                       "--height", str(HEIGHT)], stdin=subprocess.PIPE, stdout=subprocess.DEVNULL,
                                      stderr=self.err, env=env)
         self.wid = None
+        self.scale, self.title_bar = 1.0, 0
         deadline = time.time() + 60
         while time.time() < deadline and self.proc.poll() is None:
-            r = subprocess.run(["xdotool", "search", "--onlyvisible", "--pid", str(self.proc.pid)],
-                               capture_output=True, text=True)
-            ids = r.stdout.split()
-            if ids:
-                self.wid = ids[-1]
-                break
+            if MAC:
+                r = subprocess.run([PY, "-I", str(PROBE), "window", str(self.proc.pid)], capture_output=True, text=True)
+                try:
+                    win = json.loads(r.stdout or "null")
+                except json.JSONDecodeError:
+                    win = None
+                if win:
+                    self.wid = str(win["id"])
+                    break
+            else:
+                r = subprocess.run(["xdotool", "search", "--onlyvisible", "--pid", str(self.proc.pid)],
+                                   capture_output=True, text=True)
+                ids = r.stdout.split()
+                if ids:
+                    self.wid = ids[-1]
+                    break
             time.sleep(0.2)
         self.settled_at_load = None
-        if self.wid:
+        if self.wid and MAC:
+            info = self.window_info() or {}
+            self.scale = float(info.get("scale") or 1.0)
+            self.title_bar = max(0, round((info.get("h", 0) - info.get("content_h", 0)) * self.scale))
+            self.send(f"move {width - 4} {HEIGHT - 4}")
+            t0 = time.time()
+            ok = self.settle(timeout=6.0)
+            self.settled_at_load = round(time.time() - t0, 2) if ok else None
+        elif self.wid:
             subprocess.run(["xdotool", "windowmove", self.wid, "0", "0"], capture_output=True)
             subprocess.run(["xdotool", "windowactivate", "--sync", self.wid], capture_output=True, timeout=10)
             # Park the pointer in the window's bottom corner, away from the story.
@@ -194,9 +222,32 @@ class App:
             time.sleep(quiet)
         return False
 
+    def window_info(self) -> dict | None:
+        """Window bounds, content size and scale factor, as the gallery sees them."""
+        path = self.out / ".window.json"
+        path.unlink(missing_ok=True)
+        self.send(f"window {path}")
+        for _ in range(100):
+            if path.exists() and path.stat().st_size:
+                try:
+                    return json.loads(path.read_text())
+                except json.JSONDecodeError:
+                    pass
+            time.sleep(0.05)
+        return None
+
     def grab(self) -> Image.Image | None:
         if not self.wid or not self.alive():
             return None
+        if MAC:
+            # The window without its shadow, in device pixels, title bar cut off.
+            tmp = self.out / ".grab.png"
+            r = subprocess.run(["screencapture", "-x", "-o", "-l", self.wid, "-t", "png", str(tmp)],
+                               capture_output=True)
+            if r.returncode != 0 or not tmp.exists():
+                return None
+            img = Image.open(tmp).convert("RGB")
+            return img.crop((0, self.title_bar, img.width, img.height)) if self.title_bar else img
         r = subprocess.run(["import", "-window", self.wid, "png:-"], capture_output=True)
         if r.returncode != 0 or not r.stdout:
             return None
@@ -238,7 +289,9 @@ class App:
         return []
 
     def atspi(self) -> list[dict]:
-        r = subprocess.run([PY, "-I", str(PROBE), "tree"], capture_output=True, text=True, timeout=30)
+        """The tree as the platform's accessibility API reports it, with boxes."""
+        args = ["tree", str(self.proc.pid)] if MAC else ["tree"]
+        r = subprocess.run([PY, "-I", str(PROBE), *args], capture_output=True, text=True, timeout=30)
         try:
             data = json.loads(r.stdout)
             return data if isinstance(data, list) else []
@@ -247,23 +300,41 @@ class App:
 
     # -- input -----------------------------------------------------------
     def click_at(self, x: int, y: int):
+        if MAC:
+            self.send(f"move {x} {y}")
+            self.send(f"click {x} {y}")
+            return self.settle()
         subprocess.run(["xdotool", "mousemove", "--window", self.wid, str(x), str(y), "click", "1"])
         self.settle()
 
     def hover_at(self, x: int, y: int):
+        if MAC:
+            self.send(f"move {x} {y}")
+            return self.settle()
         subprocess.run(["xdotool", "mousemove", "--window", self.wid, str(x), str(y)])
         self.settle()
 
     def focus_window(self):
+        if MAC:
+            return
         subprocess.run(["xdotool", "windowfocus", "--sync", self.wid], capture_output=True)
 
     def key(self, *keys: str, settle=True):
+        if MAC:
+            for k in keys:
+                self.send(f"key {gallery_key(k)}")
+            if settle:
+                self.settle()
+            return
         self.focus_window()
         subprocess.run(["xdotool", "key", "--delay", "40", *keys])
         if settle:
             self.settle()
 
     def type(self, text: str):
+        if MAC:
+            self.send(f"type {text}")
+            return self.settle()
         self.focus_window()
         subprocess.run(["xdotool", "type", "--delay", "20", text])
         self.settle()
@@ -289,12 +360,24 @@ class App:
             self.proc.kill()
             self.proc.wait(5)
         # Make sure the window is really gone before another one opens on top of it.
-        for _ in range(50):
+        for _ in range(0 if MAC else 50):
             if not self.wid or subprocess.run(["xdotool", "getwindowname", self.wid],
                                               capture_output=True).returncode != 0:
                 break
             time.sleep(0.1)
         self.err.close()
+
+
+# xdotool key names to the gallery's keystroke names.
+GALLERY_KEYS = {"Down": "down", "Up": "up", "Left": "left", "Right": "right", "Return": "enter",
+                "Enter": "enter", "space": "space", "Space": "space", "Escape": "escape", "Tab": "tab",
+                "Home": "home", "End": "end", "shift+Tab": "shift-tab", "ISO_Left_Tab": "shift-tab",
+                "BackSpace": "backspace", "Backspace": "backspace", "Delete": "delete", "PageUp": "pageup",
+                "PageDown": "pagedown", "Prior": "pageup", "Next": "pagedown"}
+
+
+def gallery_key(k: str) -> str:
+    return GALLERY_KEYS.get(k, k.replace("+", "-").lower())
 
 
 def flatten_tree(data) -> list[dict]:
