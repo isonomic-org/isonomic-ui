@@ -1038,3 +1038,59 @@ fn a_credit_line_is_dropped_with_space_and_the_note_issued(cx: &mut TestAppConte
     });
     assert!(cx.update(|cx| view.read(cx).issued()));
 }
+
+struct PricingHarness {
+    view: Entity<isonomic_ui_extra::pricing_plans::PricingPlans>,
+}
+
+impl Render for PricingHarness {
+    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+        div().size_full().p_4().child(self.view.clone())
+    }
+}
+
+#[isonomic_ui::test]
+fn plan_details_fold_from_the_keyboard(cx: &mut TestAppContext) {
+    use isonomic_ui_extra::pricing_plans::{PlanFeature, PricingPlan, PricingPlans};
+
+    let slot = std::rc::Rc::new(std::cell::RefCell::new(None));
+    let keep = slot.clone();
+    let window = open_window_with(cx, move |window, cx| {
+        let view = cx.new(|cx| {
+            PricingPlans::new("kb", window, cx).plans(vec![
+                PricingPlan::new("solo", "Solo", Some(15.), Some(12.))
+                    .features(vec![PlanFeature::new("Webhooks", false)]),
+            ])
+        });
+        *keep.borrow_mut() = Some(view.clone());
+        cx.new(|_| PricingHarness { view })
+    });
+    let view = slot.borrow().clone().expect("plans built");
+    let open = |cx: &mut TestAppContext| cx.update(|cx| view.read(cx).details_open("solo"));
+    cx.update_window(window.into(), |_, window, cx| {
+        window.render_frame(cx);
+        assert!(window.try_find_by_label("Webhooks, not included").is_some());
+        assert!(window.try_find_by_label("Solo, $12 per month").is_some());
+        window.focus_next(cx);
+        window.render_frame(cx);
+    })
+    .unwrap();
+    let mut presses = 0;
+    while open(cx) {
+        presses += 1;
+        assert!(presses < 20, "Tab never reached the details toggle");
+        cx.update_window(window.into(), |_, window, cx| {
+            window.press("tab", cx);
+            window.render_frame(cx);
+            window.press("enter", cx);
+            window.render_frame(cx);
+        })
+        .unwrap();
+        cx.run_until_parked();
+    }
+    cx.update_window(window.into(), |_, window, cx| {
+        window.render_frame(cx);
+        assert!(window.try_find_by_label("Webhooks, not included").is_none());
+    })
+    .unwrap();
+}
