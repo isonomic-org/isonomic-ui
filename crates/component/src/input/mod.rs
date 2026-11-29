@@ -4,6 +4,8 @@
 mod clear_button;
 mod content_type;
 mod input;
+mod list_input;
+pub use list_input::ListInput;
 mod token;
 pub use isonomic_ui_base::input::{
     ActivateToken, InlineToken, InlineTokenClickEvent, InlineTokenContext, InlineTokenError,

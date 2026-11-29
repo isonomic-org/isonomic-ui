@@ -14,6 +14,7 @@ pub fn init(_: &mut App) {}
 pub struct InputStory {
     tokens: Entity<super::input_tokens::TokenExample>,
     completion: Entity<super::input_completion::CompletionExample>,
+    suggestions: Entity<super::input_suggestions::SuggestionsExample>,
     input1: Entity<InputState>,
     input2: Entity<InputState>,
     input_esc: Entity<InputState>,
@@ -281,6 +282,7 @@ impl InputStory {
         Self {
             tokens: super::input_tokens::TokenExample::new(false, window, cx),
             completion: super::input_completion::CompletionExample::new(window, cx),
+            suggestions: super::input_suggestions::SuggestionsExample::new(window, cx),
             input1,
             input2,
             input_esc,
@@ -675,6 +677,12 @@ impl Render for InputStory {
                     .description("The application owns the candidates, the menu and the keys it captures; type $ to complete a variable.")
                     .w_128()
                     .child(self.completion.clone()),
+            )
+            .child(
+                section("Suggestions")
+                    .description("A list of suggestions under the field. Type to search, Up and Down to move, Enter or a click to pick.")
+                    .w_128()
+                    .child(self.suggestions.clone()),
             )
     }
 }
