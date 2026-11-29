@@ -24,7 +24,6 @@ use isonomic_ui::component::{
     button::{Button, ButtonVariants as _},
     h_flex,
     input::{InputEvent, Textarea, TextareaState},
-    tab::{Tab, TabBar},
     v_flex,
 };
 use isonomic_ui::{
@@ -37,6 +36,8 @@ use isonomic_ui::{
 };
 
 use crate::common::resting_shadow;
+
+mod tone_view;
 
 /// What happened in the card.
 #[derive(Debug, Clone)]
@@ -110,6 +111,8 @@ impl Tone {
 pub struct ToneRequest {
     /// The text to rewrite.
     pub text: SharedString,
+    /// What the writer typed about how to rewrite it; may be empty.
+    pub instructions: SharedString,
     /// The model picked to write it.
     pub model: SharedString,
     /// How long it should come out.
@@ -258,6 +261,13 @@ struct ToneControls {
     pad: Rc<Cell<Option<Bounds<Pixels>>>>,
     pad_focus: FocusHandle,
     dragging: bool,
+    /// Whether the handle glides to a new tone: after a press or a change
+    /// from outside, not while dragging or stepping with keys.
+    glide: bool,
+    /// The text being rewritten, quoted over the instructions field.
+    source: SharedString,
+    /// Next steps offered once a rewrite is done: label and instructions.
+    follow_ups: Vec<(SharedString, SharedString)>,
 }
 
 /// A small chat card for rewriting and drafting text.
@@ -375,9 +385,12 @@ impl WritingAssistantCard {
             pad: Rc::new(Cell::new(None)),
             pad_focus: cx.focus_handle().tab_stop(true),
             dragging: false,
+            glide: true,
+            source: SharedString::default(),
+            follow_ups: Vec::new(),
         });
         self.field.update(cx, |field, cx| {
-            field.set_placeholder("Paste or type the text to rewrite\u{2026}", window, cx)
+            field.set_placeholder("Tell it how to rewrite\u{2026}", window, cx)
         });
         self
     }
@@ -398,6 +411,30 @@ impl WritingAssistantCard {
         self
     }
 
+    /// Offer a next step once a rewrite is done: a chip that sends these
+    /// instructions for another pass over the result.
+    pub fn follow_up(
+        mut self,
+        label: impl Into<SharedString>,
+        instructions: impl Into<SharedString>,
+    ) -> Self {
+        if let Some(controls) = &mut self.tone {
+            controls
+                .follow_ups
+                .push((label.into(), instructions.into()));
+        }
+        self
+    }
+
+    /// Start with a finished rewrite showing, as if it had just streamed in.
+    pub fn rewritten(mut self, text: impl Into<SharedString>) -> Self {
+        self.turns.push(Turn {
+            mine: false,
+            text: text.into(),
+        });
+        self
+    }
+
     /// Set the length a rewrite asks for at first.
     pub fn length(mut self, length: RewriteLength) -> Self {
         if let Some(controls) = &mut self.tone {
@@ -410,8 +447,16 @@ impl WritingAssistantCard {
     /// rewrite is on.
     pub fn tone_request(&self, cx: &App) -> Option<ToneRequest> {
         let tone = self.tone.as_ref()?;
+        let typed: SharedString = self.field.read(cx).value().trim().to_string().into();
+        // With no text quoted, the field holds the text itself.
+        let (text, instructions) = if tone.source.is_empty() {
+            (typed, SharedString::default())
+        } else {
+            (tone.source.clone(), typed)
+        };
         Some(ToneRequest {
-            text: self.field.read(cx).value().trim().to_string().into(),
+            text,
+            instructions,
             model: tone.models[tone.model.min(tone.models.len() - 1)].clone(),
             length: tone.length,
             tone: tone.tone,
@@ -449,7 +494,8 @@ impl WritingAssistantCard {
         self.start(request_words(&request).into(), reply.into(), cx);
     }
 
-    /// Put text in the field, such as the message to rewrite.
+    /// Put text in the field. With tone rewrite on, this is the message to
+    /// rewrite: it shows quoted over the instructions field.
     pub fn set_text(
         &mut self,
         text: impl Into<SharedString>,
@@ -457,14 +503,33 @@ impl WritingAssistantCard {
         cx: &mut Context<Self>,
     ) {
         let text: SharedString = text.into();
+        if let Some(tone) = &mut self.tone {
+            tone.source = text;
+            cx.notify();
+            return;
+        }
         self.field
             .update(cx, |field, cx| field.set_value(text, window, cx));
         cx.notify();
     }
 
-    fn use_reply(&mut self, text: SharedString, window: &mut Window, cx: &mut Context<Self>) {
-        self.field
-            .update(cx, |field, cx| field.set_value(text, window, cx));
+    /// Stop a reply that is streaming in; what has arrived stays.
+    pub fn stop(&mut self, cx: &mut Context<Self>) {
+        let State::Replying(words) = self.state else {
+            if self.state == State::Thinking {
+                self._worker = None;
+                self.state = State::Idle;
+                cx.notify();
+            }
+            return;
+        };
+        self._worker = None;
+        let kept: SharedString = streamed(&self.reply, words).trim_end().to_string().into();
+        self.turns.push(Turn {
+            mine: false,
+            text: kept,
+        });
+        self.state = State::Idle;
         cx.notify();
     }
 
@@ -638,6 +703,9 @@ impl WritingAssistantCard {
 
 impl Render for WritingAssistantCard {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        if self.tone.is_some() {
+            return self.render_tone(window, cx).into_any_element();
+        }
         let theme = cx.theme();
         let ink = theme.foreground;
         let quiet = theme.muted_foreground;
@@ -649,8 +717,6 @@ impl Render for WritingAssistantCard {
         let radius = theme.radius;
         let radius_lg = theme.radius_lg;
 
-        let ring = theme.ring;
-        let rewriting = self.tone.is_some();
         let chatting = !self.turns.is_empty() || self.state != State::Idle;
         let typed = !self.field.read(cx).value().trim().is_empty();
         let busy = self.state != State::Idle;
@@ -687,12 +753,7 @@ impl Render for WritingAssistantCard {
                 ))
         });
 
-        let last_reply = self
-            .turns
-            .iter()
-            .rposition(|t| !t.mine)
-            .filter(|_| rewriting && self.state == State::Idle);
-        let bubble = |(ix, turn): (usize, &Turn)| {
+        let bubble = |turn: &Turn| {
             if turn.mine {
                 h_flex().justify_end().child(
                     div()
@@ -702,27 +763,6 @@ impl Render for WritingAssistantCard {
                         .rounded(radius_lg)
                         .bg(chip)
                         .child(turn.text.clone()),
-                )
-            } else if last_reply == Some(ix) {
-                let text = turn.text.clone();
-                h_flex().child(
-                    v_flex()
-                        .flex_1()
-                        .min_w_0()
-                        .gap_1()
-                        .child(turn.text.clone())
-                        .child(
-                            h_flex().child(
-                                Button::new("assistant-use")
-                                    .ghost()
-                                    .xsmall()
-                                    .icon(IconName::Replace)
-                                    .label("Use this")
-                                    .on_click(cx.listener(move |this, _, window, cx| {
-                                        this.use_reply(text.clone(), window, cx)
-                                    })),
-                            ),
-                        ),
                 )
             } else {
                 h_flex().child(div().flex_1().min_w_0().child(turn.text.clone()))
@@ -759,7 +799,7 @@ impl Render for WritingAssistantCard {
                 .justify_end()
                 .gap_3()
                 .overflow_y_scroll()
-                .children(self.turns.iter().enumerate().map(bubble))
+                .children(self.turns.iter().map(bubble))
                 .children(pending)
         });
 
@@ -806,195 +846,12 @@ impl Render for WritingAssistantCard {
                 .into_any_element()
         };
 
-        let controls = self.tone.as_ref().map(|tone| {
-            let pad = tone.pad.clone();
-            let at = tone.tone;
-            let focused = tone.pad_focus.is_focused(window);
-            let grid = canvas(
-                move |bounds, _, _| pad.set(Some(bounds)),
-                move |bounds, _, window, _| {
-                    let w = f32::from(bounds.size.width);
-                    let h = f32::from(bounds.size.height);
-                    let at = |x: f32, y: f32| point(bounds.left() + px(x), bounds.top() + px(y));
-                    for (from, to) in [
-                        (at(w / 2., 4.), at(w / 2., h - 4.)),
-                        (at(4., h / 2.), at(w - 4., h / 2.)),
-                    ] {
-                        let mut path = PathBuilder::stroke(px(1.)).dash_array(&[px(2.), px(3.)]);
-                        path.move_to(from);
-                        path.line_to(to);
-                        if let Ok(path) = path.build() {
-                            window.paint_path(path, line);
-                        }
-                    }
-                },
-            )
-            .absolute()
-            .inset_0();
-            let knob_x = (at.formality + 1.) / 2.;
-            let knob_y = (1. - at.warmth) / 2.;
-            let axis_label = |text: &'static str| {
-                div()
-                    .absolute()
-                    .text_size(px(10.))
-                    .line_height(px(16.))
-                    .text_color(quiet)
-                    .child(text)
-            };
-            let model_names = tone.models.clone();
-            v_flex()
-                .gap_2()
-                .px_3()
-                .pt_2()
-                .child(
-                    h_flex()
-                        .gap_2()
-                        .flex_wrap()
-                        .child(
-                            TabBar::new("assistant-model")
-                                .segmented()
-                                .small()
-                                .selected_index(tone.model)
-                                .on_click(cx.listener(|this, ix: &usize, _, cx| {
-                                    if let Some(tone) = &mut this.tone {
-                                        tone.model = (*ix).min(tone.models.len() - 1);
-                                    }
-                                    cx.notify();
-                                }))
-                                .children(model_names.iter().map(|m| Tab::new().label(m.clone()))),
-                        )
-                        .child(
-                            TabBar::new("assistant-length")
-                                .segmented()
-                                .small()
-                                .selected_index(
-                                    RewriteLength::EVERY
-                                        .iter()
-                                        .position(|l| *l == tone.length)
-                                        .unwrap_or(1),
-                                )
-                                .on_click(cx.listener(|this, ix: &usize, _, cx| {
-                                    if let Some(tone) = &mut this.tone {
-                                        tone.length = RewriteLength::EVERY[(*ix).min(2)];
-                                    }
-                                    cx.notify();
-                                }))
-                                .children(
-                                    RewriteLength::EVERY
-                                        .iter()
-                                        .map(|l| Tab::new().label(l.words())),
-                                ),
-                        ),
-                )
-                .child(
-                    h_flex()
-                        .gap_3()
-                        .items_center()
-                        .child(
-                            div()
-                                .id("assistant-tone")
-                                .track_focus(&tone.pad_focus)
-                                .relative()
-                                .flex_none()
-                                .w(px(176.))
-                                .h(px(96.))
-                                .rounded(radius)
-                                .bg(chip)
-                                .border_1()
-                                .border_color(if focused { ring } else { line })
-                                .cursor_crosshair()
-                                .role(Role::Slider)
-                                .aria_label(format!(
-                                    "Tone, {}. Arrows move it, Home recentres",
-                                    tone_words(at)
-                                ))
-                                .on_mouse_down(
-                                    MouseButton::Left,
-                                    cx.listener(|this, event: &MouseDownEvent, window, cx| {
-                                        if let Some(tone) = &mut this.tone {
-                                            tone.dragging = true;
-                                            tone.pad_focus.focus(window, cx);
-                                        }
-                                        this.set_tone_from(event.position, cx);
-                                    }),
-                                )
-                                .on_mouse_move(cx.listener(
-                                    |this, event: &MouseMoveEvent, _, cx| {
-                                        let dragging =
-                                            this.tone.as_ref().is_some_and(|t| t.dragging);
-                                        if dragging
-                                            && event.pressed_button == Some(MouseButton::Left)
-                                        {
-                                            this.set_tone_from(event.position, cx);
-                                        }
-                                    },
-                                ))
-                                .on_mouse_up(
-                                    MouseButton::Left,
-                                    cx.listener(|this, _: &MouseUpEvent, _, cx| {
-                                        if let Some(tone) = &mut this.tone {
-                                            tone.dragging = false;
-                                        }
-                                        cx.notify();
-                                    }),
-                                )
-                                .on_key_down(cx.listener(|this, event: &KeyDownEvent, _, cx| {
-                                    let Some(tone) = &mut this.tone else { return };
-                                    let fine = event.keystroke.modifiers.shift;
-                                    if let Some(next) =
-                                        tone_step(tone.tone, event.keystroke.key.as_str(), fine)
-                                    {
-                                        tone.tone = next;
-                                        cx.stop_propagation();
-                                        cx.notify();
-                                    }
-                                }))
-                                .child(grid)
-                                .child(axis_label("Warm").top(px(1.)).left(px(6.)))
-                                .child(axis_label("Direct").bottom(px(1.)).left(px(6.)))
-                                .child(
-                                    div()
-                                        .absolute()
-                                        .left(relative(knob_x))
-                                        .top(relative(knob_y))
-                                        .ml(px(-7.))
-                                        .mt(px(-7.))
-                                        .size(px(14.))
-                                        .rounded_full()
-                                        .bg(accent)
-                                        .border_2()
-                                        .border_color(fill),
-                                ),
-                        )
-                        .child(
-                            v_flex()
-                                .flex_1()
-                                .min_w_0()
-                                .gap_1()
-                                .text_caption()
-                                .child(
-                                    h_flex()
-                                        .text_size(px(10.))
-                                        .line_height(px(16.))
-                                        .text_color(quiet)
-                                        .child(div().flex_1().child("\u{2190} Casual"))
-                                        .child("Formal \u{2192}"),
-                                )
-                                .child(div().font_medium().child(tone_words(at)))
-                                .child(div().text_color(quiet).child(format!(
-                                    "{:+.2} formal, {:+.2} warm",
-                                    at.formality, at.warmth
-                                ))),
-                        ),
-                )
-        });
-
         v_flex()
             .track_focus(&self.focus)
             .relative()
             .w_full()
             .max_w(px(380.))
-            .h(px(if rewriting { 560. } else { 420. }))
+            .h(px(420.))
             .rounded(radius_lg)
             .bg(fill)
             .text_color(ink)
@@ -1050,7 +907,6 @@ impl Render for WritingAssistantCard {
                     .children(welcome)
                     .children(chat),
             )
-            .children(controls.map(|c| c.border_t_1().border_color(line).bg(fill)))
             .child(
                 h_flex()
                     .items_end()
@@ -1066,18 +922,7 @@ impl Render for WritingAssistantCard {
                             .child(Textarea::new(&self.field).appearance(false)),
                     )
                     .child(mic)
-                    .when(typed && !self.listening && rewriting, |this| {
-                        this.child(
-                            Button::new("assistant-rewrite")
-                                .primary()
-                                .small()
-                                .icon(IconName::Replace)
-                                .label("Rewrite")
-                                .disabled(busy)
-                                .on_click(cx.listener(|this, _, _, cx| this.send_rewrite(cx))),
-                        )
-                    })
-                    .when(typed && !self.listening && !rewriting, |this| {
+                    .when(typed && !self.listening, |this| {
                         this.child(
                             Button::new("assistant-send")
                                 .primary()
@@ -1091,6 +936,7 @@ impl Render for WritingAssistantCard {
                         )
                     }),
             )
+            .into_any_element()
     }
 }
 
@@ -1148,6 +994,7 @@ mod tests {
             model: "Careful".into(),
             length: RewriteLength::Shorter,
             tone: Tone::new(0.9, 0.9),
+            instructions: SharedString::default(),
         };
         assert_eq!(
             request_words(&request),

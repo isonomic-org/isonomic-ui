@@ -4,7 +4,6 @@
 //! Gallery story for the writing assistant card.
 
 use crate::Story;
-use isonomic_ui::component::h_flex;
 use isonomic_ui::component::{ActiveTheme as _, v_flex};
 use isonomic_ui::{
     App, AppContext as _, Context, Entity, IntoElement, ParentElement as _, Render, SharedString,
@@ -35,9 +34,10 @@ fn reply(message: &str) -> String {
 }
 
 /// A writing helper with four suggestions and simulated dictation, and
-/// beside it the same card in tone rewrite: a late-payment note loaded in
-/// the field, three models, a length switch and the tone pad leaning
-/// formal and warm. Its rewrites use the card's own sample writer.
+/// under it the same card in tone rewrite: a late-payment note quoted over
+/// the instructions field, model and length pills, the tone pad leaning
+/// formal and warm, a finished rewrite with Replace and Copy, and two next
+/// steps. Its rewrites use the card's own sample writer.
 pub struct WritingAssistantCardStory {
     card: Entity<WritingAssistantCard>,
     rewriter: Entity<WritingAssistantCard>,
@@ -66,7 +66,12 @@ impl WritingAssistantCardStory {
                     .greeting("Set the tone, then rewrite.")
                     .tone_rewrite(["Quick", "Balanced", "Careful"], window, cx)
                     .tone(Tone::new(0.5, 0.75))
-                    .length(RewriteLength::Shorter);
+                    .length(RewriteLength::Shorter)
+                    .follow_up("Make it shorter", "Cut it to two sentences")
+                    .follow_up("Add a due date", "Ask for payment by Friday")
+                    .rewritten(
+                        "Thank you for your patience. The March invoice is still open, so could you settle it this week? We need it to close the month. I would be glad to help further.",
+                    );
                 card.set_text(
                     "hey, the march invoice is still open, can you pay it this week; we need it for the close",
                     window,
@@ -114,9 +119,8 @@ impl Render for WritingAssistantCardStory {
         v_flex()
             .gap_3()
             .child(
-                h_flex()
+                v_flex()
                     .items_start()
-                    .flex_wrap()
                     .gap_4()
                     .child(self.card.clone())
                     .child(self.rewriter.clone()),
