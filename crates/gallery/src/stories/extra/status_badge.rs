@@ -127,6 +127,18 @@ impl Render for StatusBadgeStory {
                             .dot()
                     })),
             )
+            .child(label("Medium, with their icons"))
+            .child(
+                h_flex()
+                    .flex_wrap()
+                    .gap_2()
+                    .children(TONES.map(|(tone, word)| {
+                        StatusBadge::new(format!("medium-{word}"), word)
+                            .tone(tone)
+                            .tone_icon()
+                            .medium()
+                    })),
+            )
             .child(label("Five tones, with their icons"))
             .child(
                 h_flex()
