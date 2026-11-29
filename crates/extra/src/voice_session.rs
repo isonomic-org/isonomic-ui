@@ -15,33 +15,36 @@
 //! End sit at the foot; both are buttons, so Tab and Enter reach them. Under
 //! reduced motion words appear without the fade.
 
-use std::{rc::Rc, time::Duration};
+mod levels;
+
+use std::{
+    rc::Rc,
+    time::{Duration, Instant},
+};
+
+use levels::Mode;
 
 use isonomic_ui::assets::IconName as CatalogIcon;
 use isonomic_ui::base::{TestSupportExt as _, Transition, transition};
 use isonomic_ui::component::{
-    ActiveTheme as _, Disableable as _, Icon, Sizable as _, StyledExt as _, TextRole as _,
-    button::{Button, ButtonVariants as _},
-    h_flex,
-    speech::{SpeechState, SpeechWaveform},
-    tag::Tag,
+    ActiveTheme as _, Disableable as _, Icon, StyledExt as _,
+    button::{Button, ButtonCustomVariant, ButtonVariants as _},
+    h_flex, look,
+    speech::SpeechState,
 };
 use isonomic_ui::{
     App, ElementId, Entity, Hsla, InteractiveElement as _, IntoElement, ParentElement as _,
-    PathBuilder, RenderOnce, Role, ScrollHandle, SharedString, StatefulInteractiveElement as _,
-    StyleRefinement, Styled, Window, canvas, div, point, prelude::FluentBuilder as _, px,
+    RenderOnce, Role, ScrollHandle, SharedString, StatefulInteractiveElement as _, StyleRefinement,
+    Styled, Window, div, linear_color_stop, linear_gradient, prelude::FluentBuilder as _, px,
+    relative,
 };
 
 use crate::common::{panel, shell, shell_header};
 
-/// How many level bars a speaker's meter shows.
-const BARS: usize = 28;
-/// The height of a speaker's meter.
-const METER_HEIGHT: f32 = 24.;
 /// How long one word takes to fade in.
 const WORD_FADE: Duration = Duration::from_millis(180);
-/// The tallest the transcript grows before it scrolls.
-const TRANSCRIPT_HEIGHT: f32 = 220.;
+/// The transcript's height; longer conversations scroll.
+const TRANSCRIPT_HEIGHT: f32 = 192.;
 
 /// One person or agent in the session.
 #[derive(Clone)]
@@ -214,7 +217,10 @@ pub struct VoiceSession {
     elapsed: Duration,
     muted: bool,
     interrupted: bool,
+    thinking: Option<bool>,
+    held: bool,
     on_mute: Option<MuteHandler>,
+    on_hold: Option<MuteHandler>,
     on_end: Option<EndHandler>,
 }
 
@@ -233,7 +239,10 @@ impl VoiceSession {
             elapsed: Duration::ZERO,
             muted: false,
             interrupted: false,
+            thinking: None,
+            held: false,
             on_mute: None,
+            on_hold: None,
             on_end: None,
         }
     }
@@ -291,6 +300,26 @@ impl VoiceSession {
     /// Whether you are talking over another speaker.
     pub fn interrupted(mut self, interrupted: bool) -> Self {
         self.interrupted = interrupted;
+        self
+    }
+
+    /// Whether the other side is working out a reply. Setting it at all adds
+    /// Thinking to the legend; while true the strip sweeps a small hump.
+    pub fn thinking(mut self, thinking: bool) -> Self {
+        self.thinking = Some(thinking);
+        self
+    }
+
+    /// Whether the call is on hold: the strip dims and the status says so.
+    pub fn held(mut self, held: bool) -> Self {
+        self.held = held;
+        self
+    }
+
+    /// Run with the new held state when Hold or Resume is pressed. Setting it
+    /// shows the Hold button.
+    pub fn on_hold(mut self, handler: impl Fn(bool, &mut Window, &mut App) + 'static) -> Self {
+        self.on_hold = Some(Rc::new(handler));
         self
     }
 
@@ -366,48 +395,20 @@ impl Styled for VoiceSession {
     }
 }
 
-/// A meter of level bars, drawn as rounded bars from the middle line.
-fn meter(heights: Vec<f32>, color: Hsla) -> impl IntoElement {
-    canvas(
-        |_, _, _| {},
-        move |bounds, _, window, _| {
-            let count = heights.len().max(1) as f32;
-            let pitch = f32::from(bounds.size.width) / count;
-            let bar = (pitch * 0.45).clamp(2., 4.);
-            let middle = f32::from(bounds.size.height) / 2.;
-            for (ix, height) in heights.iter().enumerate() {
-                let half = (height * middle).max(bar / 2.);
-                let x = f32::from(bounds.left()) + pitch * (ix as f32 + 0.5);
-                let top = f32::from(bounds.top()) + middle - half + bar / 2.;
-                let bottom = f32::from(bounds.top()) + middle + half - bar / 2.;
-                let mut path = PathBuilder::stroke(px(bar));
-                path.move_to(point(px(x), px(top)));
-                path.line_to(point(px(x), px(bottom.max(top + 0.01))));
-                if let Ok(path) = path.build() {
-                    window.paint_path(path, color);
-                }
-                // Round the ends with a dot at each.
-                for y in [top, bottom] {
-                    let ring: Vec<_> = (0..10)
-                        .map(|step| {
-                            let angle = step as f32 / 10. * std::f32::consts::TAU;
-                            point(
-                                px(x + bar / 2. * angle.cos()),
-                                px(y + bar / 2. * angle.sin()),
-                            )
-                        })
-                        .collect();
-                    let mut dot = PathBuilder::fill();
-                    dot.add_polygon(&ring, true);
-                    if let Ok(dot) = dot.build() {
-                        window.paint_path(dot, color);
-                    }
-                }
-            }
-        },
-    )
-    .w_full()
-    .h(px(METER_HEIGHT))
+/// A small status capsule: tinted fill, coloured word.
+fn status_pill(word: SharedString, color: Hsla, fill: Hsla) -> impl IntoElement {
+    div()
+        .flex_none()
+        .h(px(20.))
+        .px_2()
+        .flex()
+        .items_center()
+        .rounded_full()
+        .bg(fill)
+        .text_color(color)
+        .text_xs()
+        .font_medium()
+        .child(word)
 }
 
 impl RenderOnce for VoiceSession {
@@ -416,28 +417,13 @@ impl RenderOnce for VoiceSession {
             ElementId::NamedChild(self.id.clone().into(), format!("{name}-{ix}").into())
         };
         let part = |name: &'static str| ElementId::NamedChild(self.id.clone().into(), name.into());
-        let theme = cx.theme();
-        let ink = theme.foreground;
-        let quiet = theme.muted_foreground;
-        let warning = theme.warning;
-        let palette = [theme.chart_1, theme.chart_2, theme.chart_5, theme.chart_4];
-        let colors: Vec<Hsla> = self
-            .speakers
-            .iter()
-            .enumerate()
-            .map(|(ix, speaker)| {
-                speaker.color.unwrap_or(if ix == 0 {
-                    ink
-                } else {
-                    palette[(ix - 1) % palette.len()]
-                })
-            })
-            .collect();
+        let still = cx.reduce_motion();
+        let started = window.use_keyed_state(part("clock"), cx, |_, _| Instant::now());
         let live = self.status == VoiceStatus::Live;
         let talked_over = self.talked_over().filter(|_| live);
 
         // What the speech input hears, when there is one.
-        let (capturing, heard) = match &self.speech {
+        let (capturing, heard, mic_levels) = match &self.speech {
             Some(speech) => {
                 let state = speech.read(cx);
                 let capturing = state.status().is_capturing() && !self.muted && live;
@@ -445,111 +431,179 @@ impl RenderOnce for VoiceSession {
                 (
                     capturing,
                     (state.status().is_active() && !heard.trim().is_empty()).then_some(heard),
+                    capturing.then(|| state.levels().collect::<Vec<f32>>()),
                 )
             }
-            None => (false, None),
+            None => (false, None, None),
         };
 
-        let header_tag = match self.status {
-            VoiceStatus::Connecting => Tag::secondary().small().child("Connecting"),
-            VoiceStatus::Live => Tag::success()
-                .small()
-                .child(format!("Live · {}", call_time(self.elapsed))),
-            VoiceStatus::Ended => Tag::secondary()
-                .small()
-                .child(format!("Ended · {}", call_time(self.elapsed))),
+        // Who has the floor.
+        let agent = (1..self.speakers.len())
+            .find(|ix| self.speakers[*ix].speaking && talked_over != Some(*ix));
+        let you_talk = self.speakers.first().is_some_and(|you| you.speaking)
+            || talked_over.is_some()
+            || capturing;
+        let thinking = live && self.thinking == Some(true);
+        let mode = if self.held || self.status == VoiceStatus::Ended {
+            Mode::Hold
+        } else if talked_over.is_some() && !self.muted {
+            Mode::User
+        } else if agent.is_some() && live {
+            Mode::Agent
+        } else if thinking {
+            Mode::Thinking
+        } else if self.muted {
+            Mode::Muted
+        } else if you_talk && live {
+            Mode::User
+        } else {
+            Mode::Idle
+        };
+        let moving = !still && matches!(mode, Mode::Agent | Mode::Thinking);
+        let ms = if moving {
+            window.request_animation_frame();
+            started.read(cx).elapsed().as_secs_f32() * 1000.
+        } else {
+            0.
         };
 
-        let notice = talked_over.map(|ix| {
-            h_flex()
-                .id(part("notice"))
-                .role(Role::Status)
-                .aria_label(format!(
-                    "You are talking over {}. They have stopped to listen.",
-                    self.speakers[ix].name
-                ))
-                .gap_2()
-                .px_3()
-                .py_2()
-                .rounded(px(10.))
-                .bg(warning.opacity(0.12))
-                .text_color(warning)
-                .child(Icon::new(CatalogIcon::VoiceActivate).size(px(16.)))
-                .child(div().text_caption().font_medium().child(format!(
-                    "You're talking over {}. They stopped to listen.",
-                    self.speakers[ix].name
-                )))
+        // Owned, so the keyed states below can borrow the app.
+        let theme = cx.theme().clone();
+        let ink = theme.foreground;
+        let quiet = theme.muted_foreground;
+        let warning = theme.warning;
+        let wash = look::ink::wash_strong(cx);
+        let well = theme.background.blend(wash);
+        let palette = [theme.chart_1, theme.chart_2, theme.chart_5, theme.chart_4];
+        // You are the accent; the first other speaker the ink; more take the
+        // data colours.
+        let colors: Vec<Hsla> = self
+            .speakers
+            .iter()
+            .enumerate()
+            .map(|(ix, speaker)| {
+                speaker.color.unwrap_or(match ix {
+                    0 => theme.info,
+                    1 => ink,
+                    _ => palette[(ix - 2) % palette.len()],
+                })
+            })
+            .collect();
+        let you_color = colors.first().copied().unwrap_or(theme.info);
+
+        let history = mic_levels.unwrap_or_else(|| {
+            self.speakers
+                .first()
+                .map(|you| you.levels.clone())
+                .unwrap_or_default()
         });
+        let agent_level = agent
+            .and_then(|ix| self.speakers[ix].levels.last().copied())
+            .unwrap_or(0.5);
+        let strip_color = match mode {
+            Mode::User => you_color,
+            Mode::Agent => agent.map(|ix| colors[ix]).unwrap_or(ink),
+            Mode::Thinking => ink.opacity(0.6),
+            Mode::Idle => ink.opacity(0.35),
+            Mode::Muted | Mode::Hold => ink.opacity(0.2),
+        };
+        let strip = levels::strip(
+            mode,
+            strip_color,
+            ink.opacity(0.08),
+            history,
+            agent_level,
+            ms,
+            still,
+        );
 
-        let rows = self.speakers.iter().enumerate().map(|(ix, speaker)| {
-            let you = ix == 0;
-            let muted = you && self.muted;
-            let over = you && talked_over.is_some();
-            let cut_off = talked_over == Some(ix);
-            let active =
-                live && !muted && !cut_off && (speaker.speaking || over || (you && capturing));
-            let color = if active {
-                colors[ix]
-            } else {
-                ink.opacity(0.22)
-            };
-            let state: Option<(SharedString, Hsla)> = if muted {
-                Some(("Muted".into(), quiet))
-            } else if over {
-                Some(("Talking over".into(), warning))
-            } else if cut_off {
-                Some(("Stopped".into(), warning))
-            } else if active {
-                Some(("Speaking".into(), colors[ix]))
-            } else {
-                None
-            };
-            let bars = match (&self.speech, you && capturing) {
-                (Some(speech), true) => SpeechWaveform::new(speech)
-                    .w_full()
-                    .h(px(METER_HEIGHT))
-                    .into_any_element(),
-                _ => {
-                    let floor = 0.;
-                    let heights = if muted || !live {
-                        vec![0.; BARS]
+        let neutral = (quiet, look::ink::wash(cx));
+        let (status_word, (status_color, status_fill)): (SharedString, (Hsla, Hsla)) = if self.held
+        {
+            ("On hold".into(), (warning, warning.opacity(0.14)))
+        } else {
+            match self.status {
+                VoiceStatus::Connecting => ("Connecting".into(), neutral),
+                VoiceStatus::Ended => ("Ended".into(), neutral),
+                VoiceStatus::Live => match mode {
+                    _ if talked_over.is_some() => {
+                        ("Talking over".into(), (warning, warning.opacity(0.14)))
+                    }
+                    Mode::User => ("You".into(), (you_color, you_color.opacity(0.12))),
+                    Mode::Agent => (
+                        agent
+                            .map(|ix| format!("{} speaking", self.speakers[ix].name))
+                            .unwrap_or_default()
+                            .into(),
+                        neutral,
+                    ),
+                    Mode::Thinking => ("Thinking".into(), neutral),
+                    Mode::Muted => ("Muted".into(), (warning, warning.opacity(0.14))),
+                    _ => (
+                        "Listening".into(),
+                        (theme.success, theme.success.opacity(0.12)),
+                    ),
+                },
+            }
+        };
+        let aside = h_flex()
+            .gap_2()
+            .child(
+                div()
+                    .id(part("status"))
+                    .role(Role::Status)
+                    .aria_label(status_word.clone())
+                    .child(status_pill(status_word, status_color, status_fill)),
+            )
+            .child(
+                div()
+                    .w(px(40.))
+                    .text_right()
+                    .font_family(theme.mono_font_family.clone())
+                    .text_xs()
+                    .text_color(quiet)
+                    .child(if self.status == VoiceStatus::Connecting {
+                        "0:00".to_string()
                     } else {
-                        bar_heights(&speaker.levels, BARS, floor)
-                    };
-                    meter(heights, color).into_any_element()
-                }
-            };
-            h_flex()
-                .id(numbered("speaker", ix))
-                .role(Role::Group)
-                .aria_label(spoken_speaker(&speaker.name, active, muted, over))
-                .gap_3()
-                .child(
-                    h_flex()
-                        .w(px(112.))
-                        .flex_none()
-                        .gap_2()
-                        .child(div().flex_none().size(px(8.)).rounded_full().bg(colors[ix]))
-                        .child(
-                            div()
-                                .truncate()
-                                .text_label_small()
-                                .child(speaker.name.clone()),
-                        ),
-                )
-                .child(div().flex_1().min_w_0().child(bars))
-                .child(
-                    div()
-                        .w(px(84.))
-                        .flex_none()
-                        .flex()
-                        .justify_end()
-                        .text_caption()
-                        .when_some(state, |this, (word, color)| {
-                            this.text_color(color).child(word)
-                        }),
-                )
-        });
+                        call_time(self.elapsed)
+                    }),
+            );
+
+        // The legend names whose voice the strip is showing.
+        let mut legend: Vec<_> = self
+            .speakers
+            .iter()
+            .enumerate()
+            .map(|(ix, speaker)| {
+                let you = ix == 0;
+                let muted = you && self.muted;
+                let over = you && talked_over.is_some();
+                let on = match mode {
+                    Mode::User => you,
+                    Mode::Agent => agent == Some(ix),
+                    _ => false,
+                };
+                h_flex()
+                    .id(numbered("speaker", ix))
+                    .role(Role::Group)
+                    .aria_label(spoken_speaker(&speaker.name, on, muted, over))
+                    .gap_1p5()
+                    .text_color(if on { ink } else { quiet })
+                    .child(div().size(px(6.)).rounded_full().bg(colors[ix]))
+                    .child(speaker.name.clone())
+                    .into_any_element()
+            })
+            .collect();
+        if self.thinking.is_some() {
+            legend.push(
+                h_flex()
+                    .gap_1p5()
+                    .text_color(if mode == Mode::Thinking { ink } else { quiet })
+                    .child(div().size(px(6.)).rounded_full().bg(ink.opacity(0.45)))
+                    .child("Thinking")
+                    .into_any_element(),
+            );
+        }
 
         // The transcript: every turn, then what you are saying now.
         let mut turns = self.turns.clone();
@@ -575,90 +629,168 @@ impl RenderOnce for VoiceSession {
             let Some(speaker) = self.speakers.get(turn.speaker) else {
                 continue;
             };
+            let you = turn.speaker == 0;
             let words = visible_words(&turn.text, turn.arrived);
             let whole = words.len() == visible_words(&turn.text, None).len();
-            let shown = transition(
-                numbered("words", ix),
-                words.len() as f32,
-                Transition::new(WORD_FADE),
-                window,
-                cx,
-            );
+            let shown = if still {
+                words.len() as f32
+            } else {
+                transition(
+                    numbered("words", ix),
+                    words.len() as f32,
+                    Transition::new(WORD_FADE),
+                    window,
+                    cx,
+                )
+            };
             let arriving = !whole && !turn.cut && live;
+            let last = words.len().saturating_sub(1);
             lines.push(
-                div()
+                h_flex()
                     .id(numbered("turn", ix))
                     .role(Role::Group)
                     .aria_label(spoken_turn(&speaker.name, &words, whole, turn.cut))
-                    .v_flex()
-                    .gap_0p5()
+                    .items_start()
+                    .gap_3()
                     .child(
                         div()
-                            .text_eyebrow()
-                            .text_color(quiet)
-                            .child(speaker.name.to_uppercase()),
+                            .w(px(56.))
+                            .flex_none()
+                            .pt(px(3.))
+                            .truncate()
+                            .text_xs()
+                            .font_medium()
+                            .text_color(if you { colors[0] } else { quiet })
+                            .child(speaker.name.clone()),
                     )
                     .child(
                         h_flex()
+                            .flex_1()
+                            .min_w_0()
                             .flex_wrap()
                             .items_baseline()
                             .gap_x(px(4.))
-                            .text_body()
-                            .when(turn.cut, |this| this.text_color(quiet))
+                            .text_sm()
+                            .line_height(relative(1.625))
+                            .text_color(if you { quiet } else { ink })
                             .children(words.iter().enumerate().map(|(word_ix, word)| {
+                                let current = arriving && word_ix == last;
+                                let trailing = turn.cut && word_ix == last;
                                 div()
-                                    .opacity(word_opacity(shown, word_ix))
+                                    .opacity(
+                                        word_opacity(shown, word_ix)
+                                            * if trailing { 0.45 } else { 1. },
+                                    )
+                                    .when(current, |this| this.text_color(theme.info))
                                     .child(word.to_string())
                             }))
-                            .when(arriving, |this| {
-                                this.child(
-                                    div().size(px(6.)).rounded_full().bg(colors[turn.speaker]),
-                                )
+                            .when(arriving && words.is_empty(), |this| {
+                                this.child(div().text_color(quiet).child("\u{2026}"))
                             })
                             .when(turn.cut, |this| {
                                 this.child(
-                                    div()
-                                        .text_caption()
+                                    h_flex()
+                                        .ml_1()
+                                        .gap_1()
+                                        .h(px(20.))
+                                        .px_2()
+                                        .rounded_full()
+                                        .bg(warning.opacity(0.14))
                                         .text_color(warning)
-                                        .child("\u{2014} cut off"),
+                                        .text_xs()
+                                        .font_medium()
+                                        .child(Icon::new(CatalogIcon::VoiceActivate).size(px(12.)))
+                                        .child("Interrupted"),
                                 )
                             }),
                     ),
             );
         }
+        let empty = lines.is_empty();
         let transcript = div()
-            .id(part("transcript"))
-            .test_support()
-            .role(Role::Log)
-            .aria_label("Transcript")
-            .max_h(px(TRANSCRIPT_HEIGHT))
-            .overflow_y_scroll()
-            .track_scroll(&handle)
+            .relative()
+            .mt_4()
+            .rounded(px(12.))
+            .bg(wash)
             .child(
                 div()
-                    .v_flex()
-                    .gap_3()
-                    .when(lines.is_empty(), |this| {
-                        this.child(
-                            div()
-                                .text_caption()
-                                .text_color(quiet)
-                                .child("Words appear here as they are spoken."),
-                        )
-                    })
-                    .children(lines),
+                    .id(part("transcript"))
+                    .test_support()
+                    .role(Role::Log)
+                    .aria_label("Transcript")
+                    .h(px(TRANSCRIPT_HEIGHT))
+                    .overflow_y_scroll()
+                    .track_scroll(&handle)
+                    .px(px(14.))
+                    .py_3()
+                    .child(
+                        div()
+                            .v_flex()
+                            .min_h_full()
+                            .justify_end()
+                            .gap_3()
+                            .pt_2()
+                            .when(empty, |this| {
+                                this.justify_center().child(
+                                    div()
+                                        .text_center()
+                                        .text_xs()
+                                        .text_color(quiet)
+                                        .child("Words appear here as they are spoken."),
+                                )
+                            })
+                            .children(lines),
+                    ),
+            )
+            // Older lines fade out under the top edge.
+            .child(
+                div()
+                    .absolute()
+                    .top_0()
+                    .left_0()
+                    .right_0()
+                    .h(px(24.))
+                    .rounded_t(px(12.))
+                    .bg(linear_gradient(
+                        180.,
+                        linear_color_stop(well, 0.),
+                        linear_color_stop(well.opacity(0.), 1.),
+                    )),
             );
 
         let ended = self.status == VoiceStatus::Ended;
         let muted = self.muted;
+        let held = self.held;
         let on_mute = self.on_mute.clone();
+        let on_hold = self.on_hold.clone();
         let on_end = self.on_end.clone();
+        let pill = ButtonCustomVariant::new(cx)
+            .color(ink.opacity(0.06))
+            .hover(ink.opacity(0.1))
+            .active(ink.opacity(0.12))
+            .foreground(ink)
+            .solid(true);
+        let muted_pill = ButtonCustomVariant::new(cx)
+            .color(warning.opacity(0.15))
+            .hover(warning.opacity(0.25))
+            .active(warning.opacity(0.3))
+            .foreground(warning)
+            .solid(true);
+        let danger = theme.danger;
+        let end_pill = ButtonCustomVariant::new(cx)
+            .color(danger)
+            .hover(danger.opacity(0.9))
+            .active(danger.opacity(0.82))
+            .foreground(theme.danger_foreground)
+            .solid(true);
         let controls = h_flex()
-            .gap_2()
-            .justify_end()
+            .gap_1p5()
             .child(
                 Button::new(part("mute"))
-                    .secondary()
+                    .custom(if muted { muted_pill } else { pill })
+                    .h(px(32.))
+                    .px_3()
+                    .rounded(px(16.))
                     .icon(Icon::new(if muted {
                         CatalogIcon::MicrophoneOff
                     } else {
@@ -673,9 +805,35 @@ impl RenderOnce for VoiceSession {
                         }
                     }),
             )
+            .when(on_hold.is_some(), |this| {
+                this.child(
+                    Button::new(part("hold"))
+                        .custom(pill)
+                        .h(px(32.))
+                        .px_3()
+                        .rounded(px(16.))
+                        .icon(Icon::new(if held {
+                            CatalogIcon::PlayFilledAlt
+                        } else {
+                            CatalogIcon::PauseFilled
+                        }))
+                        .label(if held { "Resume" } else { "Hold" })
+                        .toggled(held)
+                        .disabled(ended)
+                        .on_click(move |_, window, cx| {
+                            if let Some(on_hold) = &on_hold {
+                                on_hold(!held, window, cx);
+                            }
+                        }),
+                )
+            })
+            .child(div().flex_1())
             .child(
                 Button::new(part("end"))
-                    .danger()
+                    .custom(end_pill)
+                    .h(px(32.))
+                    .px_3()
+                    .rounded(px(16.))
                     .icon(Icon::new(CatalogIcon::PhoneOff))
                     .label("End")
                     .disabled(ended)
@@ -690,25 +848,23 @@ impl RenderOnce for VoiceSession {
             .id(self.id.clone())
             .role(Role::Region)
             .aria_label(self.spoken())
-            .max_w(px(520.))
+            .max_w(px(576.))
             .child(shell_header(
-                Some(Icon::new(CatalogIcon::Headset)),
+                Some(Icon::new(CatalogIcon::Waveform)),
                 self.title.clone(),
                 self.subtitle.clone().map(|line| line.into_any_element()),
-                Some(header_tag.into_any_element()),
+                Some(aside.into_any_element()),
                 cx,
             ))
             .child(
                 panel(cx)
                     .p_4()
                     .v_flex()
-                    .gap_4()
-                    .children(notice)
-                    .child(div().v_flex().gap_2().children(rows))
-                    .child(div().h(px(1.)).bg(ink.opacity(0.08)))
+                    .child(strip)
+                    .child(h_flex().mt(px(10.)).gap_4().text_xs().children(legend))
                     .child(transcript),
             )
-            .child(div().px(px(10.)).pt(px(10.)).pb(px(4.)).child(controls))
+            .child(div().px(px(6.)).pt(px(6.)).pb(px(2.)).child(controls))
             .refine_style(&self.style)
     }
 }

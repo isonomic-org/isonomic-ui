@@ -119,6 +119,7 @@ pub struct VoiceSessionStory {
     speech: Entity<SpeechState>,
     ticks: u32,
     muted: bool,
+    held: bool,
     ended: bool,
     said: Vec<String>,
     _subscription: Subscription,
@@ -154,6 +155,9 @@ impl VoiceSessionStory {
                             if this.ended {
                                 return false;
                             }
+                            if this.held {
+                                return true;
+                            }
                             this.ticks += 1;
                             // You start talking once the guide's first line
                             // is out, and stop a little later.
@@ -178,6 +182,7 @@ impl VoiceSessionStory {
                 speech,
                 ticks: 10,
                 muted: false,
+                held: false,
                 ended: false,
                 said: Vec::new(),
                 _subscription: subscription,
@@ -209,6 +214,13 @@ impl VoiceSessionStory {
             || (ticks > second_from && ticks - second_from < GUIDE[1].split(' ').count())
     }
 
+    /// Whether the guide is working out a reply: after you stop talking and
+    /// before its second line.
+    fn guide_thinking(&self) -> bool {
+        let first = GUIDE[0].split(' ').count() as u32;
+        (first + 22..=first + 26).contains(&self.ticks)
+    }
+
     fn guide_levels(&self, speaking: bool) -> Vec<f32> {
         (0..28)
             .map(|ix| {
@@ -228,7 +240,7 @@ impl Story for VoiceSessionStory {
     }
 
     fn description() -> &'static str {
-        "A live voice conversation: level bars per speaker, a transcript written word by word, interruptions, mute and end."
+        "A live voice conversation: a dot strip for whoever has the floor, a transcript written word by word, interruptions, mute, hold and end."
     }
 
     fn new_view(window: &mut Window, cx: &mut App) -> Entity<impl Render> {
@@ -245,6 +257,7 @@ impl Render for VoiceSessionStory {
         turns.extend(guide.iter().skip(1).map(|(_, turn)| turn.clone()));
 
         let mute = cx.entity();
+        let hold = cx.entity();
         let end = cx.entity();
         v_flex()
             .gap_6()
@@ -266,6 +279,14 @@ impl Render for VoiceSessionStory {
                     })
                     .elapsed(TICK * self.ticks + Duration::from_secs(12))
                     .muted(self.muted)
+                    .thinking(self.guide_thinking() && !self.ended)
+                    .held(self.held)
+                    .on_hold(move |held, _, cx| {
+                        hold.update(cx, |this, cx| {
+                            this.held = held;
+                            cx.notify();
+                        })
+                    })
                     .on_mute(move |muted, _, cx| {
                         mute.update(cx, |this, cx| {
                             this.muted = muted;
