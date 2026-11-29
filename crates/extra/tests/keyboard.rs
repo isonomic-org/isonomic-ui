@@ -374,3 +374,75 @@ fn the_issue_stack_moves_with_arrows_and_wraps_round(cx: &mut TestAppContext) {
     })
     .unwrap();
 }
+
+struct OrgChartHarness {
+    chart: Entity<isonomic_ui_extra::agent_org_chart::AgentOrgChart>,
+}
+
+impl Render for OrgChartHarness {
+    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+        div().size_full().p_4().child(self.chart.clone())
+    }
+}
+
+#[isonomic_ui::test]
+fn the_org_chart_walks_the_tree_and_opens_a_card(cx: &mut TestAppContext) {
+    use isonomic_ui::Focusable as _;
+    use isonomic_ui_extra::agent_org_chart::{AgentOrgChart, OrgEscalation, OrgNode};
+
+    let slot = std::rc::Rc::new(std::cell::RefCell::new(None));
+    let keep = slot.clone();
+    let window = open_view(cx, move |cx| {
+        let chart = cx.new(|cx| {
+            AgentOrgChart::new(
+                vec![
+                    OrgNode::person("lead", "Lead"),
+                    OrgNode::person("left", "Left").parent("lead"),
+                    OrgNode::person("right", "Right").parent("lead"),
+                    OrgNode::agent("helper", "Helper").parent("right"),
+                ],
+                cx,
+            )
+            .escalations(vec![OrgEscalation::new("ask", "helper", "May I?")])
+        });
+        *keep.borrow_mut() = Some(chart.clone());
+        cx.new(|_| OrgChartHarness { chart })
+    });
+    let chart = slot.borrow().clone().expect("chart built");
+    cx.update_window(window.into(), |_, window, cx| {
+        window.render_frame(cx);
+        chart.read(cx).focus_handle(cx).focus(window, cx);
+    })
+    .unwrap();
+    let cursor = |cx: &mut TestAppContext| cx.update(|cx| chart.read(cx).cursor().cloned());
+    let press = |key: &str, cx: &mut TestAppContext| {
+        cx.update_window(window.into(), |_, window, cx| {
+            window.press(key, cx);
+            window.render_frame(cx);
+        })
+        .unwrap();
+        cx.run_until_parked();
+    };
+    assert_eq!(cursor(cx).as_deref(), Some("lead"));
+    press("down", cx);
+    assert_eq!(cursor(cx).as_deref(), Some("left"));
+    press("right", cx);
+    assert_eq!(cursor(cx).as_deref(), Some("right"));
+    // The helper's question goes to Right, so Right's details hold it.
+    press("enter", cx);
+    assert_eq!(
+        cx.update(|cx| chart.read(cx).opened().cloned()).as_deref(),
+        Some("right")
+    );
+    cx.update_window(window.into(), |_, window, _| {
+        assert!(window.try_find_by_label("Approve").is_some());
+    })
+    .unwrap();
+    press("escape", cx);
+    assert!(cx.update(|cx| chart.read(cx).opened().cloned()).is_none());
+    press("down", cx);
+    assert_eq!(cursor(cx).as_deref(), Some("helper"));
+    press("up", cx);
+    press("up", cx);
+    assert_eq!(cursor(cx).as_deref(), Some("lead"));
+}

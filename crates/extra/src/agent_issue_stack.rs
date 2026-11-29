@@ -27,13 +27,13 @@ use isonomic_ui::base::{Easing, Presence, transition};
 use isonomic_ui::component::TextRole as _;
 use isonomic_ui::component::{ActiveTheme as _, Icon, h_flex, look, v_flex};
 use isonomic_ui::{
-    Animation, AnimationExt as _, AnyElement, App, BoxShadow, ClickEvent, Context, ElementId,
-    EventEmitter, FocusHandle, Focusable, Hsla, InteractiveElement as _, IntoElement, KeyDownEvent,
-    ParentElement as _, Render, Role, SharedString, StatefulInteractiveElement as _, Styled as _,
-    Task, TestSupportExt as _, Window, div, hsla, point, prelude::FluentBuilder as _, px, relative,
+    AnyElement, App, BoxShadow, ClickEvent, Context, ElementId, EventEmitter, FocusHandle,
+    Focusable, Hsla, InteractiveElement as _, IntoElement, KeyDownEvent, ParentElement as _,
+    Render, Role, SharedString, StatefulInteractiveElement as _, Styled as _, Task,
+    TestSupportExt as _, Window, div, hsla, point, prelude::FluentBuilder as _, px, relative,
 };
 
-use crate::common::{ease, hover_state, over, track_hover};
+use crate::common::{ease, hover_state, over, pixel_mark, track_hover};
 
 /// Height of an open card.
 const CARD_H: f32 = 164.;
@@ -287,21 +287,6 @@ pub fn who_line(owner: &IssueOwner) -> String {
     } else {
         owner.name.to_string()
     }
-}
-
-/// Which of an agent's nine pixels are lit. Always at least four, and always
-/// the same for the same name.
-pub fn pixel_pattern(name: &str) -> [bool; 9] {
-    let mut hash: u32 = 0x811c_9dc5;
-    for byte in name.bytes() {
-        hash ^= u32::from(byte);
-        hash = hash.wrapping_mul(0x0100_0193);
-    }
-    let mut bits = (hash ^ (hash >> 9) ^ (hash >> 18)) & 0x1ff;
-    if bits.count_ones() < 4 {
-        bits |= 0b010_111_010;
-    }
-    std::array::from_fn(|i| bits & (1 << i) != 0)
 }
 
 /// Where a card sits `pos` places behind the front one: how far up it moves,
@@ -578,59 +563,6 @@ fn priority_bars(priority: IssuePriority, cx: &App) -> impl IntoElement {
         }))
 }
 
-/// Nine pixels in the agent's colour; the lit ones twinkle while it works.
-fn pixel_mark(id: ElementId, owner: &IssueOwner, still: bool, cx: &App) -> AnyElement {
-    let color = owner.color.unwrap_or(cx.theme().info);
-    let pattern = pixel_pattern(&owner.name);
-    let working = owner.working && !still;
-    let cells = pattern.iter().enumerate().map(move |(i, on)| {
-        let cell =
-            div()
-                .size(px(3.))
-                .rounded(px(0.75))
-                .bg(color)
-                .opacity(match (on, owner.working) {
-                    (true, _) => 1.,
-                    (false, true) => 0.16,
-                    (false, false) => 0.,
-                });
-        if *on && working {
-            // Each pixel starts at its own point of the cycle.
-            let phase = ((i * 7) % 9) as f32 / 9.;
-            cell.with_animation(
-                ElementId::NamedInteger(format!("{id:?}-px").into(), i as u64),
-                Animation::new(Duration::from_millis(1200)).repeat(),
-                move |this, t| {
-                    let t = (t + phase).fract();
-                    let wave = 0.5 + 0.5 * (t * std::f32::consts::TAU).cos();
-                    this.opacity(0.2 + 0.8 * wave)
-                },
-            )
-            .into_any_element()
-        } else {
-            cell.into_any_element()
-        }
-    });
-    let mut rows = Vec::new();
-    let mut cells = cells.collect::<Vec<_>>().into_iter();
-    for _ in 0..3 {
-        rows.push(
-            h_flex()
-                .gap(px(1.5))
-                .children(cells.by_ref().take(3))
-                .into_any_element(),
-        );
-    }
-    v_flex()
-        .flex_none()
-        .size(px(16.))
-        .items_center()
-        .justify_center()
-        .gap(px(1.5))
-        .children(rows)
-        .into_any_element()
-}
-
 /// The whole card: head, title, note and foot.
 fn full_card(issue: &StackIssue, still: bool, cx: &App) -> impl IntoElement {
     let muted = look::ink::muted(cx);
@@ -731,9 +663,11 @@ fn full_card(issue: &StackIssue, still: bool, cx: &App) -> impl IntoElement {
                             .child(div().min_w_0().truncate().child(who_line(&owner)))
                             .child(pixel_mark(
                                 ElementId::Name(format!("issue-mark-{}", issue.id).into()),
-                                &owner,
+                                &owner.name,
+                                owner.color.unwrap_or(cx.theme().info),
+                                owner.working,
                                 still,
-                                cx,
+                                3.,
                             )),
                     )
                 }),
@@ -1137,6 +1071,7 @@ impl Render for AgentIssueStack {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::common::pixel_pattern;
 
     fn issue(title: &str) -> StackIssue {
         StackIssue::new(title.to_lowercase(), title)

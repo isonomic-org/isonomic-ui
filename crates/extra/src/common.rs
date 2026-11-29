@@ -8,8 +8,8 @@ use std::time::Duration;
 use isonomic_ui::base::{Easing, Transition};
 use isonomic_ui::component::{ActiveTheme as _, Icon, TextRole as _, h_flex, look};
 use isonomic_ui::{
-    AnyElement, App, Bounds, BoxShadow, Div, ElementId, Entity, Hsla, IntoElement,
-    ParentElement as _, PathBuilder, Pixels, Styled as _, Window, div, point,
+    Animation, AnimationExt as _, AnyElement, App, Bounds, BoxShadow, Div, ElementId, Entity, Hsla,
+    IntoElement, ParentElement as _, PathBuilder, Pixels, Styled as _, Window, div, point,
     prelude::FluentBuilder as _, px,
 };
 
@@ -277,4 +277,82 @@ mod tests {
     fn tone_defaults_to_neutral() {
         assert_eq!(Tone::default(), Tone::Neutral);
     }
+}
+
+/// Which of an agent's nine pixels are lit. Always at least four, and always
+/// the same for the same name.
+pub fn pixel_pattern(name: &str) -> [bool; 9] {
+    let mut hash: u32 = 0x811c_9dc5;
+    for byte in name.bytes() {
+        hash ^= u32::from(byte);
+        hash = hash.wrapping_mul(0x0100_0193);
+    }
+    let mut bits = (hash ^ (hash >> 9) ^ (hash >> 18)) & 0x1ff;
+    if bits.count_ones() < 4 {
+        bits |= 0b010_111_010;
+    }
+    std::array::from_fn(|i| bits & (1 << i) != 0)
+}
+
+/// An agent's mark: nine pixels in its colour, lit in the pattern its name
+/// gives. While it works the lit pixels twinkle in turn and the unlit ones
+/// show faintly; reduced motion (`still`) keeps them steady. `cell` is the
+/// size of one pixel; the gap is half of it.
+pub fn pixel_mark(
+    id: ElementId,
+    name: &str,
+    color: Hsla,
+    busy: bool,
+    still: bool,
+    cell: f32,
+) -> AnyElement {
+    let pattern = pixel_pattern(name);
+    let gap = cell / 2.;
+    let mut cells = pattern
+        .iter()
+        .enumerate()
+        .map(|(i, on)| {
+            let dot = div()
+                .size(px(cell))
+                .rounded(px(cell / 4.))
+                .bg(color)
+                .opacity(match (on, busy) {
+                    (true, _) => 1.,
+                    (false, true) => 0.16,
+                    (false, false) => 0.,
+                });
+            if *on && busy && !still {
+                // A diagonal wave: each pixel starts at its own point.
+                let phase = ((i % 3 + i / 3) as f32) / 6.;
+                dot.with_animation(
+                    ElementId::NamedInteger(format!("{id:?}-px").into(), i as u64),
+                    Animation::new(Duration::from_millis(1200)).repeat(),
+                    move |this, t| {
+                        let t = (t + phase).fract();
+                        let wave = 0.5 + 0.5 * (t * std::f32::consts::TAU).cos();
+                        this.opacity(0.2 + 0.8 * wave)
+                    },
+                )
+                .into_any_element()
+            } else {
+                dot.into_any_element()
+            }
+        })
+        .collect::<Vec<_>>()
+        .into_iter();
+    let side = cell * 3. + gap * 2.;
+    div()
+        .flex()
+        .flex_col()
+        .flex_none()
+        .size(px(side + cell * 4. / 3.))
+        .items_center()
+        .justify_center()
+        .gap(px(gap))
+        .children((0..3).map(|_| {
+            h_flex()
+                .gap(px(gap))
+                .children(cells.by_ref().take(3).collect::<Vec<_>>())
+        }))
+        .into_any_element()
 }
