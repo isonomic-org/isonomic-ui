@@ -13,7 +13,7 @@
 use std::{collections::HashSet, time::Duration};
 
 use isonomic_ui::assets::IconName as CatalogIcon;
-use isonomic_ui::base::TestSupportExt as _;
+use isonomic_ui::base::{TestSupportExt as _, transition};
 use isonomic_ui::component::{
     ActiveTheme as _, Icon, Sizable as _, TextRole as _,
     button::{Button, ButtonVariants as _},
@@ -22,13 +22,16 @@ use isonomic_ui::component::{
     look,
 };
 use isonomic_ui::{
-    AppContext as _, ClipboardItem, Context, Entity, EventEmitter, FocusHandle, Hsla,
+    AppContext as _, ClipboardItem, Context, ElementId, Entity, EventEmitter, FocusHandle, Hsla,
     InteractiveElement as _, IntoElement, KeyDownEvent, ParentElement as _, Render, Role,
     ScrollHandle, SharedString, StatefulInteractiveElement as _, Styled as _, Subscription, Window,
-    div, prelude::FluentBuilder as _, px,
+    div, percentage, prelude::FluentBuilder as _, px,
 };
 
-use crate::common::{panel, shell, shell_header};
+use crate::common::{ease_out, over, panel, shell, shell_header};
+
+/// How long a branch's caret takes to turn as it opens or closes.
+const CARET_TURN: u64 = 150;
 
 /// How long "copied" stays beside a row.
 const COPIED_FOR: Duration = Duration::from_millis(1400);
@@ -474,7 +477,7 @@ fn marked(text: &str, query: &str, mark: Hsla) -> impl IntoElement {
         Some((before, hit, after)) => h_flex()
             .min_w_0()
             .child(before.to_string())
-            .child(div().rounded(px(2.)).bg(mark).child(hit.to_string()))
+            .child(div().rounded(px(8.)).bg(mark).child(hit.to_string()))
             .child(div().min_w_0().truncate().child(after.to_string())),
         None => h_flex()
             .min_w_0()
@@ -522,15 +525,34 @@ impl Render for DataTreeViewer {
             .collect::<Vec<_>>()
             .into_iter();
 
-        let lines = rows.iter().map(|&ix| {
-            let ((row_fade, row_on_hover), (key_fade, key_on_hover)) =
-                hovers.next().expect("one hover per row");
-            let node = &self.nodes[ix];
-            let is_open = self.open.contains(&ix)
+        let is_open = |ix: usize| {
+            self.open.contains(&ix)
                 || (!query.trim().is_empty() && {
                     // Opened by the search when it leads to a match.
                     rows.iter().any(|&row| self.nodes[row].parent == Some(ix))
-                });
+                })
+        };
+        // A quarter turn as a branch opens.
+        let turns: Vec<f32> = rows
+            .iter()
+            .map(|&ix| {
+                transition(
+                    ElementId::from(("caret-turn", ix)),
+                    if is_open(ix) { 0.25_f32 } else { 0. },
+                    over(CARET_TURN, ease_out()),
+                    window,
+                    cx,
+                )
+            })
+            .collect();
+        let mut turns = turns.into_iter();
+
+        let lines = rows.iter().map(|&ix| {
+            let ((row_fade, row_on_hover), (key_fade, key_on_hover)) =
+                hovers.next().expect("one hover per row");
+            let turn = turns.next().unwrap_or_default();
+            let node = &self.nodes[ix];
+            let is_open = is_open(ix);
             let label: SharedString = node
                 .label
                 .clone()
@@ -589,12 +611,9 @@ impl Render for DataTreeViewer {
                         .text_color(quiet)
                         .when(branch, |this| {
                             this.child(
-                                Icon::new(if is_open {
-                                    CatalogIcon::ChevronDown
-                                } else {
-                                    CatalogIcon::ChevronRight
-                                })
-                                .size(px(12.)),
+                                Icon::new(CatalogIcon::ChevronRight)
+                                    .size(px(12.))
+                                    .rotate(percentage(turn)),
                             )
                         }),
                 )
@@ -639,6 +658,29 @@ impl Render for DataTreeViewer {
                             .text_color(good)
                             .child(Icon::new(CatalogIcon::Checkmark).size(px(12.)))
                             .child(note),
+                    )
+                })
+                // A leaf's own copy button shows while the row is pointed at
+                // or has the keyboard.
+                .when(!branch, |this| {
+                    let shown = if focused && self.cursor == ix {
+                        1.
+                    } else {
+                        row_fade
+                    };
+                    this.child(
+                        Button::new(("copy", ix))
+                            .ghost()
+                            .small()
+                            .icon(Icon::new(CatalogIcon::Copy))
+                            .size(px(24.))
+                            .opacity(shown)
+                            .accessibility_label(format!("Copy the value at {}", node.path))
+                            .on_click(cx.listener(move |this, _, _, cx| {
+                                cx.stop_propagation();
+                                this.cursor = ix;
+                                this.copy(Copied::Value(ix), cx);
+                            })),
                     )
                 })
         });
