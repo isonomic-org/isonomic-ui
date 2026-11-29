@@ -9,7 +9,7 @@
 use std::rc::Rc;
 
 use isonomic_ui::assets::IconName as CatalogIcon;
-use isonomic_ui::base::PressableExt as _;
+use isonomic_ui::base::{MotionReveal, PressableExt as _, transition};
 use isonomic_ui::component::TextRole as _;
 use isonomic_ui::component::{
     ActiveTheme as _, Disableable as _, Icon, Sizable as _, StyledExt as _,
@@ -26,7 +26,7 @@ use isonomic_ui::{
 };
 
 use super::{QueuedCall, RateLimit};
-use crate::common::{panel, shell, shell_header};
+use crate::common::{ease_out, over, panel, shell, shell_header};
 
 type RetryNow = Rc<dyn Fn(&mut Window, &mut App)>;
 
@@ -166,8 +166,17 @@ impl Styled for RateLimitCard {
     }
 }
 
+/// What the throttled block shows, kept so the block can close on what it
+/// last said once the card is healthy again.
+#[derive(Clone, Default)]
+struct BlockData {
+    empty: Option<SharedString>,
+    retry: Option<(u32, u32)>,
+    queued: Vec<QueuedCall>,
+}
+
 impl RenderOnce for RateLimitCard {
-    fn render(self, _: &mut Window, cx: &mut App) -> impl IntoElement {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let theme = cx.theme();
         let ink = theme.foreground;
         let quiet = theme.muted_foreground;
@@ -186,7 +195,40 @@ impl RenderOnce for RateLimitCard {
 
         let empty = self.limits.iter().find(|l| l.used >= l.limit);
         let throttled = self.retry.is_some() || empty.is_some();
-        let retry_left = self.retry.map_or(0, |(left, _)| left);
+
+        // The throttled block grows open and fades in when calls are turned
+        // away, and closes quicker when capacity is back. A card that starts
+        // throttled shows it at once.
+        let kept = window.use_keyed_state(
+            ElementId::NamedChild(self.id.clone().into(), "throttled-kept".into()),
+            cx,
+            |_, _| BlockData::default(),
+        );
+        if throttled {
+            let data = BlockData {
+                empty: empty.map(|l| l.name.clone()),
+                retry: self.retry,
+                queued: self.queued.clone(),
+            };
+            kept.update(cx, |kept, _| *kept = data);
+        }
+        let target = if throttled { 1_f32 } else { 0. };
+        let open = transition(
+            ElementId::NamedChild(self.id.clone().into(), "throttled-height".into()),
+            target,
+            over(if throttled { 300 } else { 140 }, ease_out()),
+            window,
+            cx,
+        );
+        let shown = transition(
+            ElementId::NamedChild(self.id.clone().into(), "throttled-fade".into()),
+            target,
+            over(if throttled { 200 } else { 140 }, ease_out()),
+            window,
+            cx,
+        );
+        let block_data = kept.read(cx).clone();
+        let retry_left = block_data.retry.map_or(0, |(left, _)| left);
         let can_retry = throttled && retry_left == 0;
 
         let rows: Vec<_> = self
@@ -301,8 +343,9 @@ impl RenderOnce for RateLimitCard {
                 .into_any_element()
         });
 
-        let block = throttled.then(|| {
+        let block = (throttled || open > 0.).then(|| {
             let on_retry = self.on_retry.clone();
+            let data = &block_data;
             v_flex()
                 .mt_1p5()
                 .p_4()
@@ -328,8 +371,8 @@ impl RenderOnce for RateLimitCard {
                             v_flex()
                                 .flex_1()
                                 .min_w_0()
-                                .child(div().text_label().child(match empty {
-                                    Some(limit) => format!("Out of {}", limit.name.to_lowercase()),
+                                .child(div().text_label().child(match &data.empty {
+                                    Some(name) => format!("Out of {}", name.to_lowercase()),
                                     None => "Rate limited".to_string(),
                                 }))
                                 .child(
@@ -367,7 +410,7 @@ impl RenderOnce for RateLimitCard {
                                 }),
                         ),
                 )
-                .when_some(self.retry, |this, (left, of)| {
+                .when_some(data.retry, |this, (left, of)| {
                     this.child(
                         Progress::new(part("retry-bar".into()))
                             .mt_3()
@@ -378,16 +421,16 @@ impl RenderOnce for RateLimitCard {
                             .accessibility_label(format!("Retry after {left}s")),
                     )
                 })
-                .when(!self.queued.is_empty(), |this| {
+                .when(!data.queued.is_empty(), |this| {
                     this.child(
                         div()
                             .mt_3()
                             .mb_1()
                             .text_caption()
                             .text_color(quiet)
-                            .child(waiting_words(self.queued.len())),
+                            .child(waiting_words(data.queued.len())),
                     )
-                    .children(self.queued.iter().map(|call| {
+                    .children(data.queued.iter().map(|call| {
                         h_flex()
                             .gap_2()
                             .py_1()
@@ -427,7 +470,13 @@ impl RenderOnce for RateLimitCard {
                 cx,
             ))
             .child(panel(cx).px_4().py_1p5().children(rows))
-            .children(block)
+            .children(block.map(|block| {
+                MotionReveal::new(
+                    part("throttled-reveal".into()),
+                    open,
+                    div().opacity(shown).child(block).into_any_element(),
+                )
+            }))
             .refine_style(&self.style)
     }
 }

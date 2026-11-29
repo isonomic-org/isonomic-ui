@@ -15,17 +15,16 @@ use isonomic_ui_extra::rate_limit_scheduler::{
     CallTiming, QueuedCall, RateLimit, RateLimitCard, RateLimitScheduler, schedule,
 };
 
-/// Shows a bookkeeping assistant's calls queued against three services.
-/// The story pauses limits, reorders and drops calls when asked.
-///
-/// Under it, an assistant's calls to a model service whose limits refill
-/// as buckets; two calls were turned away and count down to their retry.
-/// A clock ticks every second: buckets refill, countdowns run down, and a
-/// retry that reaches zero goes.
-///
-/// Between the two, the compact card for a model's per-minute limits: requests run
+/// Opens on the compact card for a model's per-minute limits: requests run
 /// out, the card turns throttled and counts down to a retry with two calls
 /// waiting, then capacity comes back.
+///
+/// Then a bookkeeping assistant's calls queued against three services; the
+/// story pauses limits, reorders and drops calls when asked. Under it, an
+/// assistant's calls to a model service whose limits refill as buckets; two
+/// calls were turned away and count down to their retry. A clock ticks every
+/// second: buckets refill, countdowns run down, and a retry that reaches
+/// zero goes.
 pub struct RateLimitSchedulerStory {
     limits: Vec<RateLimit>,
     calls: Vec<QueuedCall>,
@@ -195,6 +194,27 @@ impl Render for RateLimitSchedulerStory {
         v_flex()
             .w_full()
             .gap_3()
+            .child({
+                let (requests, retry, waiting) = card_scene(self.second % 20);
+                let resets = 60 - self.second % 60;
+                let queued = [
+                    QueuedCall::new("c1", "draft_reply", "requests").source("1.2k tok"),
+                    QueuedCall::new("c2", "classify_receipts", "requests").source("8.4k tok"),
+                ];
+                RateLimitCard::new(
+                    "model-limits",
+                    vec![
+                        RateLimit::new("requests", "Requests", 50, 60).spent(requests, resets),
+                        RateLimit::new("input", "Input tokens", 400_000, 60)
+                            .spent(118_000 + self.second % 20 * 4_000, resets),
+                        RateLimit::new("output", "Output tokens", 80_000, 60).spent(9_600, resets),
+                    ],
+                )
+                .model("ledger-large \u{b7} Tier 2")
+                .queued(queued[..waiting].to_vec())
+                .when_some(retry, |this, left| this.retry_after(left, 8))
+                .on_retry(|_, _| {})
+            })
             .child(
                 RateLimitScheduler::new("close-queue", self.limits.clone(), self.calls.clone())
                     .title("Calls waiting for room")
@@ -234,27 +254,6 @@ impl Render for RateLimitSchedulerStory {
                     .text_color(cx.theme().muted_foreground)
                     .child("Tab to a call, then Alt with Up or Down moves it and Delete drops it."),
             )
-            .child({
-                let (requests, retry, waiting) = card_scene(self.second % 20);
-                let resets = 60 - self.second % 60;
-                let queued = [
-                    QueuedCall::new("c1", "draft_reply", "requests").source("1.2k tok"),
-                    QueuedCall::new("c2", "classify_receipts", "requests").source("8.4k tok"),
-                ];
-                RateLimitCard::new(
-                    "model-limits",
-                    vec![
-                        RateLimit::new("requests", "Requests", 50, 60).spent(requests, resets),
-                        RateLimit::new("input", "Input tokens", 400_000, 60)
-                            .spent(118_000 + self.second % 20 * 4_000, resets),
-                        RateLimit::new("output", "Output tokens", 80_000, 60).spent(9_600, resets),
-                    ],
-                )
-                .model("ledger-large \u{b7} Tier 2")
-                .queued(queued[..waiting].to_vec())
-                .when_some(retry, |this, left| this.retry_after(left, 8))
-                .on_retry(|_, _| {})
-            })
             .child({
                 let retry = cx.entity();
                 let drop = cx.entity();
