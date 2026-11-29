@@ -670,7 +670,7 @@ impl RenderOnce for FileChangeReview {
                         .px_3()
                         .gap(px(6.))
                 })
-                .when(!tab, |this| this.rounded(px(12.)).px_2().py(px(6.)).gap_2())
+                .when(!tab, |this| this.rounded(px(16.)).px_2().py(px(6.)).gap_2())
                 .cursor_pointer()
                 .map(|this| {
                     if chosen {
@@ -728,7 +728,7 @@ impl RenderOnce for FileChangeReview {
                             .aria_label(format!("Folder {label}"))
                             .aria_expanded(is_open)
                             .gap(px(6.))
-                            .rounded(px(12.))
+                            .rounded(px(16.))
                             .px_2()
                             .py(px(6.))
                             .cursor_pointer()
