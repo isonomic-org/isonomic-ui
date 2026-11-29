@@ -556,7 +556,7 @@ impl RenderOnce for EvaluationTrack {
         let key_order = order;
         let track = div()
             .id(part("track"))
-            .rounded(px(12.))
+            .rounded(px(16.))
             .when(ring, |this| this.focus_ring_style(window, cx))
             .test_support()
             .track_focus(&focus)

@@ -769,7 +769,7 @@ impl RenderOnce for SenderTriageScatter {
                         .bottom(px(-4.))
                         .left(px(-4.))
                         .right(px(-4.))
-                        .rounded(px(8.))
+                        .rounded(px(16.))
                         .border_2()
                         .border_color(ring),
                 )

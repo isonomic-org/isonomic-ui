@@ -566,7 +566,7 @@ impl RenderOnce for FitField {
                 .mt(px(8.))
                 .px_2()
                 .py_1()
-                .rounded(px(8.))
+                .rounded(px(16.))
                 .bg(raised)
                 .shadow_md()
                 .text_caption()

@@ -816,7 +816,7 @@ impl RenderOnce for HourlyDeliveryHeatmap {
                                     .gap(px(2.))
                                     .px_3()
                                     .py_2()
-                                    .rounded(px(12.))
+                                    .rounded(px(16.))
                                     .bg(raised)
                                     .shadow_md()
                                     .text_caption()
