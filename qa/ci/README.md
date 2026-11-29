@@ -45,7 +45,8 @@ belongs to the cloud account.
 4. **Reference harness.** Put the harness in the private research repository
    under `ui-parity-harness/`, with an executable `setup.sh` and
    `serve.sh <port>` (see `reference.sh`). Add a read-only token for that
-   repository as the secret `PARITY_REF_TOKEN`. Without both, parity checks
+   repository as the secret `PARITY_REF_TOKEN`. The variable `PARITY_REF_BRANCH`
+   picks a branch other than `main`. Without both, parity checks
    are skipped and the QA checks still run.
 
 ## What each machine needs
