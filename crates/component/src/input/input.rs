@@ -697,7 +697,7 @@ impl RenderOnce for Input {
         state.set_readonly(self.readonly, cx);
         state.set_text_align(text_align, cx);
         let custom = self.context_menu_builder.clone();
-        let speller = state.clone();
+        let speller = state.spelling_lookup();
         state.on_context_menu(
             Rc::new(move |_, capabilities, position, window, cx| {
                 let menu = if let Some(custom) = custom.as_ref() {
@@ -709,9 +709,7 @@ impl RenderOnce for Input {
                     let editable = enabled && !capabilities.is_readonly();
                     let mut menu = NativeMenu::new();
                     // A misspelled word under the pointer offers its fixes first.
-                    if let Some((_, suggestions)) =
-                        editable.then(|| speller.spelling_at_menu(cx)).flatten()
-                    {
+                    if let Some((_, suggestions)) = editable.then(|| speller(cx)).flatten() {
                         if suggestions.is_empty() {
                             menu = menu.menu_with_disabled(
                                 t!("Input.No Spelling Suggestions"),
