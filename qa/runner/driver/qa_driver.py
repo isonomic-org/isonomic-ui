@@ -46,14 +46,18 @@ SCREENS_DIR = STORIES_DIR.parent / "screens"
 COMPONENTS_DIR = REPO / "crates/extra/src"
 BASE_DIR = REPO / "crates/component/src"
 SCRIPTS_DIR = QA / "scripts"
-GALLERY = Path(os.environ.get("QA_GALLERY", QA / "target/debug/qa-gallery"))
+GALLERY = Path(os.environ.get("QA_GALLERY", QA / ("target/debug/qa-gallery" + (".exe" if sys.platform == "win32" else ""))))
 # On macOS the gallery runs on the real screen: windows are found and captured
 # with the system tools, the tree comes from the accessibility API, and input
 # goes through the gallery's own event dispatch.
 MAC = sys.platform == "darwin"
-PROBE = QA / ("runner/probe/ax_probe.py" if MAC else "runner/probe/atspi_probe.py")
+# Windows works the same way, with UI Automation for the tree.
+WIN = sys.platform == "win32"
+NATIVE = MAC or WIN
+PROBE = QA / ("runner/probe/ax_probe.py" if MAC else "runner/probe/uia_probe.py" if WIN
+              else "runner/probe/atspi_probe.py")
 # The accessibility bindings are built for the system Python on Linux.
-PY = os.environ.get("QA_PYTHON") or (sys.executable if MAC else next(
+PY = os.environ.get("QA_PYTHON") or (sys.executable if NATIVE else next(
     (p for p in ("/usr/bin/python3.12", "/usr/bin/python3") if Path(p).exists()), sys.executable))
 DISPLAY = os.environ.get("QA_DISPLAY", ":99")
 # The virtual screen must hold the widest window at the largest scale tested:
@@ -86,7 +90,7 @@ def log(*a):
 
 
 def ensure_display():
-    if MAC:
+    if NATIVE:
         return
     os.environ["DISPLAY"] = DISPLAY
     ok = subprocess.run(["xdpyinfo"], capture_output=True).returncode == 0 if shutil.which("xdpyinfo") else \
@@ -110,8 +114,8 @@ def ensure_display():
 
 def ensure_a11y():
     """The app only builds its accessibility tree once an assistive client asks.
-    On macOS the probe asks itself, on every call."""
-    if MAC:
+    On macOS and Windows the probe asks itself, on every call."""
+    if NATIVE:
         return
     if not os.environ.get("DBUS_SESSION_BUS_ADDRESS"):
         # Re-run inside a private session bus.
@@ -148,7 +152,7 @@ class App:
         self.scale, self.title_bar = 1.0, 0
         deadline = time.time() + 60
         while time.time() < deadline and self.proc.poll() is None:
-            if MAC:
+            if NATIVE:
                 r = subprocess.run([PY, "-I", str(PROBE), "window", str(self.proc.pid)], capture_output=True, text=True)
                 try:
                     win = json.loads(r.stdout or "null")
@@ -169,8 +173,9 @@ class App:
         if self.wid:
             info = self.window_info() or {}
             self.scale = float(info.get("scale") or 1.0)
-        if self.wid and MAC:
-            self.title_bar = max(0, round((info.get("h", 0) - info.get("content_h", 0)) * self.scale))
+        if self.wid and NATIVE:
+            if MAC:
+                self.title_bar = max(0, round((info.get("h", 0) - info.get("content_h", 0)) * self.scale))
             self.send(f"move {width - 4} {HEIGHT - 4}")
             t0 = time.time()
             ok = self.settle(timeout=6.0)
@@ -251,6 +256,17 @@ class App:
                 return None
             img = Image.open(tmp).convert("RGB")
             return img.crop((0, self.title_bar, img.width, img.height)) if self.title_bar else img
+        if WIN:
+            # The client area only, in physical pixels.
+            from PIL import ImageGrab
+            sys.path.insert(0, str(PROBE.parent))
+            import uia_probe
+            uia_probe.dpi_aware()
+            r = uia_probe.client_rect(int(self.wid))
+            if r["w"] <= 0 or r["h"] <= 0:
+                return None
+            return ImageGrab.grab(bbox=(r["x"], r["y"], r["x"] + r["w"], r["y"] + r["h"]),
+                                  all_screens=True).convert("RGB")
         r = subprocess.run(["import", "-window", self.wid, "png:-"], capture_output=True)
         if r.returncode != 0 or not r.stdout:
             return None
@@ -293,7 +309,7 @@ class App:
 
     def atspi(self) -> list[dict]:
         """The tree as the platform's accessibility API reports it, with boxes."""
-        args = ["tree", str(self.proc.pid)] if MAC else ["tree"]
+        args = ["tree", str(self.proc.pid)] if NATIVE else ["tree"]
         r = subprocess.run([PY, "-I", str(PROBE), *args], capture_output=True, text=True, timeout=30)
         try:
             data = json.loads(r.stdout)
@@ -311,9 +327,9 @@ class App:
     # -- input -----------------------------------------------------------
     def click_at(self, x: int, y: int):
         """(x, y) in logical pixels, as node_center gives them."""
-        if not MAC and self.scale != 1.0:
+        if not NATIVE and self.scale != 1.0:
             x, y = round(x * self.scale), round(y * self.scale)
-        if MAC:
+        if NATIVE:
             self.send(f"move {x} {y}")
             self.send(f"click {x} {y}")
             return self.settle()
@@ -321,21 +337,21 @@ class App:
         self.settle()
 
     def hover_at(self, x: int, y: int):
-        if not MAC and self.scale != 1.0:
+        if not NATIVE and self.scale != 1.0:
             x, y = round(x * self.scale), round(y * self.scale)
-        if MAC:
+        if NATIVE:
             self.send(f"move {x} {y}")
             return self.settle()
         subprocess.run(["xdotool", "mousemove", "--window", self.wid, str(x), str(y)])
         self.settle()
 
     def focus_window(self):
-        if MAC:
+        if NATIVE:
             return
         subprocess.run(["xdotool", "windowfocus", "--sync", self.wid], capture_output=True)
 
     def key(self, *keys: str, settle=True):
-        if MAC:
+        if NATIVE:
             for k in keys:
                 self.send(f"key {gallery_key(k)}")
             if settle:
@@ -347,7 +363,7 @@ class App:
             self.settle()
 
     def type(self, text: str):
-        if MAC:
+        if NATIVE:
             self.send(f"type {text}")
             return self.settle()
         self.focus_window()
@@ -375,7 +391,7 @@ class App:
             self.proc.kill()
             self.proc.wait(5)
         # Make sure the window is really gone before another one opens on top of it.
-        for _ in range(0 if MAC else 50):
+        for _ in range(0 if NATIVE else 50):
             if not self.wid or subprocess.run(["xdotool", "getwindowname", self.wid],
                                               capture_output=True).returncode != 0:
                 break

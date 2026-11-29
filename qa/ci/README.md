@@ -54,6 +54,12 @@ belongs to the cloud account.
 - **macOS:** everything in the "macOS" section of `qa/README.md`, plus
   `rustup`, Node and the cloud command line (for `store.sh`). Auto-login, with
   Accessibility and Screen Recording granted to the runner process.
+- **Windows:** Visual Studio Build Tools (C++ workload, Windows SDK), `rustup`
+  with the MSVC toolchain, Git for Windows (the steps run in its bash), Python
+  3.12 as `python` with `uiautomation`, `comtypes`, `numpy`, `pillow`, `pyyaml`
+  and `playwright` (plus its Chromium), Node, `ffmpeg`, Tesseract and the cloud
+  command line. The runner must run in a logged-on desktop session, not as a
+  service, with display scaling at 100% and no screen lock.
 - **Linux (self-hosted):** the packages the workflow's Linux job installs,
   `rustup`, Node, Python 3 with `playwright`, and the cloud command line.
 
@@ -61,9 +67,13 @@ belongs to the cloud account.
 
 Every Mac generation offered as a CI host: Intel (`mac1`), M1 (`mac2`), M1
 Ultra (`mac2-m1ultra`), M2 (`mac2-m2`), M2 Pro (`mac2-m2pro`), M4 (`mac-m4`)
-and M4 Pro (`mac-m4pro`); Linux on x86-64 and on ARM64, and one Linux machine
-with a GPU so rendering is not only the software path. Windows is not a target
-of this library and the QA probes have no Windows side, so it is not listed.
+and M4 Pro (`mac-m4pro`); Linux on x86-64 and on ARM64, one Linux machine
+with a GPU so rendering is not only the software path, and Windows on x86-64.
+Until a Windows machine is listed, GitHub's Windows machines run the nightly
+and manual runs. On Windows the driver captures the window's client area,
+drives input through the gallery's own commands, reads the tree through UI
+Automation (`runner/probe/uia_probe.py`) and records motion with the desktop
+capture device.
 
 ## What results look like
 

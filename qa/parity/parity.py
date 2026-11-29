@@ -368,6 +368,18 @@ class Recorder:
             src = ["-f", "avfoundation", "-capture_cursor", "0", "-framerate", "60",
                    "-i", os.environ.get("PARITY_SCREEN", "Capture screen 0") + ":none",
                    "-vf", f"crop={w}:{h}:{x}:{y}"]
+        elif Q.WIN:
+            # The desktop through the system capture device, at the window's client area.
+            win = {}
+            if app is not None:
+                r = subprocess.run([Q.PY, "-I", str(Q.PROBE), "window", str(app.proc.pid)],
+                                   capture_output=True, text=True)
+                win = json.loads(r.stdout or "null") or {}
+            sc = win.get("scale") or getattr(app, "scale", 1.0) or 1.0
+            w, h = int(width * sc) // 2 * 2, int(REC_H * sc) // 2 * 2
+            self.size = (w, h)
+            src = ["-f", "gdigrab", "-draw_mouse", "0", "-framerate", "60", "-offset_x", str(win.get("x", 0)),
+                   "-offset_y", str(win.get("y", 0)), "-video_size", f"{w}x{h}", "-i", "desktop"]
         else:
             w, h = int(width * SCALE), int(REC_H * SCALE)
             self.size = (w, h)
@@ -679,11 +691,11 @@ def sweep_ours(slug: str, spec: dict, widths: list[int]) -> list[tuple[int, obje
 
 def set_scale(scale: float):
     """Render both sides at this scale. Ours: GPUI's X11 scale override on
-    Linux; on macOS the display's own scale is used and must match."""
+    Linux; on macOS and Windows the display's own scale is used and must match."""
     global SCALE
     SCALE = float(scale)
     os.environ["PARITY_SCALE"] = str(SCALE)
-    if not Q.MAC:
+    if not Q.NATIVE:
         os.environ["GPUI_X11_SCALE_FACTOR"] = str(SCALE)
 
 

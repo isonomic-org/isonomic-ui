@@ -23,7 +23,7 @@ if [ -n "${QA_SLUGS:-}" ]; then
 else
   want=$all
 fi
-want=$(echo $want | python3 -I ci/plan.py shard --index "${QA_SHARD:-0}" --of "${QA_SHARDS:-1}")
+want=$(echo $want | "${PYTHON:-python3}" -I ci/plan.py shard --index "${QA_SHARD:-0}" --of "${QA_SHARDS:-1}")
 if [ -z "$want" ]; then
   echo "no stories in this shard"
   exit 0
@@ -31,17 +31,17 @@ fi
 echo "stories: $want"
 
 cargo run -q -p qa-runner -- run $want --out "$out/qa" || true
-python3 -I report/status.py --run "$out/qa" --issues review/issues.json > "$out/qa/status.md" || true
+"${PYTHON:-python3}" -I report/status.py --run "$out/qa" --issues review/issues.json > "$out/qa/status.md" || true
 
 if [ "${QA_PARITY:-0}" = 1 ]; then
-  pairs=$(echo $want | python3 -I ci/plan.py parity)
+  pairs=$(echo $want | "${PYTHON:-python3}" -I ci/plan.py parity)
   if [ -n "$pairs" ]; then
     echo "parity: $pairs"
     for sc in ${QA_SCALES:-1}; do
       p="$out/parity-${sc}x"
-      python3 -I parity/parity.py run $pairs --scale "$sc" --out "$p" || true
-      python3 -I parity/states.py $pairs --scale "$sc" --out "$p" || true
-      python3 -I parity/report.py --out "$p" || true
+      "${PYTHON:-python3}" -I parity/parity.py run $pairs --scale "$sc" --out "$p" || true
+      "${PYTHON:-python3}" -I parity/states.py $pairs --scale "$sc" --out "$p" || true
+      "${PYTHON:-python3}" -I parity/report.py --out "$p" || true
     done
   fi
 fi
