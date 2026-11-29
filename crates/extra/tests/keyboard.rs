@@ -1284,3 +1284,93 @@ fn routed_requests_open_and_agents_take_the_spotlight(cx: &mut TestAppContext) {
         Some("x")
     );
 }
+
+struct ModelRouterHarness {
+    view: Entity<isonomic_ui_extra::model_router::ModelRouter>,
+}
+
+impl Render for ModelRouterHarness {
+    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+        div().w(px(520.)).p_4().child(self.view.clone())
+    }
+}
+
+#[isonomic_ui::test]
+fn the_strategy_switch_moves_by_arrow_and_deploy_goes_live(cx: &mut TestAppContext) {
+    use isonomic_ui_extra::model_router::{
+        ModelRouter, RouterFallback, RouterModel, RouterPolicy, RouterStrategy,
+    };
+
+    let slot = std::rc::Rc::new(std::cell::RefCell::new(None));
+    let keep = slot.clone();
+    let window = open_window_with(cx, move |window, cx| {
+        let view = cx.new(|cx| {
+            ModelRouter::new("kb-mr", "Gateway", window, cx)
+                .environment("prod")
+                .models(vec![
+                    RouterModel::new("a", "Atlas", 2., 0.01),
+                    RouterModel::new("b", "Brook", 1., 0.002),
+                ])
+                .strategies(vec![
+                    RouterStrategy::new("cost", "Cost", &[("a", 1.), ("b", 3.)]),
+                    RouterStrategy::new("quality", "Quality", &[("a", 3.), ("b", 1.)]),
+                ])
+                .live(RouterPolicy {
+                    strategy: "cost".into(),
+                    fallback: RouterFallback {
+                        enabled: false,
+                        from: "a".into(),
+                        to: "b".into(),
+                    },
+                })
+                .version(3)
+        });
+        *keep.borrow_mut() = Some(view.clone());
+        cx.new(|_| ModelRouterHarness { view })
+    });
+    let view = slot.borrow().clone().expect("router built");
+    cx.update_window(window.into(), |_, window, cx| {
+        window.render_frame(cx);
+        assert!(
+            window
+                .try_find_by_label("Atlas, 25% of traffic, p95 2.00 seconds, $0.0100 per 1K tokens")
+                .is_some()
+        );
+        assert!(
+            window
+                .try_find_by_label("Policy v3  ·  Live on prod")
+                .is_some()
+        );
+        // The strategy switch is the first stop.
+        window.focus_next(cx);
+        window.press("right", cx);
+        window.render_frame(cx);
+    })
+    .unwrap();
+    assert_eq!(
+        cx.update(|cx| view.read(cx).policy().strategy.clone())
+            .as_ref(),
+        "quality"
+    );
+    cx.update_window(window.into(), |_, window, cx| {
+        window.render_frame(cx);
+        assert!(
+            window
+                .try_find_by_label("Unsaved changes  ·  v3 is live")
+                .is_some()
+        );
+    })
+    .unwrap();
+    cx.update(|cx| view.update(cx, |router, cx| router.deploy(cx)));
+    assert!(cx.update(|cx| view.read(cx).is_deploying()));
+    cx.update(|cx| view.update(cx, |router, cx| router.deployed(cx)));
+    cx.update_window(window.into(), |_, window, cx| {
+        window.render_frame(cx);
+        assert!(
+            window
+                .try_find_by_label("Policy v4  ·  Live on prod")
+                .is_some()
+        );
+    })
+    .unwrap();
+}
