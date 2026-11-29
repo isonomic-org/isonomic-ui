@@ -948,14 +948,18 @@ impl Scrollbar {
         self
     }
 
-    // Get the width of the scrollbar.
-    #[doc(hidden)]
+    /// The width of a scrollbar's track when neither the scrollbar nor the
+    /// theme sets one. Use [`Scrollbar::track_width`] to learn the width the
+    /// current theme gives.
     pub const fn width() -> Pixels {
         WIDTH
     }
 
-    /// The width of a track this theme gives scrollbars without styles of their own.
-    pub(crate) fn themed_track_width(cx: &App) -> Pixels {
+    /// The width of the track the current theme gives a scrollbar without
+    /// styles of its own: the theme's track width, or [`Scrollbar::width`]
+    /// when the theme sets none. A widget that lays content out beside or
+    /// under its scrollbars reserves this much.
+    pub fn track_width(cx: &App) -> Pixels {
         cx.theme().scrollbar.styles().track.width.unwrap_or(WIDTH)
     }
 
@@ -1877,6 +1881,16 @@ mod tests {
     use super::*;
 
     use std::cell::{Cell, RefCell};
+
+    #[gpui::test]
+    fn track_width_follows_the_theme(cx: &mut TestAppContext) {
+        cx.update(|cx| {
+            assert_eq!(Scrollbar::track_width(cx), Scrollbar::width());
+            crate::Theme::global_mut(cx).scrollbar = crate::ScrollbarTheme::new()
+                .with_styles(ScrollbarStyles::default().track(|track| track.width(px(10.))));
+            assert_eq!(Scrollbar::track_width(cx), px(10.));
+        });
+    }
 
     use gpui::{
         Context, InteractiveElement as _, Modifiers, MouseButton, ParentElement as _, Render,
