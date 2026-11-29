@@ -9,7 +9,7 @@ use isonomic_ui::{
     App, AppContext as _, Context, Entity, IntoElement, ParentElement as _, Render, SharedString,
     Styled as _, Window, div,
 };
-use isonomic_ui_extra::sourced_answer::{AnswerSegment, AnswerSource, SourcedAnswer};
+use isonomic_ui_extra::sourced_answer::{AnswerSegment, AnswerSource, SourceLayout, SourcedAnswer};
 
 /// Shows an answer with three sources, one of them open at the start, and the
 /// same answer with hover previews and the panel of all sources open.
@@ -105,6 +105,8 @@ impl Render for SourcedAnswerStory {
         let opened = cx.entity();
         let followed = opened.clone();
         let peeked = opened.clone();
+        let noted = opened.clone();
+        let sited = opened.clone();
 
         v_flex()
             .gap_3()
@@ -142,6 +144,36 @@ impl Render for SourcedAnswerStory {
                             None => "Passage closed".to_string(),
                         };
                         peeked.update(cx, |this, cx| {
+                            this.last = line.into();
+                            cx.notify();
+                        })
+                    }),
+            )
+            .child(
+                margin_answer("margin-notes")
+                    .layout(SourceLayout::Footnotes)
+                    .on_open_source(move |id, _, cx| {
+                        let line = format!("Open source: {id}");
+                        noted.update(cx, |this, cx| {
+                            this.last = line.into();
+                            cx.notify();
+                        })
+                    }),
+            )
+            .child(
+                margin_answer("margin-sites")
+                    .layout(SourceLayout::BySite)
+                    .source(
+                        AnswerSource::new("payroll", "Payroll summary")
+                            .page_title("Wages and overtime, March")
+                            .site("books.example")
+                            .date("Apr 3, 2026")
+                            .quote("Wages and overtime were flat on February."),
+                    )
+                    .segment(AnswerSegment::new(" Wages held flat.").cite("payroll"))
+                    .on_open_source(move |id, _, cx| {
+                        let line = format!("Open source: {id}");
+                        sited.update(cx, |this, cx| {
                             this.last = line.into();
                             cx.notify();
                         })

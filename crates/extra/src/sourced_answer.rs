@@ -33,9 +33,12 @@ use isonomic_ui::{
 
 use crate::common::resting_shadow;
 
+mod layouts;
 #[cfg(test)]
 mod tests;
 mod text;
+
+pub use layouts::SourceLayout;
 
 use text::{
     cited_words, initial, neighbour, panel_row_words, panel_step, paragraphs, quote_marks, snippet,
@@ -165,6 +168,7 @@ pub struct SourcedAnswer {
     hover_previews: bool,
     sources_panel: bool,
     default_panel_open: bool,
+    layout: SourceLayout,
 }
 
 impl SourcedAnswer {
@@ -183,6 +187,7 @@ impl SourcedAnswer {
             hover_previews: false,
             sources_panel: false,
             default_panel_open: false,
+            layout: SourceLayout::Inline,
         }
     }
 
@@ -198,6 +203,14 @@ impl SourcedAnswer {
     /// numbered, with its title, where it is from and how often it is cited.
     pub fn sources_panel(mut self, sources_panel: bool) -> Self {
         self.sources_panel = sources_panel;
+        self
+    }
+
+    /// Lay the answer out with markers and chips (the default), as footnotes
+    /// whose markers jump to a numbered list, or as the sources alone grouped
+    /// by site.
+    pub fn layout(mut self, layout: SourceLayout) -> Self {
+        self.layout = layout;
         self
     }
 
@@ -287,6 +300,11 @@ struct AnswerState {
 
 impl RenderOnce for SourcedAnswer {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        match self.layout {
+            SourceLayout::Footnotes => return self.footnotes(window, cx),
+            SourceLayout::BySite => return self.by_site_panel(window, cx),
+            SourceLayout::Inline => {}
+        }
         let theme = cx.theme();
         let popover = theme.popover;
         let ink = theme.foreground;
@@ -1063,5 +1081,6 @@ impl RenderOnce for SourcedAnswer {
                     }),
             )
             .refine_style(&self.style)
+            .into_any_element()
     }
 }
