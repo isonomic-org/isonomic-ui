@@ -165,6 +165,7 @@ def build(out_dir: Path, origins: dict | None = None) -> Path:
                            f"<span class=tag>{VERDICT.get(verdict, verdict)}</span></h4>")
                 if checks:
                     sec.append(checks_table(checks))
+                    sec.append(parts_table(checks.get("parts")))
                 if flags:
                     sec.append("<ul class=flags>" + "".join(
                         f"<li><b>{k}</b> {html.escape(v)}</li>" for k, v in flags) + "</ul>")
@@ -204,6 +205,7 @@ table{{border-collapse:collapse}} td,th{{text-align:left;padding:4px 10px;border
 .bad .tag{{background:#fde7df;color:#a13207}} .ok .tag{{background:#e3f4e8;color:#1d6b35}}
 .step.polish{{border-color:#f1dca6}} .polish .tag{{background:#fdf3d8;color:#7a5400}}
 .checks{{margin:4px 0 8px;font-size:13px}} .checks td{{padding:3px 10px}} .v-pass{{color:#1d6b35}} .v-polish{{color:#7a5400}} .v-fail{{color:#a13207;font-weight:600}}
+.parts{{margin:0 0 8px;font-size:12px;border-collapse:collapse}} .parts td,.parts th{{padding:2px 8px;border-bottom:1px solid #e0e0e0;text-align:left}}
 .flags{{margin:4px 0 8px;padding-left:18px}} .flags b{{display:inline-block;min-width:56px;color:#a13207}}
 .facts td:first-child{{color:#737373}} .anim{{margin-top:8px;font-size:12.5px}} code{{font:12px "IBM Plex Mono",monospace}}
 figure{{margin:10px 0 0}} figcaption{{font-size:12px;color:#737373;margin-bottom:4px}} img{{max-width:100%;border:1px solid #eee;border-radius:6px}}
@@ -226,8 +228,8 @@ reaches each side; both sides are recorded at 60 frames a second, so anything un
 
 
 VERDICT = {"pass": "matches", "polish": "close", "fail": "differs"}
-CHECK_NAMES = {"geometry": "Size", "pixels": "Pixels", "colour": "Colour", "text": "Text", "motion": "Motion",
-               "focus": "Focus"}
+CHECK_NAMES = {"geometry": "Size", "parts": "Parts", "pixels": "Pixels", "colour": "Colour", "text": "Text",
+               "motion": "Motion", "focus": "Focus"}
 
 
 def check_detail(name: str, c: dict) -> str:
@@ -252,6 +254,15 @@ def check_detail(name: str, c: dict) -> str:
             return c["note"]
         e = f", easing gap {c['easing_gap']}" if "easing_gap" in c else ""
         return f"ours {c['ours_ms']} ms against {c['ref_ms']} ms, starts {c['start_gap_ms']:+} ms{e}"
+    if name == "parts":
+        bad = sum(1 for r in c.get("rows", []) if r["status"] == "fail")
+        sx, sy = c.get("shift", [0, 0])
+        bits = [f"{c.get('matched', 0)} matched, {bad} differ"]
+        if sx or sy:
+            bits.append(f"everything shifted {sx:+} x, {sy:+} y px")
+        if c.get("unmatched"):
+            bits.append("not found on ours: " + ", ".join(c["unmatched"][:5]))
+        return "; ".join(bits)
     if name == "focus":
         return f"reference {fmt_focus(c.get('ref'))}, ours {fmt_focus(c.get('ours'))}"
     return ""
@@ -267,6 +278,20 @@ def checks_table(checks: dict) -> str:
         rows.append(f"<tr><td>{label}</td><td class=v-{st}>{VERDICT.get(st, st)}</td>"
                     f"<td>{html.escape(check_detail(k, c))}</td></tr>")
     return "<table class=checks>" + "".join(rows) + "</table>"
+
+
+def parts_table(c: dict) -> str:
+    """One row per matched part: sizes, its own move after the shared shift, colour gap."""
+    rows = [r for r in (c or {}).get("rows", []) if r["status"] != "pass"]
+    if not rows:
+        return ""
+    out = ["<table class=parts><tr><th>Part</th><th></th><th>Reference</th><th>Ours</th><th>Moved</th><th>ΔE</th></tr>"]
+    for r in rows:
+        mv = f"{r.get('dx', 0):+}, {r.get('dy', 0):+}" if "dx" in r else "—"
+        out.append(f"<tr><td>{html.escape(r['name'])}</td><td class=v-{r['status']}>{VERDICT.get(r['status'], '')}</td>"
+                   f"<td>{r['ref'][0]} × {r['ref'][1]}</td><td>{r['ours'][0]} × {r['ours'][1]}</td>"
+                   f"<td>{mv}</td><td>{r.get('colour_de', '—')}</td></tr>")
+    return "".join(out) + "</table>"
 
 
 def box(b):

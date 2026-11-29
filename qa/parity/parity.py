@@ -122,6 +122,34 @@ SNAPSHOT_JS = r"""
 """
 
 
+# Every named or interactive element of the component, with its box in page
+# coordinates, so each part can be matched to the same part on our side.
+PARTS_JS = r"""
+(sel) => {
+  const stage = document.querySelector(sel) || document.querySelector('#stage > *');
+  const want = 'button, a[href], input, select, textarea, summary, [role], [aria-label], [tabindex], img, svg[aria-label], label';
+  const out = [];
+  for (const el of [stage, ...stage.querySelectorAll(want)]) {
+    const root = el === stage;
+    const r = el.getBoundingClientRect();
+    if (r.width < 2 || r.height < 2) continue;
+    const cs = getComputedStyle(el);
+    if (cs.visibility === 'hidden' || cs.display === 'none' || +cs.opacity === 0) continue;
+    const labelled = el.getAttribute('aria-labelledby');
+    const name = (el.getAttribute('aria-label') || (labelled && document.getElementById(labelled)?.innerText) ||
+      el.getAttribute('alt') || el.getAttribute('title') || (el.labels && el.labels[0]?.innerText) ||
+      el.innerText || el.value || '').trim().replace(/\s+/g, ' ').slice(0, 80);
+    out.push({ root, role: el.getAttribute('role') || el.tagName.toLowerCase(), name,
+      x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.width), h: Math.round(r.height),
+      radius: cs.borderTopLeftRadius, border: cs.borderTopWidth, bg: cs.backgroundColor, color: cs.color,
+      font: `${cs.fontWeight} ${cs.fontSize}/${cs.lineHeight} ${cs.fontFamily.split(',')[0]}`,
+      padding: [cs.paddingTop, cs.paddingRight, cs.paddingBottom, cs.paddingLeft].join(' ') });
+  }
+  return out;
+}
+"""
+
+
 # ---------------------------------------------------------------- motion from frames
 
 def motion_spans(frames: list[tuple[float, Image.Image]], box, threshold=6):
@@ -204,6 +232,7 @@ async def run_reference(slug: str, spec: dict, theme: str, width: int, out: Path
                 aria = f"(no aria snapshot: {e})"
             snap["shot"] = str(path)
             snap["aria"] = aria
+            snap["parts"] = await pg.evaluate(PARTS_JS, spec.get("ref_root", "#stage > *"))
             return snap
 
         res["initial"] = await snapshot("00-initial")
@@ -481,6 +510,9 @@ def compare(slug: str, spec: dict, ref: dict, ours: dict) -> dict:
             try:
                 checks = D.judge_step(r["shot"], o["shot"], r.get("box"), o.get("box"), 1.0, rm, om,
                                       ref_texts=r.get("texts"))
+                checks["parts"] = D.parts(r.get("parts") or [], r.get("box"), r["shot"],
+                                          o.get("a11y") or [], o.get("box"), o["shot"])
+                checks["status"] = D.worst(checks["status"], checks["parts"]["status"])
                 heat = checks["pixels"].pop("heatmap", None)
                 if heat is not None:
                     hp = Path(o["shot"]).with_name(f"{i + 1:02d}-heat.png")

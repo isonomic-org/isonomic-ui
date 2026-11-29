@@ -417,3 +417,135 @@ def judge_step(ref_png, ours_png, ref_box=None, ours_box=None, scale=1.0, ref_mo
     }
     checks["status"] = worst(*(c["status"] for c in checks.values() if isinstance(c, dict)))
     return checks
+
+
+# ---------------------------------------------------------------- parts
+
+
+def _words(name: str) -> set[str]:
+    return {w for w in "".join(ch if ch.isalnum() else " " for ch in (name or "").lower()).split() if w}
+
+
+# Role families: two parts can pair only when their roles share a family.
+# Web roles and tag names on the reference side, AT-SPI / AX role names on ours.
+ROLE_FAMILIES = {
+    "action": {"button", "push button", "toggle button", "a", "link", "menuitem", "menu item", "summary",
+               "list item", "listitem", "treeitem", "tab", "page tab"},
+    "choice": {"checkbox", "check box", "radio", "radio button", "option", "list item", "listitem",
+               "menuitemcheckbox", "menuitemradio", "check menu item", "radio menu item", "switch",
+               "toggle button", "treeitem", "label"},
+    "container": {"listbox", "list box", "list", "group", "panel", "region", "dialog", "menu", "tree",
+                  "tablist", "page tab list", "toolbar", "tool bar", "grid", "table", "section", "form"},
+    "input": {"input", "textbox", "text", "entry", "searchbox", "combobox", "combo box", "spinbutton",
+              "spin button", "slider", "textarea", "select", "password text"},
+    "media": {"img", "image", "svg", "icon", "figure"},
+}
+GENERIC_ROLES = {"div", "span", "li", "p", "generic", "filler", "unknown", "static", "label"}
+
+
+def _families(role: str | None) -> set[str]:
+    r = (role or "").lower()
+    return {f for f, names in ROLE_FAMILIES.items() if r in names}
+
+
+def roles_compatible(a: str | None, b: str | None) -> bool:
+    ra, rb = (a or "").lower(), (b or "").lower()
+    if ra in GENERIC_ROLES or rb in GENERIC_ROLES:
+        return True
+    fa, fb = _families(ra), _families(rb)
+    return not fa or not fb or bool(fa & fb)
+
+
+def _rel(p: dict, box: dict | None) -> tuple[float, float]:
+    return (p["x"] - box["x"], p["y"] - box["y"]) if box else (0.0, 0.0)
+
+
+def match_parts(ref_parts: list[dict], ours_parts: list[dict], ref_box: dict | None = None,
+                ours_box: dict | None = None, scale: float = 1.0) -> list[tuple[dict, dict]]:
+    """Pair parts one to one. A pair needs compatible roles and overlapping names
+    (equal word sets, or one inside the other: "Overdue" / "Status: Overdue").
+    All candidate pairs are ranked together, best first: name overlap (Jaccard),
+    then size and place inside the component, so a small button cannot take a
+    row's name just because it was listed first. The component roots are left
+    out: the geometry check already compares them."""
+    def usable(p, box):
+        if p.get("root") or p.get("w", 0) < 2 or p.get("h", 0) < 2 or not _words(p.get("name")):
+            return False
+        # a node covering (nearly) the whole component is its root under another name
+        return not (box and p["w"] >= 0.95 * box["w"] and p["h"] >= 0.95 * box["h"])
+
+    refs = [p for p in ref_parts if usable(p, ref_box)]
+    ours = [p for p in ours_parts if usable(p, ours_box)]
+    cands = []
+    for i, r in enumerate(refs):
+        rw = _words(r["name"])
+        rx, ry = _rel(r, ref_box)
+        for j, o in enumerate(ours):
+            ow = _words(o["name"])
+            if not (rw == ow or rw <= ow or ow <= rw) or not roles_compatible(r.get("role"), o.get("role")):
+                continue
+            jac = len(rw & ow) / len(rw | ow)
+            ox, oy = _rel(o, ours_box)
+            size = (abs(o["w"] / scale - r["w"]) + abs(o["h"] / scale - r["h"])) / max(r["w"] + r["h"], 1)
+            place = (abs(ox / scale - rx) + abs(oy / scale - ry)) / max((ref_box or r)["w"] + (ref_box or r)["h"], 1)
+            cands.append((round(1 - jac, 2), size + place, i, j))
+    pairs, ui, uj = [], set(), set()
+    for _, _, i, j in sorted(cands):
+        if i in ui or j in uj:
+            continue
+        ui.add(i)
+        uj.add(j)
+        pairs.append((refs[i], ours[j]))
+    return sorted(pairs, key=lambda p: (p[0]["y"], p[0]["x"]))
+
+
+def _crop(png, box: dict | None, part: dict, pad: int = 8) -> np.ndarray | None:
+    """A part's pixels out of a saved component crop (the crop starts pad px
+    before the component's box)."""
+    if not box:
+        return None
+    a = load(png)
+    x0, y0 = part["x"] - (box["x"] - pad), part["y"] - (box["y"] - pad)
+    x0, y0 = max(int(x0), 0), max(int(y0), 0)
+    out = a[y0:y0 + int(part["h"]), x0:x0 + int(part["w"])]
+    return out if out.size else None
+
+
+def parts(ref_parts, ref_box, ref_png, ours_parts, ours_box, ours_png, scale: float = 1.0) -> dict:
+    """Per matched part: size, place inside the component, and colour of its pixels."""
+    rows = []
+    pairs = match_parts(ref_parts, ours_parts, ref_box, ours_box, scale)
+    # One shared offset (an extra caption above, a wider gutter) moves every part.
+    # Report it once and grade each part on its own move beyond it.
+    shift_x = shift_y = 0.0
+    if ref_box and ours_box and pairs:
+        shift_x = float(np.median([((o["x"] - ours_box["x"]) - (r["x"] - ref_box["x"])) / scale for r, o in pairs]))
+        shift_y = float(np.median([((o["y"] - ours_box["y"]) - (r["y"] - ref_box["y"])) / scale for r, o in pairs]))
+    for r, o in pairs:
+        dw, dh = (o["w"] - r["w"]) / scale, (o["h"] - r["h"]) / scale
+        row = {"name": r["name"][:60], "role": r.get("role"), "ref": [r["w"], r["h"]], "ours": [o["w"], o["h"]],
+               "dw": round(dw, 1), "dh": round(dh, 1)}
+        st = grade(max(abs(dw), abs(dh)), THRESHOLDS["geometry_px"])
+        if ref_box and ours_box:
+            dx = ((o["x"] - ours_box["x"]) - (r["x"] - ref_box["x"])) / scale - shift_x
+            dy = ((o["y"] - ours_box["y"]) - (r["y"] - ref_box["y"])) / scale - shift_y
+            row["dx"], row["dy"] = round(dx, 1), round(dy, 1)
+            st = worst(st, grade(max(abs(dx), abs(dy)), THRESHOLDS["geometry_px"]))
+        a, b = _crop(ref_png, ref_box, r), _crop(ours_png, ours_box, o)
+        if a is not None and b is not None and min(a.shape[:2] + b.shape[:2]) >= 4:
+            h, w = min(a.shape[0], b.shape[0]), min(a.shape[1], b.shape[1])
+            c = colours(a[:h, :w], b[:h, :w])
+            row["colour_de"] = c.get("max_de")
+            st = worst(st, c["status"])
+        row["status"] = st
+        rows.append(row)
+    unmatched = [p["name"][:60] for p in ref_parts if _words(p.get("name")) and not p.get("root")
+                 and not any(p is r for r, _ in pairs)
+                 and not (ref_box and p["w"] >= 0.95 * ref_box["w"] and p["h"] >= 0.95 * ref_box["h"])]
+    status = worst(*(r["status"] for r in rows)) if rows else "polish"
+    if unmatched:
+        status = worst(status, "polish")
+    if max(abs(shift_x), abs(shift_y)) > THRESHOLDS["geometry_px"][0]:
+        status = worst(status, grade(max(abs(shift_x), abs(shift_y)), THRESHOLDS["geometry_px"]))
+    return {"status": status, "matched": len(rows), "rows": rows, "unmatched": unmatched[:20],
+            "shift": [round(shift_x, 1), round(shift_y, 1)]}
