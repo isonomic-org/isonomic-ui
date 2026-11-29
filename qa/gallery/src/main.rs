@@ -13,7 +13,9 @@
 //!   qa-gallery [--story <name>] [--theme light|dark] [--width <px>] [--height <px>] [--list]
 //!
 //! `--story` takes a story's name as the gallery lists it (case does not
-//! matter). `--story __empty__` shows an empty window, which the runner times
+//! matter). `--story parity/<name>` shows a parity fixture instead: one of our
+//! components with exactly the sample data of the reference it is checked
+//! against (see `parity/`). `--story __empty__` shows an empty window, which the runner times
 //! redraws against. `--list` prints every story name in gallery order, one per
 //! line as `story<TAB>name`, and exits.
 //!
@@ -47,8 +49,10 @@ use std::{
     time::{Duration, Instant},
 };
 
+mod parity;
+
 use isonomic_ui::{
-    App, AppContext as _, Bounds, Context, Entity, IntoElement, KeyDownEvent, KeyUpEvent,
+    AnyView, App, AppContext as _, Bounds, Context, Entity, IntoElement, KeyDownEvent, KeyUpEvent,
     Keystroke, Modifiers, MouseButton, MouseDownEvent, MouseMoveEvent, MouseUpEvent,
     OperatingSystem, ParentElement as _, PlatformInput, Render, ScrollDelta, ScrollEvent,
     Styled as _, Window, WindowBounds, WindowOptions,
@@ -101,6 +105,7 @@ fn parse_args() -> Option<Args> {
 /// The window's content: the gallery showing one story, or nothing.
 struct Stage {
     gallery: Option<Entity<Gallery>>,
+    fixture: Option<AnyView>,
 }
 
 impl Render for Stage {
@@ -111,6 +116,10 @@ impl Render for Stage {
             .bg(theme.background)
             .text_color(theme.foreground)
             .children(self.gallery.clone())
+            .children(self.fixture.clone().map(|view| {
+                // The reference page pads its stage by 24 px.
+                div().size_full().p(px(24.)).child(view)
+            }))
     }
 }
 
@@ -329,8 +338,16 @@ fn main() {
         let story = args.story.clone().unwrap_or_default();
         let (window, stage) = isonomic_ui::open_window(options, cx, |window, cx| {
             set_dark(args.dark, window, cx);
-            let gallery = (!empty).then(|| Gallery::embedded_view(&story, window, cx));
-            cx.new(|_| Stage { gallery })
+            let fixture = story
+                .strip_prefix(parity::PREFIX)
+                .and_then(|name| parity::open(name, window, cx));
+            if story.starts_with(parity::PREFIX) && fixture.is_none() {
+                eprintln!("qa-gallery: no parity fixture named {story}");
+                std::process::exit(3);
+            }
+            let gallery =
+                (!empty && fixture.is_none()).then(|| Gallery::embedded_view(&story, window, cx));
+            cx.new(|_| Stage { gallery, fixture })
         })
         .expect("open window");
 
@@ -342,6 +359,9 @@ fn main() {
                 for name in &names {
                     // The marker tells names apart from log lines on the same stream.
                     let _ = writeln!(out, "story\t{name}");
+                }
+                for name in parity::NAMES {
+                    let _ = writeln!(out, "story\t{}{name}", parity::PREFIX);
                 }
                 let _ = out.flush();
                 std::process::exit(0);

@@ -208,8 +208,7 @@ async def run_reference(slug: str, spec: dict, theme: str, width: int, out: Path
                                   color_scheme="dark" if theme == "dark" else "light")
         pg = await ctx.new_page()
         await pg.add_init_script(ANIM_HOOK)
-        await pg.goto(f"{REF_URL}/?c={spec.get('reference', slug)}&theme={theme}")
-        await pg.wait_for_function("window.__ready === true")
+        await open_reference(pg, spec, slug, theme)
         await pg.evaluate("document.fonts.ready")
         await pg.wait_for_timeout(int(spec.get("load_wait_ms", 600)))
         # Park the pointer away from the component, as the gallery does.
@@ -514,7 +513,7 @@ def input_lag(spans, probes: list[float], frame_s: float = 1 / 60) -> float:
 def run_ours(slug: str, spec: dict, theme: str, width: int, out: Path) -> dict:
     out.mkdir(parents=True, exist_ok=True)
     res = {"side": "ours", "theme": theme, "width": width, "steps": []}
-    app = Q.App(slug, theme, width, out)
+    app = Q.App(spec.get("story", slug), theme, width, out)
     app._t_input = None
     try:
         app.set_theme(theme)  # the start-up flag alone does not reach every story
@@ -647,8 +646,7 @@ async def sweep_reference(slug: str, spec: dict, widths: list[int]) -> list[tupl
         b = await p.chromium.launch(executable_path=os.environ.get("PARITY_BROWSER") or None,
                                     args=["--no-sandbox", "--font-render-hinting=none"])
         pg = await b.new_page(viewport={"width": widths[0], "height": REC_H}, device_scale_factor=SCALE)
-        await pg.goto(f"{REF_URL}/?c={spec.get('reference', slug)}&theme=light")
-        await pg.wait_for_function("window.__ready === true")
+        await open_reference(pg, spec, slug, "light")
         await pg.evaluate("document.fonts.ready")
         for w in widths:
             await pg.set_viewport_size({"width": w, "height": REC_H})
@@ -661,7 +659,7 @@ async def sweep_reference(slug: str, spec: dict, widths: list[int]) -> list[tupl
 
 def sweep_ours(slug: str, spec: dict, widths: list[int]) -> list[tuple[int, object]]:
     out = []
-    app = Q.App(slug, "light", widths[0], Path(tempfile.mkdtemp()))
+    app = Q.App(spec.get("story", slug), "light", widths[0], Path(tempfile.mkdtemp()))
     try:
         time.sleep(float(spec.get("load_wait_ms", 600)) / 1000)
         for w in widths:
@@ -676,6 +674,29 @@ def sweep_ours(slug: str, spec: dict, widths: list[int]) -> list[tuple[int, obje
 
 
 # ---------------------------------------------------------------- main
+
+def ref_url(spec: dict, slug: str, theme: str) -> str:
+    """The reference page for a spec: its name, and its variant if it has one."""
+    from urllib.parse import urlencode
+    q = {"c": spec.get("reference", slug), "theme": theme}
+    if spec.get("variant"):
+        q["v"] = spec["variant"]
+    return f"{REF_URL}/?{urlencode(q)}"
+
+
+async def open_reference(pg, spec: dict, slug: str, theme: str):
+    """Load the reference and wait until it says it is ready. The page may
+    forward to another page of the harness first, so the wait is retried."""
+    await pg.goto(ref_url(spec, slug, theme))
+    for _ in range(3):
+        try:
+            await pg.wait_for_function("window.__ready === true", timeout=20000)
+            return
+        except Exception as e:  # noqa: BLE001
+            if "destroyed" not in str(e) and "navigation" not in str(e).lower():
+                raise
+            await pg.wait_for_load_state()
+
 
 def set_scale(scale: float):
     """Render both sides at this scale. Ours: GPUI's X11 scale override on
