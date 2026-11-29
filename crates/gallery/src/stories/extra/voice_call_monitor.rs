@@ -13,7 +13,7 @@ use isonomic_ui::{
     Styled as _, Subscription, Task, Window, div, px,
 };
 use isonomic_ui_extra::voice_call_monitor::{
-    VoiceEvent, VoiceLatency, VoiceCallMonitor, VoiceSetting, VoiceStatus, VoiceTurn,
+    VoiceCallMonitor, VoiceEvent, VoiceLatency, VoiceSetting, VoiceStatus, VoiceTurn,
 };
 
 /// A call about moving a train booking, played on a loop, and the same

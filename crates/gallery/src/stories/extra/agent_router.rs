@@ -88,11 +88,7 @@ fn script() -> Vec<Vec<RouteRequest>> {
         .scores(&[("billing", 0.3), ("tech", 0.12), ("sales", 0.06)])
         .reason("No agent is sure enough; legal requests go to a person.");
     vec![
-        vec![
-            routing_refund,
-            routed_quote.clone(),
-            routed_dns.clone(),
-        ],
+        vec![routing_refund, routed_quote.clone(), routed_dns.clone()],
         vec![
             routed_refund.clone(),
             routed_quote.clone(),
