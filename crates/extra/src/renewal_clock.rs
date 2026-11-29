@@ -3,17 +3,19 @@
 
 //! Renewal clock: the next twelve months as a dial, one ring per contract.
 //!
-//! The dial starts at the top with the current month and runs clockwise. On
-//! each ring an arc covers the contract's term, a highlighted stretch marks
-//! its notice window (the days before renewal when it is too late to give
-//! notice) and a dot marks the renewal date. A needle marks today. Pick a
-//! contract on the dial, in the list beside it, or with the arrow keys to read
-//! its dates and how many days are left.
+//! Today sits at the top and the months run clockwise from it. Every ring
+//! starts at today and sweeps to its contract's renewal, the soonest on the
+//! outside: the term left, then the notice window hatched before the end
+//! (once it opens it is too late to give notice), then a cross line at the
+//! renewal. A faint wedge with a dotted edge marks the renewal window, the
+//! days counted as up for renewal. Pick a contract on the dial, in the list
+//! beside it, or with the arrow keys to read its dates and how many days are
+//! left.
 
 use std::{cell::Cell, f32::consts::TAU, rc::Rc};
 
 use isonomic_ui::assets::IconName as CatalogIcon;
-use isonomic_ui::base::{Presence, TestSupportExt as _, Transition};
+use isonomic_ui::base::{Presence, PressableExt as _, TestSupportExt as _, Transition, transition};
 use isonomic_ui::component::{
     ActiveTheme as _, Icon, Sizable as _, StyledExt as _, TextRole as _, h_flex, look, tag::Tag,
     v_flex,
@@ -25,7 +27,7 @@ use isonomic_ui::{
     prelude::FluentBuilder as _, px, relative,
 };
 
-use crate::common::{panel, shell, shell_header};
+use crate::common::{ease_out, over, panel, shell, shell_header};
 
 /// The dial is laid out on a 320 box, month labels included, and scaled to
 /// its width.
@@ -107,6 +109,14 @@ impl CalendarDate {
     pub fn month_start(self, months: i32) -> Self {
         let index = self.year * 12 + self.month as i32 - 1 + months;
         Self::new(index.div_euclid(12), index.rem_euclid(12) as u32 + 1, 1)
+    }
+
+    /// The same day `months` later, or the month's last day when it is
+    /// shorter.
+    pub fn add_months(self, months: i32) -> Self {
+        let first = self.month_start(months);
+        let last = first.month_start(1).add_days(-1).day;
+        Self::new(first.year, first.month, self.day.min(last))
     }
 
     /// Written out, such as "14 Mar 2027".
@@ -234,6 +244,23 @@ pub fn turn_of(date: CalendarDate, from: CalendarDate, to: CalendarDate) -> f32 
     (date.days() - from.days()) as f32 / span
 }
 
+/// Months from `from` to `to`, the part month as a share of that month.
+pub fn months_between(from: CalendarDate, to: CalendarDate) -> f32 {
+    let mut whole = (to.year - from.year) * 12 + to.month as i32 - from.month as i32;
+    if from.add_months(whole) > to {
+        whole -= 1;
+    }
+    let start = from.add_months(whole).days();
+    let next = from.add_months(whole + 1).days();
+    whole as f32 + (to.days() - start) as f32 / (next - start).max(1) as f32
+}
+
+/// How far round a dial of `months` that starts today a date sits: 0 at
+/// today, at the top, running clockwise to just short of a full turn.
+pub fn dial_turn(date: CalendarDate, today: CalendarDate, months: u32) -> f32 {
+    (months_between(today, date) / months.max(1) as f32).clamp(0., 0.99997)
+}
+
 /// The part of `from`..`to` that falls inside the window, as turns.
 pub fn clip_arc(
     from: CalendarDate,
@@ -309,12 +336,16 @@ pub struct RenewalClock {
     subtitle: Option<SharedString>,
     today: CalendarDate,
     contracts: Vec<Contract>,
+    window_days: i64,
+    max_rings: usize,
     on_select: Option<SelectHandler>,
 }
 
 impl RenewalClock {
-    /// Create a clock for the twelve months from the start of `today`'s
-    /// month. Contracts are drawn outermost first, in the order given.
+    /// Create a clock for the twelve months from `today`. Every ring starts
+    /// at today, at the top, and sweeps clockwise to its renewal; the
+    /// soonest renewal is the outermost ring. Contracts that renew later
+    /// than twelve months out, or have renewed, are left off the dial.
     pub fn new(
         id: impl Into<ElementId>,
         title: impl Into<SharedString>,
@@ -328,8 +359,23 @@ impl RenewalClock {
             subtitle: None,
             today,
             contracts,
+            window_days: RENEWAL_WINDOW_DAYS,
+            max_rings: 6,
             on_select: None,
         }
+    }
+
+    /// How many days ahead count as up for renewal: the header pill, the
+    /// wedge behind the rings and its dotted edge. 90 by default.
+    pub fn window_days(mut self, days: i64) -> Self {
+        self.window_days = days.max(0);
+        self
+    }
+
+    /// The most rings drawn; the soonest renewals are kept. 6 by default.
+    pub fn max_rings(mut self, rings: usize) -> Self {
+        self.max_rings = rings.max(1);
+        self
     }
 
     /// A quieter line under the title.
@@ -366,19 +412,31 @@ fn status_tag(status: RenewalStatus) -> Tag {
 impl RenderOnce for RenewalClock {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let part = |name: String| ElementId::NamedChild(self.id.clone().into(), name.into());
-        let theme = cx.theme();
-        let ink = theme.foreground;
-        let quiet = theme.muted_foreground;
-        let data = theme.chart_1;
-        let warning = theme.warning;
-        let danger = theme.danger;
-        let ring_color = theme.ring;
-        let border = theme.border;
-        let mono = theme.mono_font_family.clone();
-        let wash = look::ink::wash_strong(cx);
-        let count = self.contracts.len();
         let today = self.today;
-        let window_range = (today.month_start(0), today.month_start(12));
+        let horizon = today.add_months(12);
+        let window_days = self.window_days;
+
+        // The rings: contracts renewing within the twelve months, soonest
+        // outermost.
+        let mut ahead: Vec<usize> = (0..self.contracts.len())
+            .filter(|ix| {
+                let renews = self.contracts[*ix].renews;
+                renews > today && renews <= horizon
+            })
+            .collect();
+        ahead.sort_by(|a, b| {
+            let (a, b) = (&self.contracts[*a], &self.contracts[*b]);
+            a.renews.cmp(&b.renews).then_with(|| a.name.cmp(&b.name))
+        });
+        let total = ahead.len();
+        let shown: Vec<usize> = ahead.into_iter().take(self.max_rings).collect();
+        let count = shown.len();
+        let in_window = (0..self.contracts.len())
+            .filter(|ix| {
+                let days = self.contracts[*ix].renews.days() - today.days();
+                days > 0 && days <= window_days
+            })
+            .count();
 
         let active = window.use_keyed_state(part("active".into()), cx, |_, _| None::<usize>);
         let picked = (*active.read(cx)).filter(|ix| *ix < count);
@@ -395,34 +453,26 @@ impl RenderOnce for RenewalClock {
             .read(cx)
             .clone();
         let focused = focus.is_focused(window);
-        let still = cx.reduce_motion();
-        let drawn = if still {
-            1.
-        } else {
-            Presence::new(part("appear".into()), true)
-                .transition(Transition::new(std::time::Duration::from_millis(600)))
-                .sample(window, cx)
-                .progress
-        };
 
-        // What to draw on each ring: term, notice window and renewal date.
+        // What to draw on each ring, as turns from today.
         struct Ring {
-            term: Option<(f32, f32)>,
-            notice: Option<(f32, f32)>,
-            renews: Option<f32>,
-            notice_color: Hsla,
+            renews: f32,
+            notice: Option<f32>,
             soon: bool,
+            notice_color: Hsla,
         }
-        let rings: Vec<Ring> = self
-            .contracts
+        let theme = cx.theme();
+        let (warning, danger) = (theme.warning, theme.danger);
+        let rings: Vec<Ring> = shown
             .iter()
-            .map(|contract| {
-                let renews = turn_of(contract.renews, window_range.0, window_range.1);
+            .map(|ix| {
+                let contract = &self.contracts[*ix];
+                let deadline = contract.deadline();
                 Ring {
-                    term: clip_arc(contract.start, contract.renews, window_range),
-                    notice: clip_arc(contract.deadline(), contract.renews, window_range),
-                    renews: (0. ..=1.).contains(&renews).then_some(renews),
-                    soon: contract.renews.days() - today.days() <= RENEWAL_WINDOW_DAYS,
+                    renews: dial_turn(contract.renews, today, 12),
+                    notice: (contract.notice_days > 0)
+                        .then(|| dial_turn(deadline.max(today), today, 12)),
+                    soon: contract.renews.days() - today.days() <= window_days,
                     notice_color: match status(contract, today) {
                         RenewalStatus::Locked(_) => danger,
                         _ => warning,
@@ -430,9 +480,74 @@ impl RenderOnce for RenewalClock {
                 }
             })
             .collect();
-        let today_turn = turn_of(today, window_range.0, window_range.1);
+        let window_turn = dial_turn(today.add_days(window_days), today, 12);
+
+        // The rings sweep in from today, one after another, then their
+        // notice windows and renewal marks fade in.
+        let sweep = |ix: usize| {
+            let delay = 80. * ix as f32;
+            let length = 250. + 350. * rings[ix].renews;
+            (delay, length, delay + length * 0.9)
+        };
+        let intro = (0..count)
+            .map(|ix| {
+                let (_, _, landed) = sweep(ix);
+                landed + 200.
+            })
+            .fold(1., f32::max);
+        let elapsed = if cx.reduce_motion() {
+            f32::INFINITY
+        } else {
+            Presence::new(part("appear".into()), true)
+                .transition(
+                    Transition::new(std::time::Duration::from_millis(intro as u64))
+                        .ease(|time| time),
+                )
+                .sample(window, cx)
+                .progress
+                * intro
+        };
+        let swept: Vec<(f32, f32)> = (0..count)
+            .map(|ix| {
+                let (delay, length, landed) = sweep(ix);
+                let reach = ease_out().sample(((elapsed - delay) / length).clamp(0., 1.));
+                let after = ((elapsed - landed) / 200.).clamp(0., 1.);
+                (reach, after)
+            })
+            .collect();
+        let dims: Vec<f32> = (0..count)
+            .map(|ix| {
+                transition(
+                    part(format!("ring-dim-{ix}")),
+                    if picked.is_some_and(|at| at != ix) {
+                        1.
+                    } else {
+                        0.
+                    },
+                    over(150, ease_out()),
+                    window,
+                    cx,
+                )
+            })
+            .collect();
+
+        let theme = cx.theme();
+        let ink = theme.foreground;
+        let quiet = theme.muted_foreground;
+        let brand = theme.table_active_border;
+        let inset = theme.background;
+        let ring_color = theme.ring;
+        let border = theme.border;
+        let mono = theme.mono_font_family.clone();
+        let wash = look::ink::wash_strong(cx);
 
         let seen = dial_bounds.clone();
+        let paint_rings: Vec<(f32, Option<f32>, bool, Hsla)> = rings
+            .iter()
+            .map(|ring| (ring.renews, ring.notice, ring.soon, ring.notice_color))
+            .collect();
+        let paint_dims = dims.clone();
+        let paint_swept = swept.clone();
         let dial = canvas(
             move |bounds, _, _| seen.set(bounds),
             move |bounds, _, window, _| {
@@ -474,180 +589,216 @@ impl RenderOnce for RenewalClock {
                     }
                 };
 
+                let step = ring_step(count);
+                let innermost = ring_radius(count.saturating_sub(1), count).0;
+                let (near, far) = (innermost - step / 2., OUTER + step / 2.);
+
+                // The renewal window: a faint wedge from today behind the rings.
+                if count > 0 && window_turn > 0. {
+                    let steps = (window_turn * 180.).ceil().max(2.) as usize;
+                    let mut wedge: Vec<_> = (0..=steps)
+                        .map(|k| at(dial_point(window_turn * k as f32 / steps as f32, far)))
+                        .collect();
+                    wedge.extend(
+                        (0..=steps)
+                            .rev()
+                            .map(|k| at(dial_point(window_turn * k as f32 / steps as f32, near))),
+                    );
+                    let mut path = PathBuilder::fill();
+                    path.add_polygon(&wedge, true);
+                    if let Ok(path) = path.build() {
+                        window.paint_path(path, ink.opacity(0.03));
+                    }
+                }
+
                 // A dot between each two month labels.
                 for month in 0..12 {
                     let turn = (month as f32 + 0.5) / 12.;
                     dot(window, dial_point(turn, LABELS), 1.1, ink.opacity(0.25));
                 }
-                let step = ring_step(count);
-                let innermost = ring_radius(count.saturating_sub(1), count).0;
 
-                for (ix, ring) in rings.iter().enumerate() {
+                for (ix, (renews, notice, soon, notice_color)) in paint_rings.iter().enumerate() {
                     let (radius, wide) = ring_radius(ix, count);
                     let on = picked == Some(ix);
-                    let dim = if picked.is_some() && !on { DIMMED } else { 1. };
+                    let dim = 1. - (1. - DIMMED) * paint_dims[ix];
+                    let (reach, after) = paint_swept[ix];
                     let track = if on {
-                        data.opacity(0.15)
+                        brand.opacity(0.15)
                     } else {
                         ink.opacity(0.06)
                     };
                     arc(window, 0., 1., radius, wide, track.opacity(track.a * dim));
-                    let reach = drawn;
-                    if let Some((from, to)) = ring.term {
-                        // The term runs up to the notice window, which is
-                        // hatched after it.
-                        let to = ring.notice.map_or(to, |(start, _)| start.max(from));
-                        let to = from + (to - from) * reach;
-                        let term = if on {
-                            data
-                        } else if ring.soon {
-                            ink.opacity(0.55)
-                        } else {
-                            ink.opacity(0.3)
-                        };
-                        if to > from {
-                            arc(window, from, to, radius, wide, term.opacity(term.a * dim));
-                        }
+                    // The term, from today up to the notice window.
+                    let term_to = notice.unwrap_or(*renews) * reach;
+                    let term = if on {
+                        brand
+                    } else if *soon {
+                        ink.opacity(0.55)
+                    } else {
+                        ink.opacity(0.3)
+                    };
+                    if term_to > 0.0006 {
+                        arc(window, 0., term_to, radius, wide, term.opacity(term.a * dim));
                     }
-                    if let Some((from, to)) = ring.notice {
-                        let shown = dim * reach;
-                        arc(
-                            window,
-                            from,
-                            to,
-                            radius,
-                            wide,
-                            ring.notice_color.opacity(0.2 * shown),
-                        );
+                    if let Some(from) = notice.filter(|from| renews - from > 0.0008) {
+                        let shown = dim * after;
+                        let to = *renews;
+                        arc(window, from, to, radius, wide, notice_color.opacity(0.2 * shown));
                         // Hatching: dashes 1.3 long every 3 along the window.
                         let period = 3. / (TAU * radius);
                         let mut start = from;
                         while start < to {
                             let end = (start + period * 1.3 / 3.).min(to);
-                            arc(
-                                window,
-                                start,
-                                end,
-                                radius,
-                                wide,
-                                ring.notice_color.opacity(shown),
-                            );
+                            arc(window, start, end, radius, wide, notice_color.opacity(shown));
                             start += period;
                         }
                     }
-                    if let Some(turn) = ring.renews {
-                        // The renewal: a short cross line through the ring.
-                        let mut mark = PathBuilder::stroke(px(1.5 * scale));
-                        mark.move_to(at(dial_point(turn, radius - wide / 2. - 2.5)));
-                        mark.line_to(at(dial_point(turn, radius + wide / 2. + 2.5)));
-                        if let Ok(mark) = mark.build() {
-                            let color = if on { data } else { ink.opacity(0.8) };
-                            window.paint_path(mark, color.opacity(color.a * dim * reach));
-                        }
+                    // The renewal: a short cross line through the ring.
+                    let mut mark = PathBuilder::stroke(px(1.5 * scale));
+                    mark.move_to(at(dial_point(*renews, radius - wide / 2. - 2.5)));
+                    mark.line_to(at(dial_point(*renews, radius + wide / 2. + 2.5)));
+                    if let Ok(mark) = mark.build() {
+                        let color = if on { brand } else { ink.opacity(0.8) };
+                        window.paint_path(mark, color.opacity(color.a * dim * after));
                     }
                 }
 
-                // Today's needle, with its head above the outer ring.
                 if count > 0 {
-                    let mut needle = PathBuilder::stroke(px(1.5 * scale));
-                    needle.move_to(at(dial_point(today_turn, innermost - step / 2. + 2.)));
-                    needle.line_to(at(dial_point(today_turn, OUTER + 10.)));
-                    if let Ok(needle) = needle.build() {
-                        window.paint_path(needle, data);
+                    // The window's edge, dotted.
+                    let mut r = near;
+                    while r <= far + 4. {
+                        dot(window, dial_point(window_turn, r), 0.75, ink.opacity(0.45));
+                        r += 3.5;
                     }
-                    dot(window, dial_point(today_turn, OUTER + 10.), 2.75, data);
+                    // Today, where every ring starts.
+                    let mut needle = PathBuilder::stroke(px(1.5 * scale));
+                    needle.move_to(at(dial_point(0., near + 2.)));
+                    needle.line_to(at(dial_point(0., OUTER + 10.)));
+                    if let Ok(needle) = needle.build() {
+                        window.paint_path(needle, brand);
+                    }
+                    dot(window, dial_point(0., OUTER + 10.), 2.75, brand);
                 }
             },
         )
         .w_full()
         .aspect_ratio(1.);
 
-        let month_labels = (0..12).map(|month| {
-            let date = window_range.0.month_start(month);
-            let (x, y) = dial_point(month as f32 / 12., LABELS);
+        let anchor = |x: f32, y: f32| {
             div()
                 .absolute()
                 .left(relative((PAD + x) / BOX))
                 .top(relative((PAD + y) / BOX))
-                .w(px(0.))
-                .h(px(0.))
+                .size_0()
                 .flex()
                 .items_center()
-                .justify_center()
-                .child(
-                    div()
-                        .flex_none()
-                        .whitespace_nowrap()
-                        .font_family(mono.clone())
-                        .text_size(px(10.))
-                        .text_color(if month == 0 { ink } else { quiet })
-                        .child(MONTHS[date.month as usize - 1]),
-                )
+        };
+        let active_month = picked.map(|ix| {
+            (months_between(today, self.contracts[shown[ix]].renews).round() as i32).rem_euclid(12)
+        });
+        let month_labels = (0..12).map(|month| {
+            let date = today.add_months(month);
+            let (x, y) = dial_point(month as f32 / 12., LABELS);
+            anchor(x, y).justify_center().child(
+                div()
+                    .flex_none()
+                    .font_family(mono.clone())
+                    .text_size(px(10.))
+                    .line_height(px(12.))
+                    .text_color(if active_month == Some(month) {
+                        ink
+                    } else {
+                        quiet
+                    })
+                    .child(&MONTHS[date.month as usize - 1][..1]),
+            )
+        });
+        let today_label = (count > 0).then(|| {
+            anchor(CENTRE + 7., CENTRE - OUTER - 10.).child(
+                div()
+                    .flex_none()
+                    .whitespace_nowrap()
+                    .text_size(px(9.5))
+                    .line_height(px(12.))
+                    .font_medium()
+                    .text_color(brand)
+                    .child("Today"),
+            )
+        });
+        let ring_names = shown.iter().enumerate().map(|(ix, contract_ix)| {
+            let (radius, _) = ring_radius(ix, count);
+            let name = &self.contracts[*contract_ix].name;
+            let short: String = if name.chars().count() > 13 {
+                name.chars().take(12).chain(['…']).collect()
+            } else {
+                name.to_string()
+            };
+            let on = picked == Some(ix);
+            anchor(CENTRE - 7., CENTRE - radius).justify_end().child(
+                div()
+                    .flex_none()
+                    .whitespace_nowrap()
+                    .px(px(2.))
+                    .rounded(px(4.))
+                    .bg(inset)
+                    .text_size(px(10.))
+                    .line_height(px(12.))
+                    .font_medium()
+                    .text_color(if on { brand } else { quiet })
+                    .opacity((1. - 0.5 * dims[ix]) * swept[ix].0.clamp(0., 1.).sqrt())
+                    .child(short),
+            )
         });
 
-        let soonest = (0..count)
-            .filter(|ix| self.contracts[*ix].renews > today)
-            .min_by_key(|ix| self.contracts[*ix].renews);
         let middle = v_flex()
             .absolute()
-            .left(relative(0.3))
-            .right(relative(0.3))
-            .top_0()
-            .bottom_0()
+            .inset_0()
             .items_center()
             .justify_center()
-            .map(|this| {
-                let shown = picked.or(soonest);
-                match shown {
-                    Some(ix) => {
-                        let contract = &self.contracts[ix];
-                        let days = (contract.renews.days() - today.days()).max(0);
-                        this.child(div().text_caption().text_color(quiet).child(
-                            if picked.is_some() {
-                                "Renews in"
-                            } else {
-                                "Next renewal"
-                            },
-                        ))
-                        .child(
-                            div()
-                                .text_size(px(24.))
-                                .line_height(px(30.))
-                                .font_medium()
-                                .child(day_count(days)),
-                        )
-                        .child(
-                            div()
-                                .w_full()
-                                .text_center()
-                                .truncate()
-                                .text_caption()
-                                .text_color(quiet)
-                                .child(contract.name.clone()),
-                        )
-                    }
-                    None => this.child(
-                        div()
-                            .text_caption()
-                            .text_color(quiet)
-                            .child("No renewals ahead"),
-                    ),
-                }
-            });
+            .child(
+                div()
+                    .text_size(px(24.))
+                    .line_height(px(24.))
+                    .font_medium()
+                    .child(match picked {
+                        Some(ix) => {
+                            format!("{}", self.contracts[shown[ix]].renews.days() - today.days())
+                        }
+                        None => format!("{in_window}"),
+                    }),
+            )
+            .child(
+                div()
+                    .mt_1()
+                    .text_size(px(11.))
+                    .line_height(px(14.))
+                    .text_color(quiet)
+                    .child(match picked {
+                        Some(ix) => {
+                            let days = self.contracts[shown[ix]].renews.days() - today.days();
+                            if days == 1 { "day left" } else { "days left" }.to_string()
+                        }
+                        None => format!("in {window_days} days"),
+                    }),
+            );
 
         let spoken_all = match picked {
-            Some(ix) => spoken(&self.contracts[ix], today),
+            Some(ix) => spoken(&self.contracts[shown[ix]], today),
             None => format!(
-                "{}: {} contracts, today {}. Arrow keys pick a contract.",
-                self.title,
-                count,
-                today.label()
+                "{}: {} renew in the next 12 months, {in_window} within {window_days} days. Arrow keys pick a contract.",
+                self.title, total,
             ),
         };
 
+        let ids: Rc<Vec<SharedString>> = Rc::new(
+            shown
+                .iter()
+                .map(|ix| self.contracts[*ix].id.clone())
+                .collect(),
+        );
         let pick = |state: &isonomic_ui::Entity<Option<usize>>,
                     next: Option<usize>,
-                    contracts: &[Contract],
+                    ids: &[SharedString],
                     select: &Option<SelectHandler>,
                     window: &mut Window,
                     cx: &mut App| {
@@ -656,19 +807,18 @@ impl RenderOnce for RenewalClock {
                 cx.notify();
             });
             if let (Some(select), Some(ix)) = (select, next) {
-                select(&contracts[ix].id, window, cx);
+                select(&ids[ix], window, cx);
             }
         };
         let pick = Rc::new(pick);
 
         let key_state = active.clone();
         let key_select = self.on_select.clone();
-        let key_contracts = Rc::new(self.contracts.clone());
-        let row_contracts = key_contracts.clone();
+        let key_ids = ids.clone();
         let key_pick = pick.clone();
         let click_state = active.clone();
         let click_select = self.on_select.clone();
-        let click_contracts = key_contracts.clone();
+        let click_ids = ids.clone();
         let click_pick = pick.clone();
         let click_focus = focus.clone();
 
@@ -680,6 +830,7 @@ impl RenderOnce for RenewalClock {
             .flex_none()
             .w(px(BOX))
             .max_w_full()
+            .pressable(count > 0)
             .role(Role::Group)
             .aria_label(spoken_all)
             .on_mouse_down(
@@ -695,14 +846,12 @@ impl RenderOnce for RenewalClock {
                     let y = f32::from(event.position.y - bounds.top()) / scale - PAD - CENTRE;
                     let next = ring_at((x * x + y * y).sqrt(), count);
                     if next.is_some() {
-                        click_pick(
-                            &click_state,
-                            next,
-                            &click_contracts,
-                            &click_select,
-                            window,
-                            cx,
-                        );
+                        let next = if *click_state.read(cx) == next {
+                            None
+                        } else {
+                            next
+                        };
+                        click_pick(&click_state, next, &click_ids, &click_select, window, cx);
                     }
                 },
             )
@@ -712,18 +861,20 @@ impl RenderOnce for RenewalClock {
                 }
                 let now = *key_state.read(cx);
                 let next = match event.keystroke.key.as_str() {
-                    "down" | "right" => Some(now.map_or(0, |at| (at + 1) % count)),
-                    "up" | "left" => Some(now.map_or(count - 1, |at| (at + count - 1) % count)),
+                    "down" | "right" => Some(now.map_or(0, |at| (at + 1).min(count - 1))),
+                    "up" | "left" => Some(now.map_or(0, |at| at.saturating_sub(1))),
                     "home" => Some(0),
                     "end" => Some(count - 1),
                     "escape" => None,
                     _ => return,
                 };
-                key_pick(&key_state, next, &key_contracts, &key_select, window, cx);
+                key_pick(&key_state, next, &key_ids, &key_select, window, cx);
                 cx.stop_propagation();
             })
             .child(dial)
             .children(month_labels)
+            .children(today_label)
+            .children(ring_names)
             .child(middle)
             .when(focused, |this| {
                 this.child(
@@ -749,12 +900,13 @@ impl RenderOnce for RenewalClock {
                 )
             })
             .collect();
-        let rows = self.contracts.iter().enumerate().map(|(ix, contract)| {
+        let rows = shown.iter().enumerate().map(|(ix, contract_ix)| {
+            let contract = &self.contracts[*contract_ix];
             let hover_state = hovered_state.clone();
             let now = status(contract, today);
             let state = active.clone();
             let select = self.on_select.clone();
-            let contracts = row_contracts.clone();
+            let ids = ids.clone();
             let pick = pick.clone();
             h_flex()
                 .id(part(format!("row-{ix}")))
@@ -762,7 +914,7 @@ impl RenderOnce for RenewalClock {
                 .gap_2()
                 .px_2()
                 .py(px(6.))
-                .rounded(px(8.))
+                .rounded(px(10.))
                 .cursor_pointer()
                 .role(Role::Button)
                 .aria_label(spoken(contract, today))
@@ -784,7 +936,7 @@ impl RenderOnce for RenewalClock {
                     } else {
                         Some(ix)
                     };
-                    pick(&state, next, &contracts, &select, window, cx)
+                    pick(&state, next, &ids, &select, window, cx)
                 })
                 .child(
                     div()
@@ -809,9 +961,16 @@ impl RenderOnce for RenewalClock {
                 )
                 .child(status_tag(now).small().rounded_full().child(now.pill()))
         });
+        let empty = (count == 0).then(|| {
+            div()
+                .py_4()
+                .text_body()
+                .text_color(quiet)
+                .child("Nothing renews in the next twelve months.")
+        });
 
         let detail = picked.map(|ix| {
-            let contract = &self.contracts[ix];
+            let contract = &self.contracts[shown[ix]];
             let now = status(contract, today);
             let to_renewal = (contract.renews.days() - today.days()).max(0);
             let fact = |label: &'static str, value: String| {
@@ -874,8 +1033,9 @@ impl RenderOnce for RenewalClock {
         let legend = h_flex()
             .mt_3()
             .flex_wrap()
+            .justify_center()
             .gap_x_4()
-            .gap_y_1()
+            .gap_y(px(6.))
             .text_caption()
             .text_color(quiet)
             .child(
@@ -883,38 +1043,59 @@ impl RenderOnce for RenewalClock {
                     .gap(px(6.))
                     .child(
                         div()
-                            .w(px(12.))
-                            .h(px(4.))
+                            .w(px(14.))
+                            .h(px(6.))
                             .rounded_full()
-                            .bg(ink.opacity(0.3)),
+                            .bg(ink.opacity(0.55)),
                     )
                     .child("Term"),
             )
             .child(
                 h_flex()
                     .gap(px(6.))
-                    .child(div().w(px(12.)).h(px(4.)).rounded_full().bg(warning))
-                    .child("Notice window"),
+                    .child(
+                        h_flex()
+                            .w(px(14.))
+                            .h(px(6.))
+                            .rounded_full()
+                            .overflow_hidden()
+                            .bg(warning.opacity(0.2))
+                            .children((0..5).map(|_| {
+                                div()
+                                    .flex_none()
+                                    .w(px(1.3))
+                                    .mr(px(1.7))
+                                    .h_full()
+                                    .bg(warning)
+                            })),
+                    )
+                    .child("Notice"),
             )
             .child(
                 h_flex()
                     .gap(px(6.))
                     .child(
-                        div()
-                            .w(px(1.5))
-                            .h(px(10.))
-                            .rounded_full()
-                            .bg(ink.opacity(0.8)),
+                        h_flex()
+                            .w(px(14.))
+                            .h(px(6.))
+                            .items_center()
+                            .gap(px(2.))
+                            .children((0..4).map(|_| {
+                                div()
+                                    .flex_none()
+                                    .size(px(1.5))
+                                    .rounded_full()
+                                    .bg(ink.opacity(0.6))
+                            })),
                     )
-                    .child("Renewal"),
-            )
-            .child(
-                h_flex()
-                    .gap(px(6.))
-                    .child(div().w(px(2.)).h(px(12.)).bg(data))
-                    .child(format!("Today, {}", today.short())),
+                    .child(format!("{window_days} days")),
             );
 
+        let pill_tone = if in_window > 0 {
+            Tag::warning()
+        } else {
+            Tag::secondary()
+        };
         shell(cx)
             .id(self.id.clone())
             .max_w(px(672.))
@@ -923,15 +1104,10 @@ impl RenderOnce for RenewalClock {
                 self.title.clone(),
                 self.subtitle.clone().map(|line| line.into_any_element()),
                 Some(
-                    div()
-                        .font_family(mono.clone())
-                        .text_caption()
-                        .text_color(quiet)
-                        .child(format!(
-                            "{} – {}",
-                            window_range.0.short(),
-                            window_range.1.add_days(-1).short()
-                        ))
+                    pill_tone
+                        .small()
+                        .rounded_full()
+                        .child(format!("{in_window} in {window_days} d"))
                         .into_any_element(),
                 ),
                 cx,
@@ -941,13 +1117,40 @@ impl RenderOnce for RenewalClock {
                     .p_4()
                     .child(
                         h_flex()
+                            .mb_1()
+                            .items_baseline()
+                            .justify_between()
+                            .gap_3()
+                            .child(div().text_label().child("Term left"))
+                            .child(
+                                div()
+                                    .text_caption()
+                                    .text_color(quiet)
+                                    .child(format!("{count} of {total} shown")),
+                            ),
+                    )
+                    .child(
+                        h_flex()
                             .flex_wrap()
                             .items_center()
                             .gap_4()
-                            .child(dial_box)
-                            .child(v_flex().flex_1().min_w(px(220.)).gap_1().children(rows)),
+                            .child(
+                                v_flex()
+                                    .flex_none()
+                                    .w(px(BOX))
+                                    .max_w_full()
+                                    .child(dial_box)
+                                    .child(legend),
+                            )
+                            .child(
+                                v_flex()
+                                    .flex_1()
+                                    .min_w(px(220.))
+                                    .gap_1()
+                                    .children(rows)
+                                    .children(empty),
+                            ),
                     )
-                    .child(legend)
                     .children(detail),
             )
             .refine_style(&self.style)
@@ -986,6 +1189,26 @@ mod tests {
         assert_eq!(today.month_start(-11), CalendarDate::new(2025, 12, 1));
         assert_eq!(CalendarDate::new(2027, 3, 14).label(), "14 Mar 2027");
         assert_eq!(CalendarDate::new(2027, 3, 14).short(), "14 Mar");
+    }
+
+    #[test]
+    fn the_dial_counts_months_from_today() {
+        let today = CalendarDate::new(2026, 11, 28);
+        assert_eq!(today.add_months(3), CalendarDate::new(2027, 2, 28));
+        // A short month takes its last day.
+        assert_eq!(
+            CalendarDate::new(2027, 1, 31).add_months(1),
+            CalendarDate::new(2027, 2, 28)
+        );
+        assert_eq!(months_between(today, today), 0.);
+        assert_eq!(months_between(today, CalendarDate::new(2027, 5, 28)), 6.);
+        // Half of December, which has 31 days, past a whole month.
+        let part = months_between(today, CalendarDate::new(2027, 1, 13)) - 1.;
+        assert!((part - 16. / 31.).abs() < 1e-4);
+        // Today is at the top; a year out stops just short of a full turn.
+        assert_eq!(dial_turn(today, today, 12), 0.);
+        assert!((dial_turn(CalendarDate::new(2027, 2, 28), today, 12) - 0.25).abs() < 1e-6);
+        assert!(dial_turn(CalendarDate::new(2028, 1, 1), today, 12) < 1.);
     }
 
     #[test]

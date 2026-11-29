@@ -76,7 +76,7 @@ impl Story for RenewalClockStory {
     }
 
     fn description() -> &'static str {
-        "Twelve months as a dial with one ring per contract: the term, the notice window before renewal, and today."
+        "Twelve months from today as a dial with one ring per contract, sweeping from today to its renewal, with the notice window hatched and the renewal window marked."
     }
 
     fn new_view(window: &mut Window, cx: &mut App) -> Entity<impl Render> {
