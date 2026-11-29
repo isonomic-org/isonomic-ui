@@ -22,7 +22,7 @@ use isonomic_ui::{
     prelude::FluentBuilder as _, px, relative,
 };
 
-use crate::common::{panel, shell, shell_header};
+use crate::common::{ease_out, over, panel, shell, shell_header};
 
 /// The arc spans this many degrees and opens at the bottom.
 const SWEEP: f32 = 220.;
@@ -261,6 +261,24 @@ impl RenderOnce for TickGauge {
         );
         let elapsed = appeared * appear_time.as_secs_f32();
         let settled = appeared >= 1.;
+        // Once the gauge has appeared, each tick short of the target fades
+        // to the shortfall colour, and back when the value catches up.
+        let shortfall: Vec<f32> = (0..ticks)
+            .map(|ix| {
+                let is_short =
+                    settled && tick_state(ix, ticks, self.value, target) == TickState::Short;
+                transition(
+                    ElementId::NamedChild(
+                        self.id.clone().into(),
+                        format!("short-{ix}").into(),
+                    ),
+                    if is_short { 1. } else { 0. },
+                    over(240, ease_out()),
+                    window,
+                    cx,
+                )
+            })
+            .collect();
 
         let dial = canvas(
             |_, _, _| {},
@@ -275,8 +293,7 @@ impl RenderOnce for TickGauge {
                     .clamp(0., 1.);
                     let color = match tick_state(ix, ticks, value, target) {
                         TickState::Filled => track.blend(fill.opacity(lit)),
-                        TickState::Short if settled => short,
-                        _ => track,
+                        _ => track.blend(short.opacity(shortfall[ix])),
                     };
                     paint_tick(
                         window,
