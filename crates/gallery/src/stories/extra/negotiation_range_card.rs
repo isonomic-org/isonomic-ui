@@ -40,6 +40,7 @@ fn quotes() -> Vec<f64> {
 /// side.
 pub struct NegotiationRangeCardStory {
     picked: SharedString,
+    applied: SharedString,
 }
 
 impl NegotiationRangeCardStory {
@@ -47,6 +48,7 @@ impl NegotiationRangeCardStory {
     pub fn view(_: &mut Window, cx: &mut App) -> Entity<Self> {
         cx.new(|_| Self {
             picked: "Point at a band".into(),
+            applied: "Nothing applied yet".into(),
         })
     }
 }
@@ -57,7 +59,7 @@ impl Story for NegotiationRangeCardStory {
     }
 
     fn description() -> &'static str {
-        "The market as columns of dots, with walk-away, target and ask marked, the offer on the table, and where it sits in words."
+        "The market as columns of dots against your walk-away, target and ask: as a playbook editor with two handles, zones and Apply, or read-only with the offer on the table and where it sits in words."
     }
 
     fn new_view(window: &mut Window, cx: &mut App) -> Entity<impl Render> {
@@ -70,8 +72,30 @@ impl Render for NegotiationRangeCardStory {
         let quiet = cx.theme().muted_foreground;
         let this = cx.entity();
         let money = |value: f64| format!("${}", compact(value));
+        let applied = cx.entity();
         v_flex()
             .gap_6()
+            .child(
+                NegotiationRangeCard::new("playbook", "Salary band", salaries(), 118_000.)
+                    .number("4.1")
+                    .subtitle("Hiring playbook · Senior designer")
+                    .marks(105_000., 125_000., 140_000.)
+                    .domain(90_000., 160_000.)
+                    .step(2_500.)
+                    .format(money)
+                    .note("Suggests a preferred floor of $125k, about two thirds of the way up the market")
+                    .editable(true)
+                    .on_apply(move |fallback, preferred, _, cx| {
+                        applied.update(cx, |this, cx| {
+                            this.applied =
+                                format!("Applied {} to {}", money(fallback), money(preferred))
+                                    .into();
+                            cx.notify();
+                        })
+                    })
+                    .on_discard(|_, _| {}),
+            )
+            .child(div().text_sm().text_color(quiet).child(self.applied.clone()))
             .child(
                 NegotiationRangeCard::new("salary", "Senior designer offer", salaries(), 118_000.)
                     .subtitle("Comparable offers in the last six months")

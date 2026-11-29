@@ -11,6 +11,12 @@
 //! words where the offer lands: how far from target and walk-away, and how
 //! much of the market it beats. Point at a band, or step with the arrow
 //! keys, to read its range and count.
+//!
+//! Made [`NegotiationRangeCard::editable`], it becomes a playbook editor:
+//! the market as a grid of dot columns over a track with two handles, the
+//! fallback (walk-away below it) and the preferred line, dragged or stepped
+//! with the keys, a legend of the three zones, an edit count, and Apply and
+//! Discard.
 
 use std::{cell::Cell, f32::consts::TAU, rc::Rc};
 
@@ -28,6 +34,10 @@ use isonomic_ui::{
 };
 
 use crate::common::{panel, shell, shell_header};
+
+mod playbook;
+
+pub use playbook::{bucket_counts, edit_count, move_handle, nearer_handle, snap};
 
 /// Distance between stacked dots and their radius.
 const STEP: f32 = 9.;
@@ -202,6 +212,8 @@ pub fn gap_words(offer: f64, mark: f64, name: &str, format: &dyn Fn(f64) -> Stri
 
 type Format = Rc<dyn Fn(f64) -> String>;
 type SelectHandler = Rc<dyn Fn(f64, f64, usize, &mut Window, &mut App)>;
+type MarksHandler = Rc<dyn Fn(f64, f64, &mut Window, &mut App)>;
+type DiscardHandler = Rc<dyn Fn(&mut Window, &mut App)>;
 
 /// The market as columns of dots with walk-away, target, ask and the offer.
 #[derive(IntoElement)]
@@ -220,6 +232,14 @@ pub struct NegotiationRangeCard {
     unit: SharedString,
     format: Format,
     on_select: Option<SelectHandler>,
+    editable: bool,
+    domain: Option<(f64, f64)>,
+    step: Option<f64>,
+    number: Option<SharedString>,
+    note: Option<SharedString>,
+    on_marks_change: Option<MarksHandler>,
+    on_apply: Option<MarksHandler>,
+    on_discard: Option<DiscardHandler>,
 }
 
 impl NegotiationRangeCard {
@@ -254,7 +274,75 @@ impl NegotiationRangeCard {
             unit: "offers".into(),
             format: Rc::new(compact),
             on_select: None,
+            editable: false,
+            domain: None,
+            step: None,
+            number: None,
+            note: None,
+            on_marks_change: None,
+            on_apply: None,
+            on_discard: None,
         }
+    }
+
+    /// Lay the card out as a playbook editor: the walk-away and target
+    /// marks become the fallback and preferred handles on a track under the
+    /// market, to drag or step with the arrow keys. The ask and the offer
+    /// are not shown.
+    pub fn editable(mut self, editable: bool) -> Self {
+        self.editable = editable;
+        self
+    }
+
+    /// Ends of the editor's scale. The market's and the marks' range by
+    /// default.
+    pub fn domain(mut self, min: f64, max: f64) -> Self {
+        self.domain = (max > min).then_some((min, max));
+        self
+    }
+
+    /// What the editor's handles snap to; the arrow keys move this far. A
+    /// 24th of the scale by default.
+    pub fn step(mut self, step: f64) -> Self {
+        self.step = (step > 0.).then_some(step);
+        self
+    }
+
+    /// A clause number shown before the title as "§ 9.2".
+    pub fn number(mut self, number: impl Into<SharedString>) -> Self {
+        self.number = Some(number.into());
+        self
+    }
+
+    /// A suggestion line above the editor's market, such as what an
+    /// assistant proposes and why.
+    pub fn note(mut self, note: impl Into<SharedString>) -> Self {
+        self.note = Some(note.into());
+        self
+    }
+
+    /// Run with the fallback and preferred values while a handle moves.
+    /// Turns the editor on. New marks passed in later glide into place.
+    pub fn on_marks_change(
+        mut self,
+        handler: impl Fn(f64, f64, &mut Window, &mut App) + 'static,
+    ) -> Self {
+        self.editable = true;
+        self.on_marks_change = Some(Rc::new(handler));
+        self
+    }
+
+    /// Show Apply, enabled while there are edits. Runs with the fallback and
+    /// preferred values, which become the new baseline.
+    pub fn on_apply(mut self, handler: impl Fn(f64, f64, &mut Window, &mut App) + 'static) -> Self {
+        self.on_apply = Some(Rc::new(handler));
+        self
+    }
+
+    /// Show Discard. The handles go back to the baseline first.
+    pub fn on_discard(mut self, handler: impl Fn(&mut Window, &mut App) + 'static) -> Self {
+        self.on_discard = Some(Rc::new(handler));
+        self
     }
 
     /// A quieter line under the title.
@@ -330,6 +418,9 @@ fn paint_dot(window: &mut Window, x: Pixels, y: Pixels, r: f32, color: Hsla) {
 
 impl RenderOnce for NegotiationRangeCard {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        if self.editable {
+            return self.render_playbook(window, cx);
+        }
         let part = |name: String| ElementId::NamedChild(self.id.clone().into(), name.into());
         let format = self.format.clone();
         let theme = cx.theme();
@@ -838,6 +929,7 @@ impl RenderOnce for NegotiationRangeCard {
                     }),
             )
             .refine_style(&self.style)
+            .into_any_element()
     }
 }
 
