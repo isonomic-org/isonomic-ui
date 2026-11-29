@@ -28,8 +28,8 @@ if [ -n "${QA_STORE_ROLE:-}" ] && [ -n "${ACTIONS_ID_TOKEN_REQUEST_URL:-}" ]; th
   export AWS_ROLE_ARN=$QA_STORE_ROLE AWS_WEB_IDENTITY_TOKEN_FILE=$token_file
   export AWS_ROLE_SESSION_NAME="qa-${GITHUB_RUN_ID:-local}"
 fi
-if ! aws sts get-caller-identity >/dev/null 2>&1; then
-  echo "::warning::no credentials for the results bucket; results were not stored"
+if ! err=$(aws sts get-caller-identity 2>&1 >/dev/null); then
+  echo "::warning::no credentials for the results bucket; results were not stored: $(echo "$err" | tail -n 1)"
   exit 0
 fi
 aws s3 cp --recursive --only-show-errors "$dir" "s3://$bucket/$prefix/"

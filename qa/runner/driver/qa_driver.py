@@ -587,6 +587,11 @@ def contact_sheet(shots: dict[str, Path], dest: Path):
             tiles.append((f"{theme} · {width}", tile))
     if not tiles:
         return None
+    if not shutil.which("montage"):
+        _pil_montage(tiles, dest)
+        for _, tile in tiles:
+            tile.unlink(missing_ok=True)
+        return dest if dest.exists() else None
     args = ["montage"]
     for label, tile in tiles:
         args += ["-label", label, str(tile)]
@@ -596,6 +601,30 @@ def contact_sheet(shots: dict[str, Path], dest: Path):
     for _, tile in tiles:
         tile.unlink(missing_ok=True)
     return dest if dest.exists() else None
+
+
+def _pil_montage(tiles: list[tuple[str, Path]], dest: Path):
+    """The same 3x2 labelled grid as montage, for machines without it."""
+    from PIL import ImageDraw  # noqa: PLC0415
+    pad, label_h, cell_w, cell_h = 12, 20, 480, 900
+    imgs = []
+    for label, tile in tiles:
+        img = Image.open(tile).convert("RGB")
+        img.thumbnail((cell_w, cell_h))
+        imgs.append((label, img))
+    cols = 3
+    rows = (len(imgs) + cols - 1) // cols
+    col_w = [max((im.width for i, (_, im) in enumerate(imgs) if i % cols == c), default=0) for c in range(cols)]
+    row_h = [max(im.height for i, (_, im) in enumerate(imgs) if i // cols == r) for r in range(rows)]
+    sheet = Image.new("RGB", (sum(col_w) + pad * 2 * cols, sum(row_h) + (label_h + pad * 2) * rows), "#f4f4f5")
+    draw = ImageDraw.Draw(sheet)
+    for i, (label, im) in enumerate(imgs):
+        c, r = i % cols, i // cols
+        x = sum(col_w[:c]) + pad * (2 * c + 1)
+        y = sum(row_h[:r]) + (label_h + pad * 2) * r + pad
+        sheet.paste(im, (x + (col_w[c] - im.width) // 2, y))
+        draw.text((x, y + im.height + 4), label.replace("\u00b7", "-"), fill="#18181b")
+    sheet.save(dest)
 
 
 def off_screen(nodes: list[dict], label: str) -> bool:
@@ -1103,7 +1132,11 @@ def main():
     for slug in slugs:
         log(f"== {slug}")
         t0 = time.time()
-        res = run_component(slug, out, args.step, args.themes.split(","), [int(w) for w in args.widths.split(",")])
+        try:
+            res = run_component(slug, out, args.step, args.themes.split(","), [int(w) for w in args.widths.split(",")])
+        except Exception as err:  # noqa: BLE001 (one broken story must not stop the rest)
+            log(f"   driver error: {type(err).__name__}: {err}")
+            res = {"checks": {"driver": {"status": "fail", "detail": f"{type(err).__name__}: {err}"}}}
         line = " ".join(f"{c}:{v['status']}" for c, v in sorted(res["checks"].items()))
         log(f"   {line}  ({time.time() - t0:.0f}s)")
         summary.append({"slug": slug, "checks": {c: v["status"] for c, v in res["checks"].items()}})
