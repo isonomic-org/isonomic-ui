@@ -7,7 +7,7 @@ use crate::Story;
 use isonomic_ui::component::v_flex;
 use isonomic_ui::{
     App, AppContext as _, Context, Entity, IntoElement, ParentElement as _, Render, SharedString,
-    Styled as _, Window,
+    Styled as _, Window, px,
 };
 use isonomic_ui_extra::multi_agent_dashboard::{
     FleetAction, FleetAgent, FleetLayout, FleetState, MultiAgentDashboard,
@@ -31,6 +31,7 @@ fn agents() -> Vec<FleetAgent> {
         )
         .progress(0.62)
         .usage(38, 27, "4s ago")
+        .elapsed(452)
         .live("Matching payout 133 of 214, Harbour Supply")
         .step("08:58", "Pulled 214 card payouts for March")
         .step("09:01", "Matched 120 by amount and date")
@@ -42,7 +43,8 @@ fn agents() -> Vec<FleetAgent> {
         )
         .state(FleetState::Waiting)
         .progress(0.8)
-        .usage(11, 8, "6 min ago"),
+        .usage(11, 8, "6 min ago")
+        .elapsed(318),
         FleetAgent::new(
             "cards",
             "Card matcher",
@@ -50,7 +52,9 @@ fn agents() -> Vec<FleetAgent> {
         )
         .state(FleetState::Failed)
         .progress(0.94)
-        .usage(9, 4, "12 min ago"),
+        .usage(9, 4, "12 min ago")
+        .elapsed(205)
+        .live("Posting stopped at match 202"),
         FleetAgent::new(
             "collections",
             "Collections",
@@ -58,6 +62,7 @@ fn agents() -> Vec<FleetAgent> {
         )
         .progress(0.35)
         .usage(16, 12, "18s ago")
+        .elapsed(141)
         .live("Writing the reminder for invoice 2240"),
         FleetAgent::new(
             "receipts",
@@ -66,14 +71,18 @@ fn agents() -> Vec<FleetAgent> {
         )
         .state(FleetState::Paused)
         .progress(0.5)
-        .usage(21, 6, "1 h ago"),
+        .usage(21, 6, "1 h ago")
+        .elapsed(266)
+        .live("Held at receipt 22 of 43"),
         FleetAgent::new(
             "bank",
             "Bank matcher",
             "Matched all 61 operating account lines",
         )
         .state(FleetState::Done)
-        .usage(22, 9, "25 min ago"),
+        .usage(22, 9, "25 min ago")
+        .elapsed(587)
+        .live("Wrote the match report"),
     ]
 }
 
@@ -94,7 +103,7 @@ impl Story for MultiAgentDashboardStory {
     }
 
     fn description() -> &'static str {
-        "Every assistant at work, as a filterable grid of tiles with totals."
+        "Every assistant at work: tiles filled to their progress, or a dock of avatars that expands."
     }
 
     fn new_view(window: &mut Window, cx: &mut App) -> Entity<impl Render> {
@@ -161,6 +170,9 @@ impl Render for MultiAgentDashboardStory {
                     cx.notify();
                 })
             });
-        v_flex().gap_6().child(grid).child(dock)
+        v_flex()
+            .gap_6()
+            .child(grid.max_w(px(576.)))
+            .child(dock.max_w(px(576.)))
     }
 }
