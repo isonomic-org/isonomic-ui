@@ -824,6 +824,7 @@ where
                                     .on_mouse_down_out(cx.listener(|this, _, window, cx| {
                                         this.escape(&Cancel, window, cx);
                                     })),
+                                window.last_input_was_keyboard(),
                                 cx,
                             ))
                             .with_priority(isonomic_ui_base::POPUP_PRIORITY),
