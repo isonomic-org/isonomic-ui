@@ -4,6 +4,9 @@
 //! Drawing the bar: the actions, the version switcher and map, the
 //! feedback row and its thank-you.
 
+use isonomic_ui::assets::IconName as CatalogIcon;
+
+use super::frame::FrameState;
 use super::state::*;
 use super::*;
 
@@ -32,7 +35,12 @@ fn equalizer(color: Hsla, still: bool) -> impl IntoElement {
 }
 
 impl RenderOnce for MessageActionBar {
-    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+    fn render(mut self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        if self.detailed_rating {
+            return self.rating_card(window, cx);
+        }
+        let message = self.message.take();
+        let framed = message.is_some();
         let theme = cx.theme();
         let ink = theme.foreground;
         let quiet = theme.muted_foreground;
@@ -44,6 +52,7 @@ impl RenderOnce for MessageActionBar {
         let other = window.use_keyed_state((self.id.clone(), "other"), cx, |window, cx| {
             InputState::new(window, cx).placeholder("Tell us more")
         });
+        let undoable = state.read(cx).undoable;
         let (kept, votes, row_open, row_vote, picked, thanked, kept_playing) =
             state.update(cx, |state, cx| {
                 if !state.seeded {
@@ -165,6 +174,7 @@ impl RenderOnce for MessageActionBar {
             let on_feedback = self.on_feedback.clone();
             let on_detail = self.on_feedback_detail.clone();
             let vote = row_vote.unwrap_or(Vote::Down);
+            let offers_undo = self.on_undo.is_some();
             Rc::new(move |window, cx| {
                 let note = if note_open {
                     other.read(cx).value().to_string()
@@ -177,7 +187,12 @@ impl RenderOnce for MessageActionBar {
                 other.update(cx, |input, cx| input.set_value("", window, cx));
                 state.update(cx, |state, cx| {
                     state.thanked = true;
-                    state._close_row = (!keep_thanks).then(|| fold_later(cx));
+                    state.undoable = offers_undo;
+                    state._close_row = if offers_undo {
+                        Some(undo_later(cx, keep_thanks))
+                    } else {
+                        (!keep_thanks).then(|| fold_later(cx))
+                    };
                     cx.notify();
                 });
                 if let Some(handler) = &on_feedback {
@@ -194,6 +209,7 @@ impl RenderOnce for MessageActionBar {
                             vote,
                             reasons: chips,
                             note,
+                            rating: None,
                         },
                         window,
                         cx,
@@ -269,6 +285,10 @@ impl RenderOnce for MessageActionBar {
         };
         let pager = (count > 1 && self.actions.contains(&MessageAction::Regenerate)).then(|| {
             h_flex()
+                // Framed, the switcher sits in a quiet rounded track.
+                .when(framed, |this| {
+                    this.p(px(2.)).rounded_full().bg(ink.opacity(0.05))
+                })
                 .child(
                     Button::new((self.id.clone(), "previous"))
                         .ghost()
@@ -301,7 +321,7 @@ impl RenderOnce for MessageActionBar {
                         .tooltip(words(MessageActionLabel::NextVersion))
                         .on_click(go((version + 1).min(count - 1))),
                 )
-                .when(self.branch_map, |this| {
+                .when(self.branch_map && !framed, |this| {
                     let label = |n: usize| self.branch_labels.get(n).map(|label| label.as_ref());
                     let slots = branches::map_slots(count, version, branches::MAP_SLOTS);
                     let step = {
@@ -378,6 +398,13 @@ impl RenderOnce for MessageActionBar {
                     )
                 })
         });
+        // Framed, the switcher leads the footer on its own, before the
+        // version's name; with the branch map it is not needed.
+        let (framed_pager, pager) = if framed {
+            (pager.filter(|_| !self.branch_map), None)
+        } else {
+            (None, pager)
+        };
         let (pager_first, mut pager_after) = if self.pager_first {
             (pager, None)
         } else {
@@ -526,7 +553,30 @@ impl RenderOnce for MessageActionBar {
                                 .gap_1p5()
                                 .font_medium()
                                 .child(Icon::new(IconName::CircleCheck).small().text_color(accent))
-                                .child(thanks_words.clone());
+                                .child(thanks_words.clone())
+                                .when(undoable, |this| {
+                                    let state = state.clone();
+                                    let on_undo = self.on_undo.clone();
+                                    this.child(
+                                        Button::new((self.id.clone(), "undo"))
+                                            .ghost()
+                                            .xsmall()
+                                            .icon(Icon::new(CatalogIcon::Undo))
+                                            .label("Undo")
+                                            .on_click(move |_, window, cx| {
+                                                state.update(cx, |state, cx| {
+                                                    state.thanked = false;
+                                                    state.undoable = false;
+                                                    state.row_open = true;
+                                                    state._close_row = None;
+                                                    cx.notify();
+                                                });
+                                                if let Some(handler) = &on_undo {
+                                                    handler(window, cx);
+                                                }
+                                            }),
+                                    )
+                                });
                             if still {
                                 line.into_any_element()
                             } else {
@@ -578,7 +628,7 @@ impl RenderOnce for MessageActionBar {
                 })
         });
 
-        v_flex()
+        let body = v_flex()
             .id(self.id.clone())
             .text_color(ink)
             .text_body()
@@ -605,7 +655,24 @@ impl RenderOnce for MessageActionBar {
                             })
                     }),
             )
-            .children(row)
-            .refine_style(&self.style)
+            .children(row);
+        match message {
+            Some(message) => self.frame(
+                message,
+                framed_pager.map(|pager| pager.into_any_element()),
+                body.into_any_element(),
+                FrameState {
+                    version,
+                    count,
+                    direction,
+                    swaps,
+                    map_focus,
+                    bar_state: state,
+                },
+                window,
+                cx,
+            ),
+            None => body.refine_style(&self.style).into_any_element(),
+        }
     }
 }

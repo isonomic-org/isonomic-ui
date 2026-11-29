@@ -9,7 +9,8 @@ use crate::Story;
 use isonomic_ui::component::{ActiveTheme as _, Size, v_flex};
 use isonomic_ui::{
     App, AppContext as _, Context, Entity, InteractiveElement as _, IntoElement,
-    ParentElement as _, Render, SharedString, Styled as _, Window, div, px,
+    ParentElement as _, Render, SharedString, Styled as _, Window, div,
+    prelude::FluentBuilder as _, px,
 };
 use isonomic_ui_extra::message_action_bar::{
     MessageActionBar, MessageActionLabel, SwapDirection, Vote, swap_direction, swap_in,
@@ -114,6 +115,11 @@ impl Render for MessageActionBarStory {
         let voted = story.clone();
         let branched = story.clone();
         let detailed = story.clone();
+        let framed = story.clone();
+        let framed_inline = story.clone();
+        let rated = story.clone();
+        let undone = story.clone();
+        let rating_undone = story.clone();
         let still = cx.reduce_motion();
         let (branch_title, branch_text) = BRANCHES[self.branch];
 
@@ -238,6 +244,12 @@ impl Render for MessageActionBarStory {
                     .feedback_note(true)
                     .keep_thanks(true)
                     .thanks_message("Thanks. We read every note.")
+                    .on_undo(move |_, cx| {
+                        undone.update(cx, |this, cx| {
+                            this.feedback = "Feedback taken back".into();
+                            cx.notify();
+                        })
+                    })
                     .on_feedback_detail(move |detail, _, cx| {
                         let mut line = format!(
                             "{}: {}",
@@ -257,6 +269,79 @@ impl Render for MessageActionBarStory {
                     }),
             )
             .child(div().text_xs().text_color(quiet).child(self.feedback.clone()))
+            .child(div().pt_4().text_xs().text_color(quiet).child(
+                "Framed: the message in a shell with its versions as branches, then with the switcher and the version's name",
+            ))
+            .child(
+                MessageActionBar::new("actions-framed")
+                    .text(BRANCHES[self.branch].1)
+                    .quiet(false)
+                    .actions([isonomic_ui_extra::message_action_bar::MessageAction::Regenerate])
+                    .versions(BRANCHES.len())
+                    .version(self.branch)
+                    .branch_map(true)
+                    .branch_labels(BRANCHES.map(|(title, _)| title))
+                    .branch_turns(2, [0, 1, 2, 1])
+                    .message(BRANCHES[self.branch].1)
+                    .when(self.branch == 2, |this| {
+                        this.edited_prompt("Why did payroll go over, in one sentence?")
+                    })
+                    .on_version_change(move |version, _, cx| {
+                        framed.update(cx, |this, cx| {
+                            this.branch_direction = swap_direction(this.branch, version);
+                            this.branch = version;
+                            this.branch_swaps += 1;
+                            cx.notify();
+                        })
+                    }),
+            )
+            .child(
+                MessageActionBar::new("actions-framed-inline")
+                    .text(BRANCHES[self.branch].1)
+                    .quiet(false)
+                    .actions([
+                        isonomic_ui_extra::message_action_bar::MessageAction::Copy,
+                        isonomic_ui_extra::message_action_bar::MessageAction::Regenerate,
+                    ])
+                    .versions(BRANCHES.len())
+                    .version(self.branch)
+                    .branch_labels(BRANCHES.map(|(title, _)| title))
+                    .message(BRANCHES[self.branch].1)
+                    .on_version_change(move |version, _, cx| {
+                        framed_inline.update(cx, |this, cx| {
+                            this.branch_direction = swap_direction(this.branch, version);
+                            this.branch = version;
+                            this.branch_swaps += 1;
+                            cx.notify();
+                        })
+                    }),
+            )
+            .child(div().pt_4().text_xs().text_color(quiet).child(
+                "Detailed rating: one to five, the reasons and a note, then a thank-you with Undo",
+            ))
+            .child(
+                MessageActionBar::new("actions-rating")
+                    .text("Freight ran over by about 1,200.")
+                    .detailed_rating(true)
+                    .reasons(["Accurate", "Clear", "Too long", "Missed the point", "Other"])
+                    .on_feedback_detail(move |detail, _, cx| {
+                        let line = format!(
+                            "Rated {} of 5: {}",
+                            detail.rating.unwrap_or(0),
+                            detail.reasons.join(", ")
+                        );
+                        rated.update(cx, |this, cx| {
+                            this.feedback = line.into();
+                            cx.notify();
+                        })
+                    })
+                    .on_undo(move |_, cx| {
+                        rating_undone.update(cx, |this, cx| {
+                            this.feedback = "Rating taken back".into();
+                            cx.notify();
+                        })
+                    }),
+            )
             .child(
                 MessageActionBar::new("actions-thank")
                     .text("Rent is due on the 1st.")

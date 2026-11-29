@@ -86,6 +86,8 @@ pub(super) struct BarState {
     /// The picked reasons. One past the last reason means something else.
     pub(super) picked: Vec<usize>,
     pub(super) thanked: bool,
+    /// Whether Undo is on offer beside the thank-you.
+    pub(super) undoable: bool,
     pub(super) playing: bool,
     /// The version drawn last, to tell which way a switch went.
     pub(super) shown: Option<usize>,
@@ -106,6 +108,27 @@ pub(super) fn fold_later(cx: &mut isonomic_ui::Context<BarState>) -> Task<()> {
             state.row_open = false;
             state.thanked = false;
             state.picked.clear();
+            cx.notify();
+        })
+        .ok();
+    })
+}
+
+/// How long Undo stays on offer after reasons are sent.
+pub(super) const UNDO_FOR: Duration = Duration::from_millis(5000);
+
+/// Take Undo off the offer once its time is up, then fold the row away
+/// unless the thank-you is kept.
+pub(super) fn undo_later(cx: &mut isonomic_ui::Context<BarState>, keep: bool) -> Task<()> {
+    cx.spawn(async move |this, cx| {
+        cx.background_executor().timer(UNDO_FOR).await;
+        this.update(cx, |state, cx| {
+            state.undoable = false;
+            if !keep {
+                state.row_open = false;
+                state.thanked = false;
+                state.picked.clear();
+            }
             cx.notify();
         })
         .ok();

@@ -16,6 +16,8 @@
 //! and ends on a thank-you line that folds away or stays.
 
 mod branches;
+mod frame;
+mod rating;
 mod state;
 #[cfg(test)]
 mod tests;
@@ -36,7 +38,7 @@ use isonomic_ui::component::{
     look, v_flex,
 };
 use isonomic_ui::{
-    Animation, AnimationExt as _, App, ClickEvent, ElementId, Focusable as _, Hsla,
+    Animation, AnimationExt as _, AnyElement, App, ClickEvent, ElementId, Focusable as _, Hsla,
     InteractiveElement as _, IntoElement, ParentElement as _, RenderOnce, Role, SharedString,
     StatefulInteractiveElement as _, StyleRefinement, Styled, Window, div,
     prelude::FluentBuilder as _, px, relative,
@@ -116,6 +118,9 @@ pub struct FeedbackDetail {
     pub reasons: Vec<SharedString>,
     /// The note written, trimmed.
     pub note: Option<SharedString>,
+    /// The point picked on the detailed rating, from 1 to 5, when that is
+    /// how the answer was rated.
+    pub rating: Option<u8>,
 }
 type SpeakHandler = Rc<dyn Fn(bool, &mut Window, &mut App)>;
 
@@ -154,6 +159,12 @@ pub struct MessageActionBar {
     keep_thanks: bool,
     thank_on_vote: bool,
     on_feedback_detail: Option<DetailHandler>,
+    message: Option<AnyElement>,
+    edited_prompt: Option<SharedString>,
+    turns_before: usize,
+    turns_after: Vec<usize>,
+    detailed_rating: bool,
+    on_undo: Option<Handler>,
 }
 
 impl MessageActionBar {
@@ -201,7 +212,53 @@ impl MessageActionBar {
             keep_thanks: false,
             thank_on_vote: false,
             on_feedback_detail: None,
+            message: None,
+            edited_prompt: None,
+            turns_before: 2,
+            turns_after: Vec::new(),
+            detailed_rating: false,
+            on_undo: None,
         }
+    }
+
+    /// Frame the message itself with the bar: the message sits in a panel
+    /// inside a shell and slides in from the side a switch came from, with
+    /// the switcher, the version's name and the actions under it. With
+    /// [`Self::branch_map`] the versions are drawn as branches off the
+    /// conversation instead. Pass the shown version's content.
+    pub fn message(mut self, content: impl IntoElement) -> Self {
+        self.message = Some(content.into_any_element());
+        self
+    }
+
+    /// The prompt the shown version answers, when it was edited: shown over
+    /// the message with a pencil.
+    pub fn edited_prompt(mut self, prompt: impl Into<SharedString>) -> Self {
+        self.edited_prompt = Some(prompt.into());
+        self
+    }
+
+    /// For the framed branch map: how many turns come before the fork (two
+    /// by default), and how many follow each version, in order.
+    pub fn branch_turns(mut self, before: usize, after: impl IntoIterator<Item = usize>) -> Self {
+        self.turns_before = before;
+        self.turns_after = after.into_iter().collect();
+        self
+    }
+
+    /// Ask for a detailed rating instead of a vote: a card with a scale of
+    /// one to five, the reasons and a note always in view. The detail sent
+    /// carries the point picked.
+    pub fn detailed_rating(mut self, detailed: bool) -> Self {
+        self.detailed_rating = detailed;
+        self
+    }
+
+    /// Offer Undo beside the thank-you for a few seconds after reasons are
+    /// sent; pressing it reopens what was sent and runs this.
+    pub fn on_undo(mut self, handler: impl Fn(&mut Window, &mut App) + 'static) -> Self {
+        self.on_undo = Some(Rc::new(handler));
+        self
     }
 
     /// Show a small map of the versions beside the switcher: a dot for
