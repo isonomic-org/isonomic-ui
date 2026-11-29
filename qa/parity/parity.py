@@ -27,8 +27,10 @@ import asyncio
 import json
 import os
 import shutil
+import statistics
 import subprocess
 import sys
+import tempfile
 import time
 from pathlib import Path
 
@@ -38,11 +40,26 @@ from PIL import Image, ImageChops
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "runner/driver"))
 import qa_driver as Q  # noqa: E402
+import diff as D  # noqa: E402
 
 REF_URL = os.environ.get("PARITY_REF_URL", "http://127.0.0.1:5173")
 SPECS = HERE / "specs"
 REC_H = 900  # recorded height; stories sit at the top of the window
 SETTLE_MS = 1600  # how long to watch for motion after each action
+# Device pixels per CSS / logical pixel on both sides (--scale). Screenshots and
+# part boxes are in device pixels; sizes in the report are in logical pixels.
+SCALE = float(os.environ.get("PARITY_SCALE", "1"))
+# The widths every component is checked at, unless --widths says otherwise.
+WIDTHS = [360, 768, 1024, 1440, 1920]
+
+
+def scale_parts(parts: list[dict]) -> list[dict]:
+    """Reference DOM boxes (CSS pixels) to device pixels."""
+    if SCALE != 1.0:
+        for p in parts:
+            for k in ("x", "y", "w", "h"):
+                p[k] = round(p[k] * SCALE)
+    return parts
 
 KEYMAP = {"Down": "ArrowDown", "Up": "ArrowUp", "Left": "ArrowLeft", "Right": "ArrowRight",
           "Return": "Enter", "space": "Space", "Escape": "Escape", "Tab": "Tab", "Home": "Home",
@@ -120,6 +137,34 @@ SNAPSHOT_JS = r"""
 """
 
 
+# Every named or interactive element of the component, with its box in page
+# coordinates, so each part can be matched to the same part on our side.
+PARTS_JS = r"""
+(sel) => {
+  const stage = document.querySelector(sel) || document.querySelector('#stage > *');
+  const want = 'button, a[href], input, select, textarea, summary, [role], [aria-label], [tabindex], img, svg[aria-label], label';
+  const out = [];
+  for (const el of [stage, ...stage.querySelectorAll(want)]) {
+    const root = el === stage;
+    const r = el.getBoundingClientRect();
+    if (r.width < 2 || r.height < 2) continue;
+    const cs = getComputedStyle(el);
+    if (cs.visibility === 'hidden' || cs.display === 'none' || +cs.opacity === 0) continue;
+    const labelled = el.getAttribute('aria-labelledby');
+    const name = (el.getAttribute('aria-label') || (labelled && document.getElementById(labelled)?.innerText) ||
+      el.getAttribute('alt') || el.getAttribute('title') || (el.labels && el.labels[0]?.innerText) ||
+      el.innerText || el.value || '').trim().replace(/\s+/g, ' ').slice(0, 80);
+    out.push({ root, role: el.getAttribute('role') || el.tagName.toLowerCase(), name,
+      x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.width), h: Math.round(r.height),
+      radius: cs.borderTopLeftRadius, border: cs.borderTopWidth, bg: cs.backgroundColor, color: cs.color,
+      font: `${cs.fontWeight} ${cs.fontSize}/${cs.lineHeight} ${cs.fontFamily.split(',')[0]}`,
+      padding: [cs.paddingTop, cs.paddingRight, cs.paddingBottom, cs.paddingLeft].join(' ') });
+  }
+  return out;
+}
+"""
+
+
 # ---------------------------------------------------------------- motion from frames
 
 def motion_spans(frames: list[tuple[float, Image.Image]], box, threshold=6):
@@ -159,7 +204,7 @@ async def run_reference(slug: str, spec: dict, theme: str, width: int, out: Path
     res = {"side": "reference", "theme": theme, "width": width, "steps": []}
     async with async_playwright() as p:
         b = await p.chromium.launch(executable_path=os.environ.get("PARITY_BROWSER") or None, args=["--no-sandbox", "--font-render-hinting=none"])
-        ctx = await b.new_context(viewport={"width": width, "height": REC_H}, device_scale_factor=1,
+        ctx = await b.new_context(viewport={"width": width, "height": REC_H}, device_scale_factor=SCALE,
                                   color_scheme="dark" if theme == "dark" else "light")
         pg = await ctx.new_page()
         await pg.add_init_script(ANIM_HOOK)
@@ -178,7 +223,7 @@ async def run_reference(slug: str, spec: dict, theme: str, width: int, out: Path
             frames.append((ev["metadata"]["timestamp"], ev["data"]))
             asyncio.ensure_future(cdp.send("Page.screencastFrameAck", {"sessionId": ev["sessionId"]}))
         cdp.on("Page.screencastFrame", on_frame)
-        await cdp.send("Page.startScreencast", {"format": "png", "everyNthFrame": 1, "maxWidth": width, "maxHeight": REC_H})
+        await cdp.send("Page.startScreencast", {"format": "png", "everyNthFrame": 1, "maxWidth": int(width * SCALE), "maxHeight": int(REC_H * SCALE)})
 
         async def snapshot(name):
             snap = await pg.evaluate(SNAPSHOT_JS, spec.get("ref_root", "#stage > *"))
@@ -202,6 +247,7 @@ async def run_reference(slug: str, spec: dict, theme: str, width: int, out: Path
                 aria = f"(no aria snapshot: {e})"
             snap["shot"] = str(path)
             snap["aria"] = aria
+            snap["parts"] = scale_parts(await pg.evaluate(PARTS_JS, spec.get("ref_root", "#stage > *")))
             return snap
 
         res["initial"] = await snapshot("00-initial")
@@ -272,6 +318,15 @@ async def ref_act(pg, step: dict):
 
     if do == "click":
         await loc().click(timeout=3000)
+    elif do == "dblclick":
+        await loc().dblclick(timeout=3000)
+    elif do in ("press", "release"):
+        box = await loc().bounding_box(timeout=3000)
+        await pg.mouse.move(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2)
+        await (pg.mouse.down() if do == "press" else pg.mouse.up())
+    elif do == "scroll":
+        await loc().hover(timeout=3000)
+        await pg.mouse.wheel(step.get("dx", 0), step.get("dy", 0))
     elif do == "hover":
         await loc().hover(timeout=3000)
     elif do == "key":
@@ -295,12 +350,30 @@ async def ref_act(pg, step: dict):
 class Recorder:
     """60 fps recording of the top of the gallery window."""
 
-    def __init__(self, width: int, path: Path):
+    def __init__(self, width: int, path: Path, app: "Q.App | None" = None):
         self.path = path
         self.size = (width, REC_H)
+        if Q.MAC:
+            # The screen through the system capture device, cropped to the window's
+            # content. Needs the Screen Recording permission for the runner.
+            win = {}
+            if app is not None:
+                r = subprocess.run([Q.PY, "-I", str(Q.PROBE), "window", str(app.proc.pid)],
+                                   capture_output=True, text=True)
+                win = json.loads(r.stdout or "null") or {}
+            sc = getattr(app, "scale", 1.0) or 1.0
+            x, y = int(win.get("x", 0) * sc), int(win.get("y", 0) * sc) + getattr(app, "title_bar", 0)
+            w, h = int(width * sc) // 2 * 2, int(REC_H * sc) // 2 * 2
+            self.size = (w, h)
+            src = ["-f", "avfoundation", "-capture_cursor", "0", "-framerate", "60",
+                   "-i", os.environ.get("PARITY_SCREEN", "Capture screen 0") + ":none",
+                   "-vf", f"crop={w}:{h}:{x}:{y}"]
+        else:
+            w, h = int(width * SCALE), int(REC_H * SCALE)
+            self.size = (w, h)
+            src = ["-f", "x11grab", "-framerate", "60", "-video_size", f"{w}x{h}", "-i", f"{Q.DISPLAY}+0,0"]
         self.proc = subprocess.Popen(
-            ["ffmpeg", "-loglevel", "error", "-y", "-use_wallclock_as_timestamps", "1", "-f", "x11grab",
-             "-framerate", "60", "-video_size", f"{width}x{REC_H}", "-i", f"{Q.DISPLAY}+0,0",
+            ["ffmpeg", "-loglevel", "error", "-y", "-use_wallclock_as_timestamps", "1", *src,
              "-c:v", "libx264", "-preset", "ultrafast", "-crf", "16", "-pix_fmt", "yuv444p",
              "-copyts", "-fps_mode", "passthrough", str(path)],
             stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
@@ -331,34 +404,67 @@ class Recorder:
         return out
 
 
-def ours_target(step: dict) -> dict:
-    """Translate a parity step into the QA bridge's step format."""
+GALLERY_KEYS = Q.GALLERY_KEYS
+gallery_key = Q.gallery_key
+
+
+def ours_act(app: "Q.App", step: dict) -> tuple[bool, str, float | None]:
+    """Play one step through the gallery's own event dispatch (no OS input), so
+    the same step runs the same way on every platform. Returns (ok, note, input time)."""
     do = step["do"]
-    if do in ("click", "hover"):
-        t = step.get("ours") or step.get("target") or {}
-        if "text" in t:
-            # The QA bridge finds nodes by accessible name, not by drawn text.
-            t = {"contains": t["text"], **{k: v for k, v in t.items() if k in ("role", "index")}}
-        return {do: t}
+    if do in ("click", "hover", "press", "release", "dblclick", "scroll"):
+        tgt = dict(step.get("ours") or step.get("target") or {})
+        if "text" in tgt:
+            tgt = {"contains": tgt["text"]}
+        n = Q.find_node(app, tgt)
+        if n is None:
+            return False, f"nothing on screen matches {tgt}", None
+        x, y = Q.node_center(app, n)
+        app.send(f"move {x} {y}")
+        t = time.time()
+        if do == "click":
+            app.send(f"click {x} {y}")
+        elif do == "dblclick":
+            app.send(f"click {x} {y} 1")
+            app.send(f"click {x} {y} 2")
+        elif do == "press":
+            app.send(f"down {x} {y}")
+        elif do == "release":
+            app.send(f"up {x} {y}")
+        elif do == "scroll":
+            app.send(f"scroll {x} {y} {step.get('dx', 0)} {step.get('dy', 0)}")
+        return True, "", t
     if do == "key":
-        return {"key": step["key"]}
+        keys = step["key"] if isinstance(step["key"], list) else [step["key"]]
+        t = time.time()
+        for k in keys:
+            app.send(f"key {gallery_key(k)}")
+        return True, "", t
     if do == "type":
-        return {"type": step["text"]}
+        t = time.time()
+        app.send(f"type {step['text']}")
+        return True, "", t
     if do == "tabstart":
-        return {"tabstart": True}
+        app.send("blur")
+        app.settle()
+        t = time.time()
+        app.send("tabstart")
+        return True, "", t
     if do == "wait":
-        return {"wait": step["seconds"]}
-    raise ValueError(do)
+        time.sleep(float(step["seconds"]))
+        return True, "", None
+    return False, f"unknown action {do}", None
 
 
 def ours_snapshot(app: "Q.App", name: str, out: Path) -> dict:
     img = app.grab()
-    box = Q.content_box(img.crop((0, 0, img.width, REC_H))) if img else None
+    rec_h = int(REC_H * SCALE)
+    box = Q.content_box(img.crop((0, 0, img.width, rec_h))) if img else None
     snap = {"box": None, "texts": [], "focus": None}
     if img and box:
         pad = 8
         x0, y0, x1, y1 = box
-        crop = (max(x0 - pad, 0), max(y0 - pad, 0), min(x1 + pad, img.width), min(y1 + pad, REC_H))
+        crop = (max(x0 - pad, 0), max(y0 - pad, 0), min(x1 + pad, img.width), min(y1 + pad, rec_h))
         p = out / f"{name}.png"
         img.crop(crop).save(p)
         snap["shot"] = str(p)
@@ -372,44 +478,60 @@ def ours_snapshot(app: "Q.App", name: str, out: Path) -> dict:
     return snap
 
 
+CALIBRATIONS = 4
+
+
+def calibration_probes(app: "Q.App", theme: str) -> list[float]:
+    """Flip the theme a few times before the steps. A theme flip redraws the
+    whole window on the next frame, so the delay to its first recorded frame
+    is the harness's own input and capture delay."""
+    other = "dark" if theme == "light" else "light"
+    times = []
+    time.sleep(0.3)
+    for i in range(CALIBRATIONS):
+        times.append(time.time())
+        app.send(f"theme {other if i % 2 == 0 else theme}")
+        time.sleep(0.35)
+    if CALIBRATIONS % 2:
+        app.send(f"theme {theme}")
+    app.settle()
+    return times
+
+
+def input_lag(spans, probes: list[float], frame_s: float = 1 / 60) -> float:
+    """The median delay from a probe to the first frame that changed a lot,
+    less one frame (the reference's timings include one frame of rendering too)."""
+    lags = []
+    for t in probes:
+        hit = next((ts for ts, f in spans if ts >= t and f > 0.2), None)
+        if hit is not None and hit - t < 0.3:
+            lags.append(hit - t)
+    if not lags:
+        return 0.0
+    return max(0.0, statistics.median(lags) - frame_s)
+
+
 def run_ours(slug: str, spec: dict, theme: str, width: int, out: Path) -> dict:
     out.mkdir(parents=True, exist_ok=True)
     res = {"side": "ours", "theme": theme, "width": width, "steps": []}
     app = Q.App(slug, theme, width, out)
     app._t_input = None
-    real_run = subprocess.run
-
-    def run_marked(args, *a, **k):  # note when the bridge actually sends input
-        if isinstance(args, list) and args[:1] == ["xdotool"] and len(args) > 1:
-            if "click" in args or args[1] in ("key", "type") or (args[1] == "mousemove" and app._hovering):
-                app._t_input = time.time()
-        return real_run(args, *a, **k)
-
-    class _Sub:
-        def __getattr__(self, n):
-            return run_marked if n == "run" else getattr(subprocess, n)
-    Q.subprocess = _Sub()
-    app._hovering = False
     try:
         app.set_theme(theme)  # the start-up flag alone does not reach every story
         time.sleep(float(spec.get("load_wait_ms", 600)) / 1000)
         res["initial"] = ours_snapshot(app, "00-initial", out)
-        rec = Recorder(width, out / "recording.mkv")
+        rec = Recorder(width, out / "recording.mkv", app)
+        probes = calibration_probes(app, theme)
         ctx = {"shots": {}, "prefix": ""}
         for i, step in enumerate(spec["steps"], 1):
             r = {"n": i, "name": step["name"]}
             t_action = time.time()
-            app._t_input = None
-            app._hovering = step["do"] == "hover"
-            if step["do"] == "tabstart":
-                app.send("blur")
-                app.settle()
-                app._t_input = time.time()
             try:
-                ok, note = Q.run_step(app, ours_target(step), ctx)
+                ok, note, t_in = ours_act(app, step)
             except Exception as e:  # noqa: BLE001
-                ok, note = False, f"error: {e}"
+                ok, note, t_in = False, f"error: {e}", None
             r["ok"], r["note"] = ok, note
+            app._t_input = t_in
             r["t_action"] = app._t_input or t_action
             remain = int(step.get("watch_ms", SETTLE_MS)) / 1000 - (time.time() - t_action)
             if remain > 0:
@@ -419,12 +541,16 @@ def run_ours(slug: str, spec: dict, theme: str, width: int, out: Path) -> dict:
         rec.stop()
         spans = rec.spans()
         frames = spans
+        lag = input_lag(spans, probes)
+        res["input_lag_ms"] = round(lag * 1000)
         for st in res["steps"]:
+            # Time from our input to its first frame on screen, minus what the
+            # harness itself adds (stdin, capture), so both sides start fair.
+            st["t_action"] += lag
             st["motion"] = motion_after(spans, st["t_action"], st_watch(spec, st))
         res["frame_count"] = len(frames)
     finally:
         app.close()
-        Q.subprocess = subprocess
     return res
 
 
@@ -446,7 +572,33 @@ def compare(slug: str, spec: dict, ref: dict, ours: dict) -> dict:
         except Exception:  # noqa: BLE001
             pass
         rm, om = r.get("motion"), o.get("motion")
+        checks = None
+        if r.get("shot") and o.get("shot"):
+            try:
+                checks = D.judge_step(r["shot"], o["shot"], r.get("box"), o.get("box"), SCALE, rm, om,
+                                      ref_texts=r.get("texts"))
+                checks["parts"] = D.parts(r.get("parts") or [], r.get("box"), r["shot"],
+                                          o.get("a11y") or [], o.get("box"), o["shot"], SCALE)
+                checks["status"] = D.worst(checks["status"], checks["parts"]["status"])
+                heat = checks["pixels"].pop("heatmap", None)
+                if heat is not None:
+                    hp = Path(o["shot"]).with_name(f"{i + 1:02d}-heat.png")
+                    heat.save(hp)
+                    checks["pixels"]["heatmap"] = str(hp)
+            except Exception as e:  # noqa: BLE001
+                checks = {"status": "fail", "error": str(e)[:200]}
+        if checks is not None:
+            if not (r.get("ok") and o.get("ok")):
+                checks["status"] = "fail"
+            rf, of = r.get("focus"), o.get("focus")
+            if step["do"] in ("key", "tabstart"):
+                rw = set(((rf or {}).get("name") or "").lower().replace(",", " ").split())
+                ow = set(((of or {}).get("name") or "").lower().replace(",", " ").split())
+                same = bool(rw and ow and (rw <= ow or ow <= rw)) or (not rf and not of)
+                checks["focus"] = {"status": "pass" if same else "fail", "ref": rf, "ours": of}
+                checks["status"] = D.worst(checks["status"], checks["focus"]["status"])
         steps.append({
+            "checks": checks,
             "n": i + 1, "name": step["name"], "do": step["do"],
             "ref_ok": r.get("ok"), "ours_ok": o.get("ok"), "ref_note": r.get("note"), "ours_note": o.get("note"),
             "ref_box": r.get("box"), "ours_box": o.get("box"),
@@ -458,7 +610,7 @@ def compare(slug: str, spec: dict, ref: dict, ours: dict) -> dict:
             "extra_words": sorted(our_words - ref_words)[:40],
             "vs": diff,
         })
-    return {"slug": slug, "theme": ref["theme"], "width": ref["width"], "steps": steps,
+    return {"slug": slug, "theme": ref["theme"], "width": ref["width"], "scale": SCALE, "steps": steps,
             "initial": {"ref_box": ref["initial"]["box"], "ours_box": ours["initial"]["box"],
                         "ref_aria": ref["initial"].get("aria"), "ours_a11y": ours["initial"].get("a11y"),
                         "ref_texts": ref["initial"].get("texts")}}
@@ -478,7 +630,62 @@ def side_by_side(a: Image.Image, b: Image.Image, dest: Path) -> str:
     return str(dest)
 
 
+# ---------------------------------------------------------------- width sweep
+
+
+def signature(box) -> object:
+    """What counts as one layout: the component's height, to 4 px. Wrapping,
+    collapsing and stacking all change it; plain stretching does not."""
+    return None if not box else round(box[3] - box[1]) // 4
+
+
+async def sweep_reference(slug: str, spec: dict, widths: list[int]) -> list[tuple[int, object]]:
+    from io import BytesIO
+    from playwright.async_api import async_playwright
+    out = []
+    async with async_playwright() as p:
+        b = await p.chromium.launch(executable_path=os.environ.get("PARITY_BROWSER") or None,
+                                    args=["--no-sandbox", "--font-render-hinting=none"])
+        pg = await b.new_page(viewport={"width": widths[0], "height": REC_H}, device_scale_factor=SCALE)
+        await pg.goto(f"{REF_URL}/?c={spec.get('reference', slug)}&theme=light")
+        await pg.wait_for_function("window.__ready === true")
+        await pg.evaluate("document.fonts.ready")
+        for w in widths:
+            await pg.set_viewport_size({"width": w, "height": REC_H})
+            await pg.wait_for_timeout(120)
+            img = Image.open(BytesIO(await pg.screenshot())).convert("RGB")
+            out.append((w, signature(Q.content_box(img))))
+        await b.close()
+    return out
+
+
+def sweep_ours(slug: str, spec: dict, widths: list[int]) -> list[tuple[int, object]]:
+    out = []
+    app = Q.App(slug, "light", widths[0], Path(tempfile.mkdtemp()))
+    try:
+        time.sleep(float(spec.get("load_wait_ms", 600)) / 1000)
+        for w in widths:
+            app.send(f"size {w} {REC_H}")
+            app.settle()
+            img = app.grab()
+            cw, ch = int(w * SCALE), int(REC_H * SCALE)
+            out.append((w, signature(Q.content_box(img.crop((0, 0, min(cw, img.width), ch)))) if img else None))
+    finally:
+        app.close()
+    return out
+
+
 # ---------------------------------------------------------------- main
+
+def set_scale(scale: float):
+    """Render both sides at this scale. Ours: GPUI's X11 scale override on
+    Linux; on macOS the display's own scale is used and must match."""
+    global SCALE
+    SCALE = float(scale)
+    os.environ["PARITY_SCALE"] = str(SCALE)
+    if not Q.MAC:
+        os.environ["GPUI_X11_SCALE_FACTOR"] = str(SCALE)
+
 
 def main():
     ap = argparse.ArgumentParser()
@@ -487,8 +694,34 @@ def main():
     r.add_argument("slugs", nargs="+")
     r.add_argument("--out", default=str(HERE.parent / "out-parity"))
     r.add_argument("--themes", nargs="+", default=["light", "dark"])
-    r.add_argument("--widths", nargs="+", type=int, default=[960])
+    r.add_argument("--widths", nargs="+", type=int, default=WIDTHS)
+    r.add_argument("--scale", type=float, default=SCALE,
+                   help="device pixels per logical pixel on both sides (default 1, or PARITY_SCALE)")
+    sw = sub.add_parser("sweep", help="find layout breakpoints on both sides by stepping the width")
+    sw.add_argument("slugs", nargs="+")
+    sw.add_argument("--out", default=str(HERE.parent / "out-parity"))
+    sw.add_argument("--from", dest="lo", type=int, default=320)
+    sw.add_argument("--to", dest="hi", type=int, default=1600)
+    sw.add_argument("--step", type=int, default=8)
     a = ap.parse_args()
+    set_scale(getattr(a, "scale", SCALE))
+    if a.cmd == "sweep":
+        Q.ensure_display()
+        Q.ensure_a11y()
+        os.environ["DISPLAY"] = Q.DISPLAY
+        for slug in a.slugs:
+            spec = yaml.safe_load((SPECS / f"{slug}.yaml").read_text())
+            widths = list(range(a.lo, a.hi + 1, a.step))
+            Q.log(f"== {slug}: width sweep {a.lo}-{a.hi} by {a.step}")
+            ref = asyncio.run(sweep_reference(slug, spec, widths))
+            ours = sweep_ours(slug, spec, widths)
+            res = {"slug": slug, "ref": ref, "ours": ours, "layout": D.layout(ref, ours)}
+            dest = Path(a.out) / slug
+            dest.mkdir(parents=True, exist_ok=True)
+            (dest / "sweep.json").write_text(json.dumps(res, indent=1, default=str))
+            lay = res["layout"]
+            Q.log(f"   {lay['status']}: reference breaks at {lay['ref']}, ours at {lay['ours']}")
+        return
     Q.ensure_display()
     Q.ensure_a11y()
     os.environ["DISPLAY"] = Q.DISPLAY
@@ -496,7 +729,7 @@ def main():
         spec = yaml.safe_load((SPECS / f"{slug}.yaml").read_text())
         for theme in a.themes:
             for width in a.widths:
-                tag = f"{theme}-{width}"
+                tag = f"{theme}-{width}" + (f"@{SCALE:g}x" if SCALE != 1 else "")
                 base = Path(a.out) / slug / tag
                 if base.exists():
                     shutil.rmtree(base)

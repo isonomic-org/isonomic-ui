@@ -5,21 +5,23 @@ component gallery: the components of `crates/component` and of
 `crates/extra`. Nothing here is a dependency of the library, so QA code and
 tools never reach a release build.
 
-Everything runs headless, under a virtual display. QA never drives a
-person's own screen, pointer or keyboard.
+On Linux everything runs headless, under a virtual display. On macOS it runs
+on a dedicated CI Mac's own screen. QA never drives a person's own screen,
+pointer or keyboard.
 
 ## What is here
 
 | Path | What it is |
 | --- | --- |
-| `gallery/` | `qa-gallery`, a bare window that shows one story of the component gallery (`--story "Model picker"`). It uses the gallery's own story list, so new stories show up without editing anything here. Over stdin it takes `theme`, `size`, `a11y`, `focus`, `ping`, `frames` and `tabstart`, which is how the runner drives it. |
+| `gallery/` | `qa-gallery`, a bare window that shows one story of the component gallery (`--story "Model picker"`). It uses the gallery's own story list, so new stories show up without editing anything here. Over stdin it takes `theme`, `size`, `a11y`, `focus`, `ping`, `frames` and `tabstart`, plus pointer and keyboard input (`move`, `down`, `up`, `click`, `drag`, `scroll`, `key`, `type`) sent through the window's own event dispatch and `window` for its bounds and scale. That is how the runners drive it. |
 | `runner/` | `qa-runner`, the command that runs the checks. The Rust binary builds the gallery and hands over to `runner/driver/qa_driver.py`. |
 | `runner/driver/code_health.py` | C11 for the components of `crates/extra`: clippy with `-D warnings`, the unit tests and `rustfmt --edition 2024 --check`, attributed to each component file. |
 | `runner/retest.py` | Retests every open QA issue listed in `review/issues.json`. |
 | `runner/probe/atspi_probe.py` | Reads the gallery's accessibility tree through the desktop accessibility bus (roles, names, on-screen bounds, actions). |
+| `runner/probe/ax_probe.py` | The same on macOS, through the system accessibility API, with the same node fields and role names. It also finds the gallery's window for screen capture. `test_ax_probe.py` checks it against a fake API on any platform. |
 | `scripts/<slug>.yaml` | One script per component: a step for each stated behaviour in its pull request, with the expected result. |
 | `report/` | `build_report.py` builds the QA report page, `status.py` the status table and `ci_comment.py` a pull request comment. `visual_diff.py` compares screenshots with the baselines. `build_report.py --origins <file>` adds design-source labels from a file kept outside the repository. |
-| `parity/` | `parity.py` plays one script (`specs/<slug>.yaml`) against the reference and against our story, recording screenshots, motion timing, focus and text on both sides; `report.py` builds the side-by-side page. The reference harness is not in this repository: set `PARITY_REF_URL` to where it is served. |
+| `parity/` | `parity.py` plays one script (`specs/<slug>.yaml`) against the reference and against our story, recording screenshots, motion timing, focus and text on both sides; `diff.py` judges each step (size, per-part size and place, pixels in CIEDE2000 with antialiased edges and text masked, colours, text, motion and easing, layout breakpoints) against the thresholds at its top; `report.py` builds the side-by-side page. `parity.py sweep` steps the width on both sides to find layout breakpoints. `states.py` hovers and presses every interactive part on both sides and walks Tab, comparing each state and the tab order. `scaffold.py` drafts a spec from both accessibility trees. `--scale 2` runs both sides at 2x; by default every width in 360, 768, 1024, 1440 and 1920 is checked. The reference harness is not in this repository: set `PARITY_REF_URL` to where it is served. |
 | `review/` | Findings from reviewing the screenshots (`notes.yaml`), the filed defects (`defects.yaml`) and the issue list the retest uses (`issues.json`). |
 | `baselines.toml` | Which baseline screenshots are approved. |
 
@@ -86,3 +88,15 @@ no schedule, so it adds nothing to any pull request's checks. Start it from
 the Actions tab with the stories to test, or to retest the open QA issues.
 Its macOS job is a separate switch, off by default, because macOS minutes
 cost ten times Linux ones.
+
+## macOS
+
+The driver and the parity runner switch to macOS tools when they run there:
+`screencapture` for screenshots, `ffmpeg` with the system screen capture
+device for motion, `ax_probe.py` for the tree, and the gallery's own input
+commands instead of an X input tool. The Mac needs:
+
+- Python 3 with `pyobjc-framework-ApplicationServices`, `pyobjc-framework-Quartz`, `numpy`, `pillow`, `pyyaml` and `playwright`, plus `ffmpeg` and `tesseract`.
+- The Accessibility and Screen Recording permissions for the process that runs the jobs.
+- A logged-in desktop session, so windows are drawn. `PARITY_SCREEN` names the capture device if it is not `Capture screen 0`.
+

@@ -26,7 +26,20 @@
 //!   tabstart              move focus to the first tab stop, as an app's initial focus would
 //!   blur                  drop focus, so the next tabstart starts from the top
 //!   frames <path> <n>     redraw n frames back to back and write each frame's time (ms) as JSON
+//!   move <x> <y>          move the pointer to window point (x, y), in logical pixels
+//!   down <x> <y> [n]      press the left button there; n is the click count (default 1)
+//!   up <x> <y> [n]        release the left button there
+//!   click <x> <y> [n]     press and release there
+//!   drag <x> <y>          move there with the left button held
+//!   scroll <x> <y> <dx> <dy>  scroll by (dx, dy) pixels at (x, y)
+//!   key <keystroke>       press and release one keystroke, as `tab`, `shift-tab`, `cmd-a`, `enter`
+//!   type <text>           type the rest of the line, one character at a time
+//!   window <path>         write the window's screen bounds, content size and scale factor as JSON
 //!   quit                  exit
+//!
+//! The input commands go through the window's own event dispatch, so the same
+//! script drives the story the same way on every platform, without the
+//! operating system's accessibility or input permissions.
 
 use std::{
     io::BufRead as _,
@@ -35,11 +48,13 @@ use std::{
 };
 
 use isonomic_ui::{
-    App, AppContext as _, Bounds, Context, Entity, IntoElement, ParentElement as _, Render,
+    App, AppContext as _, Bounds, Context, Entity, IntoElement, KeyDownEvent, KeyUpEvent,
+    Keystroke, Modifiers, MouseButton, MouseDownEvent, MouseMoveEvent, MouseUpEvent,
+    OperatingSystem, ParentElement as _, PlatformInput, Render, ScrollDelta, ScrollEvent,
     Styled as _, Window, WindowBounds, WindowOptions,
     assets::AllAssets,
     component::{ActiveTheme as _, Theme, ThemeMode},
-    div, px, size,
+    div, point, px, size,
 };
 use isonomic_ui_gallery::Gallery;
 
@@ -118,7 +133,20 @@ enum Command {
     Frames(String, usize),
     TabStart,
     Blur,
+    Move(f32, f32),
+    Down(f32, f32, usize),
+    Up(f32, f32, usize),
+    Click(f32, f32, usize),
+    Drag(f32, f32),
+    Scroll(f32, f32, f32, f32),
+    Key(String),
+    Type(String),
+    WindowInfo(String),
     Quit,
+}
+
+fn point_args<'a>(parts: &mut impl Iterator<Item = &'a str>) -> Option<(f32, f32)> {
+    Some((parts.next()?.parse().ok()?, parts.next()?.parse().ok()?))
 }
 
 fn parse_command(line: &str) -> Option<Command> {
@@ -140,6 +168,31 @@ fn parse_command(line: &str) -> Option<Command> {
         }
         "tabstart" => Some(Command::TabStart),
         "blur" => Some(Command::Blur),
+        "move" => point_args(&mut parts).map(|(x, y)| Command::Move(x, y)),
+        "down" | "up" | "click" => {
+            let verb = line.split_whitespace().next()?;
+            let (x, y) = point_args(&mut parts)?;
+            let n = parts.next().and_then(|n| n.parse().ok()).unwrap_or(1);
+            Some(match verb {
+                "down" => Command::Down(x, y, n),
+                "up" => Command::Up(x, y, n),
+                _ => Command::Click(x, y, n),
+            })
+        }
+        "drag" => point_args(&mut parts).map(|(x, y)| Command::Drag(x, y)),
+        "scroll" => {
+            let (x, y) = point_args(&mut parts)?;
+            let (dx, dy) = point_args(&mut parts)?;
+            Some(Command::Scroll(x, y, dx, dy))
+        }
+        "key" => Some(Command::Key(parts.next()?.to_string())),
+        "type" => Some(Command::Type(
+            line.trim_start()
+                .strip_prefix("type")?
+                .strip_prefix(' ')?
+                .to_string(),
+        )),
+        "window" => Some(Command::WindowInfo(parts.next()?.to_string())),
         "quit" => Some(Command::Quit),
         _ => None,
     }
@@ -171,6 +224,69 @@ fn record_frames(
             record_frames(window, left - 1, now, times, path);
         }
     });
+}
+
+fn mouse(window: &mut Window, cx: &mut App, event: PlatformInput) {
+    window.dispatch_event(event, cx);
+    window.refresh();
+}
+
+fn button(down: bool, x: f32, y: f32, clicks: usize, window: &mut Window, cx: &mut App) {
+    let position = point(px(x), px(y));
+    let event = if down {
+        PlatformInput::MouseDown(MouseDownEvent {
+            button: MouseButton::Left,
+            position,
+            click_count: clicks,
+            ..Default::default()
+        })
+    } else {
+        PlatformInput::MouseUp(MouseUpEvent {
+            button: MouseButton::Left,
+            position,
+            click_count: clicks,
+            ..Default::default()
+        })
+    };
+    mouse(window, cx, event);
+}
+
+fn press(keystroke: Keystroke, window: &mut Window, cx: &mut App) {
+    window.dispatch_event(
+        PlatformInput::KeyDown(KeyDownEvent {
+            keystroke: keystroke.clone(),
+            is_held: false,
+            prefer_character_input: false,
+        }),
+        cx,
+    );
+    window.dispatch_event(PlatformInput::KeyUp(KeyUpEvent { keystroke }), cx);
+    window.refresh();
+}
+
+fn host_os() -> OperatingSystem {
+    if cfg!(target_os = "macos") {
+        OperatingSystem::Mac
+    } else if cfg!(target_os = "windows") {
+        OperatingSystem::Windows
+    } else {
+        OperatingSystem::Linux
+    }
+}
+
+fn window_info(window: &Window) -> String {
+    let b = window.bounds();
+    let v = window.viewport_size();
+    format!(
+        "{{\"x\":{},\"y\":{},\"w\":{},\"h\":{},\"content_w\":{},\"content_h\":{},\"scale\":{}}}",
+        f32::from(b.origin.x),
+        f32::from(b.origin.y),
+        f32::from(b.size.width),
+        f32::from(b.size.height),
+        f32::from(v.width),
+        f32::from(v.height),
+        window.scale_factor()
+    )
 }
 
 fn spawn_stdin() -> Receiver<Command> {
@@ -279,6 +395,75 @@ fn main() {
                         }
                         Command::TabStart => window.focus_next(cx),
                         Command::Blur => window.blur(cx),
+                        Command::Move(x, y) => mouse(
+                            window,
+                            cx,
+                            PlatformInput::MouseMove(MouseMoveEvent {
+                                position: point(px(x), px(y)),
+                                ..Default::default()
+                            }),
+                        ),
+                        Command::Down(x, y, n) => button(true, x, y, n, window, cx),
+                        Command::Up(x, y, n) => button(false, x, y, n, window, cx),
+                        Command::Click(x, y, n) => {
+                            mouse(
+                                window,
+                                cx,
+                                PlatformInput::MouseMove(MouseMoveEvent {
+                                    position: point(px(x), px(y)),
+                                    ..Default::default()
+                                }),
+                            );
+                            button(true, x, y, n, window, cx);
+                            button(false, x, y, n, window, cx);
+                        }
+                        Command::Drag(x, y) => mouse(
+                            window,
+                            cx,
+                            PlatformInput::MouseMove(MouseMoveEvent {
+                                position: point(px(x), px(y)),
+                                pressed_button: Some(MouseButton::Left),
+                                ..Default::default()
+                            }),
+                        ),
+                        Command::Scroll(x, y, dx, dy) => mouse(
+                            window,
+                            cx,
+                            PlatformInput::Scroll(ScrollEvent {
+                                position: point(px(x), px(y)),
+                                delta: ScrollDelta::Pixels(point(px(dx), px(dy))),
+                                ..Default::default()
+                            }),
+                        ),
+                        Command::Key(source) => {
+                            match Keystroke::parse_with_os(&source, host_os()) {
+                                Ok(keystroke) => press(keystroke, window, cx),
+                                Err(err) => {
+                                    eprintln!("qa-gallery: bad keystroke {source:?}: {err}")
+                                }
+                            }
+                        }
+                        Command::Type(text) => {
+                            for ch in text.chars() {
+                                let key = ch.to_string();
+                                let keystroke = Keystroke {
+                                    modifiers: Modifiers {
+                                        shift: ch.is_uppercase(),
+                                        ..Default::default()
+                                    },
+                                    key: if ch == ' ' {
+                                        "space".into()
+                                    } else {
+                                        key.to_lowercase()
+                                    },
+                                    key_char: Some(key),
+                                };
+                                press(keystroke, window, cx);
+                            }
+                        }
+                        Command::WindowInfo(path) => {
+                            let _ = std::fs::write(path, window_info(window));
+                        }
                         Command::Quit => cx.quit(),
                     });
                     if quit {

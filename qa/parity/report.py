@@ -150,7 +150,8 @@ def build(out_dir: Path, origins: dict | None = None) -> Path:
         sec = [f"<section id='{slug}'><h2>{html.escape(slug.replace('-', ' ').capitalize())} {chip(ref_lab)}</h2>"]
         for c in runs_:
             base = c["_base"]
-            sec.append(f"<h3>{c['theme'].capitalize()} theme, {c['width']} px wide</h3>")
+            sc = f" at {c['scale']:g}x" if c.get('scale', 1) != 1 else ""
+            sec.append(f"<h3>{c['theme'].capitalize()} theme, {c['width']} px wide{sc}</h3>")
             init_r, init_o = base / "ref" / "00-initial.png", base / "ours" / "00-initial.png"
             if init_r.exists() and init_o.exists():
                 sec.append("<div class=pair><figure><figcaption>Reference, at start</figcaption>"
@@ -158,9 +159,14 @@ def build(out_dir: Path, origins: dict | None = None) -> Path:
                            f"<img src='{img64(str(init_o), 560)}'></figure></div>")
             for s in c["steps"]:
                 flags = s["flags"]
-                cls = "step bad" if flags else "step ok"
+                checks = s.get("checks") or {}
+                verdict = checks.get("status") or ("fail" if flags else "pass")
+                cls = {"pass": "step ok", "polish": "step polish"}.get(verdict, "step bad")
                 sec.append(f"<div class='{cls}'><h4>{s['n']}. {html.escape(s['name'])} "
-                           f"<span class=tag>{'differs' if flags else 'matches'}</span></h4>")
+                           f"<span class=tag>{VERDICT.get(verdict, verdict)}</span></h4>")
+                if checks:
+                    sec.append(checks_table(checks))
+                    sec.append(parts_table(checks.get("parts")))
                 if flags:
                     sec.append("<ul class=flags>" + "".join(
                         f"<li><b>{k}</b> {html.escape(v)}</li>" for k, v in flags) + "</ul>")
@@ -171,10 +177,15 @@ def build(out_dir: Path, origins: dict | None = None) -> Path:
                            f"<tr><td>Focus</td><td>{html.escape(fmt_focus(s.get('ref_focus')))}</td><td>{html.escape(fmt_focus(s.get('ours_focus')))}</td></tr>"
                            "</table>")
                 sec.append(anim_rows(s.get("ref_anims", [])))
+                heat = (checks.get("pixels") or {}).get("heatmap")
+                if heat and Path(heat).exists():
+                    sec.append("<figure class=vs><figcaption>Pixel check on ours: red differs, amber is an antialiased "
+                               f"edge, text is left out</figcaption><img src='{img64(heat, 560)}'></figure>")
                 if s.get("_vs") and Path(s["_vs"]).exists():
                     sec.append(f"<figure class=vs><figcaption>Reference · ours · difference (red)</figcaption>"
                                f"<img src='{img64(s['_vs'])}'></figure>")
                 sec.append("</div>")
+        sec.append(states_html(out_dir / slug))
         sec.append("</section>")
         parts.append("".join(sec))
 
@@ -194,6 +205,9 @@ table{{border-collapse:collapse}} td,th{{text-align:left;padding:4px 10px;border
 .step{{background:#fff;border:1px solid #e5e5e5;border-radius:10px;padding:14px 16px;margin:12px 0}}
 .step.bad{{border-color:#f3c3b5}} .tag{{font-size:12px;font-weight:500;border-radius:99px;padding:1px 8px;margin-left:6px}}
 .bad .tag{{background:#fde7df;color:#a13207}} .ok .tag{{background:#e3f4e8;color:#1d6b35}}
+.step.polish{{border-color:#f1dca6}} .polish .tag{{background:#fdf3d8;color:#7a5400}}
+.checks{{margin:4px 0 8px;font-size:13px}} .checks td{{padding:3px 10px}} .v-pass{{color:#1d6b35}} .v-polish{{color:#7a5400}} .v-fail{{color:#a13207;font-weight:600}}
+.parts{{margin:0 0 8px;font-size:12px;border-collapse:collapse}} .parts td,.parts th{{padding:2px 8px;border-bottom:1px solid #e0e0e0;text-align:left}}
 .flags{{margin:4px 0 8px;padding-left:18px}} .flags b{{display:inline-block;min-width:56px;color:#a13207}}
 .facts td:first-child{{color:#737373}} .anim{{margin-top:8px;font-size:12.5px}} code{{font:12px "IBM Plex Mono",monospace}}
 figure{{margin:10px 0 0}} figcaption{{font-size:12px;color:#737373;margin-bottom:4px}} img{{max-width:100%;border:1px solid #eee;border-radius:6px}}
@@ -213,6 +227,107 @@ reaches each side; both sides are recorded at 60 frames a second, so anything un
     dest.parent.mkdir(parents=True, exist_ok=True)
     dest.write_text(page)
     return dest
+
+
+VERDICT = {"pass": "matches", "polish": "close", "fail": "differs"}
+CHECK_NAMES = {"geometry": "Size", "parts": "Parts", "pixels": "Pixels", "colour": "Colour", "text": "Text",
+               "motion": "Motion", "focus": "Focus"}
+
+
+def check_detail(name: str, c: dict) -> str:
+    if name == "geometry":
+        return c.get("note") or f"{c['ours'][0]} × {c['ours'][1]} against {c['ref'][0]} × {c['ref'][1]} ({c['dw']:+}, {c['dh']:+} px)"
+    if name == "pixels":
+        return c.get("note") or f"{c['frac'] * 100:.2f}% differ outside text, {c['aa_frac'] * 100:.2f}% antialiased edges, largest ΔE {c['max_de']}"
+    if name == "colour":
+        worst_ = max(c.get("pairs", []), key=lambda p: p["de"], default=None)
+        return c.get("note") or (f"largest ΔE {c['max_de']} ({worst_['ref']} against {worst_['ours']})" if worst_ else "")
+    if name == "text":
+        bits = []
+        if c.get("missing"):
+            bits.append("missing " + ", ".join(c["missing"][:4]))
+        if c.get("extra"):
+            bits.append("extra " + ", ".join(c["extra"][:4]))
+        if c.get("moved"):
+            bits.append("in another order " + ", ".join(c["moved"][:4]))
+        return "; ".join(bits) or f"{c.get('rows', 0)} rows, row height within {c.get('line_height_px', 0)} px"
+    if name == "motion":
+        if c.get("note"):
+            return c["note"]
+        e = f", easing gap {c['easing_gap']}" if "easing_gap" in c else ""
+        return f"ours {c['ours_ms']} ms against {c['ref_ms']} ms, starts {c['start_gap_ms']:+} ms{e}"
+    if name == "parts":
+        bad = sum(1 for r in c.get("rows", []) if r["status"] == "fail")
+        sx, sy = c.get("shift", [0, 0])
+        bits = [f"{c.get('matched', 0)} matched, {bad} differ"]
+        if sx or sy:
+            bits.append(f"everything shifted {sx:+} x, {sy:+} y px")
+        if c.get("unmatched"):
+            bits.append("not found on ours: " + ", ".join(c["unmatched"][:5]))
+        return "; ".join(bits)
+    if name == "focus":
+        return f"reference {fmt_focus(c.get('ref'))}, ours {fmt_focus(c.get('ours'))}"
+    return ""
+
+
+def checks_table(checks: dict) -> str:
+    rows = []
+    for k, label in CHECK_NAMES.items():
+        c = checks.get(k)
+        if not isinstance(c, dict):
+            continue
+        st = c.get("status", "")
+        rows.append(f"<tr><td>{label}</td><td class=v-{st}>{VERDICT.get(st, st)}</td>"
+                    f"<td>{html.escape(check_detail(k, c))}</td></tr>")
+    return "<table class=checks>" + "".join(rows) + "</table>"
+
+
+def parts_table(c: dict) -> str:
+    """One row per matched part: sizes, its own move after the shared shift, colour gap."""
+    rows = [r for r in (c or {}).get("rows", []) if r["status"] != "pass"]
+    if not rows:
+        return ""
+    out = ["<table class=parts><tr><th>Part</th><th></th><th>Reference</th><th>Ours</th><th>Moved</th><th>ΔE</th></tr>"]
+    for r in rows:
+        mv = f"{r.get('dx', 0):+}, {r.get('dy', 0):+}" if "dx" in r else "—"
+        out.append(f"<tr><td>{html.escape(r['name'])}</td><td class=v-{r['status']}>{VERDICT.get(r['status'], '')}</td>"
+                   f"<td>{r['ref'][0]} × {r['ref'][1]}</td><td>{r['ours'][0]} × {r['ours'][1]}</td>"
+                   f"<td>{mv}</td><td>{r.get('colour_de', '—')}</td></tr>")
+    return "".join(out) + "</table>"
+
+
+def states_html(slug_dir: Path) -> str:
+    """The state matrix runs of one component (states.py), if any."""
+    out = []
+    for p in sorted(slug_dir.glob("states-*/states.json")):
+        d = json.loads(p.read_text())
+        out.append(f"<h3>States, {d['theme']} theme, {d['width']} px wide{' at %gx' % d['scale'] if d.get('scale', 1) != 1 else ''} "
+                   f"<span class='tag v-{d['status']}'>{VERDICT.get(d['status'], d['status'])}</span></h3>")
+        out.append("<table class=parts><tr><th>Part</th><th></th><th>Cursor</th><th>Hover</th><th>Pressed</th></tr>")
+        for r in d["parts"]:
+            cells = []
+            for s in ("hover", "pressed"):
+                v = r["states"].get(s)
+                cells.append("<td>—</td>" if not v else
+                             f"<td class=v-{v['status']}>{VERDICT.get(v['status'], '')}"
+                             f"{' · ' + html.escape(v['note']) if v.get('note') else ''}"
+                             f" <small>(ΔE {v.get('colour_de', '—')})</small></td>")
+            out.append(f"<tr><td>{html.escape(r['name'])}</td><td class=v-{r['status']}>{VERDICT.get(r['status'], '')}</td>"
+                       f"<td>{html.escape(str(r.get('cursor') or '—'))}</td>{''.join(cells)}</tr>")
+        out.append("</table>")
+        bad = [r for r in d["parts"] if r["status"] == "fail" and r.get("image") and Path(r["image"]).exists()]
+        for r in bad[:8]:
+            out.append(f"<figure class=vs><figcaption>{html.escape(r['name'])}: rest, hover, pressed. "
+                       f"Reference on top, ours below</figcaption><img src='{img64(r['image'], 560)}'></figure>")
+        t = d["tabs"]
+        out.append("<table class=parts><tr><th>Tab</th><th>Reference focuses</th><th>Ours focuses</th><th>Focus ring</th></tr>")
+        for st in t["steps"]:
+            cls = "" if st["same"] else " class=v-fail"
+            out.append(f"<tr{cls}><td>{st['n']}</td><td>{html.escape(st['ref'] or '—')}</td>"
+                       f"<td>{html.escape(st['ours'] or '—')}</td>"
+                       f"<td>{VERDICT.get(st.get('focus_ring'), '—')}</td></tr>")
+        out.append("</table>")
+    return "".join(out)
 
 
 def box(b):
