@@ -81,7 +81,7 @@ pub fn panel(cx: &App) -> Div {
 
 /// One level deeper than a [`panel`]: code, payloads, details.
 pub fn inset(cx: &App) -> Div {
-    div().rounded(px(12.)).bg(look::ink::wash_strong(cx))
+    div().rounded(px(16.)).bg(look::ink::wash_strong(cx))
 }
 
 /// An icon in a tinted square, 36px with a 16px icon.
