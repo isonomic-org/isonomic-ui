@@ -167,7 +167,8 @@ def render(slug: str, spec: dict, steps: list[dict], notes: list[str]) -> str:
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    ap.add_argument("slug")
+    ap.add_argument("slug", nargs="?", help="our story's slug")
+    ap.add_argument("--all", action="store_true", help="every pair in references.yaml that has no spec yet")
     ap.add_argument("--reference", help="the reference's name in the harness, if not the slug")
     ap.add_argument("--ref-root", help="CSS selector of the component's root in the reference page")
     ap.add_argument("--write", action="store_true")
@@ -175,17 +176,33 @@ def main():
     Q.ensure_display()
     Q.ensure_a11y()
     os.environ["DISPLAY"] = Q.DISPLAY
+    if a.all:
+        refs = yaml.safe_load((P.HERE / "references.yaml").read_text())
+        todo = [(slug, ref) for slug, ref in refs.items() if not (P.SPECS / f"{slug}.yaml").exists()]
+        Q.log(f"drafting {len(todo)} specs")
+        for slug, ref in todo:
+            try:
+                one(slug, {"reference": ref}, True)
+            except Exception as e:  # noqa: BLE001
+                Q.log(f"{slug}: could not draft ({str(e).splitlines()[0][:160]})")
+        return
+    if not a.slug:
+        ap.error("give a slug or --all")
     spec = {"reference": a.reference or a.slug}
     if a.ref_root:
         spec["ref_root"] = a.ref_root
-    steps, notes = draft(a.slug, spec)
-    text = render(a.slug, spec, steps, notes)
-    dest = P.SPECS / f"{a.slug}.yaml"
-    if a.write and not dest.exists():
+    one(a.slug, spec, a.write)
+
+
+def one(slug: str, spec: dict, write: bool):
+    steps, notes = draft(slug, spec)
+    text = render(slug, spec, steps, notes)
+    dest = P.SPECS / f"{slug}.yaml"
+    if write and not dest.exists():
         dest.write_text(text)
-        Q.log(f"wrote {dest} ({len(steps)} steps)")
+        Q.log(f"wrote {dest.name} ({len(steps)} steps, {len(notes)} notes)")
     else:
-        if a.write:
+        if write:
             Q.log(f"{dest} exists; printing the draft instead")
         print(text)
 
