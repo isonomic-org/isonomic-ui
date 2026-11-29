@@ -16,7 +16,7 @@ use super::{
 use isonomic_ui_base::{Easing, text::CodeBlock};
 
 /// How long a word of streamed text takes to reach full color, and how much later each further
-/// word of the same chunk starts. Measured frame by frame from claude.ai: a chunk lands as
+/// word of the same chunk starts. Measured frame by frame from a streaming chat app: a chunk lands as
 /// ~6 words every ~100 ms and goes from transparent to solid in ~250-300 ms, its words lighting
 /// up a few milliseconds apart rather than all at once.
 ///

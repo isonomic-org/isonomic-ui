@@ -16,6 +16,7 @@ use std::{
     rc::Rc,
 };
 
+use isonomic_ui::component::PressTintExt as _;
 use isonomic_ui::component::TextRole as _;
 use isonomic_ui::component::{
     ActiveTheme as _, Icon, IconName, Sizable as _, StyledExt as _, ThemeStyled as _,
@@ -932,7 +933,7 @@ impl Render for StepFormWizard {
                         .min_w_0()
                         .gap_1p5()
                         .when(reached && !current, |this| {
-                            this.cursor_pointer().on_click(
+                            this.cursor_pointer().press_tint(cx).on_click(
                                 cx.listener(move |this, _, window, cx| this.go(ix, window, cx)),
                             )
                         })
@@ -1166,6 +1167,7 @@ impl Render for StepFormWizard {
                                     })
                                     .when(on, |this| this.bg(accent.opacity(0.06)))
                                     .cursor_pointer()
+                                    .when(!on, |this| this.press_tint(cx))
                                     .on_click(cx.listener(move |this, _, window, cx| {
                                         window.focus(&group, cx);
                                         this.pick(&name, value.clone(), cx)

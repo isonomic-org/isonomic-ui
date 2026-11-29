@@ -46,6 +46,13 @@ the desktop hosts in its own sandbox. Keeping a runtime out keeps the library
 small, keeps every app on one code path, and leaves sandboxing to the one
 place that enforces it.
 
+## Licence
+
+Copyright 2026 Anud Inc. Isonomic UI is free software, licensed under the GNU
+General Public License, version 3 or (at your option) any later version
+(`GPL-3.0-or-later`). See [LICENSE](LICENSE). The code under `vendor/` keeps its
+upstream Apache-2.0 licence.
+
 ## Third-party work
 
 See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

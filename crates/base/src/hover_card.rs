@@ -10,7 +10,7 @@ use gpui::{
 };
 use instant::Duration;
 
-use crate::{Popup, StyledExt as _};
+use crate::{Popup, StyledExt as _, pressable::PressableExt as _};
 
 type ContentBuilder = Box<
     dyn FnOnce(
@@ -241,12 +241,15 @@ impl RenderOnce for HoverCard {
                 .id("trigger")
                 .child(trigger)
                 .when(self.tap_to_open, |trigger| {
-                    trigger.on_click(window.listener_for(&state, move |state, _, window, cx| {
-                        state.cancel_tasks();
-                        // Toggle the state rendered by this trigger even if
-                        // outside dismissal handles the same release first.
-                        state.set_open(!open, window, cx);
-                    }))
+                    trigger.pressable(true).on_click(window.listener_for(
+                        &state,
+                        move |state, _, window, cx| {
+                            state.cancel_tasks();
+                            // Toggle the state rendered by this trigger even if
+                            // outside dismissal handles the same release first.
+                            state.set_open(!open, window, cx);
+                        },
+                    ))
                 })
                 .when(!self.tap_to_open, |trigger| {
                     trigger.on_hover(window.listener_for(&state, |state, hovered, window, cx| {

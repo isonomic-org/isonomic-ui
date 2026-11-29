@@ -10,6 +10,7 @@
 
 use std::rc::Rc;
 
+use isonomic_ui::component::PressTintExt as _;
 use isonomic_ui::component::TextRole as _;
 use isonomic_ui::component::{
     ActiveTheme as _, Icon, IconName, Sizable as _, StyledExt as _,
@@ -250,6 +251,7 @@ impl RenderOnce for ProjectSummaryCard {
                 .px_4()
                 .py_3()
                 .cursor_pointer()
+                .press_tint(cx)
                 .role(Role::Button)
                 .aria_label(format!(
                     "{}, {}, {done} of {total} subtasks done",
@@ -378,6 +380,8 @@ impl RenderOnce for ProjectSummaryCard {
                         .gap_2()
                         .py_1()
                         .cursor_pointer()
+                        .rounded(px(4.))
+                        .press_tint(cx)
                         .role(Role::CheckBox)
                         .aria_label(format!(
                             "{}, {}",

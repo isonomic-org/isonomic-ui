@@ -38,6 +38,8 @@ Tailwind CSS palette.
 
 Copyright (c) Tailwind Labs, Inc. Licensed under the MIT License.
 
+License text: [LICENSES/MIT-Tailwind-CSS.txt](LICENSES/MIT-Tailwind-CSS.txt)
+
 ## GPUI
 
 `vendor/gpui-pre-macros` is a copy of GPUI's macro crate with one change: it

@@ -1010,12 +1010,17 @@ impl AgentFinder {
                     .pb(px(6.))
                     .rounded(px(8.))
                     .opacity(entered)
+                    .group("finder-icon")
+                    .pressable(true)
                     .on_click(self.item_click(item.clone(), cx))
                     .child(
                         div()
                             .size(px(76.))
                             .rounded(px(8.))
                             .when(selected, |this| this.bg(wash))
+                            .when(!selected, |this| {
+                                this.group_hover("finder-icon", |this| this.bg(wash.opacity(0.5)))
+                            })
                             .when(selected && is_focused, |this| {
                                 this.border_2().border_color(theme.ring)
                             })
@@ -1183,9 +1188,13 @@ impl AgentFinder {
                     .line_height(px(16.))
                     .when(ix % 2 == 1, |this| this.bg(zebra))
                     .when(selected, |this| this.bg(on))
+                    .when(!selected, |this| {
+                        this.hover(|this| this.bg(on.opacity(0.12)))
+                    })
                     .when(selected && is_focused, |this| {
                         this.border_2().border_color(theme.ring)
                     })
+                    .pressable(true)
                     .on_click(self.item_click(row.item.clone(), cx))
                     .child(
                         h_flex()

@@ -30,6 +30,7 @@ mod tray;
 
 pub use tray::{ComposerMode, ContextItem, QueuedMessage, token_words};
 
+use isonomic_ui::component::PressTintExt as _;
 use isonomic_ui::component::spinner::Spinner;
 use std::path::PathBuf;
 
@@ -852,6 +853,7 @@ impl Render for PromptComposer {
                         .py_1()
                         .rounded(theme.radius)
                         .cursor_pointer()
+                        .when(!on, |this| this.press_tint(cx))
                         .when(on, |this| this.bg(chip))
                         .on_click(
                             cx.listener(move |this, _, window, cx| this.accept(ix, window, cx)),

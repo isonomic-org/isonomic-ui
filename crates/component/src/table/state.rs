@@ -1940,6 +1940,7 @@ where
         let col_group = self.col_groups.get(col_ix).expect("BUG: invalid col index");
 
         let movable = self.col_movable && col_group.column.movable;
+        let selectable = self.col_selectable && col_group.column.selectable;
         let paddings = col_group.column.paddings;
         let name = col_group.column.name.clone();
 
@@ -1960,6 +1961,8 @@ where
                     .aria_label(name.clone())
                     .aria_column_index(col_ix)
                     .test_support()
+                    // A header that selects its column on a press shows it.
+                    .when(selectable, |this| this.pressable(true))
                     .on_click(cx.listener(move |this, _, window, cx| {
                         this.on_col_head_click(col_ix, window, cx);
                     }))

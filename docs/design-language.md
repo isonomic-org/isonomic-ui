@@ -180,6 +180,20 @@ Stacking order, top first: modal, overlays, toasts, page.
 - Components apply this with `PressableExt::pressable(enabled)` from the base
   crate, before the caller's style, so one instance can still override it.
   New code uses it rather than `cursor_pointer()`, so disabled is handled too.
+- Something a person drags to move shows the open hand, and the closed hand
+  while held: `PressableExt::grabbable(dragging)`. Edges that resize show the
+  resize cursor for their axis.
+- A pointing hand promises a press, so the surface answers the hover and the
+  press too. Library controls draw their own states. A plain row, chip, card or
+  bar uses `PressTintExt::press_tint(cx)`, the wash on hover and a stronger wash
+  while held, or `press_tint_on(fill, cx)` over a coloured fill. A selected
+  surface keeps its selected fill and takes no tint. A text link underlines on
+  hover.
+- `crates/ui/tests/cursor_rule.rs` checks the sources. A press handler on a
+  plain element in a function with no cursor fails it, and so does a pointing
+  hand with no hover or press state. Exceptions on purpose, such as a press that
+  only stops propagation, are listed with a count in
+  `crates/ui/tests/cursor_rule_baseline.txt`. That count only goes down.
 
 ## States
 

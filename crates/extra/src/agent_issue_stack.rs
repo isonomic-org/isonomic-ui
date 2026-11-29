@@ -24,6 +24,7 @@ use std::time::{Duration, Instant};
 
 use isonomic_ui::assets::IconName as AssetIcon;
 use isonomic_ui::base::{Easing, Presence, transition};
+use isonomic_ui::component::PressTintExt as _;
 use isonomic_ui::component::TextRole as _;
 use isonomic_ui::component::{ActiveTheme as _, Icon, h_flex, look, v_flex};
 use isonomic_ui::{
@@ -755,6 +756,7 @@ impl AgentIssueStack {
                 })
                 .opacity(opacity)
                 .cursor_pointer()
+                .press_tint_on(card, cx)
                 .on_click(move |_: &ClickEvent, _, cx| {
                     _ = entity.update(cx, |this, cx| this.go(1, cx));
                 })
@@ -887,10 +889,11 @@ impl AgentIssueStack {
                 })
                 .opacity(opacity)
                 .when(!open, |this| {
-                    this.cursor_pointer()
-                        .on_click(move |_: &ClickEvent, _, cx| {
+                    this.cursor_pointer().press_tint_on(card, cx).on_click(
+                        move |_: &ClickEvent, _, cx| {
                             _ = entity.update(cx, |this, cx| this.go_to(ix, cx));
-                        })
+                        },
+                    )
                 })
                 .when(strip_shown > 0.001, |this| {
                     this.child(div().opacity(strip_shown).child(strip(issue, cx)))

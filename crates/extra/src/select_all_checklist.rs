@@ -10,6 +10,7 @@
 
 use std::rc::Rc;
 
+use isonomic_ui::component::PressTintExt as _;
 use isonomic_ui::component::TextRole as _;
 use isonomic_ui::component::{
     ActiveTheme as _, Disableable as _, Icon, IconName, Sizable as _, StyledExt as _,
@@ -159,6 +160,8 @@ impl RenderOnce for SelectAllChecklist {
             .gap_2()
             .py_1p5()
             .cursor_pointer()
+            .rounded(px(4.))
+            .press_tint(cx)
             .role(Role::CheckBox)
             .aria_label(format!(
                 "{}, {ticked} of {} ticked",

@@ -24,6 +24,7 @@ use std::time::Duration;
 
 use isonomic_ui::assets::IconName as AssetIcon;
 use isonomic_ui::base::{Easing, Presence, transition};
+use isonomic_ui::component::PressTintExt as _;
 use isonomic_ui::component::TextRole as _;
 use isonomic_ui::component::{
     ActiveTheme as _, Icon, Sizable as _, avatar::Avatar, h_flex, look, v_flex,
@@ -1123,6 +1124,7 @@ impl AgentOrgChart {
                             .shadow(look::surface::resting(cx))
                     }
                 })
+                .press_tint_on(if approve { ink } else { theme.background }, cx)
                 .on_click(move |_: &ClickEvent, _, cx| {
                     let id = id.clone();
                     _ = entity.update(cx, |_, cx| {

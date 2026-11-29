@@ -9,6 +9,7 @@
 //! Escape asks the owner to close the palette. Commands that can't run right
 //! now are shown greyed with the reason.
 
+use isonomic_ui::component::PressTintExt as _;
 use isonomic_ui::component::TextRole as _;
 use isonomic_ui::component::{
     ActiveTheme as _, Icon, IconName, IconNamed, Sizable as _, Size, h_flex,
@@ -446,6 +447,7 @@ impl Render for CommandPalette {
                             .rounded(px(6.))
                             .when(selected == Some(ix), |this| this.bg(chip))
                             .when(!off, |this| this.cursor_pointer())
+                            .when(!off && selected != Some(ix), |this| this.press_tint(cx))
                             .aria_selected(selected == Some(ix))
                             .role(Role::ListBoxOption)
                             .aria_label(match &command.unavailable {

@@ -18,6 +18,7 @@
 
 use std::{cell::Cell, rc::Rc, time::Duration};
 
+use isonomic_ui::component::PressTintExt as _;
 use isonomic_ui::component::TextRole as _;
 use isonomic_ui::component::{
     ActiveTheme as _, Disableable as _, Icon, IconName, Sizable as _, StyledExt as _,
@@ -791,6 +792,7 @@ impl Render for WritingAssistantCard {
                 .border_1()
                 .border_color(listen.opacity(0.4))
                 .cursor_pointer()
+                .press_tint_on(listen.opacity(0.14), cx)
                 .on_click(cx.listener(|this, _, window, cx| this.toggle_mic(window, cx)))
                 .children(bars)
                 .into_any_element()

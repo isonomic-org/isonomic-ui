@@ -11,6 +11,7 @@
 
 use std::{collections::HashMap, rc::Rc};
 
+use isonomic_ui::component::PressTintExt as _;
 use isonomic_ui::component::TextRole as _;
 use isonomic_ui::component::{
     ActiveTheme as _, Icon, IconName, Sizable as _, StyledExt as _, ThemeStyled as _,
@@ -404,6 +405,7 @@ impl RenderOnce for EliminationBracket {
                     .border_color(if is_shown { accent } else { line })
                     .bg(fill)
                     .cursor_pointer()
+                    .press_tint_on(fill, cx)
                     .on_click(open(key))
                     .child(contender_row(upper, Side::Upper, key))
                     .child(div().h(px(1.)).bg(line))

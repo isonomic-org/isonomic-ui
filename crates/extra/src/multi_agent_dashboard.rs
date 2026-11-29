@@ -17,6 +17,7 @@
 use std::{rc::Rc, time::Duration};
 
 use isonomic_ui::base::Button as Pressable;
+use isonomic_ui::component::PressTintExt as _;
 use isonomic_ui::component::TextRole as _;
 use isonomic_ui::component::{
     ActiveTheme as _, Icon, IconName, Sizable as _, StyledExt as _, ThemeStyled as _,
@@ -459,6 +460,7 @@ impl RenderOnce for MultiAgentDashboard {
                 .border_color(if active { paint.ink } else { paint.line })
                 .when(active, |this| this.bg(paint.chip))
                 .cursor_pointer()
+                .when(!active, |this| this.press_tint(cx))
                 .text_caption()
                 .role(Role::Button)
                 .aria_label(format!("{label}, {count}"))
