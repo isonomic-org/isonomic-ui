@@ -16,13 +16,11 @@
 
 use std::rc::Rc;
 
-use isonomic_ui::assets::IconName as CatalogIcon;
 use isonomic_ui::base::TestSupportExt as _;
 use isonomic_ui::component::TextRole as _;
 use isonomic_ui::component::{
-    ActiveTheme as _, Icon, IconName, Sizable as _, StyledExt as _,
-    button::{Button, ButtonVariants as _},
-    h_flex, look,
+    ActiveTheme as _, Icon, IconName, Sizable as _, StyledExt as _, h_flex, look,
+    spinner::Spinner,
     tab::{Tab, TabBar},
     tooltip::Tooltip,
     v_flex,
@@ -33,7 +31,38 @@ use isonomic_ui::{
     StyleRefinement, Styled, Window, div, prelude::FluentBuilder as _, px, relative,
 };
 
-use crate::common::{Tone, resting_shadow};
+use crate::common::{Tone, panel, shell};
+
+mod flame;
+
+/// What sort of work a span was.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum SpanKind {
+    /// Not said: the flame graph colours it by depth.
+    #[default]
+    Other,
+    /// A call to a model.
+    Model,
+    /// A tool call.
+    Tool,
+    /// An agent handing work on.
+    Agent,
+    /// Looking things up.
+    Retrieval,
+}
+
+impl SpanKind {
+    /// Its name.
+    pub fn words(self) -> &'static str {
+        match self {
+            SpanKind::Other => "Step",
+            SpanKind::Model => "Model",
+            SpanKind::Tool => "Tool",
+            SpanKind::Agent => "Agent",
+            SpanKind::Retrieval => "Retrieval",
+        }
+    }
+}
 
 /// One span of a trace.
 #[derive(Debug, Clone, PartialEq)]
@@ -52,6 +81,10 @@ pub struct TraceSpan {
     pub cost: u32,
     /// Whether it failed.
     pub failed: bool,
+    /// What sort of work it was, which colours its flame block.
+    pub kind: SpanKind,
+    /// The model it ran on, when it called one.
+    pub model: Option<SharedString>,
     /// Spans it started.
     pub children: Vec<TraceSpan>,
 }
@@ -72,8 +105,22 @@ impl TraceSpan {
             tokens: 0,
             cost: 0,
             failed: false,
+            kind: SpanKind::default(),
+            model: None,
             children: Vec::new(),
         }
+    }
+
+    /// Say what sort of work it was.
+    pub fn kind(mut self, kind: SpanKind) -> Self {
+        self.kind = kind;
+        self
+    }
+
+    /// Name the model it ran on.
+    pub fn model(mut self, model: impl Into<SharedString>) -> Self {
+        self.model = Some(model.into());
+        self
     }
 
     /// Mark it as still running.
@@ -268,7 +315,8 @@ pub fn covered(mut intervals: Vec<(u32, u32)>) -> u32 {
 pub struct FlameBlock {
     /// The span it draws.
     pub id: SharedString,
-    /// Its row, 0 at the top.
+    /// Its row, 0 at the top: one below its parent, further down while it
+    /// would overlap another span in that row.
     pub depth: usize,
     /// Where it starts across the axis, 0 to 1.
     pub from: f32,
@@ -279,32 +327,47 @@ pub struct FlameBlock {
 /// Lay out the flame graph of `spans` over the time from `window.0` to
 /// `window.1`: blocks clipped to it, those wholly outside left out.
 pub fn flame_blocks(spans: &[TraceSpan], window: (u32, u32), now: u32) -> Vec<FlameBlock> {
+    /// Rows taken so far: the row and the time it is taken over.
+    type Taken = Vec<(usize, u32, u32)>;
     fn walk(
         spans: &[TraceSpan],
         window: (u32, u32),
         now: u32,
-        depth: usize,
+        min: usize,
+        taken: &mut Taken,
         out: &mut Vec<FlameBlock>,
     ) {
         let (w0, w1) = window;
         let wide = (w1.saturating_sub(w0)).max(1) as f32;
-        for span in spans {
+        let mut order: Vec<&TraceSpan> = spans.iter().collect();
+        order.sort_by_key(|s| s.start);
+        for span in order {
             let end = span.end.unwrap_or(now).max(span.start);
+            // One row below the parent, pushed further down while it
+            // overlaps a span already placed there.
+            let mut row = min;
+            while taken
+                .iter()
+                .any(|(r, a, b)| *r == row && *a < end.max(span.start + 1) && span.start < *b)
+            {
+                row += 1;
+            }
+            taken.push((row, span.start, end.max(span.start + 1)));
             let (from, to) = (span.start.max(w0), end.min(w1));
             if to < from || (to == from && end > span.start) {
                 continue;
             }
             out.push(FlameBlock {
                 id: span.id.clone(),
-                depth,
+                depth: row,
                 from: (from - w0) as f32 / wide,
                 to: (to - w0) as f32 / wide,
             });
-            walk(&span.children, window, now, depth + 1, out);
+            walk(&span.children, window, now, row + 1, taken, out);
         }
     }
     let mut out = Vec::new();
-    walk(spans, window, now, 0, &mut out);
+    walk(spans, window, now, 0, &mut Vec::new(), &mut out);
     out
 }
 
@@ -581,8 +644,6 @@ impl Styled for TraceTimeline {
     }
 }
 
-const FLAME_ROW: f32 = 24.;
-
 fn depth_color(depth: usize, cx: &App) -> Hsla {
     let theme = cx.theme();
     match depth % 5 {
@@ -600,15 +661,12 @@ impl RenderOnce for TraceTimeline {
         let theme = cx.theme();
         let ink = theme.foreground;
         let quiet = theme.muted_foreground;
-        let fill = theme.background;
         let line = theme.border;
         let chip = theme.muted;
         let accent = theme.primary;
         let ring = theme.ring;
         let radius = theme.radius;
-        let radius_lg = theme.radius_lg;
         let danger = Tone::Danger.color(cx);
-        let wash = look::ink::wash(cx);
 
         let now = self.now;
         let span_of = |s: &TraceSpan| s.end.unwrap_or(now);
@@ -641,7 +699,6 @@ impl RenderOnce for TraceTimeline {
             }
             count(&self.spans)
         };
-        let zoom_to = self.on_zoom.clone();
 
         // The header's view switch.
         let view_switch = self.on_view.clone().map(|on_view| {
@@ -658,56 +715,6 @@ impl RenderOnce for TraceTimeline {
                     on_view(TraceView::EVERY[(*ix).min(1)], window, cx)
                 })
                 .children(TraceView::EVERY.iter().map(|v| Tab::new().label(v.words())))
-        });
-
-        // The trail back out of a zoom.
-        let crumbs = (!trail.is_empty()).then(|| {
-            let mut items = vec![("whole".to_string(), "Whole run".into(), None)];
-            items.extend(
-                trail
-                    .iter()
-                    .map(|s| (format!("to-{}", s.id), s.label.clone(), Some(s.id.clone()))),
-            );
-            let last = items.len() - 1;
-            h_flex()
-                .gap_1()
-                .px_4()
-                .pt_2()
-                .text_caption()
-                .child(Icon::new(CatalogIcon::ZoomIn).xsmall().text_color(quiet))
-                .children(items.into_iter().enumerate().flat_map(
-                    |(ix, (key, label, target)): (
-                        usize,
-                        (String, SharedString, Option<SharedString>),
-                    )| {
-                        let here = ix == last;
-                        let zoom_to = zoom_to.clone();
-                        let crumb = div()
-                            .id(part(format!("crumb-{key}")))
-                            .px_1()
-                            .rounded(px(4.))
-                            .text_color(if here { ink } else { quiet })
-                            .role(if here { Role::ListItem } else { Role::Link })
-                            .aria_label(if here {
-                                format!("{label}, zoomed here")
-                            } else {
-                                format!("Zoom out to {label}")
-                            })
-                            .when(!here && zoom_to.is_some(), |this| {
-                                this.cursor_pointer().on_click(move |_, window, cx| {
-                                    if let Some(zoom_to) = &zoom_to {
-                                        zoom_to(target.as_ref(), window, cx);
-                                    }
-                                })
-                            })
-                            .child(label);
-                        let sep = (ix > 0).then(|| div().text_color(quiet).child("/"));
-                        sep.into_iter()
-                            .map(IntoElement::into_any_element)
-                            .chain(std::iter::once(crumb.into_any_element()))
-                            .collect::<Vec<_>>()
-                    },
-                ))
         });
 
         let body = match self.view {
@@ -913,412 +920,84 @@ impl RenderOnce for TraceTimeline {
                     .child(v_flex().p_2().gap_px().children(rows))
                     .into_any_element()
             }
-            TraceView::Flame => {
-                let blocks = flame_blocks(roots, (w0, w1), now);
-                let depth = blocks.iter().map(|b| b.depth + 1).max().unwrap_or(1);
-                let at = self.selected.as_ref().and_then(|id| find(roots, id));
-                let spoken = flame_words(zoomed, at, now);
-                let tiles = blocks.into_iter().filter_map(|block| {
-                    let span = find(roots, &block.id)?;
-                    let is_selected = self.selected.as_ref() == Some(&span.id);
-                    let base = if span.failed {
-                        danger
-                    } else {
-                        depth_color(block.depth, cx)
-                    };
-                    let hovered = window.use_keyed_state(
-                        part(format!("flame-hover-{}", span.id)),
-                        cx,
-                        |_, _| false,
-                    );
-                    let fade = look::hover_fade(
-                        part(format!("flame-fade-{}", span.id)),
-                        *hovered.read(cx),
-                        window,
-                        cx,
-                    );
-                    let strength = if is_selected { 0.5 } else { 0.22 + 0.14 * fade };
-                    let select = self.on_select.clone();
-                    let zoom_to = self.on_zoom.clone();
-                    let id = span.id.clone();
-                    let (tokens, cost) = span.totals();
-                    Some(
-                        div()
-                            .id(part(format!("flame-{}", span.id)))
-                            .absolute()
-                            .top(px(block.depth as f32 * FLAME_ROW))
-                            .left(relative(block.from))
-                            .w(relative((block.to - block.from).max(0.003)))
-                            .h(px(FLAME_ROW - 2.))
-                            .pr(px(1.))
-                            .child(
-                                h_flex()
-                                    .size_full()
-                                    .px(px(6.))
-                                    .gap_1()
-                                    .rounded(px(4.))
-                                    .overflow_hidden()
-                                    .border_l_2()
-                                    .border_color(base)
-                                    .bg(base.opacity(strength))
-                                    .when(is_selected, |this| {
-                                        this.shadow(vec![isonomic_ui::BoxShadow {
-                                            color: base,
-                                            offset: isonomic_ui::point(px(0.), px(0.)),
-                                            blur_radius: px(0.),
-                                            spread_radius: px(1.),
-                                            inset: true,
-                                        }])
-                                    })
-                                    .when(span.end.is_none(), |this| {
-                                        this.border_r_2().border_color(base)
-                                    })
-                                    .child(
-                                        div()
-                                            .min_w_0()
-                                            .truncate()
-                                            .text_caption()
-                                            .text_color(if span.failed { danger } else { ink })
-                                            .child(span.label.clone()),
-                                    )
-                                    .child(
-                                        div()
-                                            .flex_none()
-                                            .ml_auto()
-                                            .text_size(px(10.))
-                                            .line_height(px(16.))
-                                            .text_color(quiet)
-                                            .child(
-                                                span.end
-                                                    .map(|e| span_time(e - span.start))
-                                                    .unwrap_or_else(|| "running".into()),
-                                            ),
-                                    ),
-                            )
-                            .cursor_pointer()
-                            .tooltip({
-                                let words = format!(
-                                    "{} · {} · {} tokens · {}",
-                                    span.label,
-                                    span.end
-                                        .map(|e| span_time(e - span.start))
-                                        .unwrap_or_else(|| "running".into()),
-                                    token_words(tokens),
-                                    cost_words(cost)
-                                );
-                                move |window, cx| Tooltip::new(words.clone()).build(window, cx)
-                            })
-                            .on_hover(move |over, _, cx| {
-                                hovered.update(cx, |state, cx| {
-                                    *state = *over;
-                                    cx.notify();
-                                })
-                            })
-                            .on_click(move |_, window, cx| {
-                                if let Some(select) = &select {
-                                    select(&id, window, cx);
-                                }
-                                if let Some(zoom_to) = &zoom_to {
-                                    zoom_to(Some(&id), window, cx);
-                                }
-                            }),
-                    )
-                });
-                let key_roots = roots.to_vec();
-                let key_trail: Vec<SharedString> = trail.iter().map(|s| s.id.clone()).collect();
-                let key_at = self.selected.clone();
-                let key_select = self.on_select.clone();
-                let key_zoom = self.on_zoom.clone();
-                v_flex()
-                    .px_4()
-                    .pt_3()
-                    .pb_2()
-                    .gap_1()
-                    .child(
-                        h_flex()
-                            .text_size(px(10.))
-                            .line_height(px(16.))
-                            .text_color(quiet)
-                            .child(div().flex_1().child(if w0 == 0 {
-                                "0".to_string()
-                            } else {
-                                span_time(w0)
-                            }))
-                            .child(
-                                div()
-                                    .flex_1()
-                                    .text_center()
-                                    .child(span_time(w0 + (w1 - w0) / 2)),
-                            )
-                            .child(div().flex_1().text_right().child(span_time(w1))),
-                    )
-                    .child(
-                        div()
-                            .id(part("flame".into()))
-                            .test_support()
-                            .relative()
-                            .w_full()
-                            .h(px(depth as f32 * FLAME_ROW))
-                            .rounded(px(4.))
-                            .role(Role::Group)
-                            .aria_label(spoken)
-                            .tab_index(0)
-                            .focus_visible(move |s| s.border_2().border_color(ring))
-                            .on_key_down(move |event: &KeyDownEvent, window, cx| {
-                                let key = event.keystroke.key.as_str();
-                                match key {
-                                    "enter" => {
-                                        if let (Some(zoom), Some(at)) = (&key_zoom, &key_at) {
-                                            zoom(Some(at), window, cx);
-                                        }
-                                    }
-                                    "escape" => {
-                                        let Some(zoom) = &key_zoom else { return };
-                                        if key_trail.is_empty() {
-                                            return;
-                                        }
-                                        let out =
-                                            key_trail.len().checked_sub(2).map(|ix| &key_trail[ix]);
-                                        zoom(out, window, cx);
-                                    }
-                                    _ => {
-                                        let Some(next) =
-                                            flame_step(&key_roots, key_at.as_deref(), key)
-                                        else {
-                                            return;
-                                        };
-                                        if let Some(select) = &key_select {
-                                            select(&next, window, cx);
-                                        }
-                                    }
-                                }
-                                cx.stop_propagation();
-                            })
-                            .children(tiles),
-                    )
-                    .into_any_element()
-            }
+            TraceView::Flame => self.render_flame(roots, zoomed, &trail, (w0, w1), window, cx),
         };
 
-        // The breakdown strip.
-        let breakdown = self.breakdown.map(|metric| {
-            let parts = breakdown_parts(&self.spans, zoomed, metric, now);
-            let shares = breakdown_shares(&parts);
-            let total: u64 = parts.iter().map(|p| p.value).sum();
-            let color_of = |ix: usize, part: &BreakdownPart| {
-                if part.id.is_none() {
-                    quiet
-                } else {
-                    depth_color(ix, cx)
-                }
-            };
-            let on_metric = self.on_breakdown.clone();
-            let segments = parts.iter().enumerate().map(|(ix, p)| {
-                div()
-                    .h_full()
-                    .flex_basis(relative(p.value as f32 / total.max(1) as f32))
-                    .flex_shrink_0()
-                    .bg(color_of(ix, p))
-                    .when(ix > 0, |this| this.border_l_1().border_color(fill))
-            });
-            let legend = parts
-                .iter()
-                .zip(&shares)
-                .enumerate()
-                .map(|(ix, (p, share))| {
-                    h_flex()
-                        .id(part(format!("share-{ix}")))
-                        .gap(px(6.))
-                        .role(Role::ListItem)
-                        .aria_label(format!(
-                            "{}, {}, {share} percent",
-                            p.label,
-                            metric.amount(p.value)
-                        ))
-                        .child(div().size(px(8.)).rounded(px(2.)).bg(color_of(ix, p)))
-                        .child(div().text_color(quiet).child(p.label.clone()))
-                        .child(
-                            div()
-                                .font_weight(FontWeight::MEDIUM)
-                                .text_color(ink)
-                                .child(format!("{} · {share}%", metric.amount(p.value))),
-                        )
-                });
-            v_flex()
-                .id(part("breakdown".into()))
-                .gap_2()
-                .px_4()
-                .py_3()
-                .border_t_1()
-                .border_color(line)
-                .role(Role::List)
-                .aria_label(format!(
-                    "{} breakdown of {}",
-                    metric.words(),
-                    zoomed.map_or("the whole run".into(), |z| z.label.clone())
-                ))
+        let breakdown = self
+            .breakdown
+            .map(|metric| self.render_breakdown(zoomed, metric, cx));
+
+        let count = {
+            fn count(spans: &[TraceSpan]) -> usize {
+                spans.iter().map(|s| 1 + count(&s.children)).sum()
+            }
+            count(&self.spans)
+        };
+        let flame = self.view == TraceView::Flame;
+        let top_row = (view_switch.is_some() || (!flame && !trail.is_empty())).then(|| {
+            h_flex()
+                .gap_3()
+                .when(flame, |this| this.px_4().pt_4())
+                .when(!flame, |this| this.px_4().pt_3().pb_1())
                 .child(
-                    h_flex()
-                        .gap_2()
-                        .child(
-                            div()
-                                .flex_1()
-                                .text_eyebrow()
-                                .text_color(quiet)
-                                .child(format!(
-                                    "{} by step · {}",
-                                    metric.words().to_uppercase(),
-                                    metric.amount(total)
-                                )),
-                        )
-                        .when_some(on_metric, |this, on_metric| {
-                            this.child(
-                                TabBar::new(part("metric".into()))
-                                    .segmented()
-                                    .small()
-                                    .selected_index(
-                                        TraceMetric::EVERY
-                                            .iter()
-                                            .position(|m| *m == metric)
-                                            .unwrap_or(0),
-                                    )
-                                    .on_click(move |ix: &usize, window, cx| {
-                                        on_metric(TraceMetric::EVERY[(*ix).min(2)], window, cx)
-                                    })
-                                    .children(
-                                        TraceMetric::EVERY
-                                            .iter()
-                                            .map(|m| Tab::new().label(m.words())),
-                                    ),
-                            )
+                    div()
+                        .flex_1()
+                        .min_w_0()
+                        .when(!flame && !trail.is_empty(), |this| {
+                            this.child(self.render_crumbs(&trail, cx))
                         }),
                 )
-                .child(
-                    h_flex()
-                        .h(px(8.))
-                        .w_full()
-                        .rounded(px(4.))
-                        .overflow_hidden()
-                        .bg(wash)
-                        .children(segments),
-                )
-                .child(
-                    h_flex()
-                        .flex_wrap()
-                        .gap_x_4()
-                        .gap_y_1()
-                        .text_caption()
-                        .children(legend),
-                )
+                .children(view_switch)
         });
-
-        let picked = self.selected.as_ref().and_then(|id| find(&self.spans, id));
-        let detail = picked
-            .map(|span| {
-                let (tokens, cost) = span.totals();
-                format!(
-                    "{}: {} from {}, {} tokens, {} ({:.0}% of the cost)",
-                    span.label,
-                    span.end
-                        .map(|e| span_time(e - span.start))
-                        .unwrap_or_else(|| "still running".into()),
-                    span_time(span.start),
-                    tokens,
-                    cost_words(cost),
-                    100. * cost as f64 / all_cost.max(1) as f64
-                )
-            })
-            .unwrap_or_else(|| "Select a span for its figures.".into());
-        let zoom_buttons = self.on_zoom.clone().map(|zoom| {
-            let can_in = picked.is_some_and(|p| zoomed.is_none_or(|z| z.id != p.id));
-            let target = picked.map(|p| p.id.clone());
-            let out = trail.len().checked_sub(2).map(|ix| trail[ix].id.clone());
-            let zoom_out = zoom.clone();
-            h_flex()
-                .gap_1()
-                .flex_none()
-                .when(can_in, |this| {
-                    this.child(
-                        Button::new(part("zoom-in".into()))
-                            .ghost()
-                            .xsmall()
-                            .icon(Icon::new(CatalogIcon::ZoomIn))
-                            .label("Zoom in")
-                            .on_click(move |_, window, cx| zoom(target.as_ref(), window, cx)),
-                    )
-                })
-                .when(zoomed.is_some(), |this| {
-                    this.child(
-                        Button::new(part("zoom-out".into()))
-                            .ghost()
-                            .xsmall()
-                            .icon(Icon::new(CatalogIcon::ZoomOut))
-                            .label("Zoom out")
-                            .on_click(move |_, window, cx| zoom_out(out.as_ref(), window, cx)),
-                    )
-                })
-        });
-
-        v_flex()
+        let empty = self.spans.is_empty();
+        shell(cx)
             .id(self.id.clone())
-            .w_full()
-            .max_w(px(900.))
-            .rounded(radius_lg)
-            .bg(fill)
+            .max_w(px(if flame { 672. } else { 900. }))
             .text_color(ink)
             .text_body()
-            .shadow(resting_shadow(cx))
+            .role(Role::Region)
+            .aria_label(format!(
+                "Run trace, {} tokens, {}",
+                all_tokens,
+                cost_words(all_cost)
+            ))
+            .child(panel(cx).children(top_row).map(|this| {
+                if empty {
+                    this.child(
+                        div()
+                            .py_8()
+                            .text_center()
+                            .text_color(quiet)
+                            .child("Waiting for spans\u{2026}"),
+                    )
+                } else if flame {
+                    this.child(div().p_4().child(body))
+                } else {
+                    this.child(body)
+                }
+            }))
+            .children(breakdown.map(|b| panel(cx).mt(px(6.)).p_4().child(b)))
             .child(
                 h_flex()
-                    .gap_3()
-                    .px_4()
-                    .py_2p5()
-                    .border_b_1()
-                    .border_color(line)
-                    .child(Icon::new(IconName::Network).small().text_color(quiet))
-                    .child(
-                        div()
-                            .flex_1()
-                            .font_medium()
-                            .child(format!("{} so far", span_time(now))),
-                    )
-                    .when(running > 0, |this| {
-                        this.child(
-                            div()
-                                .text_caption()
-                                .text_color(accent)
-                                .child(format!("{running} running")),
-                        )
-                    })
-                    .child(
-                        div()
-                            .text_caption()
-                            .text_color(quiet)
-                            .child(format!("{all_tokens} tokens")),
-                    )
-                    .child(
-                        div()
-                            .text_caption()
-                            .text_color(quiet)
-                            .child(cost_words(all_cost)),
-                    )
-                    .children(view_switch),
-            )
-            .children(crumbs)
-            .child(body)
-            .children(breakdown)
-            .child(
-                h_flex()
-                    .gap_2()
-                    .px_4()
-                    .py_2()
-                    .min_h(px(36.))
-                    .border_t_1()
-                    .border_color(line)
-                    .text_caption()
+                    .gap(px(6.))
+                    .px(px(14.))
+                    .py(px(10.))
                     .text_color(quiet)
-                    .child(div().flex_1().min_w_0().child(detail))
-                    .children(zoom_buttons),
+                    .when(running > 0, |this| {
+                        this.child(Spinner::new().small().color(cx.theme().table_active_border))
+                            .child("Recording")
+                    })
+                    .when(running == 0, |this| this.child("Finished in"))
+                    .child(
+                        div()
+                            .font_family(cx.theme().mono_font_family.clone())
+                            .text_color(ink)
+                            .child(span_time(now)),
+                    )
+                    .child(div().ml_auto().child(format!(
+                        "{count} {}",
+                        if count == 1 { "span" } else { "spans" }
+                    ))),
             )
             .refine_style(&self.style)
     }

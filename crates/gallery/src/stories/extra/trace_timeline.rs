@@ -11,12 +11,14 @@ use isonomic_ui::{
     App, AppContext as _, Context, Entity, IntoElement, ParentElement as _, Render, SharedString,
     Styled as _, Task, Window, px,
 };
-use isonomic_ui_extra::trace_timeline::{TraceMetric, TraceSpan, TraceTimeline, TraceView};
+use isonomic_ui_extra::trace_timeline::{
+    SpanKind, TraceMetric, TraceSpan, TraceTimeline, TraceView,
+};
 
 /// A live reconciliation trace whose clock ticks while two spans run. The
 /// story keeps the open spans, the selection, the view, the zoom and the
-/// breakdown metric; a second copy opens as a flame graph zoomed into the
-/// card matcher with its cost split by step.
+/// breakdown metric; a second copy opens as a flame graph of the whole run,
+/// coloured by kind of work, with its cost split by step.
 pub struct TraceTimelineStory {
     now: u32,
     open: Vec<SharedString>,
@@ -31,31 +33,51 @@ pub struct TraceTimelineStory {
 
 fn spans() -> Vec<TraceSpan> {
     vec![
-        TraceSpan::new("plan", "Plan the close", 0, 1_840).usage(6_400, 1_850),
+        TraceSpan::new("plan", "Plan the close", 0, 1_840)
+            .kind(SpanKind::Model)
+            .model("large")
+            .usage(6_400, 1_850),
         TraceSpan::new("recon", "Reconciler", 1_900, 0)
+            .kind(SpanKind::Agent)
             .running()
             .usage(3_100, 900)
-            .child(TraceSpan::new("list", "ledger.list_unmatched", 2_000, 2_920).usage(400, 60))
+            .child(
+                TraceSpan::new("list", "ledger.list_unmatched", 2_000, 2_920)
+                    .kind(SpanKind::Tool)
+                    .usage(400, 60),
+            )
             .child(
                 TraceSpan::new("cards", "Card matcher", 3_000, 41_200)
+                    .kind(SpanKind::Agent)
                     .usage(41_800, 11_200)
                     .child(
                         TraceSpan::new("match", "match.by_amount_and_date", 3_100, 9_400)
+                            .kind(SpanKind::Retrieval)
                             .usage(12_000, 3_100),
                     )
                     .child(
                         TraceSpan::new("post", "ledger.post_matches", 40_800, 41_200)
+                            .kind(SpanKind::Tool)
                             .failed()
                             .usage(600, 90),
                     ),
             )
-            .child(TraceSpan::new("bank", "Bank matcher", 3_000, 25_900).usage(22_900, 6_300))
+            .child(
+                TraceSpan::new("bank", "Bank matcher", 3_000, 25_900)
+                    .kind(SpanKind::Model)
+                    .model("small")
+                    .usage(22_900, 6_300),
+            )
             .child(
                 TraceSpan::new("decide", "Decide where to post", 41_400, 0)
+                    .kind(SpanKind::Model)
+                    .model("large")
                     .running()
                     .usage(2_100, 520),
             ),
-        TraceSpan::new("pay", "Payables assistant", 2_100, 30_400).usage(14_700, 4_100),
+        TraceSpan::new("pay", "Payables assistant", 2_100, 30_400)
+            .kind(SpanKind::Agent)
+            .usage(14_700, 4_100),
     ]
 }
 
@@ -91,7 +113,7 @@ impl TraceTimelineStory {
                 zoom: None,
                 metric: TraceMetric::Time,
                 flame_selected: Some("match".into()),
-                flame_zoom: Some("cards".into()),
+                flame_zoom: None,
                 _tick: tick,
             }
         })
