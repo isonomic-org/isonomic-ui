@@ -25,12 +25,18 @@ use isonomic_ui::component::{
     tag::Tag,
 };
 use isonomic_ui::{
-    AppContext as _, Context, Entity, EventEmitter, InteractiveElement as _, IntoElement,
-    ParentElement as _, Render, Role, SharedString, StatefulInteractiveElement as _, Styled as _,
-    Subscription, Window, div, prelude::FluentBuilder as _, px,
+    Animation, AnimationExt as _, AppContext as _, Context, Entity, EventEmitter,
+    InteractiveElement as _, IntoElement, ParentElement as _, Render, Role, SharedString,
+    StatefulInteractiveElement as _, Styled as _, Subscription, Window, div,
+    prelude::FluentBuilder as _, px,
 };
 
-use crate::common::{panel, shell, shell_header};
+use crate::common::{ease_out, panel, shell, shell_header};
+
+/// How long the summary or the fields take to come in.
+const ENTER: std::time::Duration = std::time::Duration::from_millis(200);
+/// How far the summary rises as it comes in.
+const RISE: f32 = 6.;
 
 /// What a field collects.
 #[derive(Debug, Clone, PartialEq)]
@@ -230,6 +236,9 @@ pub struct FormCard {
     touched: HashSet<SharedString>,
     attempted: bool,
     status: FormStatus,
+    /// Whether the form has gone between editing and its summary, so the
+    /// first look at it does not play an entrance.
+    switched: bool,
     submit_label: SharedString,
     _events: Vec<Subscription>,
 }
@@ -303,6 +312,7 @@ impl FormCard {
             touched: HashSet::new(),
             attempted: false,
             status: FormStatus::Editing,
+            switched: false,
             submit_label: "Submit".into(),
             _events: events,
         }
@@ -328,6 +338,10 @@ impl FormCard {
     /// Move the form on: the host calls this with `Submitted` once the
     /// answers are accepted, or `Editing` if sending failed.
     pub fn set_status(&mut self, status: FormStatus, cx: &mut Context<Self>) {
+        let was_summary = self.status == FormStatus::Submitted;
+        if was_summary != (status == FormStatus::Submitted) {
+            self.switched = true;
+        }
         self.status = status;
         if status == FormStatus::Editing {
             self.attempted = false;
@@ -519,10 +533,11 @@ impl Render for FormCard {
                         .child(control),
                 );
             }
-            let note: SharedString = if self.attempted && wrong > 0 {
+            let flagged = self.attempted && wrong > 0;
+            let note: SharedString = if flagged {
                 attention(wrong).into()
             } else {
-                "* Required".into()
+                "Required".into()
             };
             div()
                 .flex()
@@ -536,12 +551,12 @@ impl Render for FormCard {
                         .gap_3()
                         .pt_1()
                         .child(
-                            div()
+                            h_flex()
+                                .gap_1()
                                 .text_caption()
-                                .text_color(if self.attempted && wrong > 0 {
-                                    danger
-                                } else {
-                                    quiet
+                                .text_color(if flagged { danger } else { quiet })
+                                .when(!flagged, |this| {
+                                    this.child(div().text_color(danger).child("*"))
                                 })
                                 .child(note),
                         )
@@ -556,6 +571,34 @@ impl Render for FormCard {
                                 })
                                 .on_click(cx.listener(|this, _, _, cx| this.submit(cx))),
                         ),
+                )
+                .into_any_element()
+        };
+
+        // The summary rises in; the fields fade back in when editing again.
+        let body = if cx.reduce_motion() || !self.switched {
+            body
+        } else {
+            let ease = ease_out();
+            div()
+                .relative()
+                .child(body)
+                .with_animation(
+                    if submitted {
+                        "form-card-summary-enter"
+                    } else {
+                        "form-card-fields-enter"
+                    },
+                    Animation::new(ENTER),
+                    move |this, time| {
+                        let shown = ease.sample(time);
+                        let this = this.opacity(shown);
+                        if submitted {
+                            this.top(px(RISE * (1. - shown)))
+                        } else {
+                            this
+                        }
+                    },
                 )
                 .into_any_element()
         };
@@ -586,7 +629,7 @@ impl Render for FormCard {
                 }),
                 cx,
             ))
-            .child(panel(cx).child(body))
+            .child(panel(cx).overflow_hidden().child(body))
     }
 }
 
