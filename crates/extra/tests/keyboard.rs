@@ -965,3 +965,76 @@ fn a_client_figure_is_picked_from_the_keyboard(cx: &mut TestAppContext) {
     })
     .unwrap();
 }
+
+struct InvoiceHarness {
+    view: Entity<isonomic_ui_extra::invoice_credit::InvoiceCredit>,
+}
+
+impl Render for InvoiceHarness {
+    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+        div().size_full().p_4().child(self.view.clone())
+    }
+}
+
+#[isonomic_ui::test]
+fn a_credit_line_is_dropped_with_space_and_the_note_issued(cx: &mut TestAppContext) {
+    use isonomic_ui_extra::invoice_credit::{InvoiceCredit, InvoiceLine, Sheet};
+
+    let slot = std::rc::Rc::new(std::cell::RefCell::new(None));
+    let keep = slot.clone();
+    let window = open_window_with(cx, move |window, cx| {
+        let view = cx.new(|cx| {
+            let mut view = InvoiceCredit::new("kb", window, cx)
+                .numbers("A-1", "C-1")
+                .lines(
+                    vec![
+                        InvoiceLine::new("a", "Plan", 1., 100., 0.),
+                        InvoiceLine::new("b", "Seats", 2., 50., 0.),
+                    ],
+                    window,
+                    cx,
+                );
+            view.set_sheet(Sheet::Credit, cx);
+            view
+        });
+        *keep.borrow_mut() = Some(view.clone());
+        cx.new(|_| InvoiceHarness { view })
+    });
+    let view = slot.borrow().clone().expect("invoice built");
+    let total = |cx: &mut TestAppContext| cx.update(|cx| view.read(cx).credit_total(cx));
+    cx.update_window(window.into(), |_, window, cx| {
+        window.render_frame(cx);
+        window.focus_next(cx);
+        window.render_frame(cx);
+    })
+    .unwrap();
+    assert_eq!(total(cx), 200.);
+    let mut presses = 0;
+    while total(cx) == 200. {
+        presses += 1;
+        assert!(presses < 20, "Tab never reached a line's box");
+        cx.update_window(window.into(), |_, window, cx| {
+            window.press("tab", cx);
+            window.render_frame(cx);
+            window.press("space", cx);
+            window.render_frame(cx);
+        })
+        .unwrap();
+        cx.run_until_parked();
+    }
+    assert_eq!(total(cx), 100.);
+    cx.update(|cx| {
+        cx.update_window(window.into(), |_, window, cx| {
+            view.update(cx, |v, cx| v.issue(window, cx));
+            window.render_frame(cx);
+            assert!(window.try_find_by_label("Issued").is_some());
+            assert!(
+                window
+                    .try_find_by_label("Applied to invoice -$100.00")
+                    .is_some()
+            );
+        })
+        .unwrap();
+    });
+    assert!(cx.update(|cx| view.read(cx).issued()));
+}

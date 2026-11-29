@@ -16,7 +16,7 @@ use isonomic_ui_extra::client_context::{
     ContextEntry,
 };
 
-/// A freight company's workspace at full width, and the same at phone width.
+/// A haulage company's workspace at full width, and the same at phone width.
 pub struct ClientContextStory {
     wide: Entity<ClientContext>,
     narrow: Entity<ClientContext>,
@@ -28,8 +28,8 @@ fn clients(cx: &App) -> Vec<ClientInfo> {
     let theme = cx.theme();
     vec![
         ClientInfo::new(
-            "northwind",
-            "Northwind Freight",
+            "harlow",
+            "Harlow Freight",
             "Regional haulage, 140 trucks",
             theme.chart_2,
         ),
@@ -166,8 +166,8 @@ fn workspace(window: &mut Window, cx: &mut Context<ClientContext>) -> ClientCont
     ClientContext::new(first, "Marta Silva", window, cx)
         .clients(list)
         .synced("Synced 4 min ago")
-        .figures(figures("northwind"))
-        .entries(entries("northwind"))
+        .figures(figures("harlow"))
+        .entries(entries("harlow"))
         .reports(reports())
         .source("Ledger books", "Connected Nov 18 · read only")
         .settings(settings())
