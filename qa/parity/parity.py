@@ -45,6 +45,20 @@ REF_URL = os.environ.get("PARITY_REF_URL", "http://127.0.0.1:5173")
 SPECS = HERE / "specs"
 REC_H = 900  # recorded height; stories sit at the top of the window
 SETTLE_MS = 1600  # how long to watch for motion after each action
+# Device pixels per CSS / logical pixel on both sides (--scale). Screenshots and
+# part boxes are in device pixels; sizes in the report are in logical pixels.
+SCALE = float(os.environ.get("PARITY_SCALE", "1"))
+# The widths every component is checked at, unless --widths says otherwise.
+WIDTHS = [360, 768, 1024, 1440, 1920]
+
+
+def scale_parts(parts: list[dict]) -> list[dict]:
+    """Reference DOM boxes (CSS pixels) to device pixels."""
+    if SCALE != 1.0:
+        for p in parts:
+            for k in ("x", "y", "w", "h"):
+                p[k] = round(p[k] * SCALE)
+    return parts
 
 KEYMAP = {"Down": "ArrowDown", "Up": "ArrowUp", "Left": "ArrowLeft", "Right": "ArrowRight",
           "Return": "Enter", "space": "Space", "Escape": "Escape", "Tab": "Tab", "Home": "Home",
@@ -189,7 +203,7 @@ async def run_reference(slug: str, spec: dict, theme: str, width: int, out: Path
     res = {"side": "reference", "theme": theme, "width": width, "steps": []}
     async with async_playwright() as p:
         b = await p.chromium.launch(executable_path=os.environ.get("PARITY_BROWSER") or None, args=["--no-sandbox", "--font-render-hinting=none"])
-        ctx = await b.new_context(viewport={"width": width, "height": REC_H}, device_scale_factor=1,
+        ctx = await b.new_context(viewport={"width": width, "height": REC_H}, device_scale_factor=SCALE,
                                   color_scheme="dark" if theme == "dark" else "light")
         pg = await ctx.new_page()
         await pg.add_init_script(ANIM_HOOK)
@@ -208,7 +222,7 @@ async def run_reference(slug: str, spec: dict, theme: str, width: int, out: Path
             frames.append((ev["metadata"]["timestamp"], ev["data"]))
             asyncio.ensure_future(cdp.send("Page.screencastFrameAck", {"sessionId": ev["sessionId"]}))
         cdp.on("Page.screencastFrame", on_frame)
-        await cdp.send("Page.startScreencast", {"format": "png", "everyNthFrame": 1, "maxWidth": width, "maxHeight": REC_H})
+        await cdp.send("Page.startScreencast", {"format": "png", "everyNthFrame": 1, "maxWidth": int(width * SCALE), "maxHeight": int(REC_H * SCALE)})
 
         async def snapshot(name):
             snap = await pg.evaluate(SNAPSHOT_JS, spec.get("ref_root", "#stage > *"))
@@ -232,7 +246,7 @@ async def run_reference(slug: str, spec: dict, theme: str, width: int, out: Path
                 aria = f"(no aria snapshot: {e})"
             snap["shot"] = str(path)
             snap["aria"] = aria
-            snap["parts"] = await pg.evaluate(PARTS_JS, spec.get("ref_root", "#stage > *"))
+            snap["parts"] = scale_parts(await pg.evaluate(PARTS_JS, spec.get("ref_root", "#stage > *")))
             return snap
 
         res["initial"] = await snapshot("00-initial")
@@ -354,7 +368,9 @@ class Recorder:
                    "-i", os.environ.get("PARITY_SCREEN", "Capture screen 0") + ":none",
                    "-vf", f"crop={w}:{h}:{x}:{y}"]
         else:
-            src = ["-f", "x11grab", "-framerate", "60", "-video_size", f"{width}x{REC_H}", "-i", f"{Q.DISPLAY}+0,0"]
+            w, h = int(width * SCALE), int(REC_H * SCALE)
+            self.size = (w, h)
+            src = ["-f", "x11grab", "-framerate", "60", "-video_size", f"{w}x{h}", "-i", f"{Q.DISPLAY}+0,0"]
         self.proc = subprocess.Popen(
             ["ffmpeg", "-loglevel", "error", "-y", "-use_wallclock_as_timestamps", "1", *src,
              "-c:v", "libx264", "-preset", "ultrafast", "-crf", "16", "-pix_fmt", "yuv444p",
@@ -441,12 +457,13 @@ def ours_act(app: "Q.App", step: dict) -> tuple[bool, str, float | None]:
 
 def ours_snapshot(app: "Q.App", name: str, out: Path) -> dict:
     img = app.grab()
-    box = Q.content_box(img.crop((0, 0, img.width, REC_H))) if img else None
+    rec_h = int(REC_H * SCALE)
+    box = Q.content_box(img.crop((0, 0, img.width, rec_h))) if img else None
     snap = {"box": None, "texts": [], "focus": None}
     if img and box:
         pad = 8
         x0, y0, x1, y1 = box
-        crop = (max(x0 - pad, 0), max(y0 - pad, 0), min(x1 + pad, img.width), min(y1 + pad, REC_H))
+        crop = (max(x0 - pad, 0), max(y0 - pad, 0), min(x1 + pad, img.width), min(y1 + pad, rec_h))
         p = out / f"{name}.png"
         img.crop(crop).save(p)
         snap["shot"] = str(p)
@@ -518,10 +535,10 @@ def compare(slug: str, spec: dict, ref: dict, ours: dict) -> dict:
         checks = None
         if r.get("shot") and o.get("shot"):
             try:
-                checks = D.judge_step(r["shot"], o["shot"], r.get("box"), o.get("box"), 1.0, rm, om,
+                checks = D.judge_step(r["shot"], o["shot"], r.get("box"), o.get("box"), SCALE, rm, om,
                                       ref_texts=r.get("texts"))
                 checks["parts"] = D.parts(r.get("parts") or [], r.get("box"), r["shot"],
-                                          o.get("a11y") or [], o.get("box"), o["shot"])
+                                          o.get("a11y") or [], o.get("box"), o["shot"], SCALE)
                 checks["status"] = D.worst(checks["status"], checks["parts"]["status"])
                 heat = checks["pixels"].pop("heatmap", None)
                 if heat is not None:
@@ -553,7 +570,7 @@ def compare(slug: str, spec: dict, ref: dict, ours: dict) -> dict:
             "extra_words": sorted(our_words - ref_words)[:40],
             "vs": diff,
         })
-    return {"slug": slug, "theme": ref["theme"], "width": ref["width"], "steps": steps,
+    return {"slug": slug, "theme": ref["theme"], "width": ref["width"], "scale": SCALE, "steps": steps,
             "initial": {"ref_box": ref["initial"]["box"], "ours_box": ours["initial"]["box"],
                         "ref_aria": ref["initial"].get("aria"), "ours_a11y": ours["initial"].get("a11y"),
                         "ref_texts": ref["initial"].get("texts")}}
@@ -589,7 +606,7 @@ async def sweep_reference(slug: str, spec: dict, widths: list[int]) -> list[tupl
     async with async_playwright() as p:
         b = await p.chromium.launch(executable_path=os.environ.get("PARITY_BROWSER") or None,
                                     args=["--no-sandbox", "--font-render-hinting=none"])
-        pg = await b.new_page(viewport={"width": widths[0], "height": REC_H}, device_scale_factor=1)
+        pg = await b.new_page(viewport={"width": widths[0], "height": REC_H}, device_scale_factor=SCALE)
         await pg.goto(f"{REF_URL}/?c={spec.get('reference', slug)}&theme=light")
         await pg.wait_for_function("window.__ready === true")
         await pg.evaluate("document.fonts.ready")
@@ -611,13 +628,24 @@ def sweep_ours(slug: str, spec: dict, widths: list[int]) -> list[tuple[int, obje
             app.send(f"size {w} {REC_H}")
             app.settle()
             img = app.grab()
-            out.append((w, signature(Q.content_box(img.crop((0, 0, min(w, img.width), REC_H)))) if img else None))
+            cw, ch = int(w * SCALE), int(REC_H * SCALE)
+            out.append((w, signature(Q.content_box(img.crop((0, 0, min(cw, img.width), ch)))) if img else None))
     finally:
         app.close()
     return out
 
 
 # ---------------------------------------------------------------- main
+
+def set_scale(scale: float):
+    """Render both sides at this scale. Ours: GPUI's X11 scale override on
+    Linux; on macOS the display's own scale is used and must match."""
+    global SCALE
+    SCALE = float(scale)
+    os.environ["PARITY_SCALE"] = str(SCALE)
+    if not Q.MAC:
+        os.environ["GPUI_X11_SCALE_FACTOR"] = str(SCALE)
+
 
 def main():
     ap = argparse.ArgumentParser()
@@ -626,7 +654,9 @@ def main():
     r.add_argument("slugs", nargs="+")
     r.add_argument("--out", default=str(HERE.parent / "out-parity"))
     r.add_argument("--themes", nargs="+", default=["light", "dark"])
-    r.add_argument("--widths", nargs="+", type=int, default=[960])
+    r.add_argument("--widths", nargs="+", type=int, default=WIDTHS)
+    r.add_argument("--scale", type=float, default=SCALE,
+                   help="device pixels per logical pixel on both sides (default 1, or PARITY_SCALE)")
     sw = sub.add_parser("sweep", help="find layout breakpoints on both sides by stepping the width")
     sw.add_argument("slugs", nargs="+")
     sw.add_argument("--out", default=str(HERE.parent / "out-parity"))
@@ -634,6 +664,7 @@ def main():
     sw.add_argument("--to", dest="hi", type=int, default=1600)
     sw.add_argument("--step", type=int, default=8)
     a = ap.parse_args()
+    set_scale(getattr(a, "scale", SCALE))
     if a.cmd == "sweep":
         Q.ensure_display()
         Q.ensure_a11y()
@@ -658,7 +689,7 @@ def main():
         spec = yaml.safe_load((SPECS / f"{slug}.yaml").read_text())
         for theme in a.themes:
             for width in a.widths:
-                tag = f"{theme}-{width}"
+                tag = f"{theme}-{width}" + (f"@{SCALE:g}x" if SCALE != 1 else "")
                 base = Path(a.out) / slug / tag
                 if base.exists():
                     shutil.rmtree(base)

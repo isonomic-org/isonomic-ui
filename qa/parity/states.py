@@ -76,7 +76,8 @@ def changed(a: np.ndarray, b: np.ndarray) -> tuple[float, float]:
 
 
 def centre(p: dict) -> tuple[int, int]:
-    return int(p["x"] + p["w"] / 2), int(p["y"] + p["h"] / 2)
+    """A part's centre in logical pixels (part boxes are in device pixels)."""
+    return round((p["x"] + p["w"] / 2) / P.SCALE), round((p["y"] + p["h"] / 2) / P.SCALE)
 
 
 def interactive(p: dict) -> bool:
@@ -91,7 +92,7 @@ async def reference(slug: str, spec: dict, theme: str, width: int, pairs_for) ->
     async with async_playwright() as p:
         b = await p.chromium.launch(executable_path=os.environ.get("PARITY_BROWSER") or None,
                                     args=["--no-sandbox", "--font-render-hinting=none"])
-        pg = await b.new_page(viewport={"width": width, "height": P.REC_H}, device_scale_factor=1,
+        pg = await b.new_page(viewport={"width": width, "height": P.REC_H}, device_scale_factor=P.SCALE,
                               color_scheme="dark" if theme == "dark" else "light")
         await pg.goto(f"{P.REF_URL}/?c={spec.get('reference', slug)}&theme={theme}")
         await pg.wait_for_function("window.__ready === true")
@@ -104,7 +105,7 @@ async def reference(slug: str, spec: dict, theme: str, width: int, pairs_for) ->
             return Image.open(BytesIO(await pg.screenshot())).convert("RGB")
 
         rest = await shot()
-        out["parts"] = await pg.evaluate(P.PARTS_JS, spec.get("ref_root", "#stage > *"))
+        out["parts"] = P.scale_parts(await pg.evaluate(P.PARTS_JS, spec.get("ref_root", "#stage > *")))
         out["box"] = Q.content_box(rest)
         out["rest"] = rest
         pairs = pairs_for(out)
@@ -128,6 +129,8 @@ async def reference(slug: str, spec: dict, theme: str, width: int, pairs_for) ->
             await pg.keyboard.press("Tab")
             await pg.wait_for_timeout(STATE_SETTLE_MS)
             f = await pg.evaluate(FOCUS_JS)
+            if f is not None:
+                f = P.scale_parts([f])[0]
             if f is None or (out["tabs"] and f == out["tabs"][0]["node"]):
                 break
             out["tabs"].append({"node": f, "crop": crop(await shot(), f)})
@@ -241,7 +244,8 @@ def tab_order(ref_tabs: list[dict], our_tabs: list[dict]) -> dict:
 
 def run(slug: str, theme: str, width: int, out_root: Path) -> dict:
     spec = yaml.safe_load((P.SPECS / f"{slug}.yaml").read_text())
-    out = out_root / slug / f"states-{theme}-{width}"
+    tag = f"{theme}-{width}" + (f"@{P.SCALE:g}x" if P.SCALE != 1 else "")
+    out = out_root / slug / f"states-{tag}"
     out.mkdir(parents=True, exist_ok=True)
     mine = ours_rest(slug, spec, theme, width, out)
     holder = {}
@@ -270,7 +274,7 @@ def run(slug: str, theme: str, width: int, out_root: Path) -> dict:
         row["status"] = D.worst(*(v["status"] for v in row["states"].values())) if row["states"] else "polish"
         rows.append(row)
     tabs = tab_order(ref["tabs"], us["tabs"])
-    res = {"slug": slug, "theme": theme, "width": width, "parts": rows, "tabs": tabs,
+    res = {"slug": slug, "theme": theme, "width": width, "scale": P.SCALE, "parts": rows, "tabs": tabs,
            "status": D.worst(tabs["status"], *(r["status"] for r in rows)) if rows else tabs["status"]}
     (out / "states.json").write_text(json.dumps(res, indent=1, default=str))
     return res
@@ -280,9 +284,11 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("slugs", nargs="+")
     ap.add_argument("--themes", nargs="+", default=["light", "dark"])
-    ap.add_argument("--widths", nargs="+", type=int, default=[960])
+    ap.add_argument("--widths", nargs="+", type=int, default=P.WIDTHS)
+    ap.add_argument("--scale", type=float, default=P.SCALE)
     ap.add_argument("--out", default=str(P.HERE.parent / "out-parity"))
     a = ap.parse_args()
+    P.set_scale(a.scale)
     Q.ensure_display()
     Q.ensure_a11y()
     os.environ["DISPLAY"] = Q.DISPLAY

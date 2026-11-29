@@ -150,7 +150,8 @@ def build(out_dir: Path, origins: dict | None = None) -> Path:
         sec = [f"<section id='{slug}'><h2>{html.escape(slug.replace('-', ' ').capitalize())} {chip(ref_lab)}</h2>"]
         for c in runs_:
             base = c["_base"]
-            sec.append(f"<h3>{c['theme'].capitalize()} theme, {c['width']} px wide</h3>")
+            sc = f" at {c['scale']:g}x" if c.get('scale', 1) != 1 else ""
+            sec.append(f"<h3>{c['theme'].capitalize()} theme, {c['width']} px wide{sc}</h3>")
             init_r, init_o = base / "ref" / "00-initial.png", base / "ours" / "00-initial.png"
             if init_r.exists() and init_o.exists():
                 sec.append("<div class=pair><figure><figcaption>Reference, at start</figcaption>"
@@ -300,7 +301,7 @@ def states_html(slug_dir: Path) -> str:
     out = []
     for p in sorted(slug_dir.glob("states-*/states.json")):
         d = json.loads(p.read_text())
-        out.append(f"<h3>States, {d['theme']} theme, {d['width']} px wide "
+        out.append(f"<h3>States, {d['theme']} theme, {d['width']} px wide{' at %gx' % d['scale'] if d.get('scale', 1) != 1 else ''} "
                    f"<span class='tag v-{d['status']}'>{VERDICT.get(d['status'], d['status'])}</span></h3>")
         out.append("<table class=parts><tr><th>Part</th><th></th><th>Cursor</th><th>Hover</th><th>Pressed</th></tr>")
         for r in d["parts"]:

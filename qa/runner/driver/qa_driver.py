@@ -56,10 +56,12 @@ PROBE = QA / ("runner/probe/ax_probe.py" if MAC else "runner/probe/atspi_probe.p
 PY = os.environ.get("QA_PYTHON") or (sys.executable if MAC else next(
     (p for p in ("/usr/bin/python3.12", "/usr/bin/python3") if Path(p).exists()), sys.executable))
 DISPLAY = os.environ.get("QA_DISPLAY", ":99")
-SCREEN = (1600, 2600)
+# The virtual screen must hold the widest window at the largest scale tested:
+# QA_SCREEN=4000x5200 for 1920 px at 2x.
+SCREEN = tuple(int(v) for v in os.environ.get("QA_SCREEN", "1600x2600").split("x"))
 THEMES = ["light", "dark"]
 WIDTHS = [360, 960, 1440]
-HEIGHT = 2400
+HEIGHT = int(os.environ.get("QA_HEIGHT", "2400"))
 
 # Log lines that come from the virtual display, not from the component.
 ENV_NOISE = [
@@ -164,9 +166,10 @@ class App:
                     break
             time.sleep(0.2)
         self.settled_at_load = None
-        if self.wid and MAC:
+        if self.wid:
             info = self.window_info() or {}
             self.scale = float(info.get("scale") or 1.0)
+        if self.wid and MAC:
             self.title_bar = max(0, round((info.get("h", 0) - info.get("content_h", 0)) * self.scale))
             self.send(f"move {width - 4} {HEIGHT - 4}")
             t0 = time.time()
@@ -294,12 +297,22 @@ class App:
         r = subprocess.run([PY, "-I", str(PROBE), *args], capture_output=True, text=True, timeout=30)
         try:
             data = json.loads(r.stdout)
-            return data if isinstance(data, list) else []
         except json.JSONDecodeError:
             return []
+        if not isinstance(data, list):
+            return []
+        # Boxes in device pixels, like the screenshots: the macOS API reports points.
+        if MAC and self.scale != 1.0:
+            for n in data:
+                for k in ("x", "y", "w", "h"):
+                    n[k] = round(n.get(k, 0) * self.scale)
+        return data
 
     # -- input -----------------------------------------------------------
     def click_at(self, x: int, y: int):
+        """(x, y) in logical pixels, as node_center gives them."""
+        if not MAC and self.scale != 1.0:
+            x, y = round(x * self.scale), round(y * self.scale)
         if MAC:
             self.send(f"move {x} {y}")
             self.send(f"click {x} {y}")
@@ -308,6 +321,8 @@ class App:
         self.settle()
 
     def hover_at(self, x: int, y: int):
+        if not MAC and self.scale != 1.0:
+            x, y = round(x * self.scale), round(y * self.scale)
         if MAC:
             self.send(f"move {x} {y}")
             return self.settle()
@@ -748,7 +763,9 @@ def find_node(app: App, sel: dict) -> dict | None:
 
 
 def node_center(app: App, n: dict):
-    return n["x"] + n["w"] // 2, n["y"] + n["h"] // 2
+    """A node's centre in logical pixels (node boxes are in device pixels)."""
+    s = getattr(app, "scale", 1.0) or 1.0
+    return round((n["x"] + n["w"] / 2) / s), round((n["y"] + n["h"] / 2) / s)
 
 
 def focused(app: App) -> dict | None:
