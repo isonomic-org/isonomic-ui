@@ -260,6 +260,13 @@ impl RenderOnce for DivergingBars {
         let part = |name: String| ElementId::NamedChild(self.id.clone().into(), name.into());
         let count = self.labels.len();
         let stacked = self.series.len();
+        let mut series_hovers = crate::common::tracked_hovers(
+            &self.id,
+            "series-hover",
+            (0..stacked + usize::from(self.below.is_some())).map(|_| true),
+            window,
+            cx,
+        );
         let theme = cx.theme();
         let ink = theme.foreground;
         let quiet = theme.muted_foreground;
@@ -562,7 +569,7 @@ impl RenderOnce for DivergingBars {
                 .min_w(px(160.))
                 .px_3()
                 .py_2()
-                .rounded(px(12.))
+                .rounded(px(16.))
                 .bg(raised)
                 .shadow_md()
                 .text_caption()
@@ -631,7 +638,12 @@ impl RenderOnce for DivergingBars {
                 let state = hidden_state.clone();
                 let now = hidden.clone();
                 let swatch: Div = div().flex_none().size(px(10.)).rounded(px(3.));
-                Toggle::new(part(format!("series-{ix}")))
+                let (fade, on_hover) = series_hovers
+                    .get_mut(ix)
+                    .and_then(Option::take)
+                    .unwrap_or_else(|| (0., Box::new(|_: &bool, _: &mut Window, _: &mut App| {})));
+                // A hidden series brightens with an eased hover.
+                let toggle = Toggle::new(part(format!("series-{ix}")))
                     .pressed(on)
                     .accessibility_label(if on {
                         format!("{}, shown", one.name)
@@ -651,7 +663,6 @@ impl RenderOnce for DivergingBars {
                     .rounded_full()
                     .cursor_pointer()
                     .text_caption()
-                    .when(has_below && ix == stacked, |this| this.ml_auto())
                     .map(|this| {
                         if on {
                             this.bg(ink.opacity(0.06))
@@ -659,12 +670,16 @@ impl RenderOnce for DivergingBars {
                                 .child(swatch.bg(*color))
                         } else {
                             this.text_color(quiet)
-                                .opacity(0.6)
-                                .hover(|this| this.opacity(1.))
                                 .child(swatch.border(px(1.5)).border_color(*color))
                         }
                     })
-                    .child(one.name.clone())
+                    .child(one.name.clone());
+                div()
+                    .id(part(format!("series-wrap-{ix}")))
+                    .when(has_below && ix == stacked, |this| this.ml_auto())
+                    .opacity(if on { 1. } else { 0.6 + 0.4 * fade })
+                    .on_hover(on_hover)
+                    .child(toggle)
             }));
 
         let top_row = (self.headline.is_some() || self.aside.is_some()).then(|| {
@@ -728,7 +743,7 @@ impl RenderOnce for DivergingBars {
                         .relative()
                         .w_full()
                         .h(px(height))
-                        .rounded(px(12.))
+                        .rounded(px(16.))
                         .role(Role::Group)
                         .aria_label(spoken)
                         .tab_index(0)
