@@ -3948,7 +3948,21 @@ impl<M: InputModeKind> Element for TextElement<M> {
             window.paint_quad(background);
         }
 
-        // Paint active line
+        // Whole-line decorations of the lines about to be painted.
+        let line_decorations = match (
+            prepaint.line_numbers.as_ref(),
+            prepaint.last_layout.visible_buffer_lines.first(),
+            prepaint.last_layout.visible_buffer_lines.last(),
+        ) {
+            (Some(_), Some(&first), Some(&last)) => self
+                .state
+                .read(cx)
+                .extras
+                .line_decorations(first..last + 1, cx),
+            _ => Vec::new(),
+        };
+
+        // Paint line decorations and the active line
         let mut offset_y = px(0.);
         if let Some(line_numbers) = prepaint.line_numbers.as_ref() {
             offset_y += invisible_top_padding;
@@ -3961,6 +3975,15 @@ impl<M: InputModeKind> Element for TextElement<M> {
                 let is_active = prepaint.current_row == Some(buffer_line);
                 let p = point(input_bounds.origin.x, origin.y + offset_y);
                 let height = line_height * lines.len() as f32;
+                for decoration in super::line_decorations::for_line(&line_decorations, buffer_line)
+                {
+                    if let Some(color) = decoration.background() {
+                        window.paint_quad(fill(
+                            Bounds::new(p, size(bounds.size.width, height)),
+                            if disabled { color.opacity(0.5) } else { color },
+                        ));
+                    }
+                }
                 // Paint the current line background
                 if is_active {
                     if let Some(bg_color) = active_line_color {
@@ -4184,6 +4207,18 @@ impl<M: InputModeKind> Element for TextElement<M> {
                                 size(gutter_bounds.size.width, height),
                             ),
                             bg_color,
+                        ));
+                    }
+                }
+                for decoration in super::line_decorations::for_line(&line_decorations, buffer_line)
+                {
+                    if let Some(color) = decoration.gutter() {
+                        window.paint_quad(fill(
+                            Bounds::new(
+                                point(gutter_bounds.origin.x, p.y),
+                                size(gutter_bounds.size.width, height),
+                            ),
+                            if disabled { color.opacity(0.5) } else { color },
                         ));
                     }
                 }
