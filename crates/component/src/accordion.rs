@@ -4,9 +4,9 @@
 use std::{cell::RefCell, collections::HashSet, rc::Rc, sync::Arc};
 
 use gpui::{
-    AnyElement, App, ElementId, InteractiveElement as _, IntoElement, ParentElement, RenderOnce,
-    SharedString, StatefulInteractiveElement as _, StyleRefinement, Styled, Window, div,
-    percentage, prelude::FluentBuilder as _, px,
+    AnyElement, App, ClickEvent, ElementId, InteractiveElement as _, IntoElement, ParentElement,
+    RenderOnce, SharedString, StatefulInteractiveElement as _, StyleRefinement, Styled, Window,
+    div, percentage, prelude::FluentBuilder as _, px,
 };
 
 use crate::{ActiveTheme as _, Icon, IconName, Sizable, Size, StyledExt as _, h_flex};
@@ -356,8 +356,17 @@ impl RenderOnce for AccordionItem {
             Size::Large => px(14.),
             _ => px(13.),
         };
+        // A toggle from the keyboard opens or closes at once; a pointer
+        // toggle moves. Each keyboard toggle starts the reveal on fresh
+        // motion state, which adopts its target without travelling.
+        let keyboard_toggles = window.use_keyed_state(
+            ElementId::NamedInteger("accordion-keyboard-toggles".into(), self.index as u64),
+            cx,
+            |_, _| 0_u32,
+        );
+        let generation = *keyboard_toggles.read(cx);
         let progress = spring(
-            (self.index, "accordion-panel"),
+            ElementId::Name(format!("accordion-panel-{}-{generation}", self.index).into()),
             if self.open { 1. } else { 0. },
             cx.theme().motion_tokens().spring_control,
             window,
@@ -409,7 +418,10 @@ impl RenderOnce for AccordionItem {
                         .rotate(percentage(0.5 * progress.clamp(0., 1.))),
                 )
                 .when_some(self.on_toggle_click, |this, on_toggle_click| {
-                    this.on_change(move |open, _, window, cx| {
+                    this.on_change(move |open, event, window, cx| {
+                        if matches!(event, ClickEvent::Keyboard(_)) {
+                            keyboard_toggles.update(cx, |count, _| *count = count.wrapping_add(1));
+                        }
                         on_toggle_click(&open, window, cx);
                     })
                 })
