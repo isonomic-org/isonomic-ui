@@ -1,7 +1,7 @@
 // Copyright 2026 Anud Inc.
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Gallery story for the voice session.
+//! Gallery story for the voice call monitor.
 
 use std::time::Duration;
 
@@ -12,15 +12,15 @@ use isonomic_ui::{
     App, AppContext as _, Context, Entity, IntoElement, ParentElement as _, Render, SharedString,
     Styled as _, Subscription, Task, Window, div, px,
 };
-use isonomic_ui_extra::voice_session::{
-    VoiceEvent, VoiceLatency, VoiceSession, VoiceSetting, VoiceStatus, VoiceTurn,
+use isonomic_ui_extra::voice_call_monitor::{
+    VoiceEvent, VoiceLatency, VoiceCallMonitor, VoiceSetting, VoiceStatus, VoiceTurn,
 };
 
 /// A call about moving a train booking, played on a loop, and the same
 /// call ended at phone width.
-pub struct VoiceSessionStory {
-    live: Entity<VoiceSession>,
-    done: Entity<VoiceSession>,
+pub struct VoiceCallMonitorStory {
+    live: Entity<VoiceCallMonitor>,
+    done: Entity<VoiceCallMonitor>,
     last: SharedString,
     _events: Vec<Subscription>,
     _play: Task<()>,
@@ -178,7 +178,7 @@ fn history() -> Vec<(f32, f32)> {
     out
 }
 
-fn settings(view: VoiceSession) -> VoiceSession {
+fn settings(view: VoiceCallMonitor) -> VoiceCallMonitor {
     view.settings(
         Some("Voice"),
         vec![
@@ -197,13 +197,13 @@ fn settings(view: VoiceSession) -> VoiceSession {
     )
 }
 
-impl VoiceSessionStory {
+impl VoiceCallMonitorStory {
     /// Create the story view.
     pub fn view(window: &mut Window, cx: &mut App) -> Entity<Self> {
         cx.new(|cx: &mut Context<Self>| {
             let live = cx.new(|cx| {
                 settings(
-                    VoiceSession::new("rail-2", "Ava", cx)
+                    VoiceCallMonitor::new("rail-2", "Ava", cx)
                         .title("Booking agent")
                         .subtitle("Rail bookings · Calm voice")
                         .person("Jonah")
@@ -214,7 +214,7 @@ impl VoiceSessionStory {
             let done = cx.new(|cx| {
                 let theme = cx.theme().clone();
                 settings(
-                    VoiceSession::new("rail-2-done", "Ava", cx)
+                    VoiceCallMonitor::new("rail-2-done", "Ava", cx)
                         .color(theme.chart_2)
                         .title("Booking agent")
                         .subtitle("Call ended")
@@ -297,13 +297,13 @@ impl VoiceSessionStory {
     }
 }
 
-impl Story for VoiceSessionStory {
+impl Story for VoiceCallMonitorStory {
     fn title() -> &'static str {
-        "Voice session"
+        "Voice call monitor"
     }
 
     fn description() -> &'static str {
-        "A live voice call with an agent: who is talking, the transcript, and where each answer's time went."
+        "Watching a live voice call: who is talking, the last exchange, and where each answer's time went against a budget."
     }
 
     fn new_view(window: &mut Window, cx: &mut App) -> Entity<impl Render> {
@@ -311,7 +311,7 @@ impl Story for VoiceSessionStory {
     }
 }
 
-impl Render for VoiceSessionStory {
+impl Render for VoiceCallMonitorStory {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         v_flex()
             .gap(px(40.))

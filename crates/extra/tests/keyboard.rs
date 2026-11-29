@@ -580,7 +580,7 @@ fn the_research_sources_walk_with_arrows_and_show_their_card(cx: &mut TestAppCon
 }
 
 struct VoiceHarness {
-    view: Entity<isonomic_ui_extra::voice_session::VoiceSession>,
+    view: Entity<isonomic_ui_extra::voice_call_monitor::VoiceCallMonitor>,
 }
 
 impl Render for VoiceHarness {
@@ -591,13 +591,13 @@ impl Render for VoiceHarness {
 
 #[isonomic_ui::test]
 fn the_voice_answer_parts_light_up_as_tab_reaches_them(cx: &mut TestAppContext) {
-    use isonomic_ui_extra::voice_session::{VoiceLatency, VoiceSession, VoiceStatus, VoiceTurn};
+    use isonomic_ui_extra::voice_call_monitor::{VoiceLatency, VoiceCallMonitor, VoiceStatus, VoiceTurn};
 
     let slot = std::rc::Rc::new(std::cell::RefCell::new(None));
     let keep = slot.clone();
     let window = open_view(cx, move |cx| {
         let view = cx.new(|cx| {
-            VoiceSession::new("voice", "Agent", cx)
+            VoiceCallMonitor::new("voice", "Agent", cx)
                 .turns(vec![
                     VoiceTurn::person("p", "Hello there"),
                     VoiceTurn::agent("a", "Hi, how can I help?").response(VoiceLatency {

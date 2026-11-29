@@ -1,7 +1,9 @@
 // Copyright 2026 Anud Inc.
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Voice session: a live voice call with an agent.
+//! Voice call monitor: how a live voice call with an agent is going, and
+//! where each answer's time went. The conversation surface itself, with the
+//! microphone, is `voice_session`; this is the view for tuning its latency.
 //!
 //! The top shows the turn, its status and the last exchange word by word;
 //! two lanes below draw how loud the person and the agent are, a bar every
@@ -313,7 +315,7 @@ struct Pause {
 }
 
 /// A live voice call with an agent.
-pub struct VoiceSession {
+pub struct VoiceCallMonitor {
     agent_id: SharedString,
     agent_name: SharedString,
     color: Option<Hsla>,
@@ -341,15 +343,15 @@ pub struct VoiceSession {
     _tick: Task<()>,
 }
 
-impl EventEmitter<VoiceEvent> for VoiceSession {}
+impl EventEmitter<VoiceEvent> for VoiceCallMonitor {}
 
-impl Focusable for VoiceSession {
+impl Focusable for VoiceCallMonitor {
     fn focus_handle(&self, _: &App) -> FocusHandle {
         self.focus.clone()
     }
 }
 
-impl VoiceSession {
+impl VoiceCallMonitor {
     /// A call with this agent; its pixel mark comes from `agent_id`.
     pub fn new(
         agent_id: impl Into<SharedString>,
@@ -589,7 +591,7 @@ fn badge(word: impl Into<SharedString>, tone: Option<Hsla>, cx: &App) -> impl In
         .child(word.into())
 }
 
-impl VoiceSession {
+impl VoiceCallMonitor {
     fn speaker_lead(&self, speaker: Speaker, still: bool, cx: &App) -> AnyElement {
         match speaker {
             Speaker::Agent => pixel_mark(
@@ -1304,7 +1306,7 @@ fn grow_cell(el: impl IntoElement) -> AnyElement {
     cell.into_any_element()
 }
 
-impl Render for VoiceSession {
+impl Render for VoiceCallMonitor {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let theme = cx.theme().clone();
         let still = cx.reduce_motion();
