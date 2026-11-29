@@ -580,7 +580,8 @@ pub struct InputBaseState<M: InputModeKind> {
         Rc<dyn Fn(NativeMenu, InputContextMenuCapabilities, Point<Pixels>, &mut Window, &mut App)>,
     >,
     pending_context_menu: Option<(Point<Pixels>, usize)>,
-    context_menu_offset: Option<usize>,
+    pub(crate) context_menu_offset: Option<usize>,
+    pub(crate) spelling: Option<super::spelling::Spelling>,
 
     /// Whether the context menu that shows on right-click is enabled.
     ///
@@ -1070,6 +1071,7 @@ impl<M: InputModeKind> InputBaseState<M> {
             context_menu_handler: None,
             pending_context_menu: None,
             context_menu_offset: None,
+            spelling: None,
             enable_context_menu: true,
             completion_inserting: false,
             overlay_action_handler: None,
@@ -5306,7 +5308,9 @@ impl<M: InputModeKind> Render for InputBaseState<M> {
                     })
             })
             .when(self.is_editable(), |this| {
-                this.on_action(window.listener_for(&entity, InputBaseState::backspace))
+                this.on_action(window.listener_for(&entity, InputBaseState::correct_spelling))
+                    .on_action(window.listener_for(&entity, InputBaseState::learn_spelling))
+                    .on_action(window.listener_for(&entity, InputBaseState::backspace))
                     .on_action(window.listener_for(&entity, InputBaseState::delete))
                     .on_action(
                         window.listener_for(&entity, InputBaseState::delete_to_beginning_of_line),

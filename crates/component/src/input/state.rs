@@ -8,6 +8,10 @@ use ropey::Rope;
 
 use super::{EditorState, InputState, TextareaState};
 
+/// A misspelled word and its suggestions, from [`TextInputState::spelling_lookup`].
+pub(crate) type SpellingLookup =
+    std::rc::Rc<dyn Fn(&App) -> Option<(SharedString, Vec<SharedString>)>>;
+
 /// Any input-like state, regardless of which input element renders it.
 ///
 /// [`InputState`], [`TextareaState`], [`EditorState`] and [`OtpState`] are
@@ -170,6 +174,26 @@ impl TextInputState {
     ) {
         dispatch!(self, |state| state
             .update(cx, |state, _| state.on_context_menu(handler)))
+    }
+
+    /// Looks up the misspelled word the right-click menu was opened on, or
+    /// else the one at the caret, with the spell checker's suggestions for
+    /// it. The lookup holds the state weakly, since the menu handler that
+    /// keeps it is stored on the state itself.
+    pub(crate) fn spelling_lookup(&self) -> SpellingLookup {
+        dispatch!(self, |state| {
+            let weak = state.downgrade();
+            let lookup: SpellingLookup = std::rc::Rc::new(move |cx: &App| {
+                let state = weak.upgrade()?;
+                let state = state.read(cx);
+                let offset = state.context_menu_offset().unwrap_or(state.cursor());
+                state.misspelled_word_at(offset).map(|(_, word)| {
+                    let suggestions = state.spelling_suggestions(&word);
+                    (word, suggestions)
+                })
+            });
+            lookup
+        })
     }
 
     /// The selection a long press made, laid out for its handles and menu.

@@ -487,6 +487,20 @@ Input:
     zh-CN: 全选
     zh-HK: 全選
     zh-TW: 全選
+  Learn Spelling:
+    en: Learn Spelling
+    pt-BR: "Aprender ortografia"
+    ru: "Запомнить написание"
+    zh-CN: 学习拼写
+    zh-HK: 學習拼寫
+    zh-TW: 學習拼字
+  No Spelling Suggestions:
+    en: No Spelling Suggestions
+    pt-BR: "Nenhuma sugestão de ortografia"
+    ru: "Нет вариантов написания"
+    zh-CN: 无拼写建议
+    zh-HK: 無拼寫建議
+    zh-TW: 無拼字建議
   Go to Definition:
     en: Go to Definition
     pt-BR: "Ir para a definição"

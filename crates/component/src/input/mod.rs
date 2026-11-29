@@ -46,6 +46,7 @@ pub use isonomic_ui_base::input::{
     TextareaState, ToggleCodeActions, Undo, WrappingIndent, highlight_characters,
     highlight_contains, highlight_prefix,
 };
+pub use isonomic_ui_base::input::{CorrectSpelling, LearnSpelling, SpellChecker};
 pub use isonomic_ui_base::input::{EditorMode, InputMode, InputModeKind, TextareaMode};
 #[doc(hidden)]
 mod editor;
