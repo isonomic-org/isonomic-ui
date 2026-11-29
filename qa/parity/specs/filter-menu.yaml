@@ -6,11 +6,11 @@ reference: filter-menu
 ref_root: ".ui-fm"
 steps:
   - {name: point at a chip, do: hover, ref: {role: button, name: "Remove Overdue"}, ours: {contains: "Remove filter Overdue"}}
-  - {name: point at an option row, do: hover, ref: {role: checkbox, name: "Draft"}, ours: {text: "Draft"}}
-  - {name: open the Amount group, do: click, ref: {role: button, name: "Amount 3"}, ours: {text: "Amount 3"}}
-  - {name: tick Over 5,000, do: click, ref: {role: checkbox, name: "Over 5,000"}, ours: {text: "Over 5,000"}}
+  - {name: point at an option row, do: hover, ref: {role: checkbox, name: "Draft"}, ours: {contains: "Status: Draft"}}
+  - {name: open the Amount group, do: click, ref: {role: button, name: "Amount 3"}, ours: {contains: "Amount, 3 options"}}
+  - {name: tick Over 5,000, do: click, ref: {role: checkbox, name: "Over 5,000"}, ours: {contains: "Amount: Over 5,000"}}
   - {name: remove the Wholesale chip, do: click, ref: {role: button, name: "Remove Wholesale"}, ours: {contains: "Remove filter Wholesale"}}
-  - {name: fold the Status group, do: click, ref: {role: button, name: "Status 4"}, ours: {text: "Status 4"}}
+  - {name: fold the Status group, do: click, ref: {role: button, name: "Status 4"}, ours: {contains: "Status, 4 options"}}
   - {name: first Tab stop, do: tabstart}
   - {name: second Tab stop, do: key, key: Tab}
   - {name: third Tab stop, do: key, key: Tab}

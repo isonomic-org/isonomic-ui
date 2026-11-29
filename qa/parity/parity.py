@@ -336,8 +336,9 @@ def ours_target(step: dict) -> dict:
     do = step["do"]
     if do in ("click", "hover"):
         t = step.get("ours") or step.get("target") or {}
-        if "text" in t and "ours" not in step:
-            t = {"contains": t["text"]} if step.get("by_name", True) else {"text": t["text"]}
+        if "text" in t:
+            # The QA bridge finds nodes by accessible name, not by drawn text.
+            t = {"contains": t["text"], **{k: v for k, v in t.items() if k in ("role", "index")}}
         return {do: t}
     if do == "key":
         return {"key": step["key"]}
