@@ -156,8 +156,8 @@ fn tab_reaches_a_column_header_and_enter_sorts_it(cx: &mut TestAppContext) {
     assert!(reached, "Tab never focused the Supplier header");
 
     for (key, expected) in [
-        ("enter", "Supplier, sorted up"),
-        ("space", "Supplier, sorted down"),
+        ("enter", "Supplier, sorted ascending"),
+        ("space", "Supplier, sorted descending"),
     ] {
         cx.update_window(window.into(), |_, window, cx| window.press(key, cx))
             .unwrap();

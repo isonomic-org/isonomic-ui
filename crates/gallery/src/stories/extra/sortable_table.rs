@@ -9,12 +9,12 @@ use isonomic_ui::{
     App, AppContext as _, Context, Entity, IntoElement, ParentElement as _, Render, SharedString,
     Styled as _, Window, div, px,
 };
-use isonomic_ui_extra::sortable_table::{SortableTable, TableColumn, TableRow};
+use isonomic_ui_extra::sortable_table::{SortableTable, TableColumn, TableRow, next_sort};
 
 /// Unpaid bills, sortable and selectable, totalled over the selection.
-/// Under it, a year of payments as a data table: a filter, eight rows a
-/// page and Copy as CSV, which copies the selection or what the filter
-/// leaves.
+/// Under it, a year of payments as a data table card: a filter, a
+/// selection banner with Clear and Export, six striped rows a page and Copy
+/// as CSV, which copies the selection or what the filter leaves.
 pub struct SortableTableStory {
     sort: Option<(usize, bool)>,
     selected: Vec<SharedString>,
@@ -96,7 +96,7 @@ impl SortableTableStory {
             sort: Some((3, false)),
             selected: vec!["b1".into(), "b4".into()],
             ledger_sort: None,
-            ledger_selected: Vec::new(),
+            ledger_selected: vec!["p2".into(), "p5".into()],
             copied: "Nothing copied yet".into(),
         })
     }
@@ -120,6 +120,7 @@ impl Render for SortableTableStory {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let (sort, select) = (cx.entity(), cx.entity());
         let (ledger_sort, ledger_select, copied) = (cx.entity(), cx.entity(), cx.entity());
+        let exported = cx.entity();
         v_flex()
             .gap_3()
             .child(
@@ -163,22 +164,27 @@ impl Render for SortableTableStory {
                     ],
                     ledger(),
                 )
-                .filterable("Filter payments")
-                .page_size(8)
+                .title("Payments")
+                .filterable("Filter rows")
+                .page_size(6)
                 .sort(self.ledger_sort)
                 .selected(self.ledger_selected.clone())
                 .on_sort(move |col, _, cx| {
                     ledger_sort.update(cx, |this, cx| {
-                        this.ledger_sort = match this.ledger_sort {
-                            Some((c, asc)) if c == col => Some((col, !asc)),
-                            _ => Some((col, true)),
-                        };
+                        this.ledger_sort = next_sort(this.ledger_sort, col);
                         cx.notify();
                     })
                 })
                 .on_select(move |ids, _, cx| {
                     ledger_select.update(cx, |this, cx| {
                         this.ledger_selected = ids;
+                        cx.notify();
+                    })
+                })
+                .bulk_action("Export", move |ids, _, cx| {
+                    let count = ids.len();
+                    exported.update(cx, |this, cx| {
+                        this.copied = format!("Exported {count} rows").into();
                         cx.notify();
                     })
                 })
