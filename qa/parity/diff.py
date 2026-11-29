@@ -123,17 +123,39 @@ def pad_to(a: np.ndarray, h: int, w: int) -> np.ndarray:
     return out
 
 
-def best_offset(ref: np.ndarray, ours: np.ndarray, reach: int = 4) -> tuple[int, int]:
-    """Shift of ours (dy, dx) within +-reach that best lines it up with the reference."""
-    g1 = ref.mean(axis=2)
-    g2 = ours.mean(axis=2)
-    best, at = None, (0, 0)
-    for dy in range(-reach, reach + 1):
-        for dx in range(-reach, reach + 1):
-            s = np.abs(g1 - np.roll(np.roll(g2, dy, 0), dx, 1))[reach:-reach or None, reach:-reach or None].mean()
-            if best is None or s < best:
-                best, at = s, (dy, dx)
-    return at
+def _shift_score(g1: np.ndarray, g2: np.ndarray, dy: int, dx: int, m: int) -> float:
+    """Mean difference over the overlap when ours is moved by (dy, dx); no wrap-around."""
+    h, w = g1.shape
+    y0, y1 = max(0, dy), min(h, h + dy)
+    x0, x1 = max(0, dx), min(w, w + dx)
+    if y1 - y0 < h // 2 or x1 - x0 < w // 2:
+        return float("inf")
+    return float(np.abs(g1[y0:y1, x0:x1] - g2[y0 - dy:y1 - dy, x0 - dx:x1 - dx]).mean())
+
+
+def shift(a: np.ndarray, dy: int, dx: int) -> np.ndarray:
+    """Move an image by (dy, dx), filling with its bottom-right colour."""
+    out = np.empty_like(a)
+    out[:] = a[-1, -1]
+    h, w = a.shape[:2]
+    out[max(0, dy):min(h, h + dy), max(0, dx):min(w, w + dx)] = a[max(0, -dy):min(h, h - dy), max(0, -dx):min(w, w - dx)]
+    return out
+
+
+def best_offset(ref: np.ndarray, ours: np.ndarray, reach: int = 32) -> tuple[int, int]:
+    """Shift of ours (dy, dx) within +-reach px that best lines it up with the
+    reference: searched at quarter size first, then refined at full size."""
+    g1, g2 = ref.mean(axis=2), ours.mean(axis=2)
+    q = 4
+    h, w = (g1.shape[0] // q) * q, (g1.shape[1] // q) * q
+    s1 = g1[:h, :w].reshape(h // q, q, w // q, q).mean(axis=(1, 3))
+    s2 = g2[:h, :w].reshape(h // q, q, w // q, q).mean(axis=(1, 3))
+    r = reach // q
+    cy, cx = min(((dy, dx) for dy in range(-r, r + 1) for dx in range(-r, r + 1)),
+                 key=lambda d: _shift_score(s1, s2, d[0], d[1], r))
+    cy, cx = cy * q, cx * q
+    return min(((cy + dy, cx + dx) for dy in range(-q, q + 1) for dx in range(-q, q + 1)),
+               key=lambda d: _shift_score(g1, g2, d[0], d[1], reach + q))
 
 
 def aa_mask(ref_lab: np.ndarray, ours_lab: np.ndarray, de: float) -> np.ndarray:
@@ -144,8 +166,8 @@ def aa_mask(ref_lab: np.ndarray, ours_lab: np.ndarray, de: float) -> np.ndarray:
     near_ours = np.zeros((h, w), bool)
     for dy in (-1, 0, 1):
         for dx in (-1, 0, 1):
-            o = np.roll(np.roll(ours_lab, dy, 0), dx, 1)
-            r = np.roll(np.roll(ref_lab, dy, 0), dx, 1)
+            o = shift(ours_lab, dy, dx)
+            r = shift(ref_lab, dy, dx)
             near_ref |= de2000(ref_lab, o) <= de
             near_ours |= de2000(ours_lab, r) <= de
     return near_ref & near_ours
@@ -197,7 +219,7 @@ def pixels(ref_img, ours_img, ref_words=None, ours_words=None) -> dict:
     h, w = max(a.shape[0], b.shape[0]), max(a.shape[1], b.shape[1])
     a, b = pad_to(a, h, w), pad_to(b, h, w)
     dy, dx = best_offset(a, b)
-    b = np.roll(np.roll(b, dy, 0), dx, 1)
+    b = shift(b, dy, dx)
     la, lb = to_lab(a), to_lab(b)
     de = de2000(la, lb)
     if ref_words is None:
@@ -279,7 +301,7 @@ def _rows(words: list[dict], gap: int = 4) -> list[dict]:
              "key": "".join(v["norm"] for v in sorted(r["words"], key=lambda v: v["x"]))} for r in rows]
 
 
-def text(ref_img, ours_img, ref_words=None, ours_words=None) -> dict:
+def text(ref_img, ours_img, ref_words=None, ours_words=None, ref_texts=None) -> dict:
     """Same words, in the same rows, with row heights within limits."""
     from collections import Counter
     rw = _real(ref_words if ref_words is not None else ocr_words(load(ref_img)))
@@ -290,11 +312,21 @@ def text(ref_img, ours_img, ref_words=None, ours_words=None) -> dict:
     # usually icons read as letters, so they only count as polish.
     import difflib
     a, b = "".join(r["key"] for r in rr), "".join(r["key"] for r in orr)
+    if ref_texts:
+        # The reference's own text nodes, in reading order, are exact: use them
+        # for the strings and keep OCR for row metrics only.
+        a = "".join("".join(ch for ch in t["text"].lower() if ch.isalnum())
+                    for t in sorted(ref_texts, key=lambda t: (round(t["y"] / 6), t["x"])))
     chunks = [(a[i1:i2], b[j1:j2]) for op, i1, i2, j1, j2 in
               difflib.SequenceMatcher(None, a, b, autojunk=False).get_opcodes() if op != "equal"]
     big = [c for c in chunks if max(len(c[0]), len(c[1])) > 3]
     missing = [c[0] for c in big if c[0]]
     extra = [c[1] for c in big if c[1]]
+    # The same text on both sides in a different order is a layout difference.
+    moved = sorted(set(missing) & set(extra))
+    missing = [m for m in missing if m not in moved]
+    extra = [e for e in extra if e not in moved]
+    big = [c for c in big if c[0] not in moved and c[1] not in moved]
     okeys = {r["key"]: r for r in orr}
     worst_px, matched = 0.0, 0
     for r in rr:
@@ -303,11 +335,11 @@ def text(ref_img, ours_img, ref_words=None, ours_words=None) -> dict:
             matched += 1
             worst_px = max(worst_px, abs(o["height"] - r["height"]))
     rows_differ = [r["text"] for r in rr if r["key"] not in okeys]
-    status = ("fail" if big else "polish" if chunks or len(rr) != len(orr)
+    status = ("fail" if big else "polish" if chunks or moved or len(rr) != len(orr)
               else grade(worst_px, THRESHOLDS["line_px"]))
     rc = Counter(w_["norm"] for w_ in rw)
     return {"status": status, "words": sum(rc.values()), "rows": len(rr), "rows_matched": matched,
-            "missing": missing[:12], "extra": extra[:12], "rows_differ": rows_differ[:8],
+            "missing": missing[:12], "extra": extra[:12], "moved": moved[:12], "rows_differ": rows_differ[:8],
             "line_height_px": round(worst_px, 1)}
 
 
@@ -327,7 +359,12 @@ def progress_curve(frames: list[tuple[float, Image.Image]], box=None) -> list[tu
 
 
 def motion(ref: dict | None, ours: dict | None, ref_curve=None, ours_curve=None) -> dict:
-    """ref/ours: {"start_ms", "end_ms"} or None for no motion."""
+    """ref/ours: {"start_ms", "end_ms"} or None for no motion. A change that
+    lands within two frames is a step, not an animation, on either side."""
+    def animated(m):
+        return m if m and m["end_ms"] - m["start_ms"] >= 34 else None
+
+    ref, ours = animated(ref), animated(ours)
     if not ref and not ours:
         return {"status": "pass", "note": "neither side moves"}
     if bool(ref) != bool(ours):
@@ -367,7 +404,7 @@ def layout(ref_sweep, ours_sweep) -> dict:
 
 
 def judge_step(ref_png, ours_png, ref_box=None, ours_box=None, scale=1.0, ref_motion=None, ours_motion=None,
-               ref_curve=None, ours_curve=None) -> dict:
+               ref_curve=None, ours_curve=None, ref_texts=None) -> dict:
     """All checks for one step; ref_png and ours_png are crops of the component at rest."""
     a, b = load(ref_png), load(ours_png)
     rw, ow = ocr_words(a), ocr_words(b)
@@ -375,7 +412,7 @@ def judge_step(ref_png, ours_png, ref_box=None, ours_box=None, scale=1.0, ref_mo
         "geometry": geometry(ref_box, ours_box, scale),
         "pixels": pixels(a, b, rw, ow),
         "colour": colours(a, b),
-        "text": text(a, b, rw, ow),
+        "text": text(a, b, rw, ow, ref_texts),
         "motion": motion(ref_motion, ours_motion, ref_curve, ours_curve),
     }
     checks["status"] = worst(*(c["status"] for c in checks.values() if isinstance(c, dict)))

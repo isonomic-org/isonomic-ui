@@ -29,6 +29,7 @@ import os
 import shutil
 import subprocess
 import sys
+import tempfile
 import time
 from pathlib import Path
 
@@ -38,6 +39,7 @@ from PIL import Image, ImageChops
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "runner/driver"))
 import qa_driver as Q  # noqa: E402
+import diff as D  # noqa: E402
 
 REF_URL = os.environ.get("PARITY_REF_URL", "http://127.0.0.1:5173")
 SPECS = HERE / "specs"
@@ -272,6 +274,15 @@ async def ref_act(pg, step: dict):
 
     if do == "click":
         await loc().click(timeout=3000)
+    elif do == "dblclick":
+        await loc().dblclick(timeout=3000)
+    elif do in ("press", "release"):
+        box = await loc().bounding_box(timeout=3000)
+        await pg.mouse.move(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2)
+        await (pg.mouse.down() if do == "press" else pg.mouse.up())
+    elif do == "scroll":
+        await loc().hover(timeout=3000)
+        await pg.mouse.wheel(step.get("dx", 0), step.get("dy", 0))
     elif do == "hover":
         await loc().hover(timeout=3000)
     elif do == "key":
@@ -331,24 +342,62 @@ class Recorder:
         return out
 
 
-def ours_target(step: dict) -> dict:
-    """Translate a parity step into the QA bridge's step format."""
+GALLERY_KEYS = {"Down": "down", "Up": "up", "Left": "left", "Right": "right", "Return": "enter",
+                "Enter": "enter", "space": "space", "Space": "space", "Escape": "escape", "Tab": "tab",
+                "Home": "home", "End": "end", "shift+Tab": "shift-tab", "BackSpace": "backspace",
+                "Backspace": "backspace", "Delete": "delete", "PageUp": "pageup", "PageDown": "pagedown"}
+
+
+def gallery_key(k: str) -> str:
+    return GALLERY_KEYS.get(k, k.replace("+", "-").lower())
+
+
+def ours_act(app: "Q.App", step: dict) -> tuple[bool, str, float | None]:
+    """Play one step through the gallery's own event dispatch (no OS input), so
+    the same step runs the same way on every platform. Returns (ok, note, input time)."""
     do = step["do"]
-    if do in ("click", "hover"):
-        t = step.get("ours") or step.get("target") or {}
-        if "text" in t:
-            # The QA bridge finds nodes by accessible name, not by drawn text.
-            t = {"contains": t["text"], **{k: v for k, v in t.items() if k in ("role", "index")}}
-        return {do: t}
+    if do in ("click", "hover", "press", "release", "dblclick", "scroll"):
+        tgt = dict(step.get("ours") or step.get("target") or {})
+        if "text" in tgt:
+            tgt = {"contains": tgt["text"]}
+        n = Q.find_node(app, tgt)
+        if n is None:
+            return False, f"nothing on screen matches {tgt}", None
+        x, y = Q.node_center(app, n)
+        app.send(f"move {x} {y}")
+        t = time.time()
+        if do == "click":
+            app.send(f"click {x} {y}")
+        elif do == "dblclick":
+            app.send(f"click {x} {y} 1")
+            app.send(f"click {x} {y} 2")
+        elif do == "press":
+            app.send(f"down {x} {y}")
+        elif do == "release":
+            app.send(f"up {x} {y}")
+        elif do == "scroll":
+            app.send(f"scroll {x} {y} {step.get('dx', 0)} {step.get('dy', 0)}")
+        return True, "", t
     if do == "key":
-        return {"key": step["key"]}
+        keys = step["key"] if isinstance(step["key"], list) else [step["key"]]
+        t = time.time()
+        for k in keys:
+            app.send(f"key {gallery_key(k)}")
+        return True, "", t
     if do == "type":
-        return {"type": step["text"]}
+        t = time.time()
+        app.send(f"type {step['text']}")
+        return True, "", t
     if do == "tabstart":
-        return {"tabstart": True}
+        app.send("blur")
+        app.settle()
+        t = time.time()
+        app.send("tabstart")
+        return True, "", t
     if do == "wait":
-        return {"wait": step["seconds"]}
-    raise ValueError(do)
+        time.sleep(float(step["seconds"]))
+        return True, "", None
+    return False, f"unknown action {do}", None
 
 
 def ours_snapshot(app: "Q.App", name: str, out: Path) -> dict:
@@ -377,19 +426,6 @@ def run_ours(slug: str, spec: dict, theme: str, width: int, out: Path) -> dict:
     res = {"side": "ours", "theme": theme, "width": width, "steps": []}
     app = Q.App(slug, theme, width, out)
     app._t_input = None
-    real_run = subprocess.run
-
-    def run_marked(args, *a, **k):  # note when the bridge actually sends input
-        if isinstance(args, list) and args[:1] == ["xdotool"] and len(args) > 1:
-            if "click" in args or args[1] in ("key", "type") or (args[1] == "mousemove" and app._hovering):
-                app._t_input = time.time()
-        return real_run(args, *a, **k)
-
-    class _Sub:
-        def __getattr__(self, n):
-            return run_marked if n == "run" else getattr(subprocess, n)
-    Q.subprocess = _Sub()
-    app._hovering = False
     try:
         app.set_theme(theme)  # the start-up flag alone does not reach every story
         time.sleep(float(spec.get("load_wait_ms", 600)) / 1000)
@@ -399,17 +435,12 @@ def run_ours(slug: str, spec: dict, theme: str, width: int, out: Path) -> dict:
         for i, step in enumerate(spec["steps"], 1):
             r = {"n": i, "name": step["name"]}
             t_action = time.time()
-            app._t_input = None
-            app._hovering = step["do"] == "hover"
-            if step["do"] == "tabstart":
-                app.send("blur")
-                app.settle()
-                app._t_input = time.time()
             try:
-                ok, note = Q.run_step(app, ours_target(step), ctx)
+                ok, note, t_in = ours_act(app, step)
             except Exception as e:  # noqa: BLE001
-                ok, note = False, f"error: {e}"
+                ok, note, t_in = False, f"error: {e}", None
             r["ok"], r["note"] = ok, note
+            app._t_input = t_in
             r["t_action"] = app._t_input or t_action
             remain = int(step.get("watch_ms", SETTLE_MS)) / 1000 - (time.time() - t_action)
             if remain > 0:
@@ -424,7 +455,6 @@ def run_ours(slug: str, spec: dict, theme: str, width: int, out: Path) -> dict:
         res["frame_count"] = len(frames)
     finally:
         app.close()
-        Q.subprocess = subprocess
     return res
 
 
@@ -446,7 +476,30 @@ def compare(slug: str, spec: dict, ref: dict, ours: dict) -> dict:
         except Exception:  # noqa: BLE001
             pass
         rm, om = r.get("motion"), o.get("motion")
+        checks = None
+        if r.get("shot") and o.get("shot"):
+            try:
+                checks = D.judge_step(r["shot"], o["shot"], r.get("box"), o.get("box"), 1.0, rm, om,
+                                      ref_texts=r.get("texts"))
+                heat = checks["pixels"].pop("heatmap", None)
+                if heat is not None:
+                    hp = Path(o["shot"]).with_name(f"{i + 1:02d}-heat.png")
+                    heat.save(hp)
+                    checks["pixels"]["heatmap"] = str(hp)
+            except Exception as e:  # noqa: BLE001
+                checks = {"status": "fail", "error": str(e)[:200]}
+        if checks is not None:
+            if not (r.get("ok") and o.get("ok")):
+                checks["status"] = "fail"
+            rf, of = r.get("focus"), o.get("focus")
+            if step["do"] in ("key", "tabstart"):
+                rw = set(((rf or {}).get("name") or "").lower().replace(",", " ").split())
+                ow = set(((of or {}).get("name") or "").lower().replace(",", " ").split())
+                same = bool(rw and ow and (rw <= ow or ow <= rw)) or (not rf and not of)
+                checks["focus"] = {"status": "pass" if same else "fail", "ref": rf, "ours": of}
+                checks["status"] = D.worst(checks["status"], checks["focus"]["status"])
         steps.append({
+            "checks": checks,
             "n": i + 1, "name": step["name"], "do": step["do"],
             "ref_ok": r.get("ok"), "ours_ok": o.get("ok"), "ref_note": r.get("note"), "ours_note": o.get("note"),
             "ref_box": r.get("box"), "ours_box": o.get("box"),
@@ -478,6 +531,50 @@ def side_by_side(a: Image.Image, b: Image.Image, dest: Path) -> str:
     return str(dest)
 
 
+# ---------------------------------------------------------------- width sweep
+
+
+def signature(box) -> object:
+    """What counts as one layout: the component's height, to 4 px. Wrapping,
+    collapsing and stacking all change it; plain stretching does not."""
+    return None if not box else round(box[3] - box[1]) // 4
+
+
+async def sweep_reference(slug: str, spec: dict, widths: list[int]) -> list[tuple[int, object]]:
+    from io import BytesIO
+    from playwright.async_api import async_playwright
+    out = []
+    async with async_playwright() as p:
+        b = await p.chromium.launch(executable_path=os.environ.get("PARITY_BROWSER") or None,
+                                    args=["--no-sandbox", "--font-render-hinting=none"])
+        pg = await b.new_page(viewport={"width": widths[0], "height": REC_H}, device_scale_factor=1)
+        await pg.goto(f"{REF_URL}/?c={spec.get('reference', slug)}&theme=light")
+        await pg.wait_for_function("window.__ready === true")
+        await pg.evaluate("document.fonts.ready")
+        for w in widths:
+            await pg.set_viewport_size({"width": w, "height": REC_H})
+            await pg.wait_for_timeout(120)
+            img = Image.open(BytesIO(await pg.screenshot())).convert("RGB")
+            out.append((w, signature(Q.content_box(img))))
+        await b.close()
+    return out
+
+
+def sweep_ours(slug: str, spec: dict, widths: list[int]) -> list[tuple[int, object]]:
+    out = []
+    app = Q.App(slug, "light", widths[0], Path(tempfile.mkdtemp()))
+    try:
+        time.sleep(float(spec.get("load_wait_ms", 600)) / 1000)
+        for w in widths:
+            app.send(f"size {w} {REC_H}")
+            app.settle()
+            img = app.grab()
+            out.append((w, signature(Q.content_box(img.crop((0, 0, min(w, img.width), REC_H)))) if img else None))
+    finally:
+        app.close()
+    return out
+
+
 # ---------------------------------------------------------------- main
 
 def main():
@@ -488,7 +585,30 @@ def main():
     r.add_argument("--out", default=str(HERE.parent / "out-parity"))
     r.add_argument("--themes", nargs="+", default=["light", "dark"])
     r.add_argument("--widths", nargs="+", type=int, default=[960])
+    sw = sub.add_parser("sweep", help="find layout breakpoints on both sides by stepping the width")
+    sw.add_argument("slugs", nargs="+")
+    sw.add_argument("--out", default=str(HERE.parent / "out-parity"))
+    sw.add_argument("--from", dest="lo", type=int, default=320)
+    sw.add_argument("--to", dest="hi", type=int, default=1600)
+    sw.add_argument("--step", type=int, default=8)
     a = ap.parse_args()
+    if a.cmd == "sweep":
+        Q.ensure_display()
+        Q.ensure_a11y()
+        os.environ["DISPLAY"] = Q.DISPLAY
+        for slug in a.slugs:
+            spec = yaml.safe_load((SPECS / f"{slug}.yaml").read_text())
+            widths = list(range(a.lo, a.hi + 1, a.step))
+            Q.log(f"== {slug}: width sweep {a.lo}-{a.hi} by {a.step}")
+            ref = asyncio.run(sweep_reference(slug, spec, widths))
+            ours = sweep_ours(slug, spec, widths)
+            res = {"slug": slug, "ref": ref, "ours": ours, "layout": D.layout(ref, ours)}
+            dest = Path(a.out) / slug
+            dest.mkdir(parents=True, exist_ok=True)
+            (dest / "sweep.json").write_text(json.dumps(res, indent=1, default=str))
+            lay = res["layout"]
+            Q.log(f"   {lay['status']}: reference breaks at {lay['ref']}, ours at {lay['ours']}")
+        return
     Q.ensure_display()
     Q.ensure_a11y()
     os.environ["DISPLAY"] = Q.DISPLAY
