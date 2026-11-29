@@ -56,6 +56,31 @@ fn open_view<V: Render>(
     })
 }
 
+fn open_window_with<V: Render>(
+    cx: &mut TestAppContext,
+    build: impl FnOnce(&mut Window, &mut isonomic_ui::App) -> Entity<V> + 'static,
+) -> WindowHandle<Root> {
+    cx.update(isonomic_ui::init);
+    cx.update(|cx| {
+        let bounds = Bounds {
+            origin: Point::default(),
+            size: size(px(1000.), px(700.)),
+        };
+        isonomic_ui::open_window(
+            WindowOptions {
+                window_bounds: Some(WindowBounds::Windowed(bounds)),
+                ..Default::default()
+            },
+            cx,
+            build,
+        )
+        .expect("open test window")
+        .0
+        .downcast::<Root>()
+        .expect("Base Root")
+    })
+}
+
 #[isonomic_ui::test]
 fn tab_reaches_the_diff_paragraph_and_it_is_named(cx: &mut TestAppContext) {
     let window = open(cx);
@@ -737,4 +762,75 @@ fn the_voice_answer_parts_light_up_as_tab_reaches_them(cx: &mut TestAppContext) 
     })
     .unwrap();
     assert_eq!(hot(cx), Some(1));
+}
+
+struct BoardHarness {
+    board: Entity<isonomic_ui_extra::task_board::TaskBoard>,
+}
+
+impl Render for BoardHarness {
+    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+        div().size_full().p_4().child(self.board.clone())
+    }
+}
+
+#[isonomic_ui::test]
+fn task_cards_move_between_columns_and_open_from_the_keyboard(cx: &mut TestAppContext) {
+    use isonomic_ui::assets::IconName as AssetIcon;
+    use isonomic_ui_extra::task_board::{BoardStatus, BoardTask, TaskBoard};
+
+    let slot = std::rc::Rc::new(std::cell::RefCell::new(None));
+    let keep = slot.clone();
+    let window = open_window_with(cx, move |window, cx| {
+        let board = cx.new(|cx| {
+            TaskBoard::new("kb", window, cx)
+                .statuses(vec![
+                    BoardStatus::new("todo", "Todo", AssetIcon::Checkbox),
+                    BoardStatus::new("done", "Done", AssetIcon::CheckboxChecked),
+                ])
+                .tasks(vec![BoardTask::new("a", "T-1", "Write it", "todo")])
+        });
+        *keep.borrow_mut() = Some(board.clone());
+        cx.new(|_| BoardHarness { board })
+    });
+    let board = slot.borrow().clone().expect("board built");
+    let press = |key: &str, cx: &mut TestAppContext| {
+        cx.update_window(window.into(), |_, window, cx| {
+            window.press(key, cx);
+            window.render_frame(cx);
+        })
+        .unwrap();
+        cx.run_until_parked();
+    };
+    let status = |cx: &mut TestAppContext| {
+        cx.update(|cx| board.read(cx).all_tasks()[0].status().to_string())
+    };
+    cx.update_window(window.into(), |_, window, cx| {
+        window.render_frame(cx);
+        window.focus_next(cx);
+        window.render_frame(cx);
+    })
+    .unwrap();
+    let mut presses = 0;
+    while status(cx) != "done" {
+        presses += 1;
+        assert!(presses < 12, "Tab never reached the card");
+        press("tab", cx);
+        press("alt-right", cx);
+    }
+    press("alt-right", cx);
+    assert_eq!(status(cx), "done", "there is no column after Done");
+    press("alt-left", cx);
+    assert_eq!(status(cx), "todo");
+    press("enter", cx);
+    assert_eq!(
+        cx.update(|cx| board.read(cx).opened().cloned()).as_deref(),
+        Some("a")
+    );
+    cx.update_window(window.into(), |_, window, _| {
+        assert!(window.try_find_by_label("T-1 details").is_some());
+    })
+    .unwrap();
+    press("escape", cx);
+    assert_eq!(cx.update(|cx| board.read(cx).opened().cloned()), None);
 }
