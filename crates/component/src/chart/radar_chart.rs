@@ -31,7 +31,7 @@ use super::{ChartAppear, HOVER_DOT_SIZE, HOVER_HALO_SIZE, TooltipContent, caller
 const HALF_PI: f32 = PI / 2.;
 
 /// The default extra gap (in pixels) between the outer grid ring and the labels.
-const DEFAULT_LABEL_GAP: f32 = 10.;
+const DEFAULT_LABEL_GAP: f32 = 12.;
 
 /// The default number of concentric grid rings.
 const DEFAULT_GRID_LEVELS: usize = 4;
@@ -332,7 +332,7 @@ where
 
     /// Set the fill color of the most recently added series.
     ///
-    /// Defaults to the series stroke color with 0.3 opacity.
+    /// Defaults to the series stroke color with 0.2 opacity.
     pub fn fill(mut self, fill: impl Into<Background>) -> Self {
         self.fills.push(fill.into());
         self
@@ -588,9 +588,41 @@ where
         let center_y = bounds.size.height.as_f32() / 2.;
         let scale = self.scale(outer_radius);
 
-        // Draw grid rings and spokes
+        // Draw grid rings and spokes over a fine grain of dots inside the
+        // outer ring.
         if self.grid {
             let stroke = cx.theme().chart_grid;
+            let grain = cx.theme().foreground.opacity(0.15);
+            let corners: Vec<Point<f32>> = (0..n)
+                .map(|ix| spoke_point(point(center_x, center_y), outer_radius, ix, n))
+                .collect();
+            let inside = |p: Point<f32>| {
+                n > 2
+                    && (0..n).all(|ix| {
+                        let (a, b) = (corners[ix], corners[(ix + 1) % n]);
+                        (b.x - a.x) * (p.y - a.y) - (b.y - a.y) * (p.x - a.x) >= 0.
+                    })
+            };
+            let mut y = 4.;
+            while y < bounds.size.height.as_f32() {
+                let mut x = 4.;
+                while x < bounds.size.width.as_f32() {
+                    if inside(point(x, y)) {
+                        window.paint_quad(
+                            gpui::fill(
+                                Bounds::new(
+                                    bounds.origin + point(px(x - 0.75), px(y - 0.75)),
+                                    gpui::size(px(1.5), px(1.5)),
+                                ),
+                                grain,
+                            )
+                            .corner_radii(px(0.75)),
+                        );
+                    }
+                    x += 8.;
+                }
+                y += 8.;
+            }
 
             for level in 1..=self.grid_levels {
                 let radius = outer_radius * level as f32 / self.grid_levels as f32;
@@ -618,28 +650,31 @@ where
             }
         }
 
-        // Draw series. They grow out of the center as the chart appears.
+        // Draw series. They fade in, settling from nine tenths of their size,
+        // as the chart appears.
         let appear = self.appear.get().progress();
+        let settle = 0.9 + 0.1 * appear;
         for (i, value_fn) in self.values.iter().enumerate() {
-            let stroke = self.series_stroke(i, cx);
+            let full = self.series_stroke(i, cx);
+            let stroke = full.opacity(full.a * appear);
             let fill = self
                 .fills
                 .get(i)
                 .copied()
-                .unwrap_or_else(|| stroke.opacity(0.3).into());
+                .unwrap_or_else(|| full.opacity(0.2 * appear).into());
 
             let scale = scale.clone();
             let value_fn = value_fn.clone();
             let mut line = RadialLine::new()
                 .data(&self.data)
                 .angle(move |_, i| Some(i as f32 * angle_step))
-                .radius(move |d, _| scale.tick(&value_fn(d)).map(|r| r * appear))
+                .radius(move |d, _| scale.tick(&value_fn(d)).map(|r| r * settle))
                 .closed()
                 .fill(fill)
                 .stroke(stroke)
-                .stroke_width(2.);
+                .stroke_width(1.75);
             if self.dot {
-                line = line.dot().dot_size(8.).dot_fill(stroke);
+                line = line.dot().dot_size(7.).dot_fill(stroke);
             }
             line.paint(&bounds, window);
         }
@@ -649,19 +684,19 @@ where
         if let Some(target) = &self.target {
             let stroke = self
                 .target_stroke
-                .unwrap_or(cx.theme().foreground.opacity(0.6));
+                .unwrap_or(cx.theme().foreground.opacity(0.45));
             let points: Vec<Point<f32>> = self
                 .data
                 .iter()
                 .enumerate()
                 .filter_map(|(ix, d)| {
-                    let radius = scale.tick(&target(d))? * appear;
+                    let radius = scale.tick(&target(d))? * settle;
                     Some(spoke_point(center, radius, ix, n))
                 })
                 .collect();
             if points.len() == n && n > 1 {
                 let at = |p: Point<f32>| bounds.origin + point(px(p.x), px(p.y));
-                let mut path = PathBuilder::stroke(px(1.5)).dash_array(&[px(4.), px(3.)]);
+                let mut path = PathBuilder::stroke(px(1.25)).dash_array(&[px(4.), px(4.)]);
                 path.move_to(at(points[0]));
                 for p in &points[1..] {
                     path.line_to(at(*p));
@@ -682,7 +717,7 @@ where
             for (ix, d) in self.data.iter().enumerate() {
                 let radii: Vec<f32> = members(d)
                     .iter()
-                    .map(|v| scale.tick(v).unwrap_or(0.) * appear)
+                    .map(|v| scale.tick(v).unwrap_or(0.) * settle)
                     .collect();
                 let nudges = dot_nudges(&radii, DOT + 1.);
                 let angle = ix as f32 * angle_step - HALF_PI;
@@ -692,7 +727,10 @@ where
                     let on = spoke_point(center, *radius, ix, n);
                     let c = point(on.x + across.x * nudge, on.y + across.y * nudge);
                     let color = self.member_colors.get(m).copied().unwrap_or(fallback);
-                    for (size, fill) in [(DOT + 2., ring), (DOT, color)] {
+                    for (size, fill) in [
+                        (DOT + 2., ring.opacity(ring.a * appear)),
+                        (DOT, color.opacity(color.a * appear)),
+                    ] {
                         let ring: Vec<Point<Pixels>> = (0..14)
                             .map(|step| {
                                 let a = step as f32 / 14. * TAU;
