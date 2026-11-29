@@ -375,7 +375,7 @@ impl<M: InputModeKind> Element for EditorScrollbar<M> {
             return (Vec::new(), None);
         };
         // Marks follow the track the theme gives the scrollbar.
-        let ruler = layout_overview_ruler(state, &snapshot, Scrollbar::themed_track_width(cx));
+        let ruler = layout_overview_ruler(state, &snapshot, Scrollbar::track_width(cx));
         let scroll_handle = state.scroll_handle.clone();
 
         if scroll_handle.offset() != snapshot.cursor_scroll_offset {
