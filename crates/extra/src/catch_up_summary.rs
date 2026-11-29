@@ -10,6 +10,7 @@
 
 use std::rc::Rc;
 
+use isonomic_ui::component::PressTintExt as _;
 use isonomic_ui::component::TextRole as _;
 use isonomic_ui::component::{
     ActiveTheme as _, Icon, IconName, Sizable as _, StyledExt as _, button::Button, h_flex, v_flex,
@@ -213,6 +214,8 @@ impl RenderOnce for CatchUpSummary {
                 .gap_3()
                 .py_1()
                 .cursor_pointer()
+                .rounded(px(4.))
+                .press_tint(cx)
                 .text_caption()
                 .text_color(quiet)
                 .role(Role::Button)
@@ -331,6 +334,7 @@ impl RenderOnce for CatchUpSummary {
                     .px_4()
                     .py_2p5()
                     .cursor_pointer()
+                    .press_tint(cx)
                     .border_b_1()
                     .border_color(line)
                     .role(Role::Button)

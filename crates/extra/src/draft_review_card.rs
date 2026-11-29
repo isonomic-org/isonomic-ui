@@ -529,6 +529,7 @@ impl Render for DraftReviewCard {
                     .font_medium()
                     .underline()
                     .cursor_pointer()
+                    .active(|this| this.opacity(0.7))
                     .on_click(move |_, _, cx| cx.open_url(&url))
                     .child(label)
             });

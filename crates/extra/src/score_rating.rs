@@ -204,6 +204,7 @@ impl RenderOnce for ScoreRating {
                     .when(left, |this| this.left_0())
                     .when(!left, |this| this.right_0())
                     .cursor_pointer()
+                    .hover(|this| this.opacity(0.85))
                     .role(Role::RadioButton)
                     .aria_label(format!("Rate {}", spoken_score(value, self.max)))
                     .on_click(move |_, window, cx| {

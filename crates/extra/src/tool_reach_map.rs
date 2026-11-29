@@ -11,6 +11,7 @@
 
 use std::rc::Rc;
 
+use isonomic_ui::component::PressTintExt as _;
 use isonomic_ui::component::TextRole as _;
 use isonomic_ui::component::{
     ActiveTheme as _, Icon, IconName, Sizable as _, StyledExt as _,
@@ -261,6 +262,7 @@ impl RenderOnce for ToolReachMap {
                 .border_color(if active { ink } else { line })
                 .when(active, |this| this.bg(chip))
                 .cursor_pointer()
+                .when(!active, |this| this.press_tint(cx))
                 .text_caption()
                 .aria_selected(active)
                 .on_click(move |_, window, cx| {
@@ -315,6 +317,7 @@ impl RenderOnce for ToolReachMap {
                             })
                             .bg(tint)
                             .cursor_pointer()
+                            .press_tint_on(tint, cx)
                             .role(Role::Button)
                             .aria_label(format!(
                                 "{}, {}",

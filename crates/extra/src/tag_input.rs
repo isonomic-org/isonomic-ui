@@ -509,6 +509,8 @@ impl Render for TagInput {
                     .border_1()
                     .border_color(edge)
                     .bg(fill)
+                    // The field reads as text: a press anywhere lands in it.
+                    .cursor_text()
                     .on_mouse_down(
                         MouseButton::Left,
                         cx.listener(|this, _, window, cx| {

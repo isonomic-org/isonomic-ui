@@ -9,6 +9,7 @@
 //! at the foot sends a note into the stream; typing @ opens a picker of
 //! participants, and Up, Down and Enter choose one.
 
+use isonomic_ui::component::PressTintExt as _;
 use isonomic_ui::component::TextRole as _;
 use isonomic_ui::component::{
     ActiveTheme as _, Icon, IconName, Sizable as _, StyledExt as _,
@@ -359,6 +360,7 @@ impl Render for AgentMessageStream {
                     .border_color(if active { ink } else { line })
                     .when(active, |this| this.bg(chip))
                     .cursor_pointer()
+                    .when(!active, |this| this.press_tint(cx))
                     .text_caption()
                     .aria_selected(active)
                     .role(Role::Tab)
@@ -489,6 +491,7 @@ impl Render for AgentMessageStream {
                         .py_1()
                         .rounded(px(4.))
                         .cursor_pointer()
+                        .when(ix != picked, |this| this.press_tint(cx))
                         .when(ix == picked, |this| this.bg(chip))
                         .aria_selected(ix == picked)
                         .on_click(cx.listener(move |this, _, window, cx| {

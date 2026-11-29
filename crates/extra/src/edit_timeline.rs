@@ -11,6 +11,7 @@
 
 use std::{cell::Cell, rc::Rc};
 
+use isonomic_ui::component::PressTintExt as _;
 use isonomic_ui::component::TextRole as _;
 use isonomic_ui::component::{
     ActiveTheme as _, Icon, IconName, Sizable as _, StyledExt as _,
@@ -252,6 +253,7 @@ impl RenderOnce for EditTimeline {
                             .when(future, |this| this.opacity(0.2))
                             .when(is_selected, |this| this.border_2().border_color(ink))
                             .cursor_pointer()
+                            .press_tint_on(author_color(&edit.by), cx)
                             .role(Role::Button)
                             .aria_label(format!(
                                 "{} at {}: {}, +{} -{}",

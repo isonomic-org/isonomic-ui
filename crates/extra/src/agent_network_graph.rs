@@ -14,6 +14,7 @@
 
 use std::rc::Rc;
 
+use isonomic_ui::component::PressTintExt as _;
 use isonomic_ui::component::TextRole as _;
 use isonomic_ui::component::{
     ActiveTheme as _, Icon, IconName, Sizable as _, StyledExt as _, ThemeStyled as _, h_flex,
@@ -369,6 +370,8 @@ impl RenderOnce for AgentNetworkGraph {
                     .items_center()
                     .gap_1()
                     .cursor_pointer()
+                    .rounded(px(8.))
+                    .press_tint(cx)
                     .when(!near, |this| this.opacity(0.35))
                     .role(Role::Button)
                     .aria_label(format!(

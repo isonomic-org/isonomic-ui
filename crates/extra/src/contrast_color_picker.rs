@@ -10,6 +10,7 @@
 
 use std::rc::Rc;
 
+use isonomic_ui::component::PressTintExt as _;
 use isonomic_ui::component::TextRole as _;
 use isonomic_ui::component::{
     ActiveTheme as _, Icon, IconName, Sizable as _, StyledExt as _, h_flex, v_flex,
@@ -187,6 +188,7 @@ impl RenderOnce for ContrastColorPicker {
                         .border_color(if focused && main { ring } else { ink })
                 })
                 .cursor_pointer()
+                .press_tint_on(color, cx)
                 .aria_label(format!(
                     "{}{name}, contrast {ratio:.1} to 1, {}",
                     if main { "" } else { "Use again: " },

@@ -12,6 +12,7 @@
 
 use std::rc::Rc;
 
+use isonomic_ui::component::PressTintExt as _;
 use isonomic_ui::component::TextRole as _;
 use isonomic_ui::component::{ActiveTheme as _, StyledExt as _, h_flex, v_flex};
 use isonomic_ui::{
@@ -227,6 +228,8 @@ impl RenderOnce for SequenceDiagram {
                     .flex()
                     .justify_center()
                     .cursor_pointer()
+                    .rounded(px(4.))
+                    .press_tint(cx)
                     .role(Role::Button)
                     .aria_label(format!("{} to {}: {}", m.from, m.to, m.label))
                     .aria_selected(is_selected)

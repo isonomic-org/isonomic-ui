@@ -3,6 +3,8 @@
 
 use std::collections::HashSet;
 
+use isonomic_ui::base::PressableExt as _;
+use isonomic_ui::component::PressTintExt as _;
 use isonomic_ui::component::{
     ActiveTheme, Icon, IconName, Sizable, StyledExt,
     avatar::Avatar,
@@ -167,6 +169,9 @@ impl CollapsibleStory {
             .id(key)
             .w_full()
             .items_center()
+            .rounded(px(4.))
+            .pressable(true)
+            .press_tint(cx)
             .on_click(cx.listener(move |this, _, _, cx| this.toggle(key, cx)))
     }
 
