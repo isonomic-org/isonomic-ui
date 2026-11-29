@@ -32,6 +32,7 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 import time
 from pathlib import Path
 
@@ -925,7 +926,7 @@ def check(app: App, c: dict, before, after) -> tuple[bool, str]:
 def ocr(img) -> str:
     if img is None or not shutil.which("tesseract"):
         return ""
-    tmp = Path("/tmp/qa-ocr.png")
+    tmp = Path(tempfile.gettempdir()) / "qa-ocr.png"
     big = img.resize((img.width * 2, img.height * 2))
     big.save(tmp)
     r = subprocess.run(["tesseract", str(tmp), "-", "--psm", "11"], capture_output=True, text=True)
