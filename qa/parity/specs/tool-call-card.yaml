@@ -1,0 +1,20 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Parity script: tool call card and group against the reference.
+component: tool-call-card
+reference: tool-call-card
+ref_root: ".ui-tcl-group"
+load_wait_ms: 300
+steps:
+  - {name: the last call runs then fails, do: wait, seconds: 4.2, watch_ms: 2200}
+  - {name: fold the group, do: click, ref: {role: button, name: "Used 3 tools"}, ours: {contains: "Used 3 tools"}}
+  - {name: unfold the group, do: click, ref: {role: button, name: "Used 3 tools"}, ours: {contains: "Used 3 tools"}}
+  - {name: point at the first call, do: hover, ref: {role: button, name: "ledger.search"}, ours: {contains: "ledger.search"}}
+  - {name: open the first call, do: click, ref: {role: button, name: "ledger.search"}, ours: {contains: "ledger.search"}}
+  - {name: copy its arguments, do: click, ref: {role: button, name: "Copy arguments"}, ours: {name: "Copy"}}
+  - {name: close the first call, do: click, ref: {role: button, name: "ledger.search"}, ours: {contains: "ledger.search"}}
+  - {name: retry the failed call, do: click, ref: {role: button, name: "Retry"}, ours: {name: "Retry"}, watch_ms: 2000}
+  - {name: the retry succeeds, do: wait, seconds: 3.0, watch_ms: 2200}
+  - {name: first Tab stop, do: tabstart}
+  - {name: second Tab stop, do: key, key: Tab}
+  - {name: Enter on the focused call, do: key, key: Return}
