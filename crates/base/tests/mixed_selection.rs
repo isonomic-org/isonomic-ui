@@ -17,7 +17,7 @@ use isonomic_ui_base::{
 
 const ROW: f32 = 40.;
 /// What the three rows copy as, top to bottom.
-const READS: &str = "First line\nMiddle line\n\nLast line";
+const READS: &str = "First line\nMiddle line\nLast line";
 /// Blank space over the text.
 const GAP: f32 = 40.;
 
@@ -124,10 +124,28 @@ fn dragging_up_copies_the_same_order(cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
-fn a_drag_over_blank_space_selects_nothing_however_far_it_ends(cx: &mut TestAppContext) {
+fn a_drag_between_blank_points_selects_the_lines_between(cx: &mut TestAppContext) {
     let cx = open(cx);
-    for end in [GAP + 3. * ROW + 20., GAP + 3. * ROW + 100., 590.] {
-        let text = drag(point(px(200.), px(10.)), point(px(200.), px(end)), cx);
-        assert_eq!(text, "", "ending at {end}");
-    }
+    // Straight down the blank right edge, from over the text to under it.
+    let text = drag(point(px(398.), px(4.)), point(px(398.), px(590.)), cx);
+    assert_eq!(text, READS);
+    // And back up, ending over the text again.
+    let text = drag(point(px(398.), px(590.)), point(px(398.), px(4.)), cx);
+    assert_eq!(text, READS);
+}
+
+#[gpui::test]
+fn a_drag_that_covers_no_whole_line_selects_nothing(cx: &mut TestAppContext) {
+    let cx = open(cx);
+    // Within the blank space over the text.
+    assert_eq!(
+        drag(point(px(200.), px(4.)), point(px(200.), px(30.)), cx),
+        ""
+    );
+    // Within the blank space under it.
+    let below = GAP + 3. * ROW + 20.;
+    assert_eq!(
+        drag(point(px(200.), px(below)), point(px(200.), px(590.)), cx),
+        ""
+    );
 }
