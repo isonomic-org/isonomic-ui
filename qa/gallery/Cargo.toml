@@ -13,3 +13,4 @@ path = "src/main.rs"
 [dependencies]
 isonomic-ui.workspace = true
 isonomic-ui-gallery.workspace = true
+isonomic-ui-extra.workspace = true

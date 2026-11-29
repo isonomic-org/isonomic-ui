@@ -94,8 +94,7 @@ async def reference(slug: str, spec: dict, theme: str, width: int, pairs_for) ->
                                     args=["--no-sandbox", "--font-render-hinting=none"])
         pg = await b.new_page(viewport={"width": width, "height": P.REC_H}, device_scale_factor=P.SCALE,
                               color_scheme="dark" if theme == "dark" else "light")
-        await pg.goto(f"{P.REF_URL}/?c={spec.get('reference', slug)}&theme={theme}")
-        await pg.wait_for_function("window.__ready === true")
+        await P.open_reference(pg, spec, slug, theme)
         await pg.evaluate("document.fonts.ready")
         await pg.wait_for_timeout(int(spec.get("load_wait_ms", 600)))
         park = (width - 4, P.REC_H - 4)
@@ -142,7 +141,7 @@ async def reference(slug: str, spec: dict, theme: str, width: int, pairs_for) ->
 
 def ours(slug: str, spec: dict, theme: str, width: int, outdir: Path, pairs) -> dict:
     out = {"crops": {}, "tabs": []}
-    app = Q.App(slug, theme, width, outdir)
+    app = Q.App(spec.get("story", slug), theme, width, outdir)
     try:
         app.set_theme(theme)
         time.sleep(float(spec.get("load_wait_ms", 600)) / 1000)
@@ -179,7 +178,7 @@ def ours(slug: str, spec: dict, theme: str, width: int, outdir: Path, pairs) -> 
 
 
 def ours_rest(slug: str, spec: dict, theme: str, width: int, outdir: Path) -> dict:
-    app = Q.App(slug, theme, width, outdir)
+    app = Q.App(spec.get("story", slug), theme, width, outdir)
     try:
         app.set_theme(theme)
         time.sleep(float(spec.get("load_wait_ms", 600)) / 1000)

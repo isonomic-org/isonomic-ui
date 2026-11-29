@@ -5957,6 +5957,7 @@ name = "qa-gallery"
 version = "0.1.0"
 dependencies = [
  "isonomic-ui",
+ "isonomic-ui-extra",
  "isonomic-ui-gallery",
 ]
 
