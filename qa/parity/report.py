@@ -184,6 +184,7 @@ def build(out_dir: Path, origins: dict | None = None) -> Path:
                     sec.append(f"<figure class=vs><figcaption>Reference · ours · difference (red)</figcaption>"
                                f"<img src='{img64(s['_vs'])}'></figure>")
                 sec.append("</div>")
+        sec.append(states_html(out_dir / slug))
         sec.append("</section>")
         parts.append("".join(sec))
 
@@ -292,6 +293,40 @@ def parts_table(c: dict) -> str:
                    f"<td>{r['ref'][0]} × {r['ref'][1]}</td><td>{r['ours'][0]} × {r['ours'][1]}</td>"
                    f"<td>{mv}</td><td>{r.get('colour_de', '—')}</td></tr>")
     return "".join(out) + "</table>"
+
+
+def states_html(slug_dir: Path) -> str:
+    """The state matrix runs of one component (states.py), if any."""
+    out = []
+    for p in sorted(slug_dir.glob("states-*/states.json")):
+        d = json.loads(p.read_text())
+        out.append(f"<h3>States, {d['theme']} theme, {d['width']} px wide "
+                   f"<span class='tag v-{d['status']}'>{VERDICT.get(d['status'], d['status'])}</span></h3>")
+        out.append("<table class=parts><tr><th>Part</th><th></th><th>Cursor</th><th>Hover</th><th>Pressed</th></tr>")
+        for r in d["parts"]:
+            cells = []
+            for s in ("hover", "pressed"):
+                v = r["states"].get(s)
+                cells.append("<td>—</td>" if not v else
+                             f"<td class=v-{v['status']}>{VERDICT.get(v['status'], '')}"
+                             f"{' · ' + html.escape(v['note']) if v.get('note') else ''}"
+                             f" <small>(ΔE {v.get('colour_de', '—')})</small></td>")
+            out.append(f"<tr><td>{html.escape(r['name'])}</td><td class=v-{r['status']}>{VERDICT.get(r['status'], '')}</td>"
+                       f"<td>{html.escape(str(r.get('cursor') or '—'))}</td>{''.join(cells)}</tr>")
+        out.append("</table>")
+        bad = [r for r in d["parts"] if r["status"] == "fail" and r.get("image") and Path(r["image"]).exists()]
+        for r in bad[:8]:
+            out.append(f"<figure class=vs><figcaption>{html.escape(r['name'])}: rest, hover, pressed. "
+                       f"Reference on top, ours below</figcaption><img src='{img64(r['image'], 560)}'></figure>")
+        t = d["tabs"]
+        out.append("<table class=parts><tr><th>Tab</th><th>Reference focuses</th><th>Ours focuses</th><th>Focus ring</th></tr>")
+        for st in t["steps"]:
+            cls = "" if st["same"] else " class=v-fail"
+            out.append(f"<tr{cls}><td>{st['n']}</td><td>{html.escape(st['ref'] or '—')}</td>"
+                       f"<td>{html.escape(st['ours'] or '—')}</td>"
+                       f"<td>{VERDICT.get(st.get('focus_ring'), '—')}</td></tr>")
+        out.append("</table>")
+    return "".join(out)
 
 
 def box(b):
