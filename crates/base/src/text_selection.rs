@@ -309,9 +309,16 @@ impl TextSelectionRegistration {
         self
     }
 
-    /// Uses the order of the TextViews in a complete painted frame. A cached
-    /// view keeps that order while only some of its siblings paint again.
-    pub(crate) fn in_paint_order(mut self) -> Self {
+    /// Numbers this participant by where it paints in a complete frame,
+    /// among every other participant that does the same: TextViews,
+    /// SelectableText without an explicit order, and any registration that
+    /// calls this. A cached view keeps its number while only some of its
+    /// siblings paint again. Pair it with [`Self::with_rendered_element`] so
+    /// a frame replayed from cache keeps the participant.
+    ///
+    /// Use this or [`Self::with_document_order`], not both in one window:
+    /// explicit numbers are not merged with paint-order numbers.
+    pub fn in_paint_order(mut self) -> Self {
         self.paint_order = true;
         self
     }
