@@ -17,7 +17,7 @@
 use std::rc::Rc;
 
 use isonomic_ui::assets::IconName as CatalogIcon;
-use isonomic_ui::base::TestSupportExt as _;
+use isonomic_ui::base::{PressableExt as _, TestSupportExt as _};
 use isonomic_ui::component::{
     ActiveTheme as _, Disableable as _, Icon, IconName, Selectable as _, Sizable as _,
     StyledExt as _, TextRole as _,
@@ -452,6 +452,7 @@ impl RenderOnce for ArtifactPanel {
                         .small()
                         .icon(IconName::ChevronLeft)
                         .disabled(shown == 0)
+                        .pressable(shown > 0)
                         .tooltip("Older version")
                         .accessibility_label("Older version")
                         .on_click(move |_, window, cx| {
@@ -477,6 +478,7 @@ impl RenderOnce for ArtifactPanel {
                         .small()
                         .icon(IconName::ChevronRight)
                         .disabled(shown >= last)
+                        .pressable(shown < last)
                         .tooltip("Newer version")
                         .accessibility_label("Newer version")
                         .on_click(move |_, window, cx| {
@@ -512,6 +514,7 @@ impl RenderOnce for ArtifactPanel {
                     .ghost()
                     .small()
                     .icon(Icon::new(CatalogIcon::Download))
+                    .pressable(true)
                     .tooltip("Download")
                     .accessibility_label(format!("Download {}", request.file_name))
                     .on_click(move |_, window, cx| handler(&request, window, cx))
@@ -521,6 +524,7 @@ impl RenderOnce for ArtifactPanel {
                 .ghost()
                 .small()
                 .icon(Icon::new(CatalogIcon::Launch))
+                .pressable(true)
                 .tooltip("Open")
                 .accessibility_label(format!("Open {label}"))
                 .on_click(move |_, window, cx| handler(shown, window, cx))
@@ -530,6 +534,7 @@ impl RenderOnce for ArtifactPanel {
                 .ghost()
                 .small()
                 .icon(IconName::Close)
+                .pressable(true)
                 .tooltip("Close")
                 .accessibility_label(format!("Close {}", self.title))
                 .on_click(move |_, window, cx| handler(window, cx))
@@ -537,7 +542,7 @@ impl RenderOnce for ArtifactPanel {
 
         let tabs = {
             let state = tab_state.clone();
-            let slide = slide_state.clone();
+            let slide = slide_state;
             let handler = self.on_tab.clone();
             TabBar::new(part("tabs"))
                 .segmented()
@@ -637,7 +642,7 @@ impl RenderOnce for ArtifactPanel {
                     .overflow_y_scroll()
                     .role(Role::Group)
                     .aria_label(format!("Source of {label}, {} lines", lines.len()))
-                    .font_family(mono.clone())
+                    .font_family(mono)
                     .text_size(px(12.))
                     .line_height(px(20.))
                     .children(rows)
@@ -699,11 +704,13 @@ impl RenderOnce for ArtifactPanel {
                         .primary()
                         .small()
                         .label("Restore")
+                        .pressable(true)
                         .on_click(move |_, window, cx| restore(shown, window, cx)),
                     None => Button::new(part("latest"))
                         .ghost()
                         .small()
                         .label("Back to latest")
+                        .pressable(true)
                         .on_click(move |_, window, cx| latest(last, false, window, cx)),
                 })
         });
@@ -725,6 +732,7 @@ impl RenderOnce for ArtifactPanel {
                 Button::new(part(&format!("pick-{ix}")))
                     .ghost()
                     .selected(active)
+                    .pressable(true)
                     .w_full()
                     .h_auto()
                     .px_3()
