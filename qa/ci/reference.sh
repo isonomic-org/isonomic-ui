@@ -49,6 +49,11 @@ case $cmd in
       pkill -P "$(cat "$dir/.serve.pid")" 2>/dev/null
       kill "$(cat "$dir/.serve.pid")" 2>/dev/null
     fi
+    # On Windows the server runs as native processes the shell cannot signal:
+    # stop whatever still listens on the harness port.
+    if command -v powershell.exe >/dev/null; then
+      powershell.exe -NoProfile -Command "Get-NetTCPConnection -LocalPort $port -State Listen -ErrorAction SilentlyContinue | ForEach-Object { Stop-Process -Id \$_.OwningProcess -Force -ErrorAction SilentlyContinue }" >/dev/null 2>&1
+    fi
     rm -rf "$dir"
     ;;
 esac

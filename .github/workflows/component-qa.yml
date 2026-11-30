@@ -13,7 +13,9 @@
 #   "ARM64", "isonomic-parity", "mac2-m2pro"], "scales": "1 2"}]. These are the
 #   project's own CI machines, so they cost no Actions minutes.
 # - With QA_RUNNERS unset, everything runs on GitHub's Linux machines in five
-#   shards, which cost nothing for a public repository.
+#   shards, which cost nothing for a public repository. Until a machine with
+#   "os": "windows" is listed, GitHub's Windows machines also run the nightly
+#   and manual runs in five shards.
 #
 # Where results go
 # - Every job copies its output to the private results bucket (qa/ci/store.sh),
@@ -81,6 +83,7 @@ jobs:
       shards: ${{ steps.plan.outputs.shards }}
       machines: ${{ steps.plan.outputs.machines }}
       linux: ${{ steps.plan.outputs.linux }}
+      windows: ${{ steps.plan.outputs.windows }}
       prefix: ${{ steps.plan.outputs.prefix }}
     steps:
       - uses: actions/checkout@v4
@@ -114,6 +117,9 @@ jobs:
               ;;
           esac
           if [ "$machines" = "[]" ] || [ "$LINUX" = true ]; then linux=true; fi
+          # GitHub's Windows machines stand in until a Windows CI machine is listed.
+          windows=false
+          if [ "$EVENT" != pull_request ] && ! grep -q '"windows"' <<< "$MACHINES"; then windows=true; fi
           {
             echo "run=$run"
             echo "slugs=$slugs"
@@ -121,9 +127,10 @@ jobs:
             echo "shards=$shards"
             echo "machines=$machines"
             echo "linux=$linux"
+            echo "windows=$windows"
             echo "prefix=runs/$(date -u +%F)/$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
           } >> "$GITHUB_OUTPUT"
-          echo "run=$run linux=$linux machines=$machines slugs=${slugs:-all}"
+          echo "run=$run linux=$linux windows=$windows machines=$machines slugs=${slugs:-all}"
 
   linux:
     name: Linux shard ${{ matrix.shard }}
@@ -205,6 +212,85 @@ jobs:
         if: always()
         run: qa/ci/reference.sh clean .parity-ref
 
+  windows:
+    name: Windows shard ${{ matrix.shard }}
+    needs: plan
+    if: needs.plan.outputs.run == 'true' && needs.plan.outputs.windows == 'true'
+    runs-on: windows-latest
+    timeout-minutes: 240
+    permissions:
+      contents: read
+      id-token: write
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ${{ fromJSON(needs.plan.outputs.shards) }}
+    defaults:
+      run:
+        shell: bash
+    env:
+      HAS_REF: ${{ secrets.PARITY_REF_TOKEN != '' }}
+      PYTHON: python
+      QA_PYTHON: python
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Tools
+        run: |
+          choco install -y --no-progress tesseract ffmpeg > /dev/null
+          echo "C:/Program Files/Tesseract-OCR" >> "$GITHUB_PATH"
+          python -m pip install -q uiautomation comtypes numpy pillow pyyaml playwright
+      - name: Rust toolchain
+        run: rustup toolchain install 1.98 --profile minimal && rustup default 1.98
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            qa/target
+          key: qa-${{ runner.os }}-${{ hashFiles('qa/Cargo.lock') }}
+          restore-keys: qa-${{ runner.os }}-
+      - name: Reference harness (private)
+        id: ref
+        if: needs.plan.outputs.parity == 'true' && env.HAS_REF == 'true'
+        uses: actions/checkout@v4
+        with:
+          repository: isonomic-org/isonomic-research
+          ref: ${{ vars.PARITY_REF_BRANCH || 'main' }}
+          token: ${{ secrets.PARITY_REF_TOKEN }}
+          sparse-checkout: ui-parity-harness
+          path: .parity-ref
+      - name: Start the reference harness
+        id: harness
+        if: steps.ref.outcome == 'success'
+        run: |
+          python -m playwright install chromium > /dev/null
+          qa/ci/reference.sh start .parity-ref/ui-parity-harness
+      - name: Run the checks
+        env:
+          QA_SLUGS: ${{ needs.plan.outputs.slugs }}
+          QA_SHARD: ${{ matrix.shard }}
+          QA_SHARDS: ${{ strategy.job-total }}
+          QA_PARITY: ${{ steps.harness.outputs.harness == 'ready' && '1' || '0' }}
+        run: |
+          qa/ci/run.sh qa/out-ci
+          cat qa/out-ci/qa/status.md >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || true
+      - name: Store results
+        if: always()
+        run: qa/ci/store.sh qa/out-ci "${{ needs.plan.outputs.prefix }}/windows-${{ matrix.shard }}"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: qa-windows-${{ matrix.shard }}
+          path: qa/out-ci/qa
+          retention-days: 7
+          if-no-files-found: ignore
+      - name: Remove the reference harness
+        if: always()
+        run: qa/ci/reference.sh clean .parity-ref
+
   machines:
     name: ${{ matrix.machine.name }}
     needs: plan
@@ -218,13 +304,24 @@ jobs:
       fail-fast: false
       matrix:
         machine: ${{ fromJSON(needs.plan.outputs.machines) }}
+    defaults:
+      run:
+        shell: bash
     env:
       HAS_REF: ${{ secrets.PARITY_REF_TOKEN != '' }}
       QA_SCALES: ${{ matrix.machine.scales || '1' }}
+      # Linux machines: room for 1920 px at 2x on the virtual display.
+      QA_DISPLAY: ":99"
+      QA_SCREEN: 4000x5200
     steps:
       - uses: actions/checkout@v4
         with:
           clean: true
+      - name: Windows Python
+        if: runner.os == 'Windows'
+        run: |
+          echo "PYTHON=python" >> "$GITHUB_ENV"
+          echo "QA_PYTHON=python" >> "$GITHUB_ENV"
       - name: Rust toolchain
         run: rustup toolchain install 1.98 --profile minimal && rustup default 1.98
       - name: Reference harness (private)
@@ -266,7 +363,7 @@ jobs:
 
   report:
     name: Report
-    needs: [plan, linux, machines]
+    needs: [plan, linux, windows, machines]
     if: always() && needs.plan.outputs.run == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10

@@ -18,6 +18,7 @@ pointer or keyboard.
 | `runner/driver/code_health.py` | C11 for the components of `crates/extra`: clippy with `-D warnings`, the unit tests and `rustfmt --edition 2024 --check`, attributed to each component file. |
 | `runner/retest.py` | Retests every open QA issue listed in `review/issues.json`. |
 | `runner/probe/atspi_probe.py` | Reads the gallery's accessibility tree through the desktop accessibility bus (roles, names, on-screen bounds, actions). |
+| `runner/probe/uia_probe.py` | The same on Windows, through UI Automation, with the same node fields and role names; it also gives the window's client area for capture. `test_uia_probe.py` checks it against fake elements on any platform. |
 | `runner/probe/ax_probe.py` | The same on macOS, through the system accessibility API, with the same node fields and role names. It also finds the gallery's window for screen capture. `test_ax_probe.py` checks it against a fake API on any platform. |
 | `scripts/<slug>.yaml` | One script per component: a step for each stated behaviour in its pull request, with the expected result. |
 | `report/` | `build_report.py` builds the QA report page, `status.py` the status table and `ci_comment.py` a pull request comment. `visual_diff.py` compares screenshots with the baselines. `build_report.py --origins <file>` adds design-source labels from a file kept outside the repository. |

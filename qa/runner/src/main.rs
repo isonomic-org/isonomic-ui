@@ -58,7 +58,7 @@ fn main() -> ExitCode {
     });
     let driver = qa.join("runner/driver/qa_driver.py");
     match Command::new(&python)
-        .arg("-I")
+        .args(["-X", "utf8", "-I"])
         .arg(&driver)
         .args(&args)
         .status()

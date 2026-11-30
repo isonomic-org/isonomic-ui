@@ -23,6 +23,7 @@ from __future__ import annotations
 import argparse
 import asyncio
 import os
+import tempfile
 import time
 from pathlib import Path
 
@@ -95,7 +96,7 @@ async def ref_tree(slug: str, spec: dict) -> dict:
 
 
 def ours_tree(slug: str, spec: dict) -> list[dict]:
-    out = Path(os.environ.get("TMPDIR", "/tmp")) / f"scaffold-{slug}"
+    out = Path(tempfile.gettempdir()) / f"scaffold-{slug}"
     out.mkdir(parents=True, exist_ok=True)
     app = Q.App(slug, "light", 960, out)
     try:
