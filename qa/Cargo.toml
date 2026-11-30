@@ -12,6 +12,7 @@ license = "GPL-3.0-or-later"
 [workspace.dependencies]
 isonomic-ui = { path = "../crates/ui" }
 isonomic-ui-gallery = { path = "../crates/gallery" }
+isonomic-ui-extra = { path = "../crates/extra" }
 
 # The library workspace carries this patch; a separate workspace has to
 # repeat it to build the same code.

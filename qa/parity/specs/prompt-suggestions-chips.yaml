@@ -1,0 +1,20 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Parity script: prompt suggestions chips against the reference.
+# Drafted by scaffold.py from both accessibility trees; review before relying on it.
+component: prompt-suggestions-chips
+reference: prompt-suggestions
+variant: Chips
+story: parity/prompt-suggestions/chips
+# The reference refreshes its chips by itself after a moment; hold it still.
+autoplay: false
+steps:
+  - {name: point at Send test emails to me, do: hover, ref: {role: button, name: Send test emails to me, exact: true}, ours: {name: Send test emails to me}}
+  - {name: point at Add Japanese next, do: hover, ref: {role: button, name: Add Japanese next, exact: true}, ours: {name: Add Japanese next}}
+  - {name: point at Show the German subject lines, do: hover, ref: {role: button, name: Show the German subject lines, exact: true}, ours: {name: Show the German subject lines}}
+  - {name: point at More suggestions, do: hover, ref: {role: button, name: More suggestions, exact: true}, ours: {name: More suggestions}}
+  # changes data, check the order before enabling: - {name: press Send test emails to me, do: click, ref: {role: button, name: Send test emails to me, exact: true}, ours: {name: Send test emails to me}}
+  - {name: press Add Japanese next, do: click, ref: {role: button, name: Add Japanese next, exact: true}, ours: {name: Add Japanese next}}
+  - {name: press Show the German subject lines, do: click, ref: {role: button, name: Show the German subject lines, exact: true}, ours: {name: Show the German subject lines}}
+  - {name: press More suggestions, do: click, ref: {role: button, name: More suggestions, exact: true}, ours: {name: More suggestions}}
+  - {name: first Tab stop, do: tabstart}

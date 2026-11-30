@@ -53,8 +53,7 @@ async def ref_tree(slug: str, spec: dict) -> dict:
     async with async_playwright() as p:
         b = await p.chromium.launch(executable_path=os.environ.get("PARITY_BROWSER") or None, args=["--no-sandbox"])
         pg = await b.new_page(viewport={"width": 960, "height": P.REC_H})
-        await pg.goto(f"{P.REF_URL}/?c={spec.get('reference', slug)}&theme=light")
-        await pg.wait_for_function("window.__ready === true")
+        await P.open_reference(pg, spec, slug, "light")
         await pg.wait_for_timeout(int(spec.get("load_wait_ms", 600)))
         cdp = await pg.context.new_cdp_session(pg)
         ax = (await cdp.send("Accessibility.getFullAXTree"))["nodes"]
@@ -98,13 +97,20 @@ async def ref_tree(slug: str, spec: dict) -> dict:
 def ours_tree(slug: str, spec: dict) -> list[dict]:
     out = Path(tempfile.gettempdir()) / f"scaffold-{slug}"
     out.mkdir(parents=True, exist_ok=True)
-    app = Q.App(slug, "light", 960, out)
+    app = Q.App(spec.get("story", slug), "light", 960, out)
     try:
         app.set_theme("light")
         time.sleep(float(spec.get("load_wait_ms", 600)) / 1000)
         return [n for n in app.atspi() if n.get("w") and n.get("name")]
     finally:
         app.close()
+
+
+def short(text: str, limit: int = 40) -> str:
+    """A step name: the part's name cut at a word boundary."""
+    if len(text) <= limit:
+        return text
+    return text[:limit].rsplit(" ", 1)[0].rstrip(",.:;")
 
 
 def ref_target(n: dict) -> dict:
@@ -129,11 +135,11 @@ def draft(slug: str, spec: dict) -> tuple[list[dict], list[str]]:
         if id(r) not in paired:
             notes.append(f"no counterpart on ours for {r['role']} {r['name']!r}")
     for r, o in pairs[:MAX_POINT]:
-        steps.append({"name": f"point at {r['name'][:40]}", "do": "hover", "ref": ref_target(r),
+        steps.append({"name": f"point at {short(r['name'])}", "do": "hover", "ref": ref_target(r),
                       "ours": ours_target(o, ours)})
     clicks = [(r, o) for r, o in pairs if r["role"] in CLICK][:MAX_CLICK]
     for r, o in clicks:
-        step = {"name": f"press {r['name'][:40]}", "do": "click", "ref": ref_target(r), "ours": ours_target(o, ours)}
+        step = {"name": f"press {short(r['name'])}", "do": "click", "ref": ref_target(r), "ours": ours_target(o, ours)}
         if any(w in r["name"].lower() for w in RISKY):
             step["_risky"] = True
         steps.append(step)
@@ -155,8 +161,9 @@ def render(slug: str, spec: dict, steps: list[dict], notes: list[str]) -> str:
              "# Drafted by scaffold.py from both accessibility trees; review before relying on it."]
     lines += [f"# note: {n}" for n in notes]
     head = {"component": slug, "reference": spec.get("reference", slug)}
-    if spec.get("ref_root"):
-        head["ref_root"] = spec["ref_root"]
+    for k in ("variant", "story", "ref_root"):
+        if spec.get(k):
+            head[k] = spec[k]
     lines += yaml.safe_dump(head, sort_keys=False).rstrip().splitlines()
     lines.append("steps:")
     for s in steps:
@@ -168,25 +175,45 @@ def render(slug: str, spec: dict, steps: list[dict], notes: list[str]) -> str:
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    ap.add_argument("slug")
+    ap.add_argument("slug", nargs="?", help="our story's slug")
+    ap.add_argument("--all", action="store_true", help="every pair in references.yaml that has no spec yet")
     ap.add_argument("--reference", help="the reference's name in the harness, if not the slug")
     ap.add_argument("--ref-root", help="CSS selector of the component's root in the reference page")
+    ap.add_argument("--variant", help="the reference demo's variant, by the name its docs give it")
+    ap.add_argument("--story", help="the gallery story to show ours, if not the slug (e.g. parity/<name>)")
     ap.add_argument("--write", action="store_true")
     a = ap.parse_args()
     Q.ensure_display()
     Q.ensure_a11y()
     os.environ["DISPLAY"] = Q.DISPLAY
+    if a.all:
+        refs = yaml.safe_load((P.HERE / "references.yaml").read_text())
+        todo = [(slug, ref) for slug, ref in refs.items() if not (P.SPECS / f"{slug}.yaml").exists()]
+        Q.log(f"drafting {len(todo)} specs")
+        for slug, ref in todo:
+            try:
+                one(slug, {"reference": ref}, True)
+            except Exception as e:  # noqa: BLE001
+                Q.log(f"{slug}: could not draft ({str(e).splitlines()[0][:160]})")
+        return
+    if not a.slug:
+        ap.error("give a slug or --all")
     spec = {"reference": a.reference or a.slug}
-    if a.ref_root:
-        spec["ref_root"] = a.ref_root
-    steps, notes = draft(a.slug, spec)
-    text = render(a.slug, spec, steps, notes)
-    dest = P.SPECS / f"{a.slug}.yaml"
-    if a.write and not dest.exists():
+    for k in ("ref_root", "variant", "story"):
+        if getattr(a, k):
+            spec[k] = getattr(a, k)
+    one(a.slug, spec, a.write)
+
+
+def one(slug: str, spec: dict, write: bool):
+    steps, notes = draft(slug, spec)
+    text = render(slug, spec, steps, notes)
+    dest = P.SPECS / f"{slug}.yaml"
+    if write and not dest.exists():
         dest.write_text(text)
-        Q.log(f"wrote {dest} ({len(steps)} steps)")
+        Q.log(f"wrote {dest.name} ({len(steps)} steps, {len(notes)} notes)")
     else:
-        if a.write:
+        if write:
             Q.log(f"{dest} exists; printing the draft instead")
         print(text)
 

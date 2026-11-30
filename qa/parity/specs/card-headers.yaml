@@ -1,0 +1,9 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Parity script: card headers against the reference.
+# A static component: the comparison is its resting look, with no steps.
+component: card-headers
+reference: surface
+variant: Headers
+story: parity/surface/headers
+steps: []

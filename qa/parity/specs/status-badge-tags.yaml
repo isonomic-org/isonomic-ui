@@ -1,0 +1,9 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Parity script: status badge tags against the reference.
+# A static component: the comparison is its resting look, with no steps.
+component: status-badge-tags
+reference: status-pill
+variant: Tags
+story: parity/status-pill/tags
+steps: []

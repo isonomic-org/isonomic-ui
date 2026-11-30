@@ -16,6 +16,10 @@ prefix=$2
 bucket=${QA_STORE_BUCKET:-isonomic-ui-parity}
 export AWS_REGION=${QA_STORE_REGION:-us-east-1}
 
+if [ ! -d "$dir" ]; then
+  echo "::warning::$dir does not exist: an earlier step failed before any results were written"
+  exit 0
+fi
 if ! command -v aws >/dev/null; then
   echo "::warning::no storage command line on this machine; results were not stored"
   exit 0
