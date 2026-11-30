@@ -1,0 +1,11 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Parity script: base rolling number currency against the reference.
+# A static component: the comparison is its resting look, with no steps.
+component: base-rolling-number-currency
+reference: rolling-number
+variant: Currency
+story: parity/rolling-number/currency
+# The reference counts up by itself; hold it at its starting value.
+autoplay: false
+steps: []
