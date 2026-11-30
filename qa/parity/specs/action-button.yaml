@@ -1,0 +1,22 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Parity script: action button against the reference.
+# Drafted by scaffold.py from both accessibility trees; review before relying on it.
+component: action-button
+reference: action-button
+story: parity/action-button
+steps:
+  - {name: point at Approve, do: hover, ref: {role: button, name: Approve, exact: true}, ours: {name: Approve}}
+  - {name: point at Deny, do: hover, ref: {role: button, name: Deny, exact: true}, ours: {name: Deny}}
+  - {name: point at Cancel, do: hover, ref: {role: button, name: Cancel, exact: true}, ours: {name: Cancel}}
+  - {name: point at Discard, do: hover, ref: {role: button, name: Discard, exact: true}, ours: {name: Discard}}
+  - {name: point at Send, do: hover, ref: {role: button, name: Send, exact: true}, ours: {name: Send}}
+  - {name: point at Secondary md, do: hover, ref: {role: button, name: Secondary md, exact: true}, ours: {name: Secondary md}}
+  - {name: press Approve, do: click, ref: {role: button, name: Approve, exact: true}, ours: {name: Approve}}
+  - {name: press Deny, do: click, ref: {role: button, name: Deny, exact: true}, ours: {name: Deny}}
+  - {name: press Cancel, do: click, ref: {role: button, name: Cancel, exact: true}, ours: {name: Cancel}}
+  # changes data, check the order before enabling: - {name: press Discard, do: click, ref: {role: button, name: Discard, exact: true}, ours: {name: Discard}}
+  # changes data, check the order before enabling: - {name: press Send, do: click, ref: {role: button, name: Send, exact: true}, ours: {name: Send}}
+  - {name: press Secondary md, do: click, ref: {role: button, name: Secondary md, exact: true}, ours: {name: Secondary md}}
+  - {name: first Tab stop, do: tabstart}
+

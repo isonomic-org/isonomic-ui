@@ -9,6 +9,7 @@
 
 use isonomic_ui::{AnyView, App, Window};
 
+mod action_button;
 mod choice_controls;
 mod progress_bar;
 mod prompt_suggestions;
@@ -16,12 +17,17 @@ mod rolling_number;
 mod segmented_control;
 mod status_pill;
 mod surface;
+mod text_field;
 
 /// The story-name prefix that selects a fixture.
 pub const PREFIX: &str = "parity/";
 
 /// Every fixture's name.
 pub const NAMES: &[&str] = &[
+    "action-button",
+    "action-button/states",
+    "text-field",
+    "text-field/states",
     "choice-controls",
     "choice-controls/with-labels",
     "progress-bar",
@@ -42,6 +48,10 @@ pub const NAMES: &[&str] = &[
 pub fn open(name: &str, window: &mut Window, cx: &mut App) -> Option<AnyView> {
     let name = name.to_ascii_lowercase();
     Some(match name.as_str() {
+        "action-button" => action_button::emphases(window, cx),
+        "action-button/states" => action_button::states(window, cx),
+        "text-field" => text_field::fields(window, cx),
+        "text-field/states" => text_field::states(window, cx),
         "choice-controls" => choice_controls::states(window, cx),
         "choice-controls/with-labels" => choice_controls::labels(window, cx),
         "progress-bar" => progress_bar::single(window, cx),

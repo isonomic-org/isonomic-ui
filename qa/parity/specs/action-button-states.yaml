@@ -1,0 +1,29 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Parity script: action button against the reference.
+# Drafted by scaffold.py from both accessibility trees; review before relying on it.
+component: action-button-states
+reference: action-button
+variant: States
+story: parity/action-button/states
+steps:
+  - {name: point at Approve, do: hover, ref: {role: button, name: Approve, exact: true}, ours: {name: Approve}}
+  # the reference takes no pointer while disabled or loading: - {name: point at Applying, do: hover, ref: {role: button, name: Applying, exact: true}, ours: {name: 'Apply: Applying'}}
+  # the reference takes no pointer while disabled or loading: - {name: point at Disabled, do: hover, ref: {role: button, name: Disabled, exact: true}, ours: {name: Disabled}}
+  - {name: point at Send, do: hover, ref: {role: button, name: Send, exact: true}, ours: {name: Send}}
+  - {name: point at Retry, do: hover, ref: {role: button, name: Retry, exact: true}, ours: {name: Retry}}
+  - {name: point at Delete, do: hover, ref: {role: button, name: Delete, exact: true}, ours: {name: Delete}}
+  - {name: point at Dismiss, do: hover, ref: {role: button, name: Dismiss, exact: true}, ours: {name: Dismiss}}
+  - {name: press Approve, do: click, ref: {role: button, name: Approve, exact: true}, ours: {name: Approve}}
+  # the reference takes no press while disabled or loading: - {name: press Applying, do: click, ref: {role: button, name: Applying, exact: true}, ours: {name: 'Apply: Applying'}}
+  # the reference takes no press while disabled or loading: - {name: press Disabled, do: click, ref: {role: button, name: Disabled, exact: true}, ours: {name: Disabled}}
+  # changes data, check the order before enabling: - {name: press Send, do: click, ref: {role: button, name: Send, exact: true}, ours: {name: Send}}
+  - {name: press Retry, do: click, ref: {role: button, name: Retry, exact: true}, ours: {name: Retry}}
+  # changes data, check the order before enabling: - {name: press Delete, do: click, ref: {role: button, name: Delete, exact: true}, ours: {name: Delete}}
+  - {name: press Dismiss, do: click, ref: {role: button, name: Dismiss, exact: true}, ours: {name: Dismiss}}
+  - {name: first Tab stop, do: tabstart}
+  - {name: Tab stop 2, do: key, key: Tab}
+  - {name: Tab stop 3, do: key, key: Tab}
+  - {name: Tab stop 4, do: key, key: Tab}
+  - {name: Tab stop 5, do: key, key: Tab}
+
