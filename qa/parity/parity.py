@@ -693,6 +693,10 @@ def ref_url(spec: dict, slug: str, theme: str) -> str:
     q = {"c": spec.get("reference", slug), "theme": theme}
     if spec.get("variant"):
         q["v"] = spec["variant"]
+    # A demo that plays a scripted sequence on its own (a refresh, a stream)
+    # is held at its starting state, so only our steps change it.
+    if spec.get("autoplay") is False:
+        q["autoplay"] = "0"
     return f"{REF_URL}/?{urlencode(q)}"
 
 

@@ -6,6 +6,8 @@ component: prompt-suggestions-chips
 reference: prompt-suggestions
 variant: Chips
 story: parity/prompt-suggestions/chips
+# The reference refreshes its chips by itself after a moment; hold it still.
+autoplay: false
 steps:
   - {name: point at Send test emails to me, do: hover, ref: {role: button, name: Send test emails to me, exact: true}, ours: {name: Send test emails to me}}
   - {name: point at Add Japanese next, do: hover, ref: {role: button, name: Add Japanese next, exact: true}, ours: {name: Add Japanese next}}

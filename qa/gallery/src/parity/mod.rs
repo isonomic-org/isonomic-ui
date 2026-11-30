@@ -10,12 +10,21 @@
 use isonomic_ui::{AnyView, App, Window};
 
 mod prompt_suggestions;
+mod status_pill;
+mod surface;
 
 /// The story-name prefix that selects a fixture.
 pub const PREFIX: &str = "parity/";
 
 /// Every fixture's name.
-pub const NAMES: &[&str] = &["prompt-suggestions", "prompt-suggestions/chips"];
+pub const NAMES: &[&str] = &[
+    "prompt-suggestions",
+    "prompt-suggestions/chips",
+    "status-pill",
+    "status-pill/tags",
+    "surface",
+    "surface/headers",
+];
 
 /// The fixture called `name`, if there is one.
 pub fn open(name: &str, window: &mut Window, cx: &mut App) -> Option<AnyView> {
@@ -23,6 +32,10 @@ pub fn open(name: &str, window: &mut Window, cx: &mut App) -> Option<AnyView> {
     Some(match name.as_str() {
         "prompt-suggestions" => prompt_suggestions::cards(window, cx),
         "prompt-suggestions/chips" => prompt_suggestions::chips(window, cx),
+        "status-pill" => status_pill::statuses(window, cx),
+        "status-pill/tags" => status_pill::tags(window, cx),
+        "surface" => surface::default(window, cx),
+        "surface/headers" => surface::headers(window, cx),
         _ => return None,
     })
 }
