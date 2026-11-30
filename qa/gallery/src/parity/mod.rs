@@ -9,7 +9,11 @@
 
 use isonomic_ui::{AnyView, App, Window};
 
+mod choice_controls;
+mod progress_bar;
 mod prompt_suggestions;
+mod rolling_number;
+mod segmented_control;
 mod status_pill;
 mod surface;
 
@@ -18,6 +22,14 @@ pub const PREFIX: &str = "parity/";
 
 /// Every fixture's name.
 pub const NAMES: &[&str] = &[
+    "choice-controls",
+    "choice-controls/with-labels",
+    "progress-bar",
+    "progress-bar/segmented",
+    "rolling-number",
+    "rolling-number/currency",
+    "segmented-control",
+    "segmented-control/sizes",
     "prompt-suggestions",
     "prompt-suggestions/chips",
     "status-pill",
@@ -30,6 +42,14 @@ pub const NAMES: &[&str] = &[
 pub fn open(name: &str, window: &mut Window, cx: &mut App) -> Option<AnyView> {
     let name = name.to_ascii_lowercase();
     Some(match name.as_str() {
+        "choice-controls" => choice_controls::states(window, cx),
+        "choice-controls/with-labels" => choice_controls::labels(window, cx),
+        "progress-bar" => progress_bar::single(window, cx),
+        "progress-bar/segmented" => progress_bar::segmented(window, cx),
+        "rolling-number" => rolling_number::tokens(window, cx),
+        "rolling-number/currency" => rolling_number::currency(window, cx),
+        "segmented-control" => segmented_control::modes(window, cx),
+        "segmented-control/sizes" => segmented_control::sizes(window, cx),
         "prompt-suggestions" => prompt_suggestions::cards(window, cx),
         "prompt-suggestions/chips" => prompt_suggestions::chips(window, cx),
         "status-pill" => status_pill::statuses(window, cx),

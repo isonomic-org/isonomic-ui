@@ -1,0 +1,18 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Parity script: segmented switcher against the reference.
+# Drafted by scaffold.py from both accessibility trees; review before relying on it.
+# note: no counterpart on ours for radio 'Ask'
+# note: no counterpart on ours for radio 'Plan'
+# note: no counterpart on ours for radio 'Act'
+component: segmented-switcher
+reference: segmented-control
+story: parity/segmented-control
+steps:
+  - {name: first Tab stop, do: tabstart}
+  - {name: Down moves, do: key, key: Down}
+  - {name: Down again, do: key, key: Down}
+  - {name: Up moves back, do: key, key: Up}
+  - {name: Enter picks, do: key, key: Return}
+  - {name: Escape, do: key, key: Escape}
+
