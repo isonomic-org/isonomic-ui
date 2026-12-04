@@ -151,6 +151,39 @@ fn click_records_a_modified_key_and_backspace_clears(cx: &mut TestAppContext) {
 }
 
 #[isonomic_ui::test]
+fn leaving_the_field_stops_recording(cx: &mut TestAppContext) {
+    let (window, shared) = open(cx);
+    act(cx, window, |w, cx| w.click("rec", cx));
+    assert!(label_of(cx, window, "rec").contains("recording"));
+
+    // Tab still moves on while recording, and leaving ends the recording.
+    act(cx, window, |w, cx| w.press("tab", cx));
+    cx.update_window(window.into(), |_, window, cx| {
+        window.render_frame(cx);
+        assert_eq!(window.find("rec").focused(), Some(false), "focus moved on");
+    })
+    .unwrap();
+    cx.run_until_parked();
+    act(cx, window, |w, cx| w.press("shift-tab", cx));
+    cx.update_window(window.into(), |_, window, cx| {
+        window.render_frame(cx);
+        assert!(
+            window.find("rec").focused() == Some(true),
+            "back on the field"
+        );
+    })
+    .unwrap();
+    assert!(
+        !label_of(cx, window, "rec").contains("recording"),
+        "coming back does not resume recording"
+    );
+
+    // A modified key now does nothing until recording starts again.
+    act(cx, window, |w, cx| w.press("ctrl-k", cx));
+    assert_eq!(shared.borrow().changes, 0);
+}
+
+#[isonomic_ui::test]
 fn the_clear_button_clears_and_the_field_shows_the_pointer(cx: &mut TestAppContext) {
     let (window, shared) = open(cx);
     act(cx, window, |w, cx| w.click("rec", cx));
