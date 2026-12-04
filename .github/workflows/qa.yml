@@ -8,8 +8,9 @@
 #   at 360/960/1440 px, play their scripts and upload the results.
 # - retest: replay the step behind every open QA issue in
 #   qa/review/issues.json and upload which are fixed.
-# - macos: build the QA gallery on macOS and check every story stays up.
-#   macOS minutes cost ten times Linux ones; run it only when asked.
+# - macos: build the QA gallery on macOS and check every story stays up. It
+#   runs on the project's own cloud Mac runners (labels self-hosted, macOS,
+#   isonomic-parity), never on GitHub's macOS machines.
 #
 # The QA gallery and runner live in the separate qa/ workspace and are never
 # part of a release build.
@@ -26,7 +27,7 @@ on:
         type: boolean
         default: false
       macos:
-        description: "Smoke-launch every story on macOS (costly)"
+        description: "Smoke-launch every story on a cloud Mac runner"
         type: boolean
         default: false
 
@@ -124,7 +125,7 @@ jobs:
   macos:
     name: Stories smoke test (macOS)
     if: inputs.macos
-    runs-on: macos-latest
+    runs-on: [self-hosted, macOS, isonomic-parity]
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4

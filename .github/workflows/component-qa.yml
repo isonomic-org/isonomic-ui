@@ -1,21 +1,33 @@
-# Component QA: every story's checks (C1 to C11) and, where a parity spec
-# exists, the side-by-side parity checks against the reference harness.
+# Component QA: every story's checks (C1 to C12) and, where a parity spec
+# exists, the side-by-side parity checks against the reference harness. C12 is
+# the interaction check: hover, pressed, cursor, focus, disabled and keyboard
+# on every interactive part of every story, data grid rows, cells and headers
+# included (qa/runner/driver/interaction.py).
 #
 # When it runs
 # - nightly at 03:00 UTC: every story on every machine;
 # - manually (Actions > Component QA > Run workflow): the stories you name;
 # - on pull requests from this repository: only the components the pull
-#   request changed (qa/ci/plan.py), on one machine. Forks never run here.
+#   request changed (qa/ci/plan.py), on the first Mac and one Linux shard.
+#   Forks never run here.
 #
 # Where it runs
-# - The machines in the repository variable QA_RUNNERS, a JSON list such as
-#   [{"name": "mac2-m2pro", "os": "macos", "labels": ["self-hosted", "macOS",
-#   "ARM64", "isonomic-parity", "mac2-m2pro"], "scales": "1 2"}]. These are the
-#   project's own CI machines, so they cost no Actions minutes.
-# - With QA_RUNNERS unset, everything runs on GitHub's Linux machines in five
-#   shards, which cost nothing for a public repository. Until a machine with
-#   "os": "windows" is listed, GitHub's Windows machines also run the nightly
-#   and manual runs in five shards.
+# - macOS: the project's own cloud Mac runners, one job per machine. The list is
+#   qa/ci/machines.json (every Mac generation, by its runner labels), or the
+#   repository variable QA_RUNNERS when set, a JSON list in the same form.
+#   They are self-hosted, so they cost no Actions minutes, and no job here or
+#   in qa.yml may use GitHub's macOS machines: qa/ci/runners.py check fails
+#   the plan if one does.
+# - Linux: GitHub's Linux machines in ten shards, free for a public
+#   repository, on every run.
+# - Windows: GitHub's Windows machines in ten shards on the nightly and manual
+#   runs, until a self-hosted machine with "os": "windows" is listed.
+#
+# Coverage
+# - The plan fails when a component has no story (qa/report/coverage.py
+#   --check), so nothing goes untested. The report job writes coverage.md:
+#   every component and data grid piece, with each check's and each C12
+#   facet's verdict on every machine.
 #
 # Where results go
 # - Every job copies its output to the private results bucket (qa/ci/store.sh),
@@ -42,10 +54,10 @@ on:
         description: "Also run the parity checks"
         type: boolean
         default: true
-      linux:
-        description: "Also run on GitHub's Linux machines when QA_RUNNERS is set"
+      macs:
+        description: "Run on the cloud Mac runners"
         type: boolean
-        default: false
+        default: true
   pull_request:
     paths:
       - "crates/component/src/**"
@@ -53,6 +65,11 @@ on:
       - "crates/gallery/src/stories/**"
       - "qa/scripts/**"
       - "qa/parity/specs/**"
+      - "qa/runner/driver/interaction.py"
+      - "qa/coverage.*"
+      - "qa/report/coverage.py"
+      - "qa/ci/**"
+      - "crates/gallery/src/gallery.rs"
 
 permissions:
   contents: read
@@ -72,7 +89,7 @@ jobs:
   plan:
     name: Plan
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     permissions:
       contents: read
       pull-requests: read
@@ -88,7 +105,25 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          sparse-checkout: qa/ci
+          sparse-checkout: |
+            qa
+            crates/component/src
+            crates/extra/src
+            crates/gallery/src
+            .github/workflows
+      - name: Every component has a story; no job uses GitHub's macOS machines
+        env:
+          MACHINES: ${{ vars.QA_RUNNERS || '' }}
+        run: |
+          python3 -I qa/ci/runners.py check
+          python3 -c 'import yaml' 2>/dev/null || sudo apt-get install -y --no-install-recommends python3-yaml
+          python3 -I qa/report/coverage.py --check
+          # qa/coverage.md must match the sources: rerun `python3 qa/report/coverage.py --out qa/coverage.md`.
+          python3 -I qa/report/coverage.py --out "$RUNNER_TEMP/coverage.md"
+          diff -u qa/coverage.md "$RUNNER_TEMP/coverage.md"
+          # The driver's own logic, without a window.
+          python3 -m unittest qa/runner/driver/test_interaction.py qa/runner/probe/test_cursor_probe.py \
+            qa/runner/probe/test_uia_probe.py qa/runner/probe/test_ax_probe.py
       - id: plan
         env:
           GH_TOKEN: ${{ github.token }}
@@ -97,10 +132,11 @@ jobs:
           SAME_REPO: ${{ github.event.pull_request.head.repo.full_name == github.repository }}
           STORIES: ${{ inputs.stories }}
           PARITY: ${{ inputs.parity }}
-          LINUX: ${{ inputs.linux }}
-          MACHINES: ${{ vars.QA_RUNNERS || '[]' }}
+          MACS: ${{ inputs.macs }}
+          MACHINES: ${{ vars.QA_RUNNERS || '' }}
         run: |
-          run=true slugs="" parity=true linux=false shards='[0,1,2,3,4]' machines=$MACHINES
+          run=true slugs="" parity=true linux=true shards='[0,1,2,3,4,5,6,7,8,9]'
+          machines=$(python3 -I qa/ci/runners.py machines)
           case $EVENT in
             pull_request)
               shards='[0]'
@@ -108,18 +144,18 @@ jobs:
               slugs=$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR/files" --jq '.[].filename' \
                 | python3 -I qa/ci/plan.py changed)
               if [ -z "$slugs" ]; then run=false; fi
-              # One machine for a pull request: the first listed.
-              machines=$(python3 -I -c 'import json,sys; m=json.loads(sys.argv[1]); print(json.dumps(m[:1]))' "$MACHINES")
+              # One Mac for a pull request: the first listed.
+              machines=$(python3 -I qa/ci/runners.py machines --first)
               ;;
             workflow_dispatch)
               if [ "$STORIES" != "--all" ]; then slugs=$STORIES; shards='[0]'; fi
               parity=$PARITY
+              if [ "$MACS" = false ]; then machines='[]'; fi
               ;;
           esac
-          if [ "$machines" = "[]" ] || [ "$LINUX" = true ]; then linux=true; fi
           # GitHub's Windows machines stand in until a Windows CI machine is listed.
           windows=false
-          if [ "$EVENT" != pull_request ] && ! grep -q '"windows"' <<< "$MACHINES"; then windows=true; fi
+          if [ "$EVENT" != pull_request ] && ! grep -q '"windows"' <<< "$machines"; then windows=true; fi
           {
             echo "run=$run"
             echo "slugs=$slugs"
@@ -137,7 +173,8 @@ jobs:
     needs: plan
     if: needs.plan.outputs.run == 'true' && needs.plan.outputs.linux == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 180
+    # C12 adds about a minute and a half per story; six hours is GitHub's limit.
+    timeout-minutes: 360
     permissions:
       contents: read
       id-token: write
@@ -217,7 +254,7 @@ jobs:
     needs: plan
     if: needs.plan.outputs.run == 'true' && needs.plan.outputs.windows == 'true'
     runs-on: windows-latest
-    timeout-minutes: 240
+    timeout-minutes: 360
     permissions:
       contents: read
       id-token: write
@@ -232,6 +269,8 @@ jobs:
       HAS_REF: ${{ secrets.PARITY_REF_TOKEN != '' }}
       PYTHON: python
       QA_PYTHON: python
+      # A CI machine: C12 may move the real pointer to read the cursor.
+      QA_CURSOR_POINTER: "1"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -296,7 +335,8 @@ jobs:
     needs: plan
     if: needs.plan.outputs.run == 'true' && needs.plan.outputs.machines != '[]'
     runs-on: ${{ matrix.machine.labels }}
-    timeout-minutes: 480
+    # Every story on one machine, C12 included.
+    timeout-minutes: 960
     permissions:
       contents: read
       id-token: write
@@ -310,6 +350,8 @@ jobs:
     env:
       HAS_REF: ${{ secrets.PARITY_REF_TOKEN != '' }}
       QA_SCALES: ${{ matrix.machine.scales || '1' }}
+      # A dedicated CI machine: C12 may move the real pointer to read the cursor.
+      QA_CURSOR_POINTER: "1"
       # Linux machines: room for 1920 px at 2x on the virtual display.
       QA_DISPLAY: ":99"
       QA_SCREEN: 4000x5200
@@ -373,7 +415,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          sparse-checkout: qa/ci
+          sparse-checkout: |
+            qa
+            crates/component/src
+            crates/extra/src
+            crates/gallery/src
       - uses: actions/download-artifact@v4
         with:
           pattern: qa-*
@@ -394,5 +440,15 @@ jobs:
             done
           } > summary/index.md
           cat summary/index.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Coverage, with every machine's verdicts
+        run: |
+          python3 -c 'import yaml' 2>/dev/null || sudo apt-get install -y --no-install-recommends python3-yaml
+          python3 -I qa/report/coverage.py --results all --out summary/coverage.md --json summary/coverage.json
+          { echo; cat summary/coverage.md; } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: qa-coverage
+          path: summary/coverage.*
+          retention-days: 30
       - name: Store the summary
         run: qa/ci/store.sh summary "${{ needs.plan.outputs.prefix }}"

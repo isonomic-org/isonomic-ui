@@ -1,0 +1,160 @@
+# What qa/report/coverage.py counts as a component, and where it is shown.
+#
+# exempt:  modules of crates/component that draw nothing of their own, with
+#          the reason. They are listed in the report but not counted.
+# stories: a module (or module/piece) and the story slugs that show it, where
+#          the story's file name or its code does not say so already.
+# pieces:  modules whose parts are reported one by one, each with what is
+#          tested on it. Every piece is covered by the stories of its module
+#          unless `stories:` says otherwise.
+# notes:   a line shown next to a component in the report.
+
+exempt:
+  component_traits: traits that components implement; nothing to draw
+  element_ext: element helper methods; nothing to draw
+  global_state: app-wide state store; nothing to draw
+  history: undo and redo stack used by inputs; nothing to draw
+  index_path: row and section index type; nothing to draw
+  inspector: developer inspector hooks, off in release builds
+  look: surface, elevation and hover-fade tokens; checked through every component that uses them
+  press_tint: the hover and press wash; C12 checks it on every part that uses it
+  sizing: size tokens; nothing to draw
+  styled: style helper traits; nothing to draw
+  window_ext: window helper methods; nothing to draw
+
+stories:
+  table: [base-table, base-datatable]
+  table/table: [base-table]
+  table/column: [base-datatable]
+  table/data_table: [base-datatable]
+  table/delegate: [base-datatable]
+  table/loading: [base-datatable]
+  table/state: [base-datatable]
+  highlighter: [base-editor, code-block, tool-call-card]
+  typeahead: [base-select]
+  time: [base-calendar, base-datefield, base-datepicker, base-timefield, base-timepicker]
+  title_bar: [base-titlebar]
+  root: [base-notification, base-dialog, base-sheet]
+  window_border: [base-introduction]
+  touch_selection: [base-input, base-textarea]
+  touch_selection/handle: [base-input, base-textarea]
+  touch_selection/edit_menu: [base-input, base-textarea]
+  input/group: [base-input-group]
+  input/editor: [base-editor]
+  input/token: [base-input, tag-input]
+  dialog/alert_dialog: [base-alertdialog]
+  button/dropdown_button: [base-dropdownbutton]
+  progress/segmented_bar: [base-progress]
+  progress/progress_circle: [base-progress]
+
+notes:
+  window_border: wraps every QA window; drawn as a passthrough under server decorations
+  touch_selection: shown after a long touch press; the driver sends no touch input yet, so only its absence is checked
+  root: the overlay layers (dialogs, sheets, notifications) of every window
+  title_bar: window controls show only where the window draws its own decorations
+
+pieces:
+  table:
+    column: column header, sort button, resize band (column-resize cursor, drag), reorder drag
+    data_table: the grid itself, scrolling, fixed columns, column groups
+    delegate: body rows and cells as the delegate draws them, row context menu
+    loading: loading rows at the end of the grid
+    state: row, column and cell selection, Up and Down, keyboard focus
+    table: the static table (head, body and footer cells)
+  button:
+    button: every variant, sizes, disabled and loading
+    button_group: grouped buttons, single and multiple choice
+    button_icon: icon-only buttons
+    dropdown_button: the button with its menu
+    toggle: on and off states
+  avatar:
+    avatar: image, initials and fallback
+    avatar_group: stacked avatars and the overflow count
+  carousel:
+    carousel: slides, previous and next, dots
+    scroll_mask: the faded edges
+  chart:
+    area_chart: area chart
+    bar_chart: bar chart
+    candlestick_chart: candlestick chart
+    line_chart: line chart
+    pie_chart: pie chart
+    radar_chart: radar chart
+    sankey_chart: sankey chart
+  command:
+    command: the palette, filtering
+    item: rows, highlight, Enter
+  dialog:
+    dialog: open, close, Escape, focus trap
+    alert_dialog: confirm and cancel
+    header: header
+    title: title
+    description: description
+    footer: footer actions
+    content: body
+  dock:
+    dock: dock areas
+    panel: panels
+    tab_panel: tabbed panels, tab drag
+  form:
+    form: layout
+    field: label, help and error
+  input:
+    input: text field, caret, selection, disabled
+    textarea: multi-line field
+    number_input: steppers and arrows
+    otp_input: one box per digit
+    clear_button: the clear button
+    group: input groups with prefix and suffix
+    list_input: list editing
+    search: search field
+    token: tokens inside a field
+    editor: code editor
+  list:
+    list: scrolling, keyboard selection
+    list_item: rows, hover, selected
+    separator_item: separators
+    loading: loading rows
+  menu:
+    popup_menu: popup menu, keyboard
+    context_menu: right-click menu
+    dropdown_menu: menu from a trigger
+    app_menu_bar: the app's menu bar
+    menu_item: items, check items, submenus, disabled items
+  progress:
+    progress: bar
+    progress_circle: ring
+    segmented_bar: segmented bar
+  setting:
+    settings: the settings window
+    page: pages
+    group: groups
+    item: rows with their controls
+  sidebar:
+    header: header
+    footer: footer
+    group: groups, collapse
+    menu: menu rows, hover, selected, keyboard
+  speech:
+    button: the microphone button
+    indicator: listening indicator
+    level: input level
+    waveform: waveform
+    surface: the speech surface
+  stepper:
+    stepper: steps
+    item: step items
+    trigger: step triggers, keyboard
+  tab:
+    tab: tabs, hover, selected
+    tab_bar: the bar, scrolling, keyboard
+    tab_panels: panels
+  time:
+    calendar: days, months, keyboard
+    date_field: segments, arrows
+    date_picker: the picker popover
+    time_field: segments, arrows
+    time_picker: the picker popover
+  touch_selection:
+    handle: selection handles
+    edit_menu: the edit menu above a selection

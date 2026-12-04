@@ -1,0 +1,54 @@
+# DataTable: the data grid pieces one by one (header, sort button, resize
+# band, rows, cells, keyboard selection). C12 also hovers and presses a few of
+# each piece on its own; these steps cover what needs a known place or order.
+component: base-datatable
+steps:
+  - name: the sort button on a sortable column shows the pointing hand
+    check: C12
+    hover: {contains: "Chg", role: "push button"}
+    expect: [{cursor: pointing_hand}]
+  - name: pressing the sort button sorts the column
+    check: C4
+    click: {contains: "Chg", role: "push button"}
+    expect: [{changed: true}]
+    shot: sorted
+  - name: pressing it again reverses the order
+    check: C4
+    click: {contains: "Chg", role: "push button"}
+    expect: [{changed: true}]
+  - name: the boundary after a column shows the column resize cursor
+    check: C12
+    hover: {name: "Name", role: "column header", edge: right}
+    expect: [{cursor: resize_lr}]
+  - name: pressing on the boundary starts a resize
+    check: C12
+    press: {name: "Name", role: "column header", edge: right}
+  - name: dragging the boundary widens the column
+    check: C4
+    drag: {name: "Symbol", role: "column header"}
+    expect: [{changed: true}]
+    shot: resized
+  - name: letting go ends the resize
+    check: C4
+    release: {name: "Symbol", role: "column header"}
+    expect: [{alive: true}]
+  - name: a body cell answers the hover
+    check: C12
+    hover: {role: "table cell", index: 8}
+    expect: [{changed: true}]
+  - name: pressing a cell selects its row
+    check: C5
+    click: {role: "table cell", index: 8}
+    expect: [{changed: true}]
+    shot: row-selected
+  - name: Down moves the selection to the next row
+    check: C6
+    key: Down
+    expect: [{changed: true}]
+  - name: Up moves it back
+    check: C6
+    key: Up
+    expect: [{changed: true}]
+  - name: the table still answers after the keyboard walk
+    check: C1
+    expect: [{alive: true}]

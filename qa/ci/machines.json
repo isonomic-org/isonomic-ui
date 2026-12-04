@@ -1,0 +1,16 @@
+[
+  {"name": "mac1-intel", "os": "macos", "scales": "1 2",
+   "labels": ["self-hosted", "macOS", "X64", "isonomic-parity", "mac1"]},
+  {"name": "mac2-m1", "os": "macos", "scales": "1 2",
+   "labels": ["self-hosted", "macOS", "ARM64", "isonomic-parity", "mac2"]},
+  {"name": "mac2-m1ultra", "os": "macos", "scales": "1 2",
+   "labels": ["self-hosted", "macOS", "ARM64", "isonomic-parity", "mac2-m1ultra"]},
+  {"name": "mac2-m2", "os": "macos", "scales": "1 2",
+   "labels": ["self-hosted", "macOS", "ARM64", "isonomic-parity", "mac2-m2"]},
+  {"name": "mac2-m2pro", "os": "macos", "scales": "1 2",
+   "labels": ["self-hosted", "macOS", "ARM64", "isonomic-parity", "mac2-m2pro"]},
+  {"name": "mac-m4", "os": "macos", "scales": "1 2",
+   "labels": ["self-hosted", "macOS", "ARM64", "isonomic-parity", "mac-m4"]},
+  {"name": "mac-m4pro", "os": "macos", "scales": "1 2",
+   "labels": ["self-hosted", "macOS", "ARM64", "isonomic-parity", "mac-m4pro"]}
+]
