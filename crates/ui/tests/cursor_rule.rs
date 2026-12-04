@@ -73,11 +73,25 @@ fn every_press_handler_sets_a_cursor_and_a_hover_state() {
 
     let path = manifest.join(BASELINE);
     if std::env::var_os("UPDATE_CURSOR_BASELINE").is_some() {
-        fs::write(&path, render(&found)).expect("write the baseline");
+        let old = fs::read_to_string(&path).unwrap_or_default();
+        fs::write(&path, render(&found, &reasons(&old))).expect("write the baseline");
         return;
     }
-    let baseline = parse(&fs::read_to_string(&path).unwrap_or_default());
+    let text = fs::read_to_string(&path).unwrap_or_default();
+    let baseline = parse(&text);
+    let why = reasons(&text);
     let mut problems = Vec::new();
+    for key in baseline.keys() {
+        if why
+            .get(key)
+            .is_none_or(|why| why.is_empty() || why.starts_with("TODO"))
+        {
+            problems.push(format!(
+                "{} is listed in {BASELINE} with no reason: say why after a `#`, or fix it.",
+                key.1
+            ));
+        }
+    }
     for (key, count) in &found {
         let allowed = baseline.get(key).copied().unwrap_or(0);
         if *count > allowed {
@@ -247,11 +261,44 @@ fn next_handler(src: &str, from: usize) -> Option<usize> {
     }
 }
 
-/// The first word of the method chain the handler at `hit` belongs to.
+/// The element the handler at `hit` is called on.
+///
+/// That is the first word of its method chain, followed through a closure
+/// parameter (`.when(.., |this| this.on_click(..))` is called on whatever
+/// `.when` is), a local binding (`let item = Button::new(..)`) and a helper in
+/// the same file whose return type names the element.
 fn chain_root(src: &str, hit: usize) -> String {
+    let mut hit = hit;
+    for _ in 0..16 {
+        let start = chain_start(src, hit);
+        if let Some(open) = start.closure
+            && start.params.contains(&start.root)
+            && let Some(dot) = call_of_argument(src, open)
+        {
+            hit = dot;
+            continue;
+        }
+        return resolve_word(src, hit, start.root);
+    }
+    String::new()
+}
+
+/// Where a method chain starts.
+struct ChainStart {
+    /// The first word of the chain.
+    root: String,
+    /// When the chain is a closure's body: where its parameter list opens.
+    closure: Option<usize>,
+    /// That closure's parameter names.
+    params: Vec<String>,
+}
+
+fn chain_start(src: &str, hit: usize) -> ChainStart {
     let bytes = src.as_bytes();
     let mut depth = 0usize;
     let mut i = hit;
+    let mut closure = None;
+    let mut params = Vec::new();
     while i > 0 {
         let c = bytes[i - 1];
         match c {
@@ -263,6 +310,22 @@ fn chain_root(src: &str, hit: usize) -> String {
                 depth -= 1;
             }
             b';' | b',' if depth == 0 => break,
+            // The end of a closure's parameter list: the chain is its body.
+            b'|' if depth == 0 => {
+                let close = i - 1;
+                let open = src[..close].rfind('|').unwrap_or(close);
+                params = src[open + 1..close]
+                    .split(',')
+                    .filter_map(|param| {
+                        let name = param.split(':').next()?.trim();
+                        let name = name.trim_start_matches('&').trim_start_matches("mut ");
+                        let name = name.trim();
+                        (!name.is_empty()).then(|| name.to_string())
+                    })
+                    .collect();
+                closure = Some(open);
+                break;
+            }
             b'=' if depth == 0 => {
                 let next = bytes.get(i).copied().unwrap_or(b' ');
                 let prev = if i >= 2 { bytes[i - 2] } else { b' ' };
@@ -274,19 +337,169 @@ fn chain_root(src: &str, hit: usize) -> String {
         }
         i -= 1;
     }
-    let chain = src[i..hit].trim_start();
-    let chain = chain.strip_prefix("move").unwrap_or(chain).trim_start();
-    let chain = match chain.strip_prefix('|') {
-        Some(rest) => rest
-            .split_once('|')
-            .map_or(rest, |(_, body)| body)
-            .trim_start(),
-        None => chain,
-    };
-    chain
+    // A closure with a block body: `|this| { let x = ..; this.on_click(..) }`.
+    if closure.is_none()
+        && i > 0
+        && matches!(bytes[i - 1], b'{' | b';')
+        && let Some(open) = block_open(src, i)
+    {
+        let head = src[..open].trim_end();
+        if let Some(head) = head.strip_suffix('|') {
+            let close = head.len();
+            return ChainStart {
+                root: expression_root(&src[i..hit]),
+                ..chain_start(src, close + 1)
+            };
+        }
+    }
+    ChainStart {
+        root: expression_root(&src[i..hit]),
+        closure,
+        params,
+    }
+}
+
+/// The `{` of the block that the statement ending just before `at` is in.
+fn block_open(src: &str, at: usize) -> Option<usize> {
+    let bytes = src.as_bytes();
+    let mut depth = 0usize;
+    let mut i = at;
+    while i > 0 {
+        match bytes[i - 1] {
+            b')' | b']' | b'}' => depth += 1,
+            b'{' if depth == 0 => return Some(i - 1),
+            b'(' | b'[' if depth == 0 => return None,
+            b'(' | b'[' | b'{' => depth -= 1,
+            _ => {}
+        }
+        i -= 1;
+    }
+    None
+}
+
+/// The first word of an expression, looking into the first branch of an
+/// `if` and into the body of a closure (`|id| Button::new(id)`).
+fn expression_root(text: &str) -> String {
+    let mut text = text.trim_start();
+    for _ in 0..4 {
+        let word = first_word(text);
+        if word == "if" {
+            match text.find('{') {
+                Some(at) => text = text[at + 1..].trim_start(),
+                None => return word,
+            }
+        } else if word == "move" || text.starts_with('|') {
+            let rest = text.strip_prefix("move").unwrap_or(text).trim_start();
+            let Some(rest) = rest.strip_prefix('|') else {
+                return word;
+            };
+            let Some(at) = rest.find('|') else {
+                return word;
+            };
+            let body = rest[at + 1..].trim_start();
+            text = body.strip_prefix('{').unwrap_or(body).trim_start();
+        } else {
+            return word;
+        }
+    }
+    first_word(text)
+}
+
+/// The leading path (`div`, `Button::new`, `self`) of `text`.
+fn first_word(text: &str) -> String {
+    text.trim_start()
         .chars()
         .take_while(|c| c.is_alphanumeric() || *c == '_' || *c == ':')
         .collect()
+}
+
+/// For an argument starting at `at`, the `.` of the method call it is passed
+/// to, if it is passed to a method.
+fn call_of_argument(src: &str, at: usize) -> Option<usize> {
+    let bytes = src.as_bytes();
+    let mut depth = 0usize;
+    let mut i = at;
+    while i > 0 {
+        match bytes[i - 1] {
+            b')' | b']' | b'}' => depth += 1,
+            b'[' | b'{' if depth == 0 => return None,
+            b'(' if depth == 0 => break,
+            b'(' | b'[' | b'{' => depth -= 1,
+            b';' if depth == 0 => return None,
+            _ => {}
+        }
+        i -= 1;
+    }
+    // `i - 1` is the call's `(`; before it, the method's name and its `.`.
+    let name_end = i.checked_sub(1)?;
+    let name_start = src[..name_end]
+        .rfind(|c: char| !(c.is_alphanumeric() || c == '_'))
+        .map_or(0, |at| at + 1);
+    (name_start > 0 && bytes[name_start - 1] == b'.').then(|| name_start - 1)
+}
+
+/// Follows a lower-case root through a local binding before `hit` and
+/// through a helper defined in the same file.
+fn resolve_word(src: &str, hit: usize, word: String) -> String {
+    let mut word = word;
+    for _ in 0..4 {
+        if is_component(&word) || word.is_empty() || word == "self" {
+            break;
+        }
+        if let Some(bound) = binding_root(&src[..hit], &word)
+            && bound != word
+        {
+            word = bound;
+            continue;
+        }
+        if let Some(element) = helper_element(src, &word) {
+            word = element;
+        }
+        break;
+    }
+    word
+}
+
+/// The root of the last `let word = ..` before the end of `before`. A
+/// rebinding of the same name (`let button = if x { button.primary() } ..`)
+/// or a `match` is followed back to the binding before it.
+fn binding_root(before: &str, word: &str) -> Option<String> {
+    let mut before = before;
+    loop {
+        let (start, at) = [format!("let {word} ="), format!("let mut {word} =")]
+            .iter()
+            .filter_map(|needle| {
+                before
+                    .rfind(needle.as_str())
+                    .map(|at| (at, at + needle.len()))
+            })
+            .max()?;
+        // `let item = if x { Button::new(..) } else { .. }` and
+        // `let button = |id| Button::new(id)` both build a `Button`.
+        let root = expression_root(&before[at..]);
+        if !root.is_empty() && root != word && root != "match" {
+            return Some(root);
+        }
+        before = &before[..start];
+    }
+}
+
+/// What a helper `fn word(..) -> Type` in this file builds: `div` for a
+/// plain element, the type's name for a library control, nothing when the
+/// return type does not say (`impl IntoElement`).
+fn helper_element(src: &str, word: &str) -> Option<String> {
+    let name = word.rsplit("::").next()?;
+    let at = src.find(&format!("fn {name}("))?;
+    let signature = &src[at..at + src[at..].find('{')?];
+    let returns = signature.split("->").nth(1)?.trim();
+    let ty = first_word(returns);
+    let base = ty.rsplit("::").next().unwrap_or(&ty);
+    match base {
+        "Div" | "Stateful" => Some("div".into()),
+        "Self" | "AnyElement" | "" => None,
+        _ if base.starts_with(char::is_uppercase) => Some(ty),
+        _ => None,
+    }
 }
 
 /// Whether a chain starts at a library control, which applies the rule.
@@ -295,13 +508,40 @@ fn is_component(root: &str) -> bool {
         .any(|segment| segment.chars().next().is_some_and(char::is_uppercase))
 }
 
-fn render(found: &Found) -> String {
+fn render(found: &Found, reasons: &BTreeMap<(Gap, String), String>) -> String {
     let mut out = String::from(
         "# Functions with press handlers that set no cursor or hover state on purpose,\n\
-         # or have not been fixed yet. See tests/cursor_rule.rs. Counts only go down.\n",
+         # or have not been fixed yet. See tests/cursor_rule.rs. Counts only go down.\n\
+         # Each line ends with why, after a `#`; an update keeps those reasons.\n",
     );
     for ((gap, key), count) in found {
-        out.push_str(&format!("{} {count} {key}\n", gap.name()));
+        let reason = reasons
+            .get(&(*gap, key.clone()))
+            .map_or(String::from("  # TODO: say why, or fix it"), |why| {
+                format!("  # {why}")
+            });
+        out.push_str(&format!("{} {count} {key}{reason}\n", gap.name()));
+    }
+    out
+}
+
+/// The reason after each entry's `#`.
+fn reasons(text: &str) -> BTreeMap<(Gap, String), String> {
+    let mut out = BTreeMap::new();
+    for line in text.lines() {
+        let Some((entry, why)) = line.split_once('#') else {
+            continue;
+        };
+        let mut parts = entry.split_whitespace();
+        let (Some(gap), Some(_), Some(key)) = (parts.next(), parts.next(), parts.next()) else {
+            continue;
+        };
+        let gap = match gap {
+            "cursor" => Gap::Cursor,
+            "hover" => Gap::Hover,
+            _ => continue,
+        };
+        out.insert((gap, key.to_string()), why.trim().to_string());
     }
     out
 }
@@ -332,10 +572,21 @@ fn the_check_finds_a_plain_press_with_no_cursor() {
         "fn bad() -> Div {\n    div().id(\"a\").on_click(|_, _, _| {})\n}\n\
          fn good() -> Div {\n    div().id(\"b\").pressable(true).hover(|s| s).on_click(|_, _, _| {})\n}\n\
          fn bare() -> Div {\n    div().id(\"c\").pressable(true).on_click(|_, _, _| {})\n}\n\
-         fn control() -> Button {\n    Button::new(\"d\").on_click(|_, _, _| {})\n}\n",
+         fn control() -> Button {\n    Button::new(\"d\").on_click(|_, _, _| {})\n}\n\
+         fn closure() -> Div {\n    div().id(\"e\").when(true, |this| this.on_click(|_, _, _| {}))\n}\n\
+         fn wrapped() -> Button {\n    Button::new(\"f\").when_some(x, |this, f| this.on_click(f))\n}\n\
+         fn bound() -> Button {\n    let item = Button::new(\"g\");\n    item.on_click(|_, _, _| {})\n}\n\
+         fn made() -> Div {\n    chip().on_click(|_, _, _| {})\n}\n\
+         fn chip() -> Toggle {\n    Toggle::new(\"h\")\n}\n\
+         fn maker() -> Div {\n    let chip = |id| Toggle::new(id);\n    chip(\"j\").on_click(|_, _, _| {})\n}\n\
+         fn branch() -> Div {\n    if x { Toggle::new(\"k\") } else { Toggle::new(\"l\") }.on_click(|_, _, _| {})\n}\n\
+         fn block() -> Button {\n    Button::new(\"m\").when(true, |this| {\n        let a = 1;\n        this.on_click(|_, _, _| {})\n    })\n}\n\
+         fn tinted() -> Div {\n    div().id(\"i\").pressable(true).when(true, |this| this.on_click(|_, _, _| {}))\n}\n",
         &mut found,
     );
     assert_eq!(found.get(&(Gap::Cursor, "x.rs::bad".into())), Some(&1));
     assert_eq!(found.get(&(Gap::Hover, "x.rs::bare".into())), Some(&1));
-    assert_eq!(found.len(), 2, "{found:?}");
+    assert_eq!(found.get(&(Gap::Cursor, "x.rs::closure".into())), Some(&1));
+    assert_eq!(found.get(&(Gap::Hover, "x.rs::tinted".into())), Some(&1));
+    assert_eq!(found.len(), 4, "{found:?}");
 }

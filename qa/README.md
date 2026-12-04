@@ -98,6 +98,14 @@ same tree through the desktop accessibility bus. No test code is compiled into t
 | C11 Code health | `code_health.py`. |
 | C12 Interaction states | `interaction.py`, in a fresh window at 960 px. For each interactive part on screen (a few of each kind, up to `QA_INTERACTION_PARTS`): the cursor over it against the cursor over an empty spot, its pixels hovered and pressed (it leaves before letting go, so a press is never a click) against its rest look. A pressable part wants the pointing hand, a hover and a press state distinct from the hover; a text field wants the text cursor; a part reported disabled wants none of them and no Tab stop; a part that shows none and is not reported disabled is flagged too. Then each Tab stop is activated from the keyboard (Enter, Space, typing or an arrow, by role) and must change the screen. Focus comes from C6's walk. Each facet has its own verdict in `results.json` (`interaction.facets`) and a strip of rest, hover and pressed per part in `shots/c12-part-NN.png`. |
 
+C12 finds parts through the accessibility tree, so a pressable element with
+no role is invisible to it. `crates/ui/tests/cursor_rule.rs`, part of `cargo
+test` on every pull request, covers those from the sources: every press
+handler on a plain element, followed through closures, bindings and helpers,
+must set a cursor, and a pointing hand must come with a hover or press state.
+Its exceptions, each with a reason, are in `cursor_rule_baseline.txt`; the
+ones marked `open:` are the known gaps.
+
 Text on screen is read with OCR where the accessibility tree does not carry it.
 OCR can miss text, so a failing text check is always confirmed against the
 screenshot before a defect is filed.

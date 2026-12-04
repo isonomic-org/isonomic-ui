@@ -5,13 +5,15 @@ use isonomic_ui_base::{PressableExt as _, TestSupportExt as _};
 use std::{ops::Range, rc::Rc, time::Duration};
 
 use crate::{
-    ActiveTheme, ElementExt, Icon, IconName, StyleSized as _, StyledExt, VirtualListScrollHandle,
+    ActiveTheme, ElementExt, Icon, IconName, PressTintExt as _, StyleSized as _, StyledExt,
+    VirtualListScrollHandle,
     actions::{
         Cancel, SelectDown, SelectFirst, SelectLast, SelectNextColumn, SelectPageDown,
         SelectPageUp, SelectPrevColumn, SelectUp,
     },
     h_flex,
     menu::{ContextMenuExt, PopupMenu},
+    press_fills,
     scroll::{ScrollableMask, Scrollbar},
     v_flex,
 };
@@ -1872,14 +1874,14 @@ where
             .table_cell_size(self.options.size)
             .when(!is_head, |this| {
                 this.when(self.row_selectable, |this| {
-                    this.pressable(true).on_click(cx.listener(
-                        move |table, e: &ClickEvent, _window, cx| {
+                    this.pressable(true)
+                        .press_tint_on(*cx.theme().tokens.table_head, cx)
+                        .on_click(cx.listener(move |table, e: &ClickEvent, _window, cx| {
                             cx.stop_propagation();
                             if table.selects_row_on_click(e, cx) {
                                 table.set_selected_row(row_ix, cx);
                             }
-                        },
-                    ))
+                        }))
                 })
             })
     }
@@ -2395,6 +2397,13 @@ where
                         this.bg(cx.theme().tokens.table_hover)
                     }
                 })
+                // A row that selects on a press shows the pointing hand and a
+                // held wash over its hover fill; a selected row keeps its fill.
+                .when(self.row_selectable, |this| this.pressable(true))
+                .when(self.row_selectable && !is_selected, |this| {
+                    let held = press_fills(*cx.theme().tokens.table_hover, cx).0;
+                    this.active(move |this| this.bg(held))
+                })
                 .when(self.cell_selectable && self.row_header, |this| {
                     this.child(self.render_row_header_cell(row_ix, false, cx))
                 })
@@ -2501,7 +2510,9 @@ where
                                                             },
                                                         )
                                                         .when(table.cell_selectable, |this| {
-                                                            this.on_click(cx.listener(
+                                                            this.pressable(true)
+                                                                .press_tint(cx)
+                                                                .on_click(cx.listener(
                                                                 move |table, e, window, cx| {
                                                                     cx.stop_propagation();
                                                                     table.on_cell_click(
@@ -2659,15 +2670,17 @@ where
                             )
                         })
                         .when(self.cell_selectable, |this| {
-                            this.on_click(cx.listener(move |table, e, window, cx| {
-                                table.on_cell_click(e, row_ix, col_ix, window, cx);
-                            }))
-                            .on_mouse_down(
-                                MouseButton::Right,
-                                cx.listener(move |table, e, window, cx| {
-                                    table.on_cell_right_click(e, row_ix, col_ix, window, cx);
-                                }),
-                            )
+                            this.pressable(true)
+                                .press_tint(cx)
+                                .on_click(cx.listener(move |table, e, window, cx| {
+                                    table.on_cell_click(e, row_ix, col_ix, window, cx);
+                                }))
+                                .on_mouse_down(
+                                    MouseButton::Right,
+                                    cx.listener(move |table, e, window, cx| {
+                                        table.on_cell_right_click(e, row_ix, col_ix, window, cx);
+                                    }),
+                                )
                         }),
                     )
             })
