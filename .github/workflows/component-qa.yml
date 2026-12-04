@@ -12,9 +12,10 @@
 #   Forks never run here.
 #
 # Where it runs
-# - macOS: the project's own cloud Mac runners, one job per machine. The list is
-#   qa/ci/machines.json (every Mac generation, by its runner labels), or the
-#   repository variable QA_RUNNERS when set, a JSON list in the same form.
+# - Self-hosted: the project's own cloud Mac (and Linux) runners, one job per
+#   machine. The list is the repository variable QA_RUNNERS when set, a JSON
+#   list in the form of qa/ci/machines.json; unset, it is the machines.json
+#   entries marked "registered": true, so no job waits for a missing machine.
 #   They are self-hosted, so they cost no Actions minutes, and no job here or
 #   in qa.yml may use GitHub's macOS machines: qa/ci/runners.py check fails
 #   the plan if one does.
@@ -38,7 +39,8 @@
 #
 # The reference harness lives in a private repository and is checked out with
 # the PARITY_REF_TOKEN secret, served on the machine for the job, and deleted
-# when the job ends. Without it the parity checks are skipped, not failed.
+# when the job ends. Without it, or with a token that cannot read it, the
+# parity checks are skipped, not failed.
 # Set-up and what is still missing: qa/ci/README.md.
 name: Component QA
 
@@ -116,14 +118,14 @@ jobs:
           MACHINES: ${{ vars.QA_RUNNERS || '' }}
         run: |
           python3 -I qa/ci/runners.py check
-          python3 -c 'import yaml' 2>/dev/null || sudo apt-get install -y --no-install-recommends python3-yaml
+          python3 -c 'import yaml' 2>/dev/null || { sudo apt-get update -q && sudo apt-get install -y --no-install-recommends python3-yaml; }
           python3 -I qa/report/coverage.py --check
           # qa/coverage.md must match the sources: rerun `python3 qa/report/coverage.py --out qa/coverage.md`.
           python3 -I qa/report/coverage.py --out "$RUNNER_TEMP/coverage.md"
           diff -u qa/coverage.md "$RUNNER_TEMP/coverage.md"
           # The driver's own logic, without a window.
-          python3 -m unittest qa/runner/driver/test_interaction.py qa/runner/probe/test_cursor_probe.py \
-            qa/runner/probe/test_uia_probe.py qa/runner/probe/test_ax_probe.py
+          python3 -m unittest qa/ci/test_runners.py qa/runner/driver/test_interaction.py \
+            qa/runner/probe/test_cursor_probe.py qa/runner/probe/test_uia_probe.py qa/runner/probe/test_ax_probe.py
       - id: plan
         env:
           GH_TOKEN: ${{ github.token }}
@@ -210,6 +212,8 @@ jobs:
       - name: Reference harness (private)
         id: ref
         if: needs.plan.outputs.parity == 'true' && env.HAS_REF == 'true'
+        # A token without access skips parity, as a missing token does.
+        continue-on-error: true
         uses: actions/checkout@v4
         with:
           repository: isonomic-org/isonomic-research
@@ -294,6 +298,8 @@ jobs:
       - name: Reference harness (private)
         id: ref
         if: needs.plan.outputs.parity == 'true' && env.HAS_REF == 'true'
+        # A token without access skips parity, as a missing token does.
+        continue-on-error: true
         uses: actions/checkout@v4
         with:
           repository: isonomic-org/isonomic-research
@@ -369,6 +375,8 @@ jobs:
       - name: Reference harness (private)
         id: ref
         if: needs.plan.outputs.parity == 'true' && env.HAS_REF == 'true'
+        # A token without access skips parity, as a missing token does.
+        continue-on-error: true
         uses: actions/checkout@v4
         with:
           repository: isonomic-org/isonomic-research
@@ -385,6 +393,13 @@ jobs:
           QA_SLUGS: ${{ needs.plan.outputs.slugs }}
           QA_PARITY: ${{ steps.harness.outputs.harness == 'ready' && '1' || '0' }}
         run: |
+          # Linux machines: a virtual display for this step, as on GitHub's Linux shards.
+          if [ "$RUNNER_OS" = Linux ]; then
+            Xvfb "$QA_DISPLAY" -screen 0 "${QA_SCREEN}x24" -nolisten tcp &
+            xvfb=$!
+            trap 'kill $xvfb 2>/dev/null' EXIT
+            sleep 1
+          fi
           qa/ci/run.sh qa/out-ci
           cat qa/out-ci/qa/status.md >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || true
       - name: Store results
@@ -442,7 +457,7 @@ jobs:
           cat summary/index.md >> "$GITHUB_STEP_SUMMARY"
       - name: Coverage, with every machine's verdicts
         run: |
-          python3 -c 'import yaml' 2>/dev/null || sudo apt-get install -y --no-install-recommends python3-yaml
+          python3 -c 'import yaml' 2>/dev/null || { sudo apt-get update -q && sudo apt-get install -y --no-install-recommends python3-yaml; }
           python3 -I qa/report/coverage.py --results all --out summary/coverage.md --json summary/coverage.json
           { echo; cat summary/coverage.md; } >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4

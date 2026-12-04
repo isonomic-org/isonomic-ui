@@ -7,7 +7,7 @@ components they change.
 
 | File | What it does |
 | --- | --- |
-| `machines.json` | The cloud Mac runners by their labels, one entry per Mac generation. Used when the repository variable `QA_RUNNERS` is unset. |
+| `machines.json` | The cloud Mac runners by their labels, one entry per Mac generation. When the repository variable `QA_RUNNERS` is unset, only the entries marked `"registered": true` run (none yet). |
 | `runners.py` | Prints the machine list for the plan, and `check` fails if a QA workflow would use GitHub's macOS machines or a listed machine is not self-hosted. |
 | `plan.py` | Picks the stories: the ones a pull request changed, one shard of all of them, or the ones with a parity spec. |
 | `run.sh` | Builds the QA gallery and runs one shard: the QA checks, then the parity checks at each scale in `QA_SCALES`. The same on Linux and macOS. |
@@ -32,10 +32,11 @@ belongs to the cloud account.
    `us-east-1`. The CI machines' own instance role can instead carry the same
    policy; then `QA_STORE_ROLE` can stay unset for jobs on them.
 3. **Machines.** Register each cloud Mac as a self-hosted runner for this
-   repository with the labels in `machines.json`. With `QA_RUNNERS` unset
-   the workflow targets all of them; a job for a machine that is not
-   registered waits in the queue, so until the whole fleet is up, set
-   `QA_RUNNERS` to the machines that are:
+   repository with the labels in `machines.json`, then mark its entry
+   `"registered": true`. With `QA_RUNNERS` unset the workflow targets only
+   the registered entries (none, until one is marked), because a job for a
+   machine that is not registered waits in the queue. `QA_RUNNERS`, when set,
+   replaces the list; `[]` runs no self-hosted machine:
 
    ```json
    [
@@ -55,7 +56,9 @@ belongs to the cloud account.
    `serve.sh <port>` (see `reference.sh`). Add a read-only token for that
    repository as the secret `PARITY_REF_TOKEN`. The variable `PARITY_REF_BRANCH`
    picks a branch other than `main`. Without both, parity checks
-   are skipped and the QA checks still run.
+   are skipped and the QA checks still run. A token that cannot read the
+   repository (a 403 on checkout) is treated the same way: the checkout step
+   is allowed to fail and parity is skipped.
 
 ## What each machine needs
 
@@ -69,7 +72,8 @@ belongs to the cloud account.
   and `playwright` (plus its Chromium), Node, `ffmpeg`, Tesseract and the cloud
   command line. The runner must run in a logged-on desktop session, not as a
   service, with display scaling at 100% and no screen lock.
-- **Linux (self-hosted):** the packages the workflow's Linux job installs,
+- **Linux (self-hosted):** the packages the workflow's Linux job installs
+  (Xvfb included: the job starts its own virtual display),
   `rustup`, Node, Python 3 with `playwright`, and the cloud command line.
 
 ## Machines to cover
