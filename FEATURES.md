@@ -77,8 +77,8 @@ Paths are relative to `crates/`. `extra:` names a file in `extra/src`.
 | 48 | Segmented control | Done | `extra:segmented_switcher.rs` |
 | 49 | Rating | Done | `component/src/rating.rs`, `extra:score_rating.rs` |
 | 50 | Colour picker | Done | `component/src/color_picker.rs` |
-| 51 | Cascading picker (choose through nested levels) | Missing | |
-| 52 | Transfer list (move items between two lists) | Missing | |
+| 51 | Cascading picker (choose through nested levels) | Done | `extra:cascading_picker.rs` |
+| 52 | Transfer list (move items between two lists) | Done | `extra:transfer_list.rs` |
 
 ## Date and time
 
@@ -89,7 +89,7 @@ Paths are relative to `crates/`. `extra:` names a file in `extra/src`.
 | 55 | Date field and time field | Done | `component/src/time/date_field.rs`, `time_field.rs` |
 | 56 | Time picker | Done | `component/src/time/time_picker.rs` |
 | 57 | Time slot picker | Done | `extra:time_slot_picker.rs` |
-| 58 | Week and day scheduler | Missing | |
+| 58 | Week and day scheduler | Done | `extra:week_scheduler.rs` |
 
 ## Overlays
 
@@ -104,7 +104,7 @@ Paths are relative to `crates/`. `extra:` names a file in `extra/src`.
 | 65 | Command palette | Done | `component/src/command`, `extra:command_palette.rs` |
 | 66 | Notifications and toasts | Done | `component/src/notification.rs`, `extra:toast_queue.rs` |
 | 67 | Product tour | Done | `component/src/tour.rs` |
-| 68 | Image viewer (full-window zoom) | Missing | |
+| 68 | Image viewer (full-window zoom) | Done | `extra:image_viewer.rs` |
 
 ## Navigation
 
@@ -137,7 +137,7 @@ Paths are relative to `crates/`. `extra:` names a file in `extra/src`.
 | 88 | Charts: area, bar, line, pie, radar, sankey, candlestick | Done | `component/src/chart` |
 | 89 | Diff view | Done | `component/src/diff` |
 | 90 | Board and kanban columns | Done | `extra:task_board.rs` |
-| 91 | Gantt chart | Missing | |
+| 91 | Gantt chart | Done | `extra:gantt_chart.rs` |
 
 ## Text and content
 
@@ -163,7 +163,7 @@ Paths are relative to `crates/`. `extra:` names a file in `extra/src`.
 | 104 | Grid layout with movable items | Done | `component/src/grid_layout.rs` |
 | 105 | Scroll area and scrollbar | Done | `component/src/scroll`, `base/src/scrollbar.rs` |
 | 106 | Separator, group box, collapsible, accordion | Done | `component/src/separator.rs`, `group_box.rs`, `collapsible.rs`, `accordion.rs` |
-| 107 | QR code | Missing | |
+| 107 | QR code | Done | `extra:qr_code.rs` |
 
 ## Agent and assistant components
 
@@ -181,6 +181,5 @@ file in `crates/extra/src`.
 
 ## Summary
 
-111 features: 102 done, 3 partial, 6 missing. Missing, in rough order of
-value: image viewer, cascading picker, transfer list, week and day
-scheduler, Gantt chart, QR code.
+111 features: 108 done, 3 partial, 0 missing. The partial ones are
+listed above with their gaps.
