@@ -22,7 +22,8 @@ use isonomic_ui::component::{
 use isonomic_ui::{
     App, ElementId, FocusHandle, InteractiveElement as _, IntoElement, KeyDownEvent, Keystroke,
     ParentElement as _, RenderOnce, Role, SharedString, StatefulInteractiveElement as _,
-    StyleRefinement, Styled, Subscription, TestSupportExt as _, Window, div, prelude::FluentBuilder as _, px,
+    StyleRefinement, Styled, Subscription, TestSupportExt as _, Window, div,
+    prelude::FluentBuilder as _, px,
 };
 
 use crate::shortcut_keys::{KeyPlatform, ShortcutKeys, spoken_shortcut};
