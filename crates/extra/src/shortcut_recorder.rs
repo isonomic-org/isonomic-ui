@@ -22,7 +22,7 @@ use isonomic_ui::component::{
 use isonomic_ui::{
     App, ElementId, FocusHandle, InteractiveElement as _, IntoElement, KeyDownEvent, Keystroke,
     ParentElement as _, RenderOnce, Role, SharedString, StatefulInteractiveElement as _,
-    StyleRefinement, Styled, TestSupportExt as _, Window, div, prelude::FluentBuilder as _, px,
+    StyleRefinement, Styled, Subscription, TestSupportExt as _, Window, div, prelude::FluentBuilder as _, px,
 };
 
 use crate::shortcut_keys::{KeyPlatform, ShortcutKeys, spoken_shortcut};
@@ -75,18 +75,27 @@ pub fn record_key(keystroke: &Keystroke, mac: bool, allow_bare: bool) -> Recorde
             return RecordedKey::Ignore;
         }
     }
+    // "mod" goes first and the rest follow in one fixed order, so the same
+    // shortcut recorded on a Mac and elsewhere reads the same, and a keymap
+    // written once matches on every platform.
+    let (mod_key, other_key) = if mac {
+        (m.platform, m.control.then_some("ctrl"))
+    } else {
+        (m.control, m.platform.then_some("super"))
+    };
     let mut parts: Vec<&str> = Vec::new();
-    if m.control {
-        parts.push(if mac { "ctrl" } else { "mod" });
+    if mod_key {
+        parts.push("mod");
     }
+    parts.extend(other_key);
     if m.alt {
         parts.push("alt");
     }
     if m.shift {
         parts.push("shift");
     }
-    if m.platform {
-        parts.push(if mac { "mod" } else { "super" });
+    if m.function {
+        parts.push("fn");
     }
     // The neutral form joins keys with "-", so the minus key needs a name.
     let key = if key == "-" { "minus".to_string() } else { key };
@@ -103,6 +112,7 @@ type ChangeHandler = Rc<dyn Fn(Option<SharedString>, &mut Window, &mut App)>;
 struct RecorderState {
     focus: FocusHandle,
     recording: bool,
+    _blur: Subscription,
 }
 
 /// A field that records a keyboard shortcut.
@@ -188,15 +198,33 @@ impl RenderOnce for ShortcutRecorder {
         let state = window.use_keyed_state(
             ElementId::NamedChild(self.id.clone().into(), "state".into()),
             cx,
-            |_, cx| RecorderState {
-                focus: cx.focus_handle().tab_stop(true),
-                recording: false,
+            |window, cx| {
+                let focus = cx.focus_handle().tab_stop(true);
+                // Leaving the field ends recording, so coming back to it
+                // shows the shortcut rather than a stale "Press keys".
+                let blur = cx.on_blur(&focus, window, |state: &mut RecorderState, _, cx| {
+                    if state.recording {
+                        state.recording = false;
+                        cx.notify();
+                    }
+                });
+                RecorderState {
+                    focus,
+                    recording: false,
+                    _blur: blur,
+                }
             },
         );
         let focus = state.read(cx).focus.clone();
         let focused = focus.is_focused(window);
-        // Recording ends when focus leaves the field.
-        let recording = state.read(cx).recording && focused && !self.disabled;
+        // Recording ends when focus leaves the field. The blur subscription
+        // clears it as focus moves; a frame drawn without focus clears it
+        // too, for a window that was not active when focus moved, so coming
+        // back to the field never resumes a stale recording.
+        if state.read(cx).recording && (!focused || self.disabled) {
+            state.update(cx, |state, _| state.recording = false);
+        }
+        let recording = state.read(cx).recording;
         let enabled = !self.disabled;
         let theme = cx.theme();
         let (ring, border, input_border, quiet, primary, fill) = (
@@ -351,7 +379,7 @@ mod tests {
         );
         assert_eq!(
             record_key(&press("cmd-shift-k"), true, false),
-            RecordedKey::Set("shift-mod-k".into())
+            RecordedKey::Set("mod-shift-k".into())
         );
         assert_eq!(
             record_key(&press("ctrl-k"), true, false),
@@ -360,6 +388,39 @@ mod tests {
         assert_eq!(
             record_key(&press("alt--"), false, false),
             RecordedKey::Set("alt-minus".into())
+        );
+    }
+
+    #[test]
+    fn mod_comes_first_so_keymaps_match_across_platforms() {
+        // The same shortcut, pressed with each platform's own "mod" key.
+        let mac = record_key(&press("cmd-alt-shift-k"), true, false);
+        let other = record_key(&press("ctrl-alt-shift-k"), false, false);
+        assert_eq!(mac, RecordedKey::Set("mod-alt-shift-k".into()));
+        assert_eq!(mac, other);
+        assert_eq!(
+            record_key(&press("cmd-ctrl-k"), true, false),
+            RecordedKey::Set("mod-ctrl-k".into())
+        );
+        assert_eq!(
+            record_key(&press("ctrl-cmd-k"), false, false),
+            RecordedKey::Set("mod-super-k".into())
+        );
+    }
+
+    #[test]
+    fn the_fn_modifier_is_kept() {
+        assert_eq!(
+            record_key(&press("fn-k"), false, false),
+            RecordedKey::Set("fn-k".into())
+        );
+        assert_eq!(
+            record_key(&press("cmd-fn-k"), true, false),
+            RecordedKey::Set("mod-fn-k".into())
+        );
+        assert_eq!(
+            record_key(&press("fn-f5"), false, false),
+            RecordedKey::Set("fn-f5".into())
         );
     }
 

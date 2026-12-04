@@ -89,6 +89,7 @@ pub fn key_cap(key: &str, platform: KeyPlatform) -> (String, String) {
                 ("Shift", "Shift")
             }
         }
+        "fn" | "function" => ("Fn", "Function"),
         "enter" | "return" => ("\u{21b5}", "Enter"),
         "escape" | "esc" => ("Esc", "Escape"),
         "backspace" => ("\u{232b}", "Backspace"),
