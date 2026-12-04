@@ -15,8 +15,7 @@ use isonomic_ui::base::{Button as Pressable, PressableExt as _};
 use isonomic_ui::component::TextRole as _;
 use isonomic_ui::component::{
     ActiveTheme as _, Icon, IconName, Sizable as _, StyledExt as _, ThemeStyled as _, h_flex,
-    press_fills,
-    shimmer::ShimmerText, spinner::Spinner, tooltip::Tooltip, v_flex,
+    press_fills, shimmer::ShimmerText, spinner::Spinner, tooltip::Tooltip, v_flex,
 };
 use isonomic_ui::{
     App, Context, ElementId, InteractiveElement as _, IntoElement, ParentElement as _, RenderOnce,

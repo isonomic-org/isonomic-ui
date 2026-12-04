@@ -813,16 +813,16 @@ impl AgentFleet {
                 this.pressable(true)
                     .press_tint_on(cx.theme().background, cx)
                     .on_click(move |_, _, cx| {
-                    let id = id.clone();
-                    _ = entity.update(cx, |this, cx| {
-                        this.popped = if this.popped.as_ref() == Some(&id) {
-                            None
-                        } else {
-                            Some(id)
-                        };
-                        cx.notify();
-                    });
-                })
+                        let id = id.clone();
+                        _ = entity.update(cx, |this, cx| {
+                            this.popped = if this.popped.as_ref() == Some(&id) {
+                                None
+                            } else {
+                                Some(id)
+                            };
+                            cx.notify();
+                        });
+                    })
             })
             .child(
                 div()
