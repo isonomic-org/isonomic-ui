@@ -1,0 +1,159 @@
+# Agentic parity video: the most involved agentic components, the reference
+# and ours side by side on a cloud Mac's screen, every scripted interaction,
+# every interactive part hovered and pressed, the keyboard path in light and
+# dark, and the waits that let streaming and motion run. The screen is
+# recorded with on-screen captions naming each step (qa/parity/video.py).
+#
+# Manual only (Actions > Agentic parity video > Run workflow). It runs on a
+# self-hosted Mac only, so it costs no Actions minutes; the first step stops
+# the job on any other machine.
+#
+# Where the video goes
+# - The private bucket, under videos/ui-agentic-parity/<date>/<run>-<attempt>/, with the
+#   captions, the per-step results and the summary beside it. The bucket is
+#   the repository variable AGENTIC_VIDEO_BUCKET when set. The Mac's own
+#   instance credentials write it; nothing here holds a key.
+# - A run artifact, kept for 7 days.
+#
+# The reference harness lives in a private repository and is checked out with
+# the PARITY_REF_TOKEN secret, served on the Mac for the job, and deleted when
+# the job ends. Without it the video shows ours only and the job fails after
+# storing it, because a parity video needs both sides.
+name: Agentic parity video
+
+on:
+  workflow_dispatch:
+    inputs:
+      stories:
+        description: "Story slugs with a parity spec, separated by spaces"
+        default: "chat-thread tool-call-card streamed-answer prompt-composer model-picker"
+      themes:
+        description: "Themes for the keyboard path (the first also plays the steps)"
+        default: "light dark"
+      runner:
+        description: "Labels of the self-hosted Mac, as a JSON list"
+        default: '["self-hosted", "macOS", "isonomic-parity"]'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: agentic-parity-video
+  cancel-in-progress: false
+
+env:
+  CARGO_TERM_COLOR: always
+  PARITY_REF_URL: http://127.0.0.1:5173
+  VIDEO_BUCKET: ${{ vars.AGENTIC_VIDEO_BUCKET || 'isonomic-devbox-ops-812132984916' }}
+  VIDEO_REGION: ${{ vars.AGENTIC_VIDEO_REGION || 'us-east-1' }}
+  VIDEO_PREFIX: videos/ui-agentic-parity
+
+jobs:
+  video:
+    name: Record on the cloud Mac
+    runs-on: ${{ fromJSON(inputs.runner) }}
+    timeout-minutes: 120
+    defaults:
+      run:
+        shell: bash
+    env:
+      HAS_REF: ${{ secrets.PARITY_REF_TOKEN != '' }}
+    steps:
+      - name: Only on a self-hosted Mac
+        run: |
+          if [ "$RUNNER_OS" != macOS ] || [ "$RUNNER_ENVIRONMENT" != self-hosted ]; then
+            echo "::error::this job records a Mac's screen and must run on a self-hosted Mac, not on $RUNNER_OS ($RUNNER_ENVIRONMENT)"
+            exit 1
+          fi
+      - uses: actions/checkout@v4
+        with:
+          clean: true
+      - name: Tools on the Mac
+        run: |
+          missing=""
+          for t in ffmpeg aws cargo rustup; do command -v "$t" > /dev/null || missing="$missing $t"; done
+          python3 -I -c 'import yaml, numpy, PIL, playwright, Quartz, ApplicationServices' 2>/dev/null || missing="$missing python-modules"
+          if [ -n "$missing" ]; then
+            echo "::error::missing on this Mac:$missing (see the macOS section of qa/README.md)"
+            exit 1
+          fi
+          python3 -I -m playwright install chromium > /dev/null
+          python3 -m unittest qa/parity/test_video.py
+      - name: Rust toolchain
+        run: rustup toolchain install 1.98 --profile minimal && rustup default 1.98
+      - name: Build the QA gallery
+        working-directory: qa
+        run: cargo build -q -p qa-gallery
+      - name: Reference harness (private)
+        id: ref
+        if: env.HAS_REF == 'true'
+        # A token without access leaves the video with ours only.
+        continue-on-error: true
+        uses: actions/checkout@v4
+        with:
+          repository: isonomic-org/isonomic-research
+          ref: ${{ vars.PARITY_REF_BRANCH || 'main' }}
+          token: ${{ secrets.PARITY_REF_TOKEN }}
+          sparse-checkout: ui-parity-harness
+          path: .parity-ref
+      - name: Start the reference harness
+        id: harness
+        if: steps.ref.outcome == 'success'
+        run: qa/ci/reference.sh start .parity-ref/ui-parity-harness
+      - name: Record the video
+        env:
+          STORIES: ${{ inputs.stories }}
+          THEMES: ${{ inputs.themes }}
+          REF_READY: ${{ steps.harness.outputs.harness == 'ready' }}
+        run: |
+          flag=""
+          if [ "$REF_READY" != true ]; then flag="--no-reference"; fi
+          python3 -X utf8 -I qa/parity/video.py $STORIES --themes $THEMES --out qa/out-video $flag
+          {
+            echo "## Agentic parity video"
+            echo
+            echo "Stories: $STORIES. Reference: $([ "$REF_READY" = true ] && echo served || echo missing)."
+            echo
+            cat qa/out-video/summary.md
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Store the video
+        id: store
+        if: always()
+        run: |
+          if [ ! -s qa/out-video/agentic-parity.mp4 ]; then
+            echo "::error::no video was recorded"
+            exit 1
+          fi
+          export AWS_REGION=$VIDEO_REGION
+          prefix="$VIDEO_PREFIX/$(date -u +%F)/$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          for f in agentic-parity.mp4 captions.srt steps.json summary.md; do
+            [ -f "qa/out-video/$f" ] && aws s3 cp --only-show-errors "qa/out-video/$f" "s3://$VIDEO_BUCKET/$prefix/$f"
+          done
+          aws s3api head-object --bucket "$VIDEO_BUCKET" --key "$prefix/agentic-parity.mp4" > /dev/null
+          echo "key=$prefix/agentic-parity.mp4" >> "$GITHUB_OUTPUT"
+          {
+            echo
+            echo "Video: s3://$VIDEO_BUCKET/$prefix/agentic-parity.mp4"
+          } >> "$GITHUB_STEP_SUMMARY"
+          echo "stored s3://$VIDEO_BUCKET/$prefix/agentic-parity.mp4"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: agentic-parity-video-${{ github.run_id }}
+          path: |
+            qa/out-video/agentic-parity.mp4
+            qa/out-video/captions.srt
+            qa/out-video/steps.json
+            qa/out-video/summary.md
+          retention-days: 7
+          if-no-files-found: warn
+      - name: Both sides were recorded
+        if: steps.harness.outputs.harness != 'ready'
+        run: |
+          echo "::error::the reference harness was not served, so the video shows ours only"
+          exit 1
+      - name: Remove the reference harness and this run's output
+        if: always()
+        run: |
+          qa/ci/reference.sh clean .parity-ref
+          rm -rf qa/out-video

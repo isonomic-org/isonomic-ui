@@ -1,0 +1,26 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Parity script: model picker against the reference. The trigger opens the
+# menu on the chosen model, the arrows move the highlight and its note, Enter
+# chooses, Escape closes without choosing. Reference targets are by role and
+# name; review them against the reference's tree (scaffold.py) before relying
+# on the verdicts.
+component: model-picker
+reference: model-picker
+load_wait_ms: 400
+steps:
+  - {name: point at the trigger, do: hover, ref: {role: button, name: "Model"}, ours: {contains: "Model:"}}
+  - {name: the trigger opens the menu on the chosen model, do: click, ref: {role: button, name: "Model"}, ours: {contains: "Model:"}, watch_ms: 1200}
+  - {name: Down moves the highlight and the note follows, do: key, key: Down}
+  - {name: Down again, do: key, key: Down}
+  - {name: Up goes back, do: key, key: Up}
+  - {name: point at another model, do: hover, ref: {role: option, name: "Dash"}, ours: {contains: "Dash"}}
+  - {name: Enter chooses and closes, do: key, key: Return, watch_ms: 1200}
+  - {name: open it again, do: click, ref: {role: button, name: "Model"}, ours: {contains: "Model:"}}
+  - {name: Escape closes without choosing, do: key, key: Escape, watch_ms: 1200}
+  - {name: open the plain picker, do: click, ref: {role: button, name: "Model", index: 1}, ours: {contains: "Model: Medium"}}
+  - {name: choose a row with the pointer, do: click, ref: {role: option, name: "Large"}, ours: {contains: "Large"}, watch_ms: 1200}
+  - {name: first Tab stop, do: tabstart}
+  - {name: second Tab stop, do: key, key: Tab}
+  - {name: Enter opens the focused picker, do: key, key: Return}
+  - {name: Escape closes it, do: key, key: Escape}

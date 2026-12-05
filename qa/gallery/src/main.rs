@@ -10,14 +10,16 @@
 //! command line or by the QA runner over stdin.
 //!
 //! Command line:
-//!   qa-gallery [--story <name>] [--theme light|dark] [--width <px>] [--height <px>] [--list]
+//!   qa-gallery [--story <name>] [--theme light|dark] [--width <px>] [--height <px>] [--at <x> <y>] [--list]
 //!
 //! `--story` takes a story's name as the gallery lists it (case does not
 //! matter). `--story parity/<name>` shows a parity fixture instead: one of our
 //! components with exactly the sample data of the reference it is checked
 //! against (see `parity/`). `--story __empty__` shows an empty window, which the runner times
 //! redraws against. `--list` prints every story name in gallery order, one per
-//! line as `story<TAB>name`, and exits.
+//! line as `story<TAB>name`, and exits. `--at` puts the window's top-left corner at
+//! that screen point instead of centring it, so a recording can show it beside
+//! another window.
 //!
 //! Stdin commands (one per line), used by the QA runner:
 //!   theme light|dark      switch theme
@@ -71,6 +73,7 @@ struct Args {
     dark: bool,
     width: f32,
     height: f32,
+    at: Option<(f32, f32)>,
     list: bool,
 }
 
@@ -80,6 +83,7 @@ fn parse_args() -> Option<Args> {
         dark: false,
         width: 960.,
         height: 900.,
+        at: None,
         list: false,
     };
     let mut it = std::env::args().skip(1);
@@ -89,10 +93,15 @@ fn parse_args() -> Option<Args> {
             "--theme" => args.dark = it.next().as_deref() == Some("dark"),
             "--width" => args.width = it.next().and_then(|v| v.parse().ok()).unwrap_or(960.),
             "--height" => args.height = it.next().and_then(|v| v.parse().ok()).unwrap_or(900.),
+            "--at" => {
+                let x = it.next().and_then(|v| v.parse().ok());
+                let y = it.next().and_then(|v| v.parse().ok());
+                args.at = x.zip(y);
+            }
             "--list" => args.list = true,
             "--help" | "-h" => {
                 println!(
-                    "qa-gallery [--story <name>] [--theme light|dark] [--width <px>] [--height <px>] [--list]"
+                    "qa-gallery [--story <name>] [--theme light|dark] [--width <px>] [--height <px>] [--at <x> <y>] [--list]"
                 );
                 return None;
             }
@@ -328,7 +337,11 @@ fn main() {
     let app = isonomic_ui::application().with_assets(AllAssets);
     app.run(move |cx: &mut App| {
         isonomic_ui_gallery::init(cx);
-        let bounds = Bounds::centered(None, size(px(args.width), px(args.height)), cx);
+        let window_size = size(px(args.width), px(args.height));
+        let bounds = match args.at {
+            Some((x, y)) => Bounds::new(point(px(x), px(y)), window_size),
+            None => Bounds::centered(None, window_size, cx),
+        };
         let options = WindowOptions {
             window_bounds: Some(WindowBounds::Windowed(bounds)),
             ..Default::default()

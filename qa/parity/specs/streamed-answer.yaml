@@ -1,0 +1,25 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Parity script: streamed answer against the reference. The answer streams in
+# after reading its sources, a reasoned answer thinks first and folds its
+# reasoning away, then the answer's actions: rate, give a reason, copy,
+# regenerate, follow up. Reference targets are by role and name; review them
+# against the reference's tree (scaffold.py) before relying on the verdicts.
+component: streamed-answer
+reference: streaming-message
+load_wait_ms: 200
+steps:
+  - {name: the sources are read then the answer streams in, do: wait, seconds: 2.0, watch_ms: 2400}
+  - {name: the reasoned answer thinks then streams, do: wait, seconds: 3.0, watch_ms: 2400}
+  - {name: point at the first citation, do: hover, ref: {text: "Ledger"}, ours: {contains: "Ledger"}}
+  - {name: open the folded reasoning, do: click, ref: {role: button, name: "Thought"}, ours: {contains: "reasoning hidden"}, watch_ms: 1200}
+  - {name: fold it again, do: click, ref: {role: button, name: "Thought"}, ours: {contains: "reasoning shown"}, watch_ms: 1200}
+  - {name: rate the answer good, do: click, ref: {role: button, name: "Good answer"}, ours: {name: "Good answer"}}
+  - {name: rate it bad, which asks why, do: click, ref: {role: button, name: "Bad answer"}, ours: {name: "Bad answer"}}
+  - {name: give the reason, do: click, ref: {role: button, name: "Too long"}, ours: {name: "Too long"}}
+  - {name: copy the answer, do: click, ref: {role: button, name: "Copy"}, ours: {name: "Copy the answer"}}
+  - {name: regenerate streams it again, do: click, ref: {role: button, name: "Regenerate"}, ours: {name: "Regenerate"}, watch_ms: 2800}
+  - {name: ask a follow-up, do: click, ref: {role: button, name: "Spread the renewal over twelve months"}, ours: {contains: "Spread the renewal"}}
+  - {name: first Tab stop, do: tabstart}
+  - {name: second Tab stop, do: key, key: Tab}
+  - {name: third Tab stop, do: key, key: Tab}

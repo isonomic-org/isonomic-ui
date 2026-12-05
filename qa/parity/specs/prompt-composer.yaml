@@ -1,0 +1,28 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Parity script: prompt composer against the reference. Send waits for text,
+# Enter sends and Send turns into Stop while the answer runs, Stop and Escape
+# end it, and the model and attachment menus open from the tray. Reference
+# targets are by role and name; review them against the reference's tree
+# (scaffold.py) before relying on the verdicts.
+component: prompt-composer
+reference: agent-composer
+load_wait_ms: 400
+steps:
+  - {name: Send does nothing while the message is empty, do: click, ref: {role: button, name: "Send"}, ours: {contains: "Send"}}
+  - {name: focus the message, do: click, ref: {role: textbox}, ours: {name: "Message"}}
+  - {name: type a message, do: type, text: "Chase the overdue invoices", watch_ms: 900}
+  - {name: Enter sends and Send turns into Stop, do: key, key: Return, watch_ms: 1200}
+  - {name: Stop ends the answer, do: click, ref: {role: button, name: "Stop"}, ours: {name: "Stop the answer"}}
+  - {name: focus the message again, do: click, ref: {role: textbox}, ours: {name: "Message"}}
+  - {name: type another message, do: type, text: "And the March ones", watch_ms: 900}
+  - {name: send it, do: key, key: Return, watch_ms: 1000}
+  - {name: Escape stops the answer too, do: key, key: Escape}
+  - {name: open the model menu, do: click, ref: {role: button, name: "Model"}, ours: {contains: "Model:"}}
+  - {name: Down moves through the models, do: key, key: Down}
+  - {name: Escape closes the menu, do: key, key: Escape}
+  - {name: open the attachment menu, do: click, ref: {role: button, name: "Add"}, ours: {name: "Add files and more"}}
+  - {name: Escape closes it, do: key, key: Escape}
+  - {name: first Tab stop, do: tabstart}
+  - {name: second Tab stop, do: key, key: Tab}
+  - {name: third Tab stop, do: key, key: Tab}

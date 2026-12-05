@@ -141,13 +141,16 @@ def ensure_a11y():
 class App:
     """One gallery process showing one story."""
 
-    def __init__(self, slug: str, theme: str, width: int, out: Path):
+    def __init__(self, slug: str, theme: str, width: int, out: Path, at: tuple[int, int] | None = None):
+        """`at` puts the window's top-left corner at that screen point (logical
+        pixels) instead of the centre; a recording uses it to place the window."""
         self.slug, self.theme, self.width, self.out = slug, theme, width, out
         self.stderr_path = out / "gallery.log"
         self.err = open(self.stderr_path, "ab")
         env = dict(os.environ, RUST_LOG=os.environ.get("RUST_LOG", "warn"), RUST_BACKTRACE="1")
         self.proc = subprocess.Popen([str(GALLERY), "--story", story_name(slug), "--theme", theme, "--width", str(width),
-                                      "--height", str(HEIGHT)], stdin=subprocess.PIPE, stdout=subprocess.DEVNULL,
+                                      "--height", str(HEIGHT),
+                                      *(["--at", str(at[0]), str(at[1])] if at else [])], stdin=subprocess.PIPE, stdout=subprocess.DEVNULL,
                                      stderr=self.err, env=env)
         self.wid = None
         self.scale, self.title_bar = 1.0, 0
@@ -182,7 +185,8 @@ class App:
             ok = self.settle(timeout=6.0)
             self.settled_at_load = round(time.time() - t0, 2) if ok else None
         elif self.wid:
-            subprocess.run(["xdotool", "windowmove", self.wid, "0", "0"], capture_output=True)
+            x, y = at or (0, 0)
+            subprocess.run(["xdotool", "windowmove", self.wid, str(x), str(y)], capture_output=True)
             subprocess.run(["xdotool", "windowactivate", "--sync", self.wid], capture_output=True, timeout=10)
             # Park the pointer in the window's bottom corner, away from the story.
             subprocess.run(["xdotool", "mousemove", "--window", self.wid, str(width - 4), str(HEIGHT - 4)],

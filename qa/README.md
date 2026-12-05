@@ -22,7 +22,7 @@ pointer or keyboard.
 | `runner/probe/ax_probe.py` | The same on macOS, through the system accessibility API, with the same node fields and role names. It also finds the gallery's window for screen capture. `test_ax_probe.py` checks it against a fake API on any platform. |
 | `scripts/<slug>.yaml` | One script per component: a step for each stated behaviour in its pull request, with the expected result. |
 | `report/` | `build_report.py` builds the QA report page, `status.py` the status table and `ci_comment.py` a pull request comment. `visual_diff.py` compares screenshots with the baselines. `build_report.py --origins <file>` adds design-source labels from a file kept outside the repository. |
-| `parity/` | `parity.py` plays one script (`specs/<slug>.yaml`) against the reference and against our story, recording screenshots, motion timing, focus and text on both sides; `diff.py` judges each step (size, per-part size and place, pixels in CIEDE2000 with antialiased edges and text masked, colours, text, motion and easing, layout breakpoints) against the thresholds at its top; `report.py` builds the side-by-side page. `parity.py sweep` steps the width on both sides to find layout breakpoints. `states.py` hovers and presses every interactive part on both sides and walks Tab, comparing each state and the tab order. `scaffold.py` drafts a spec from both accessibility trees. `--scale 2` runs both sides at 2x; by default every width in 360, 768, 1024, 1440 and 1920 is checked. The reference harness is not in this repository: set `PARITY_REF_URL` to where it is served. |
+| `parity/` | `parity.py` plays one script (`specs/<slug>.yaml`) against the reference and against our story, recording screenshots, motion timing, focus and text on both sides; `diff.py` judges each step (size, per-part size and place, pixels in CIEDE2000 with antialiased edges and text masked, colours, text, motion and easing, layout breakpoints) against the thresholds at its top; `report.py` builds the side-by-side page. `parity.py sweep` steps the width on both sides to find layout breakpoints. `states.py` hovers and presses every interactive part on both sides and walks Tab, comparing each state and the tab order. `scaffold.py` drafts a spec from both accessibility trees. `video.py` puts the reference and our story side by side on a real screen under a caption bar, plays the spec, hovers and presses every paired part and walks the keyboard in each theme, and records the screen with captions naming each step. `--scale 2` runs both sides at 2x; by default every width in 360, 768, 1024, 1440 and 1920 is checked. The reference harness is not in this repository: set `PARITY_REF_URL` to where it is served. |
 | `review/` | Findings from reviewing the screenshots (`notes.yaml`), the filed defects (`defects.yaml`) and the issue list the retest uses (`issues.json`). |
 | `baselines.toml` | Which baseline screenshots are approved. |
 
@@ -94,6 +94,8 @@ cost ten times Linux ones.
 nightly on the CI machines, by hand, and on pull requests for the components
 they change. It stores results in a private bucket and fetches the reference
 harness from a private repository. `ci/README.md` explains the set-up.
+
+`.github/workflows/agentic-parity-video.yml` records that video for the agentic components (chat thread, tool call card, streamed answer, prompt composer, model picker) on a self-hosted Mac, by hand only. It keeps the video as a run artifact for 7 days and in the private bucket under `videos/ui-agentic-parity/`.
 
 ## macOS
 

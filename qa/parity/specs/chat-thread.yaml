@@ -1,0 +1,23 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Parity script: chat thread against the reference. The reply being written
+# streams in, the reader scrolls away, turns arrive and the jump button brings
+# the reader back. Reference targets are by role and name; review them against
+# the reference's tree (scaffold.py) before relying on the verdicts.
+component: chat-thread
+reference: chat-thread
+load_wait_ms: 400
+steps:
+  - {name: the reply streams in word by word, do: wait, seconds: 3.0, watch_ms: 2400}
+  - {name: point at the latest turn, do: hover, ref: {text: "Thirty-eight euros"}, ours: {contains: "Thirty-eight euros"}}
+  - {name: scroll up through the thread, do: scroll, dy: -320, ref: {role: log}, ours: {role: log}, watch_ms: 1200}
+  - {name: scroll to the start, do: click, ref: {role: button, name: "Scroll to the start"}, ours: {name: "Scroll to the start"}}
+  - {name: a turn arrives while scrolled away, do: click, ref: {role: button, name: "A turn arrives"}, ours: {name: "A turn arrives"}}
+  - {name: another turn arrives and the count grows, do: click, ref: {role: button, name: "A turn arrives"}, ours: {name: "A turn arrives"}}
+  - {name: point at the jump button, do: hover, ref: {role: button, name: "Jump to latest"}, ours: {contains: "Jump to latest"}}
+  - {name: jump back to the latest turn, do: click, ref: {role: button, name: "Jump to latest"}, ours: {contains: "Jump to latest"}, watch_ms: 1800}
+  - {name: the last turn arrives while following, do: click, ref: {role: button, name: "A turn arrives"}, ours: {name: "A turn arrives"}, watch_ms: 1800}
+  - {name: first Tab stop, do: tabstart}
+  - {name: second Tab stop, do: key, key: Tab}
+  - {name: third Tab stop, do: key, key: Tab}
+  - {name: Enter on the focused control, do: key, key: Return}
