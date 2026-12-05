@@ -542,6 +542,8 @@ def stories() -> dict[str, str]:
         return STORIES
     r = subprocess.run([str(GALLERY), "--list"], capture_output=True, text=True, timeout=120)
     names = [line.split("\t", 1)[1] for line in r.stdout.splitlines() if line.startswith("story\t")]
+    # Parity fixtures are listed last, after the screens; they are not gallery stories.
+    names = [n for n in names if not n.startswith("parity/")]
     if not names:
         log("the QA gallery listed no stories:", r.stderr[-2000:])
         return STORIES
