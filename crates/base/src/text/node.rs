@@ -5760,6 +5760,44 @@ mod tests {
     }
 
     #[test]
+    fn a_table_column_stops_shrinking_at_its_widest_word() {
+        use crate::text::inline::test_draw::in_prepaint;
+        use crate::text::inline::test_fonts::{BODY, WideMonoTextSystem};
+        use gpui::{Refineable as _, TestApp, TextStyle};
+
+        // Body glyphs are half an em: at 20 px each character is 10 px.
+        let table = table_of(
+            vec![
+                vec![plain_cell("Refunds of $2,400.00"), plain_cell("Difference")],
+                vec![plain_cell("ok"), plain_cell("a b")],
+            ],
+            vec![],
+        );
+        let style = TextStyle {
+            font_family: BODY.into(),
+            font_size: rems(1.).into(),
+            ..Default::default()
+        };
+        let mut app = TestApp::with_text_system(Arc::new(WideMonoTextSystem));
+        in_prepaint(&mut app, move |window, cx| {
+            window.set_rem_size(px(20.));
+            let node_cx = NodeContext::default();
+            window.with_text_style(Some(style.subtract(&Default::default())), |window| {
+                let (columns, words) =
+                    measure_table_columns_and_words(&table, 2, &node_cx, window, cx);
+                // The widest word, "$2,400.00" and "Difference", padded, and
+                // the first column's border: never a piece of a word.
+                assert_eq!(
+                    words,
+                    vec![90. + CELL_PAD_PX + CELL_BORDER_PX, 100. + CELL_PAD_PX]
+                );
+                assert!(words[0] < columns[0], "the first column can still wrap");
+                assert_eq!(words[1], columns[1], "a one-word column cannot shrink");
+            });
+        });
+    }
+
+    #[test]
     fn table_columns_cache_tracks_typography() {
         use crate::text::inline::test_draw::in_prepaint;
         use crate::text::inline::test_fonts::{BODY, MONO, WideMonoTextSystem};

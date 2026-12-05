@@ -54,7 +54,7 @@ impl ScheduleEvent {
             title: title.into(),
             day,
             start,
-            end: end.max(start + 1),
+            end: end.max(start.saturating_add(1)),
             color: None,
         }
     }
@@ -73,16 +73,31 @@ pub fn clock(minute: u16) -> String {
 
 /// Where each event sits across its day's column: its lane and how many
 /// lanes its group of overlapping events needs. Indexed like `events`.
-pub fn lanes(events: &[ScheduleEvent]) -> Vec<(usize, usize)> {
+///
+/// Only the part of each event inside the shown hours, `first_hour` to
+/// `last_hour`, counts: an event wholly outside them takes no lane and
+/// gets `(0, 1)`, and two events that overlap only outside them do not
+/// share the column.
+pub fn lanes(events: &[ScheduleEvent], first_hour: u8, last_hour: u8) -> Vec<(usize, usize)> {
+    let (top, bottom) = (u16::from(first_hour) * 60, u16::from(last_hour) * 60);
+    // Each event clipped to the shown hours, or `None` when it is hidden.
+    let shown: Vec<Option<(u16, u16)>> = events
+        .iter()
+        .map(|e| {
+            let (s, end) = (e.start.max(top), e.end.min(bottom));
+            (s < end).then_some((s, end))
+        })
+        .collect();
     let mut result = vec![(0, 1); events.len()];
     let mut days: Vec<usize> = events.iter().map(|e| e.day).collect();
     days.sort_unstable();
     days.dedup();
     for day in days {
-        let mut order: Vec<usize> = (0..events.len())
+        let mut order: Vec<(usize, u16, u16)> = (0..events.len())
             .filter(|&i| events[i].day == day)
+            .filter_map(|i| shown[i].map(|(s, e)| (i, s, e)))
             .collect();
-        order.sort_by_key(|&i| (events[i].start, std::cmp::Reverse(events[i].end)));
+        order.sort_by_key(|&(_, s, e)| (s, std::cmp::Reverse(e)));
         // Walk groups of events that overlap one another, directly or
         // through a chain, and give each the lowest free lane.
         let mut group: Vec<usize> = Vec::new();
@@ -95,26 +110,25 @@ pub fn lanes(events: &[ScheduleEvent]) -> Vec<(usize, usize)> {
             group.clear();
             lane_ends.clear();
         }
-        for i in order {
-            let e = &events[i];
-            if !group.is_empty() && e.start >= group_end {
+        for (i, start, end) in order {
+            if !group.is_empty() && start >= group_end {
                 finish(&mut result, &mut group, &mut lane_ends);
             }
-            let lane = match lane_ends.iter().position(|&end| end <= e.start) {
+            let lane = match lane_ends.iter().position(|&free| free <= start) {
                 Some(free) => {
-                    lane_ends[free] = e.end;
+                    lane_ends[free] = end;
                     free
                 }
                 None => {
-                    lane_ends.push(e.end);
+                    lane_ends.push(end);
                     lane_ends.len() - 1
                 }
             };
             result[i].0 = lane;
             group_end = if group.is_empty() {
-                e.end
+                end
             } else {
-                group_end.max(e.end)
+                group_end.max(end)
             };
             group.push(i);
         }
@@ -253,7 +267,7 @@ impl RenderOnce for WeekScheduler {
         let body_height = self.hour_height * hours as f32;
         let slots_per_hour = 60 / self.slot;
         let slot_height = self.hour_height / f32::from(slots_per_hour);
-        let placed = lanes(&self.events);
+        let placed = lanes(&self.events, first, last);
 
         let header = h_flex()
             .border_b_1()
@@ -328,7 +342,7 @@ impl RenderOnce for WeekScheduler {
                         v_flex()
                             .id(self.part(format!("event-{}", event.id)))
                             .test_support()
-                            .role(Role::Button)
+                            .role(if pressable { Role::Button } else { Role::Group })
                             .aria_label(format!(
                                 "{}, {label}, {} to {}",
                                 event.title,
@@ -390,7 +404,7 @@ impl RenderOnce for WeekScheduler {
             let now_line = (self.today == Some(day))
                 .then_some(self.now)
                 .flatten()
-                .and_then(|now| visible_span(now, now + 1, first, last))
+                .and_then(|now| visible_span(now, now.saturating_add(1), first, last))
                 .map(|(top, _)| {
                     div()
                         .absolute()
@@ -464,7 +478,7 @@ mod tests {
             at("b", 0, 600, 660),
             at("c", 1, 540, 600),
         ];
-        assert_eq!(lanes(&events), vec![(0, 1), (0, 1), (0, 1)]);
+        assert_eq!(lanes(&events, 8, 18), vec![(0, 1), (0, 1), (0, 1)]);
     }
 
     #[test]
@@ -475,7 +489,7 @@ mod tests {
             at("b", 0, 570, 600),
             at("c", 0, 600, 630),
         ];
-        assert_eq!(lanes(&events), vec![(0, 2), (1, 2), (1, 2)]);
+        assert_eq!(lanes(&events, 8, 18), vec![(0, 2), (1, 2), (1, 2)]);
         // Three at once need three lanes; the next group starts afresh.
         let events = [
             at("a", 2, 540, 600),
@@ -483,7 +497,30 @@ mod tests {
             at("c", 2, 550, 590),
             at("d", 2, 700, 720),
         ];
-        assert_eq!(lanes(&events), vec![(0, 3), (1, 3), (2, 3), (0, 1)]);
+        assert_eq!(lanes(&events, 8, 18), vec![(0, 3), (1, 3), (2, 3), (0, 1)]);
+    }
+
+    #[test]
+    fn events_outside_the_shown_hours_take_no_lane() {
+        // Shown 8 to 18. a is wholly before 8 and d wholly after 18, so
+        // b, which a overlaps, keeps the whole column; c overlaps e only
+        // before 8, so they do not share either, and f runs past 18 but
+        // shows its first ten minutes.
+        let events = [
+            at("a", 0, 420, 470),
+            at("b", 0, 450, 540),
+            at("d", 0, 1090, 1150),
+            at("c", 1, 400, 470),
+            at("e", 1, 420, 600),
+            at("f", 1, 1070, 1100),
+        ];
+        assert_eq!(lanes(&events, 8, 18), vec![(0, 1); 6]);
+        // Shown from 7, a and b overlap and share the column.
+        assert_eq!(lanes(&events[..2], 7, 18), vec![(0, 2), (1, 2)]);
+        // Clipped to the shown hours, c and e still overlap from 8 to 8:20.
+        // Both now start at 8, so the longer, e, takes the first lane.
+        let clipped = [at("c", 1, 400, 500), at("e", 1, 420, 600)];
+        assert_eq!(lanes(&clipped, 8, 18), vec![(1, 2), (0, 2)]);
     }
 
     #[test]

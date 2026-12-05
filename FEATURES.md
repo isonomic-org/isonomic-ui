@@ -34,7 +34,7 @@ Paths are relative to `crates/`. `extra:` names a file in `extra/src`.
 | 15 | Button: variants, sizes, icon, loading, disabled | Done | `component/src/button/button.rs` |
 | 16 | Button group | Done | `component/src/button/button_group.rs` |
 | 17 | Dropdown button | Done | `component/src/button/dropdown_button.rs` |
-| 18 | Toggle and toggle group | Partial: the base group has no accessible name (issue 368) | `component/src/button/toggle.rs`, `base/src/toggle_group.rs` |
+| 18 | Toggle and toggle group | Done | `component/src/button/toggle.rs`, `base/src/toggle_group.rs` |
 | 19 | Link | Done | `component/src/link.rs` |
 | 20 | Copy to clipboard | Done | `component/src/clipboard.rs` |
 | 21 | Keyboard key caps and shortcut hints | Done | `component/src/kbd.rs`, `extra:shortcut_keys.rs` |
@@ -143,7 +143,7 @@ Paths are relative to `crates/`. `extra:` names a file in `extra/src`.
 
 | # | Feature | Status | Where |
 |---|---|---|---|
-| 92 | Markdown and HTML | Partial: narrow table cells break mid-word (issue 369) | `base/src/text` |
+| 92 | Markdown and HTML | Done | `base/src/text` |
 | 93 | Selectable text across views | Done | `base/src/text_selection.rs` |
 | 94 | Highlighted search matches | Done | `extra:highlighted_text.rs` |
 | 95 | Expandable "show more" text | Done | `extra:expandable_text.rs` |
@@ -176,10 +176,9 @@ file in `crates/extra/src`.
 |---|---|---|---|
 | 108 | Prompt composer, suggestions and templates | Done | `extra:prompt_composer.rs` and neighbours |
 | 109 | Approvals and permission prompts | Done | `extra:approval_card.rs`, `permission_prompt.rs` |
-| 110 | Run monitoring cards | Partial: Tab stops missing from the accessibility tree (issue 374) | `extra:run_monitor_card.rs` |
+| 110 | Run monitoring cards | Done | `extra:run_monitor_card.rs` |
 | 111 | Agent diagrams (loop, state machine, network, metro map) | Done | `extra:agent_*.rs` |
 
 ## Summary
 
-111 features: 108 done, 3 partial, 0 missing. The partial ones are
-listed above with their gaps.
+111 features: 111 done, 0 partial, 0 missing.

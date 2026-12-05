@@ -15,7 +15,7 @@ use std::rc::Rc;
 
 use isonomic_ui::base::PressableExt as _;
 use isonomic_ui::component::TextRole as _;
-use isonomic_ui::component::{ActiveTheme as _, PressTintExt as _, h_flex, v_flex};
+use isonomic_ui::component::{ActiveTheme as _, PressTintExt as _, h_flex, press_fills, v_flex};
 use isonomic_ui::{
     App, ElementId, Hsla, InteractiveElement as _, IntoElement, ParentElement as _, RenderOnce,
     Role, SharedString, StatefulInteractiveElement as _, Styled as _, TestSupportExt as _, Window,
@@ -161,6 +161,13 @@ pub fn elbow(from_x: f32, from_y: f32, to_x: f32, to_y: f32, row: f32) -> Vec<Se
 pub fn spoken_task(task: &GanttTask, label: &dyn Fn(i32) -> SharedString) -> String {
     if task.is_milestone() {
         format!("{}, milestone, {}", task.name, label(task.start))
+    } else if task.days() == 1 {
+        format!(
+            "{}, {}, {} per cent done",
+            task.name,
+            label(task.start),
+            (task.progress * 100.).round() as i32
+        )
     } else {
         format!(
             "{}, {} to {}, {} per cent done",
@@ -277,9 +284,13 @@ impl RenderOnce for GanttChart {
                 let selected = self.selected.as_ref() == Some(&task.id);
                 let handler = self.on_task.clone();
                 let id = task.id.clone();
+                let pressable = handler.is_some();
                 h_flex()
                     .id(self.part(format!("name-{}", task.id)))
                     .test_support()
+                    .when(pressable, |this| this.role(Role::Button))
+                    .aria_label(task.name.clone())
+                    .aria_selected(selected)
                     .h(px(rh))
                     .px_3()
                     .text_body()
@@ -374,6 +385,18 @@ impl RenderOnce for GanttChart {
             let id = task.id.clone();
             let spoken = spoken_task(task, self.label.as_ref());
             let top = row as f32 * rh;
+            // The bar's own fills follow its hover and press too, so the
+            // tint shows over a filled diamond or a bar that is done.
+            let pressable = handler.is_some();
+            let group: SharedString = format!("{}-bar-{}", self.id, task.id).into();
+            let (hover, held) = press_fills(color, cx);
+            let fill_id = self.part(format!("bar-{}-fill", task.id));
+            let tinted = |this: isonomic_ui::Div| {
+                this.id(fill_id.clone()).when(pressable, |this| {
+                    this.group_hover(group.clone(), move |s| s.bg(hover))
+                        .group_active(group.clone(), move |s| s.bg(held))
+                })
+            };
             let bar = if task.is_milestone() {
                 let side = rh * 0.45;
                 div()
@@ -386,7 +409,7 @@ impl RenderOnce for GanttChart {
                     .flex()
                     .items_center()
                     .justify_center()
-                    .child(
+                    .child(tinted(
                         // A square turned a quarter is a diamond; GPUI turns
                         // no boxes, so the diamond is a rounded square of
                         // the same weight.
@@ -396,7 +419,7 @@ impl RenderOnce for GanttChart {
                             .bg(color)
                             .border_2()
                             .border_color(if selected { danger } else { color }),
-                    )
+                    ))
             } else {
                 let w = (task.days() as f32 * dw - 2.).max(4.);
                 let done = w * task.progress;
@@ -412,7 +435,7 @@ impl RenderOnce for GanttChart {
                     .overflow_hidden()
                     .bg(color.opacity(0.3))
                     .when(selected, |this| this.border_2().border_color(color))
-                    .child(
+                    .child(tinted(
                         div()
                             .absolute()
                             .left_0()
@@ -420,7 +443,7 @@ impl RenderOnce for GanttChart {
                             .h_full()
                             .w(px(done))
                             .bg(color),
-                    )
+                    ))
             };
             // A bar keeps its colour under the hover and press tint.
             let rest = if task.is_milestone() {
@@ -428,7 +451,8 @@ impl RenderOnce for GanttChart {
             } else {
                 color.opacity(0.3)
             };
-            bar.role(Role::Button)
+            bar.group(group.clone())
+                .role(Role::Button)
                 .aria_label(spoken)
                 .aria_selected(selected)
                 .when_some(handler, |this, handler| {
@@ -574,5 +598,10 @@ mod tests {
         );
         let m = GanttTask::milestone("m", "Launch", 9);
         assert_eq!(spoken_task(&m, &label), "Launch, milestone, Mon 9");
+        let one = GanttTask::new("r", "Review", 5, 6).progress(1.);
+        assert_eq!(
+            spoken_task(&one, &label),
+            "Review, Mon 5, 100 per cent done"
+        );
     }
 }

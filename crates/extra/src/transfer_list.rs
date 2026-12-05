@@ -280,6 +280,8 @@ impl RenderOnce for TransferList {
                             .child(div().text_caption().text_color(quiet).child(
                                 if checked_here > 0 {
                                     format!("{checked_here} of {count} selected")
+                                } else if count == 1 {
+                                    "1 item".to_string()
                                 } else {
                                     format!("{count} items")
                                 },

@@ -182,11 +182,13 @@ pub fn step(options: &[CascadeOption], path: &[SharedString], key: CascadeKey) -
     let outcome = match key {
         CascadeKey::Up => sibling(false),
         CascadeKey::Down => sibling(true),
+        // A disabled choice, reached only through the value passed in, is
+        // not entered or picked.
+        CascadeKey::Right | CascadeKey::Enter if current.disabled => None,
         CascadeKey::Right => deeper(),
         CascadeKey::Left => {
             (path.len() > 1).then(|| CascadeStep::Browse(path[..path.len() - 1].to_vec()))
         }
-        CascadeKey::Enter if current.disabled => None,
         CascadeKey::Enter if current.is_leaf() => Some(CascadeStep::Pick(path.clone())),
         CascadeKey::Enter => deeper(),
     };
@@ -524,5 +526,16 @@ mod tests {
         assert_eq!(step(&t, &p(&["eu"]), CascadeKey::Left), CascadeStep::Stay);
         assert_eq!(step(&t, &p(&["am"]), CascadeKey::Right), CascadeStep::Stay);
         assert_eq!(step(&t, &p(&["as"]), CascadeKey::Enter), CascadeStep::Stay);
+    }
+
+    #[test]
+    fn a_disabled_branch_is_not_entered() {
+        let t = vec![
+            CascadeOption::new("eu", "Europe")
+                .disabled(true)
+                .children(vec![CascadeOption::new("fr", "France")]),
+        ];
+        assert_eq!(step(&t, &p(&["eu"]), CascadeKey::Right), CascadeStep::Stay);
+        assert_eq!(step(&t, &p(&["eu"]), CascadeKey::Enter), CascadeStep::Stay);
     }
 }

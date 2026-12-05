@@ -415,6 +415,35 @@ fn the_image_viewer_zooms_pans_steps_and_closes(cx: &mut TestAppContext) {
     act(cx, window, |w, cx| w.press("right", cx));
     assert_eq!(shared.borrow().open, Some(0));
 
+    // A drag that leaves the stage keeps panning and lets go where it ends.
+    let image = part("viewer", "image");
+    let (from, below, before) = look(cx, window, |w| {
+        let stage = w.find(stage.clone()).bounds();
+        let below = Point::new(stage.center().x, stage.bottom() + px(40.));
+        (stage.center(), below, w.find(image.clone()).bounds().origin)
+    });
+    act(cx, window, |w, cx| w.drag(from, below, cx));
+    look(cx, window, |w| {
+        assert!(
+            w.find(image.clone()).bounds().origin.y > before.y,
+            "dragging down moves the image down"
+        );
+        assert_eq!(
+            w.find(stage.clone()).cursor(),
+            Some(CursorStyle::OpenHand),
+            "released outside the stage, the hand opens again"
+        );
+    });
+    let after = look(cx, window, |w| w.find(image.clone()).bounds().origin);
+    act(cx, window, |w, cx| w.hover(stage.clone(), cx));
+    look(cx, window, |w| {
+        assert_eq!(
+            w.find(image.clone()).bounds().origin,
+            after,
+            "moving without a button held does not pan"
+        );
+    });
+
     act(cx, window, |w, cx| w.click(part("viewer", "zoom-in"), cx));
     look(cx, window, |w| {
         assert_eq!(
