@@ -1,0 +1,30 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Parity script: base dock. The reference has no counterpart, so it is
+# played on our side alone, for its shots, motion, focus and breakpoints.
+# Drafted by scaffold.py --ours-only from our accessibility tree; review before relying on it.
+component: base-dock
+reference: null
+steps:
+  - {name: point at Options, do: hover, ours: {name: Options}}
+  - {name: point at DockStoryExplorer, do: hover, ours: {name: DockStoryExplorer}}
+  - {name: point at DockStorySearch, do: hover, ours: {name: DockStorySearch}}
+  - {name: point at Panel options, do: hover, ours: {contains: Panel options, index: 0}}
+  - {name: point at Collapse, do: hover, ours: {name: Collapse}}
+  - {name: point at DockStoryTerminal, do: hover, ours: {name: DockStoryTerminal}}
+  - {name: point at DockStoryProblems, do: hover, ours: {name: DockStoryProblems}}
+  - {name: press Options, do: click, ours: {name: Options}}
+  - {name: press DockStoryExplorer, do: click, ours: {name: DockStoryExplorer}}
+  - {name: press DockStorySearch, do: click, ours: {name: DockStorySearch}}
+  - {name: press Panel options, do: click, ours: {contains: Panel options, index: 0}}
+  - {name: press Collapse, do: click, ours: {name: Collapse}}
+  - {name: press DockStoryTerminal, do: click, ours: {name: DockStoryTerminal}}
+  - {name: press DockStoryProblems, do: click, ours: {name: DockStoryProblems}}
+  - {name: first Tab stop, do: tabstart}
+  - {name: Tab stop 2, do: key, key: Tab}
+  - {name: Tab stop 3, do: key, key: Tab}
+  - {name: Down moves, do: key, key: Down}
+  - {name: Down again, do: key, key: Down}
+  - {name: Up moves back, do: key, key: Up}
+  - {name: Enter picks, do: key, key: Return}
+  - {name: Escape, do: key, key: Escape}

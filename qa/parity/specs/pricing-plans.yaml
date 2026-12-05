@@ -1,0 +1,47 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Parity script: pricing plans. The reference has no counterpart, so it is
+# played on our side alone, for its shots, motion, focus and breakpoints.
+# Drafted by scaffold.py --ours-only from our accessibility tree; review before relying on it.
+component: pricing-plans
+reference: null
+steps:
+  - {name: point at Monthly, do: hover, ours: {contains: Monthly, index: 0}}
+  - {name: point at Yearly, do: hover, ours: {contains: Yearly, index: 0}}
+  - {name: point at Start free trial, do: hover, ours: {contains: Start free trial, index: 0}}
+  - {name: 'point at Solo details, open', do: hover, ours: {name: 'Solo details, open'}}
+  - {name: point at Unlimited forms, do: hover, ours: {contains: Unlimited forms, index: 0}}
+  - {name: 'point at Your own domain, not included', do: hover, ours: {name: 'Your own domain, not included'}}
+  - {name: 'point at Webhooks, not included', do: hover, ours: {name: 'Webhooks, not included'}}
+  - {name: point at File uploads up to 1 GB, do: hover, ours: {contains: File uploads up to 1 GB, index: 0}}
+  - {name: 'point at Single sign-on, not included', do: hover, ours: {contains: 'Single sign-on, not included', index: 0}}
+  - {name: 'point at Audit history, not included', do: hover, ours: {contains: 'Audit history, not included', index: 0}}
+  - {name: 'point at Studio details, open', do: hover, ours: {name: 'Studio details, open'}}
+  - {name: point at Your own domain, do: hover, ours: {contains: Your own domain, index: 0}}
+  - {name: press Monthly, do: click, ours: {contains: Monthly, index: 0}}
+  - {name: press Yearly, do: click, ours: {contains: Yearly, index: 0}}
+  - {name: press Start free trial, do: click, ours: {contains: Start free trial, index: 0}}
+  - {name: 'press Solo details, open', do: click, ours: {name: 'Solo details, open'}}
+  - {name: press Unlimited forms, do: click, ours: {contains: Unlimited forms, index: 0}}
+  - {name: 'press Your own domain, not included', do: click, ours: {name: 'Your own domain, not included'}}
+  - {name: 'press Webhooks, not included', do: click, ours: {name: 'Webhooks, not included'}}
+  - {name: press File uploads up to 1 GB, do: click, ours: {contains: File uploads up to 1 GB, index: 0}}
+  - {name: 'press Single sign-on, not included', do: click, ours: {contains: 'Single sign-on, not included', index: 0}}
+  - {name: 'press Audit history, not included', do: click, ours: {contains: 'Audit history, not included', index: 0}}
+  - {name: first Tab stop, do: tabstart}
+  - {name: Tab stop 2, do: key, key: Tab}
+  - {name: Tab stop 3, do: key, key: Tab}
+  - {name: Tab stop 4, do: key, key: Tab}
+  - {name: Tab stop 5, do: key, key: Tab}
+  - {name: Tab stop 6, do: key, key: Tab}
+  - {name: Tab stop 7, do: key, key: Tab}
+  - {name: Tab stop 8, do: key, key: Tab}
+  - {name: Tab stop 9, do: key, key: Tab}
+  - {name: Tab stop 10, do: key, key: Tab}
+  - {name: Tab stop 11, do: key, key: Tab}
+  - {name: Tab stop 12, do: key, key: Tab}
+  - {name: Down moves, do: key, key: Down}
+  - {name: Down again, do: key, key: Down}
+  - {name: Up moves back, do: key, key: Up}
+  - {name: Enter picks, do: key, key: Return}
+  - {name: Escape, do: key, key: Escape}

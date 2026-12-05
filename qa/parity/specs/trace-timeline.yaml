@@ -1,0 +1,48 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Parity script: trace timeline against the reference.
+# Drafted by scaffold.py --ours-only from our accessibility tree; review before relying on it.
+# Redraft with scaffold.py --all --redraft once the reference harness is served.
+component: trace-timeline
+reference: run-trace
+draft: ours-only
+steps:
+  - {name: point at Timeline, do: hover, ours: {name: Timeline}}
+  - {name: point at Flame graph, do: hover, ours: {name: Flame graph}}
+  - {name: 'point at Plan the close, 1.8 s', do: hover, ours: {name: 'Plan the close, 1.8 s'}}
+  - {name: 'point at Reconciler, running', do: hover, ours: {name: 'Reconciler, running'}}
+  - {name: 'point at ledger.list_unmatched, 920 ms', do: hover, ours: {name: 'ledger.list_unmatched, 920 ms'}}
+  - {name: 'point at Card matcher, 38.2 s', do: hover, ours: {name: 'Card matcher, 38.2 s'}}
+  - {name: 'point at match.by_amount_and_date, 6.3 s', do: hover, ours: {name: 'match.by_amount_and_date, 6.3 s'}}
+  - {name: 'point at ledger.post_matches, 400 ms, failed', do: hover, ours: {name: 'ledger.post_matches, 400 ms, failed'}}
+  - {name: 'point at Bank matcher, 22.9 s', do: hover, ours: {name: 'Bank matcher, 22.9 s'}}
+  - {name: 'point at Decide where to post, running', do: hover, ours: {name: 'Decide where to post, running'}}
+  - {name: 'point at Payables assistant, 28.3 s', do: hover, ours: {name: 'Payables assistant, 28.3 s'}}
+  - {name: point at Time, do: hover, ours: {name: Time}}
+  - {name: press Timeline, do: click, ours: {name: Timeline}}
+  - {name: press Flame graph, do: click, ours: {name: Flame graph}}
+  - {name: 'press Plan the close, 1.8 s', do: click, ours: {name: 'Plan the close, 1.8 s'}}
+  - {name: 'press Reconciler, running', do: click, ours: {name: 'Reconciler, running'}}
+  - {name: 'press ledger.list_unmatched, 920 ms', do: click, ours: {name: 'ledger.list_unmatched, 920 ms'}}
+  - {name: 'press Card matcher, 38.2 s', do: click, ours: {name: 'Card matcher, 38.2 s'}}
+  - {name: 'press match.by_amount_and_date, 6.3 s', do: click, ours: {name: 'match.by_amount_and_date, 6.3 s'}}
+  - {name: 'press ledger.post_matches, 400 ms, failed', do: click, ours: {name: 'ledger.post_matches, 400 ms, failed'}}
+  - {name: 'press Bank matcher, 22.9 s', do: click, ours: {name: 'Bank matcher, 22.9 s'}}
+  - {name: 'press Decide where to post, running', do: click, ours: {name: 'Decide where to post, running'}}
+  - {name: first Tab stop, do: tabstart}
+  - {name: Tab stop 2, do: key, key: Tab}
+  - {name: Tab stop 3, do: key, key: Tab}
+  - {name: Tab stop 4, do: key, key: Tab}
+  - {name: Tab stop 5, do: key, key: Tab}
+  - {name: Tab stop 6, do: key, key: Tab}
+  - {name: Tab stop 7, do: key, key: Tab}
+  - {name: Tab stop 8, do: key, key: Tab}
+  - {name: Tab stop 9, do: key, key: Tab}
+  - {name: Tab stop 10, do: key, key: Tab}
+  - {name: Tab stop 11, do: key, key: Tab}
+  - {name: Tab stop 12, do: key, key: Tab}
+  - {name: Down moves, do: key, key: Down}
+  - {name: Down again, do: key, key: Down}
+  - {name: Up moves back, do: key, key: Up}
+  - {name: Enter picks, do: key, key: Return}
+  - {name: Escape, do: key, key: Escape}

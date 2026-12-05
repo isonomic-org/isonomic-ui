@@ -1,0 +1,105 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Assignment board: drafted by runner/scaffold_script.py from its module docs and the
+# story's live accessibility tree. One step per stated behaviour the story can show.
+# Stated behaviour, from the docs:
+#   - Assignment board: work items in one column per assignee, agents and people alike.
+#   - Each column shows who it belongs to, whether they're free, and how much work they hold against what they can take.
+#   - Cards are dragged between columns to hand work over; a column that would go over its limit says so while the card hovers.
+#   - The board never moves a card itself: it reports the hand-over and the owner decides.
+#   - Keyboard: the board is a Tab stop.
+#   - The arrow keys move between cards, Alt with Left or Right hands the selected card to the next column, and Enter opens it.
+component: assignment-board
+steps:
+  - name: the story comes to rest after loading
+    check: C8
+    wait: 0.5
+    expect:
+    - alive: true
+    shot: rest
+  - name: pressing Review the March accrual for rent, 2 pt responds
+    check: C4
+    click:
+      name: Review the March accrual for rent, 2 pt
+    expect:
+    - changed: true
+    shot: first-press
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing Chase the missing Harbour Supply receipt, 1 pt responds
+    check: C4
+    click:
+      name: Chase the missing Harbour Supply receipt, 1 pt
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing Flag duplicate fuel charges, 2 pt, Low responds
+    check: C4
+    click:
+      name: Flag duplicate fuel charges, 2 pt, Low
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing Schedule Friday's supplier run, 3 pt, Urgent responds
+    check: C4
+    click:
+      name: Schedule Friday's supplier run, 3 pt, Urgent
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing Approve the write-off for invoice 2240, 2 pt, Urge responds
+    check: C4
+    click:
+      name: Approve the write-off for invoice 2240, 2 pt, Urgent, waiting on the customer's reply
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing Update the fixed asset register, 3 pt responds
+    check: C4
+    click:
+      name: Update the fixed asset register, 3 pt
+    expect:
+    - changed: true
+    note: 'did not pass when drafted: nothing on screen changed'
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: Tab reaches the first control
+    check: C6
+    tabstart: true
+    expect:
+    - focused: true
+  - name: put focus on Review the March accrual for rent, 2 pt
+    check: C6
+    click:
+      name: Review the March accrual for rent, 2 pt
+  - name: the arrow keys move between cards (Down)
+    check: C6
+    key: Down
+    expect:
+    - changed: true
+  - name: the arrow keys move between cards (Up)
+    check: C6
+    key: Up
+    expect:
+    - changed: true
+  - name: enter opens it
+    check: C6
+    key: Return
+    expect:
+    - changed: true
+  - name: the story still fits at the narrowest supported width
+    check: C7
+    width: 360
+    expect:
+    - alive: true
+    shot: narrow

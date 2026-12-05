@@ -1,0 +1,122 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Amount stepper: drafted by runner/scaffold_script.py from its module docs and the
+# story's live accessibility tree. One step per stated behaviour the story can show.
+# Stated behaviour, from the docs:
+#   - Amount stepper: a number field for money, hours or quantities that reads what people paste, tidies it on leaving, and steps with buttons or arrow keys
+#   - It accepts "1,250.50", "$1 250" or "(40)" for minus forty, keeps the value between a floor and a ceiling, and shows it with grouped thousands and a fi
+#   - Up and Down step by one step, or ten with Shift.
+#   - It reports each settled value.
+component: amount-stepper
+steps:
+  - name: the story comes to rest after loading
+    check: C8
+    wait: 0.5
+    expect:
+    - alive: true
+    shot: rest
+  - name: 'pressing Decrease Hours responds (Amount stepper: a number field for money, hours or quantities that reads what pe)'
+    check: C4
+    click:
+      name: Decrease Hours
+    expect:
+    - changed: true
+    shot: first-press
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: 'pressing Increase Hours responds (Amount stepper: a number field for money, hours or quantities that reads what pe)'
+    check: C4
+    click:
+      name: Increase Hours
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing Decrease Hourly rate responds
+    check: C4
+    click:
+      name: Decrease Hourly rate
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing Increase Hourly rate responds
+    check: C4
+    click:
+      name: Increase Hourly rate
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing Decrease Seats responds
+    check: C4
+    click:
+      name: Decrease Seats
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing Increase Seats responds
+    check: C4
+    click:
+      name: Increase Seats
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: click into Hours
+    check: C4
+    click:
+      name: Hours
+  - name: typing into Hours shows the text
+    check: C4
+    type: Quarterly
+    expect:
+    - changed: true
+    note: 'did not pass when drafted: nothing on screen changed'
+  - name: select and remove what was typed in Hours
+    check: C4
+    key:
+    - ctrl+a
+    - BackSpace
+  - name: click into Hourly rate
+    check: C4
+    click:
+      name: Hourly rate
+  - name: typing into Hourly rate shows the text
+    check: C4
+    type: Quarterly
+    expect:
+    - changed: true
+  - name: select and remove what was typed in Hourly rate
+    check: C4
+    key:
+    - ctrl+a
+    - BackSpace
+  - name: Tab reaches the first control
+    check: C6
+    tabstart: true
+    expect:
+    - focused: true
+  - name: steps with buttons or arrow keys (Down)
+    check: C6
+    key: Down
+    expect:
+    - changed: true
+  - name: steps with buttons or arrow keys (Up)
+    check: C6
+    key: Up
+    expect:
+    - changed: true
+  - name: the story still fits at the narrowest supported width
+    check: C7
+    width: 360
+    expect:
+    - alive: true
+    shot: narrow

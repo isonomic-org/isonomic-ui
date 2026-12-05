@@ -1,0 +1,16 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Parity script: base speech. The reference has no counterpart, so it is
+# played on our side alone, for its shots, motion, focus and breakpoints.
+# Drafted by scaffold.py --ours-only from our accessibility tree; review before relying on it.
+component: base-speech
+reference: null
+steps:
+  - {name: point at Type or dictate, do: hover, ours: {contains: Type or dictate, index: 0}}
+  - {name: point at Dictate, do: hover, ours: {name: Dictate}}
+  - {name: point at Dictation unavailable, do: hover, ours: {name: Dictation unavailable}}
+  - {name: press Dictate, do: click, ours: {name: Dictate}}
+  - {name: press Dictation unavailable, do: click, ours: {name: Dictation unavailable}}
+  - {name: first Tab stop, do: tabstart}
+  - {name: Tab stop 2, do: key, key: Tab}
+  - {name: Tab stop 3, do: key, key: Tab}

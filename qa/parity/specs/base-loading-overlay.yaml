@@ -1,0 +1,22 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Parity script: base loading overlay. The reference has no counterpart, so it is
+# played on our side alone, for its shots, motion, focus and breakpoints.
+# Drafted by scaffold.py --ours-only from our accessibility tree; review before relying on it.
+component: base-loading-overlay
+reference: null
+steps:
+  - {name: point at Saving, do: hover, ours: {contains: Saving, index: 0}}
+  - {name: point at Send, do: hover, ours: {contains: Send, index: 0}}
+  - {name: point at Edit, do: hover, ours: {contains: Edit, index: 0}}
+  - {name: point at Refreshing, do: hover, ours: {name: Refreshing}}
+  - {name: press Saving, do: click, ours: {contains: Saving, index: 0}}
+  # changes data, check the order before enabling: - {name: press Send, do: click, ours: {contains: Send, index: 0}}
+  - {name: press Edit, do: click, ours: {contains: Edit, index: 0}}
+  - {name: press Refreshing, do: click, ours: {name: Refreshing}}
+  - {name: first Tab stop, do: tabstart}
+  - {name: Tab stop 2, do: key, key: Tab}
+  - {name: Tab stop 3, do: key, key: Tab}
+  - {name: Tab stop 4, do: key, key: Tab}
+  - {name: Tab stop 5, do: key, key: Tab}
+  - {name: Tab stop 6, do: key, key: Tab}

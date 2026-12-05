@@ -1,0 +1,42 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Parity script: base theme colors. The reference has no counterpart, so it is
+# played on our side alone, for its shots, motion, focus and breakpoints.
+# Drafted by scaffold.py --ours-only from our accessibility tree; review before relying on it.
+component: base-theme-colors
+reference: null
+steps:
+  - {name: point at Set Theme, do: hover, ours: {name: Set Theme}}
+  - {name: point at Options, do: hover, ours: {name: Options}}
+  - {name: point at Search..., do: hover, ours: {name: Search...}}
+  - {name: point at Global, do: hover, ours: {name: Global}}
+  - {name: point at Toggle Global submenu, do: hover, ours: {name: Toggle Global submenu}}
+  - {name: point at Background, do: hover, ours: {name: Background}}
+  - {name: point at Border, do: hover, ours: {name: Border}}
+  - {name: point at Foreground, do: hover, ours: {name: Foreground}}
+  - {name: point at Overlay, do: hover, ours: {name: Overlay}}
+  - {name: point at Ring, do: hover, ours: {name: Ring}}
+  - {name: point at Primary, do: hover, ours: {name: Primary}}
+  - {name: point at Toggle Primary submenu, do: hover, ours: {name: Toggle Primary submenu}}
+  - {name: press Set Theme, do: click, ours: {name: Set Theme}}
+  - {name: press Options, do: click, ours: {name: Options}}
+  - {name: press Global, do: click, ours: {name: Global}}
+  - {name: press Toggle Global submenu, do: click, ours: {name: Toggle Global submenu}}
+  - {name: press Background, do: click, ours: {name: Background}}
+  - {name: press Border, do: click, ours: {name: Border}}
+  - {name: press Foreground, do: click, ours: {name: Foreground}}
+  - {name: press Overlay, do: click, ours: {name: Overlay}}
+  - {name: press Ring, do: click, ours: {name: Ring}}
+  - {name: press Primary, do: click, ours: {name: Primary}}
+  - {name: first Tab stop, do: tabstart}
+  - {name: Tab stop 2, do: key, key: Tab}
+  - {name: Tab stop 3, do: key, key: Tab}
+  - {name: Tab stop 4, do: key, key: Tab}
+  - {name: Tab stop 5, do: key, key: Tab}
+  - {name: Tab stop 6, do: key, key: Tab}
+  - {name: Tab stop 7, do: key, key: Tab}
+  - {name: Tab stop 8, do: key, key: Tab}
+  - {name: Tab stop 9, do: key, key: Tab}
+  - {name: Tab stop 10, do: key, key: Tab}
+  - {name: Tab stop 11, do: key, key: Tab}
+  - {name: Tab stop 12, do: key, key: Tab}

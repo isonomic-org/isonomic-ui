@@ -1,0 +1,68 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Speech: drafted by runner/scaffold_script.py from its module docs and the
+# story's live accessibility tree. One step per stated behaviour the story can show.
+# Stated behaviour, from the docs:
+#   - Speech input: capture audio, recognize it and hand the text to the caller. [SpeechState] owns a session and [SpeechButton], [SpeechIndicator] and [Spe
+#   - Recognition and audio capture are both replaceable: implement [SpeechRecognizer] to use any speech service and [AudioInput] to feed audio from anywher
+#   - With the speech feature, a state without its own recognizer falls back to the SystemRecognizer of macOS or Windows, and captures from the Microphone.
+#   - Linux has no system recognizer, so speech input works there only with an application recognizer.
+component: base-speech
+steps:
+  - name: the story comes to rest after loading
+    check: C8
+    wait: 0.5
+    expect:
+    - alive: true
+    shot: rest
+  - name: pressing Dictate responds
+    check: C4
+    click:
+      name: Dictate
+    expect:
+    - changed: true
+    shot: first-press
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: click into Type or dictate
+    check: C4
+    click:
+      name: Type or dictate
+      index: 0
+  - name: typing into Type or dictate shows the text
+    check: C4
+    type: Quarterly
+    expect:
+    - changed: true
+  - name: select and remove what was typed in Type or dictate
+    check: C4
+    key:
+    - ctrl+a
+    - BackSpace
+  - name: click into Type or dictate
+    check: C4
+    click:
+      name: Type or dictate
+      index: 0
+  - name: typing into Type or dictate shows the text
+    check: C4
+    type: Quarterly
+    expect:
+    - changed: true
+  - name: select and remove what was typed in Type or dictate
+    check: C4
+    key:
+    - ctrl+a
+    - BackSpace
+  - name: Tab reaches the first control
+    check: C6
+    tabstart: true
+    expect:
+    - focused: true
+  - name: the story still fits at the narrowest supported width
+    check: C7
+    width: 360
+    expect:
+    - alive: true
+    shot: narrow

@@ -1,0 +1,85 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Renewal clock: drafted by runner/scaffold_script.py from its module docs and the
+# story's live accessibility tree. One step per stated behaviour the story can show.
+# Stated behaviour, from the docs:
+#   - Renewal clock: the next twelve months as a dial, one ring per contract.
+#   - The dial starts at the top with the current month and runs clockwise.
+#   - On each ring an arc covers the contract's term, a highlighted stretch marks its notice window (the days before renewal when it is too late to give not
+#   - A needle marks today.
+#   - Pick a contract on the dial, in the list beside it, or with the arrow keys to read its dates and how many days are left.
+component: renewal-clock
+steps:
+  - name: the story comes to rest after loading
+    check: C8
+    wait: 0.5
+    expect:
+    - alive: true
+    shot: rest
+  - name: 'pressing Office lease: renews 15 Dec 2026, in 17 days; noti responds (On each ring an arc covers the contract''s term, a highlighted stretch marks its )'
+    check: C4
+    click:
+      name: 'Office lease: renews 15 Dec 2026, in 17 days; notice deadline 16 Oct 2026 has passed'
+    expect:
+    - changed: true
+    shot: first-press
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: 'pressing Studio insurance: renews 20 Jan 2027, in 53 days;  responds (On each ring an arc covers the contract''s term, a highlighted stretch marks its )'
+    check: C4
+    click:
+      name: 'Studio insurance: renews 20 Jan 2027, in 53 days; give notice by 21 Dec 2026, 23 days left'
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: 'pressing Phone plan: renews 1 Apr 2027, in 124 days; give n responds (On each ring an arc covers the contract''s term, a highlighted stretch marks its )'
+    check: C4
+    click:
+      name: 'Phone plan: renews 1 Apr 2027, in 124 days; give notice by 15 Feb 2027, 79 days left'
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: 'pressing Cleaning service: renews 1 Jul 2027, in 215 days;  responds (On each ring an arc covers the contract''s term, a highlighted stretch marks its )'
+    check: C4
+    click:
+      name: 'Cleaning service: renews 1 Jul 2027, in 215 days; give notice by 1 Jun 2027, 185 days left'
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: 'pressing Archive storage: renews 10 Oct 2027, in 316 days;  responds (On each ring an arc covers the contract''s term, a highlighted stretch marks its )'
+    check: C4
+    click:
+      name: 'Archive storage: renews 10 Oct 2027, in 316 days; give notice by 12 Jul 2027, 226 days left'
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: Tab reaches the first control
+    check: C6
+    tabstart: true
+    expect:
+    - focused: true
+  - name: with the arrow keys to read its dates and how many days are left (Down)
+    check: C6
+    key: Down
+    expect:
+    - changed: true
+  - name: with the arrow keys to read its dates and how many days are left (Up)
+    check: C6
+    key: Up
+    expect:
+    - changed: true
+  - name: the story still fits at the narrowest supported width
+    check: C7
+    width: 360
+    expect:
+    - alive: true
+    shot: narrow

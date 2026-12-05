@@ -1,0 +1,38 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Parity script: base alertdialog. The reference has no counterpart, so it is
+# played on our side alone, for its shots, motion, focus and breakpoints.
+# Drafted by scaffold.py --ours-only from our accessibility tree; review before relying on it.
+component: base-alertdialog
+reference: null
+steps:
+  - {name: point at Discard Draft, do: hover, ours: {name: Discard Draft}}
+  - {name: point at Delete File, do: hover, ours: {name: Delete File}}
+  - {name: point at Request Permission, do: hover, ours: {name: Request Permission}}
+  - {name: point at Delete Account, do: hover, ours: {name: Delete Account}}
+  - {name: point at Continue without Title, do: hover, ours: {name: Continue without Title}}
+  - {name: point at Show Session Expiry, do: hover, ours: {name: Show Session Expiry}}
+  - {name: point at Install Update, do: hover, ours: {name: Install Update}}
+  - {name: point at Review Notice, do: hover, ours: {name: Review Notice}}
+  - {name: point at Open Confirmation, do: hover, ours: {name: Open Confirmation}}
+  - {name: point at Close During Sync, do: hover, ours: {name: Close During Sync}}
+  # changes data, check the order before enabling: - {name: press Discard Draft, do: click, ours: {name: Discard Draft}}
+  # changes data, check the order before enabling: - {name: press Delete File, do: click, ours: {name: Delete File}}
+  - {name: press Request Permission, do: click, ours: {name: Request Permission}}
+  # changes data, check the order before enabling: - {name: press Delete Account, do: click, ours: {name: Delete Account}}
+  - {name: press Continue without Title, do: click, ours: {name: Continue without Title}}
+  - {name: press Show Session Expiry, do: click, ours: {name: Show Session Expiry}}
+  - {name: press Install Update, do: click, ours: {name: Install Update}}
+  - {name: press Review Notice, do: click, ours: {name: Review Notice}}
+  - {name: press Open Confirmation, do: click, ours: {name: Open Confirmation}}
+  - {name: press Close During Sync, do: click, ours: {name: Close During Sync}}
+  - {name: first Tab stop, do: tabstart}
+  - {name: Tab stop 2, do: key, key: Tab}
+  - {name: Tab stop 3, do: key, key: Tab}
+  - {name: Tab stop 4, do: key, key: Tab}
+  - {name: Tab stop 5, do: key, key: Tab}
+  - {name: Tab stop 6, do: key, key: Tab}
+  - {name: Tab stop 7, do: key, key: Tab}
+  - {name: Tab stop 8, do: key, key: Tab}
+  - {name: Tab stop 9, do: key, key: Tab}
+  - {name: Tab stop 10, do: key, key: Tab}

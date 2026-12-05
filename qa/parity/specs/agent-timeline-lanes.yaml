@@ -1,0 +1,28 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Parity script: agent timeline lanes. The reference has no counterpart, so it is
+# played on our side alone, for its shots, motion, focus and breakpoints.
+# Drafted by scaffold.py --ours-only from our accessibility tree; review before relying on it.
+component: agent-timeline-lanes
+reference: null
+steps:
+  - {name: 'point at Plan the close, 0:00 to 1:10', do: hover, ours: {name: 'Plan the close, 0:00 to 1:10'}}
+  - {name: 'point at Draft the close note, 11:40 to now', do: hover, ours: {name: 'Draft the close note, 11:40 to now'}}
+  - {name: 'point at Decision at 0:40: Cards first, then bank', do: hover, ours: {name: 'Decision at 0:40: Cards first, then bank'}}
+  - {name: 'point at Match the bank lines, 1:20 to 5:00', do: hover, ours: {name: 'Match the bank lines, 1:20 to 5:00'}}
+  - {name: 'point at Decide where to post, 10:20 to now', do: hover, ours: {name: 'Decide where to post, 10:20 to now'}}
+  - {name: 'point at Decision at 11:00: Ask Maya before', do: hover, ours: {name: 'Decision at 11:00: Ask Maya before posting to April'}}
+  - {name: 'point at Match 214 card payouts, 2:00 to 10:10', do: hover, ours: {name: 'Match 214 card payouts, 2:00 to 10:10'}}
+  - {name: 'point at Decision at 5:30: Widen the date window', do: hover, ours: {name: 'Decision at 5:30: Widen the date window to 3 days'}}
+  - {name: 'point at Build Friday''s run, 1:30 to 6:40', do: hover, ours: {name: 'Build Friday''s run, 1:30 to 6:40'}}
+  - {name: 'point at Wait for approval, 6:40 to now', do: hover, ours: {name: 'Wait for approval, 6:40 to now'}}
+  - {name: 'press Plan the close, 0:00 to 1:10', do: click, ours: {name: 'Plan the close, 0:00 to 1:10'}}
+  - {name: 'press Draft the close note, 11:40 to now', do: click, ours: {name: 'Draft the close note, 11:40 to now'}}
+  - {name: 'press Decision at 0:40: Cards first, then bank', do: click, ours: {name: 'Decision at 0:40: Cards first, then bank'}}
+  - {name: 'press Match the bank lines, 1:20 to 5:00', do: click, ours: {name: 'Match the bank lines, 1:20 to 5:00'}}
+  - {name: 'press Decide where to post, 10:20 to now', do: click, ours: {name: 'Decide where to post, 10:20 to now'}}
+  - {name: 'press Decision at 11:00: Ask Maya before', do: click, ours: {name: 'Decision at 11:00: Ask Maya before posting to April'}}
+  # changes data, check the order before enabling: - {name: 'press Match 214 card payouts, 2:00 to 10:10', do: click, ours: {name: 'Match 214 card payouts, 2:00 to 10:10'}}
+  - {name: 'press Decision at 5:30: Widen the date window', do: click, ours: {name: 'Decision at 5:30: Widen the date window to 3 days'}}
+  - {name: 'press Build Friday''s run, 1:30 to 6:40', do: click, ours: {name: 'Build Friday''s run, 1:30 to 6:40'}}
+  - {name: 'press Wait for approval, 6:40 to now', do: click, ours: {name: 'Wait for approval, 6:40 to now'}}

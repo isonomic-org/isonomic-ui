@@ -1,0 +1,18 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Parity script: comment thread. The reference has no counterpart, so it is
+# played on our side alone, for its shots, motion, focus and breakpoints.
+# Drafted by scaffold.py --ours-only from our accessibility tree; review before relying on it.
+component: comment-thread
+reference: null
+steps:
+  - {name: point at Close comment, do: hover, ours: {name: Close comment}}
+  - {name: point at Rates corrected, do: hover, ours: {name: Rates corrected}}
+  - {name: "point at Reply, or ask @Ledger\u2026", do: hover, ours: {name: "Reply, or ask @Ledger\u2026"}}
+  - {name: point at Send reply, do: hover, ours: {name: Send reply}}
+  - {name: press Close comment, do: click, ours: {name: Close comment}}
+  - {name: press Rates corrected, do: click, ours: {name: Rates corrected}}
+  # changes data, check the order before enabling: - {name: press Send reply, do: click, ours: {name: Send reply}}
+  - {name: first Tab stop, do: tabstart}
+  - {name: Tab stop 2, do: key, key: Tab}
+  - {name: Tab stop 3, do: key, key: Tab}

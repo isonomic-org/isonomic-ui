@@ -1,0 +1,119 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# File change review: drafted by runner/scaffold_script.py from its module docs and the
+# story's live accessibility tree. One step per stated behaviour the story can show.
+# Stated behaviour, from the docs:
+#   - File change review: the files a change touches beside their hunks, each hunk kept or reverted, and one action to apply what is kept.
+#   - The split view groups files by folder in a tree: Up and Down move through it, Left and Right close and open a folder, Enter opens a file.
+#   - The stacked view puts the files in a row of tabs instead.
+#   - Every hunk starts kept; reverting one dims it and takes it out of the count in the footer.
+#   - Apply reports the hunks still kept, file by file.
+component: file-change-review
+steps:
+  - name: the story comes to rest after loading
+    check: C8
+    wait: 0.5
+    expect:
+    - alive: true
+    shot: rest
+  - name: 'pressing Folder classes responds (The split view groups files by folder in a tree: Up and Down move through it, Le)'
+    check: C4
+    click:
+      name: Folder classes
+    expect:
+    - changed: true
+    shot: first-press
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: 'pressing Folder kiln responds (The split view groups files by folder in a tree: Up and Down move through it, Le)'
+    check: C4
+    click:
+      name: Folder kiln
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: 'pressing Folder root responds (The split view groups files by folder in a tree: Up and Down move through it, Le)'
+    check: C4
+    click:
+      name: Folder root
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing Keep responds
+    check: C4
+    click:
+      name: Keep
+      index: 0
+    expect:
+    - changed: true
+    note: 'did not pass when drafted: nothing on screen changed'
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing Revert responds
+    check: C4
+    click:
+      name: Revert
+      index: 0
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing Keep responds
+    check: C4
+    click:
+      name: Keep
+      index: 0
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: Tab reaches the first control
+    check: C6
+    tabstart: true
+    expect:
+    - focused: true
+  - name: put focus on Folder classes
+    check: C6
+    click:
+      name: Folder classes
+  - name: up and Down move through it (Down)
+    check: C6
+    key: Down
+    expect:
+    - changed: true
+  - name: up and Down move through it (Up)
+    check: C6
+    key: Up
+    expect:
+    - changed: true
+  - name: left and Right close and open a folder (Right)
+    check: C6
+    key: Right
+    expect:
+    - changed: true
+    note: 'did not pass when drafted: nothing on screen changed'
+  - name: left and Right close and open a folder (Left)
+    check: C6
+    key: Left
+    expect:
+    - changed: true
+  - name: enter opens a file
+    check: C6
+    key: Return
+    expect:
+    - changed: true
+    note: 'did not pass when drafted: nothing on screen changed'
+  - name: the story still fits at the narrowest supported width
+    check: C7
+    width: 360
+    expect:
+    - alive: true
+    shot: narrow

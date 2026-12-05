@@ -1,0 +1,28 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Parity script: background tasks pill. The reference has no counterpart, so it is
+# played on our side alone, for its shots, motion, focus and breakpoints.
+# Drafted by scaffold.py --ours-only from our accessibility tree; review before relying on it.
+component: background-tasks-pill
+reference: null
+steps:
+  - {name: 'point at Background tasks, 2 running, 1 waiting', do: hover, ours: {name: 'Background tasks, 2 running, 1 waiting'}}
+  - {name: 'point at Reconcile March, Matching card payouts', do: hover, ours: {name: 'Reconcile March, Matching card payouts'}}
+  - {name: point at Pause Reconcile March, do: hover, ours: {name: Pause Reconcile March}}
+  - {name: 'point at File receipts from the inbox, 18 of 43', do: hover, ours: {name: 'File receipts from the inbox, 18 of 43 filed'}}
+  - {name: point at Pause File receipts from the inbox, do: hover, ours: {name: Pause File receipts from the inbox}}
+  - {name: 'point at Friday''s supplier run, Waiting for your', do: hover, ours: {name: 'Friday''s supplier run, Waiting for your approval'}}
+  - {name: 'point at Export the year-end packet, Paused by', do: hover, ours: {name: 'Export the year-end packet, Paused by you'}}
+  - {name: point at Resume Export the year-end packet, do: hover, ours: {name: Resume Export the year-end packet}}
+  - {name: 'press Background tasks, 2 running, 1 waiting', do: click, ours: {name: 'Background tasks, 2 running, 1 waiting'}}
+  # changes data, check the order before enabling: - {name: 'press Reconcile March, Matching card payouts', do: click, ours: {name: 'Reconcile March, Matching card payouts'}}
+  - {name: press Pause Reconcile March, do: click, ours: {name: Pause Reconcile March}}
+  - {name: 'press File receipts from the inbox, 18 of 43', do: click, ours: {name: 'File receipts from the inbox, 18 of 43 filed'}}
+  - {name: press Pause File receipts from the inbox, do: click, ours: {name: Pause File receipts from the inbox}}
+  - {name: 'press Friday''s supplier run, Waiting for your', do: click, ours: {name: 'Friday''s supplier run, Waiting for your approval'}}
+  - {name: 'press Export the year-end packet, Paused by', do: click, ours: {name: 'Export the year-end packet, Paused by you'}}
+  - {name: press Resume Export the year-end packet, do: click, ours: {name: Resume Export the year-end packet}}
+  - {name: first Tab stop, do: tabstart}
+  - {name: Tab stop 2, do: key, key: Tab}
+  - {name: Tab stop 3, do: key, key: Tab}
+  - {name: Tab stop 4, do: key, key: Tab}

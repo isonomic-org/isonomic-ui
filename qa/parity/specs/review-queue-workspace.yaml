@@ -1,0 +1,28 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Parity script: review queue workspace. The reference has no counterpart, so it is
+# played on our side alone, for its shots, motion, focus and breakpoints.
+# Drafted by scaffold.py --ours-only from our accessibility tree; review before relying on it.
+component: review-queue-workspace
+reference: null
+steps:
+  - {name: 'point at Void invoice 2240, High risk', do: hover, ours: {name: 'Void invoice 2240, High risk'}}
+  - {name: 'point at Pay Harbour Supply 1,240.50, High risk', do: hover, ours: {name: 'Pay Harbour Supply 1,240.50, High risk'}}
+  - {name: point at Merge two contacts named Dana Whitlock, do: hover, ours: {name: 'Merge two contacts named Dana Whitlock, Medium risk'}}
+  - {name: point at Move 3 fuel receipts to Vehicle costs, do: hover, ours: {name: 'Move 3 fuel receipts to Vehicle costs, Low risk'}}
+  - {name: point at Rename the tag 'misc' to 'Sundries', do: hover, ours: {name: 'Rename the tag ''misc'' to ''Sundries'', Low risk'}}
+  - {name: point at Approve Void invoice 2240, do: hover, ours: {name: Approve Void invoice 2240}}
+  - {name: point at Reject Void invoice 2240, do: hover, ours: {name: Reject Void invoice 2240}}
+  - {name: point at Skip Void invoice 2240, do: hover, ours: {name: Skip Void invoice 2240}}
+  - {name: 'press Void invoice 2240, High risk', do: click, ours: {name: 'Void invoice 2240, High risk'}}
+  # changes data, check the order before enabling: - {name: 'press Pay Harbour Supply 1,240.50, High risk', do: click, ours: {name: 'Pay Harbour Supply 1,240.50, High risk'}}
+  - {name: press Merge two contacts named Dana Whitlock, do: click, ours: {name: 'Merge two contacts named Dana Whitlock, Medium risk'}}
+  - {name: press Move 3 fuel receipts to Vehicle costs, do: click, ours: {name: 'Move 3 fuel receipts to Vehicle costs, Low risk'}}
+  - {name: press Rename the tag 'misc' to 'Sundries', do: click, ours: {name: 'Rename the tag ''misc'' to ''Sundries'', Low risk'}}
+  - {name: press Approve Void invoice 2240, do: click, ours: {name: Approve Void invoice 2240}}
+  - {name: press Reject Void invoice 2240, do: click, ours: {name: Reject Void invoice 2240}}
+  - {name: press Skip Void invoice 2240, do: click, ours: {name: Skip Void invoice 2240}}
+  - {name: first Tab stop, do: tabstart}
+  - {name: Tab stop 2, do: key, key: Tab}
+  - {name: Tab stop 3, do: key, key: Tab}
+  - {name: Tab stop 4, do: key, key: Tab}

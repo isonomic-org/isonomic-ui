@@ -1,0 +1,40 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Parity script: deep research progress. The reference has no counterpart, so it is
+# played on our side alone, for its shots, motion, focus and breakpoints.
+# Drafted by scaffold.py --ours-only from our accessibility tree; review before relying on it.
+component: deep-research-progress
+reference: null
+steps:
+  - {name: point at Stop, do: hover, ours: {name: Stop}}
+  - {name: point at City transport budget 2026, do: hover, ours: {contains: 'City transport budget 2026, citydata.test, read', index: 0}}
+  - {name: point at Federal grants for safe streets, do: hover, ours: {contains: 'Federal grants for safe streets, transit.test, read', index: 0}}
+  - {name: point at What a mile of lane costs, do: hover, ours: {contains: 'What a mile of lane costs, streetlab.test, read', index: 0}}
+  - {name: point at Ten hacks to fund anything, do: hover, ours: {contains: 'Ten hacks to fund anything, blogspot.test, skipped', index: 0}}
+  - {name: point at Riders after the new lanes, do: hover, ours: {contains: 'Riders after the new lanes, mobility.test, read', index: 0}}
+  - {name: point at Sales on streets with lanes, do: hover, ours: {contains: 'Sales on streets with lanes, localbiz.test, read', index: 0}}
+  - {name: point at Dig deeper into What a mile costs, do: hover, ours: {name: Dig deeper into What a mile costs}}
+  - {name: point at Dig deeper into What to ask the council, do: hover, ours: {name: Dig deeper into What to ask the council for}}
+  - {name: point at Lane maintenance report, do: hover, ours: {name: 'Lane maintenance report, publicworks.test, read'}}
+  - {name: point at Open report, do: hover, ours: {name: Open report}}
+  - {name: press Stop, do: click, ours: {name: Stop}}
+  - {name: press City transport budget 2026, do: click, ours: {contains: 'City transport budget 2026, citydata.test, read', index: 0}}
+  - {name: press Federal grants for safe streets, do: click, ours: {contains: 'Federal grants for safe streets, transit.test, read', index: 0}}
+  - {name: press What a mile of lane costs, do: click, ours: {contains: 'What a mile of lane costs, streetlab.test, read', index: 0}}
+  - {name: press Ten hacks to fund anything, do: click, ours: {contains: 'Ten hacks to fund anything, blogspot.test, skipped', index: 0}}
+  - {name: press Riders after the new lanes, do: click, ours: {contains: 'Riders after the new lanes, mobility.test, read', index: 0}}
+  - {name: press Sales on streets with lanes, do: click, ours: {contains: 'Sales on streets with lanes, localbiz.test, read', index: 0}}
+  - {name: press Dig deeper into What a mile costs, do: click, ours: {name: Dig deeper into What a mile costs}}
+  - {name: press Dig deeper into What to ask the council, do: click, ours: {name: Dig deeper into What to ask the council for}}
+  - {name: press Lane maintenance report, do: click, ours: {name: 'Lane maintenance report, publicworks.test, read'}}
+  - {name: first Tab stop, do: tabstart}
+  - {name: Tab stop 2, do: key, key: Tab}
+  - {name: Tab stop 3, do: key, key: Tab}
+  - {name: Tab stop 4, do: key, key: Tab}
+  - {name: Tab stop 5, do: key, key: Tab}
+  - {name: Tab stop 6, do: key, key: Tab}
+  - {name: Down moves, do: key, key: Down}
+  - {name: Down again, do: key, key: Down}
+  - {name: Up moves back, do: key, key: Up}
+  - {name: Enter picks, do: key, key: Return}
+  - {name: Escape, do: key, key: Escape}

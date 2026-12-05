@@ -1,0 +1,20 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Parity script: reaction bar. The reference has no counterpart, so it is
+# played on our side alone, for its shots, motion, focus and breakpoints.
+# Drafted by scaffold.py --ours-only from our accessibility tree; review before relying on it.
+component: reaction-bar
+reference: null
+steps:
+  - {name: 'point at Like, 1,299 likes', do: hover, ours: {name: 'Like, 1,299 likes'}}
+  - {name: 'point at Save, 9 saves', do: hover, ours: {name: 'Save, 9 saves'}}
+  - {name: 'point at Agree, 41 votes', do: hover, ours: {name: 'Agree, 41 votes'}}
+  - {name: point at Open, do: hover, ours: {name: Open}}
+  - {name: 'press Like, 1,299 likes', do: click, ours: {name: 'Like, 1,299 likes'}}
+  - {name: 'press Save, 9 saves', do: click, ours: {name: 'Save, 9 saves'}}
+  - {name: 'press Agree, 41 votes', do: click, ours: {name: 'Agree, 41 votes'}}
+  - {name: press Open, do: click, ours: {name: Open}}
+  - {name: first Tab stop, do: tabstart}
+  - {name: Tab stop 2, do: key, key: Tab}
+  - {name: Tab stop 3, do: key, key: Tab}
+  - {name: Tab stop 4, do: key, key: Tab}

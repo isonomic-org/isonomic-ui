@@ -1,0 +1,21 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Parity script: metric change list. The reference has no counterpart, so it is
+# played on our side alone, for its shots, motion, focus and breakpoints.
+# Drafted by scaffold.py --ours-only from our accessibility tree; review before relying on it.
+component: metric-change-list
+reference: null
+steps:
+  - {name: 'point at Orders: Up 9% to 1,204, rising, good', do: hover, ours: {contains: 'Orders: Up 9% to 1,204, rising, good', index: 0}}
+  - {name: 'point at Late deliveries: Down to 18 from 31', do: hover, ours: {contains: 'Late deliveries: Down to 18 from 31, falling, good', index: 0}}
+  - {name: 'point at Refund requests: Up 22% to 67, rising', do: hover, ours: {contains: 'Refund requests: Up 22% to 67, rising, bad', index: 0}}
+  - {name: 'point at Average basket: Holding at 48.20, no', do: hover, ours: {contains: 'Average basket: Holding at 48.20, no change', index: 0}}
+  - {name: 'press Orders: Up 9% to 1,204, rising, good', do: click, ours: {contains: 'Orders: Up 9% to 1,204, rising, good', index: 0}}
+  - {name: 'press Late deliveries: Down to 18 from 31', do: click, ours: {contains: 'Late deliveries: Down to 18 from 31, falling, good', index: 0}}
+  - {name: 'press Refund requests: Up 22% to 67, rising', do: click, ours: {contains: 'Refund requests: Up 22% to 67, rising, bad', index: 0}}
+  - {name: 'press Average basket: Holding at 48.20, no', do: click, ours: {contains: 'Average basket: Holding at 48.20, no change', index: 0}}
+  - {name: Down moves, do: key, key: Down}
+  - {name: Down again, do: key, key: Down}
+  - {name: Up moves back, do: key, key: Up}
+  - {name: Enter picks, do: key, key: Return}
+  - {name: Escape, do: key, key: Escape}

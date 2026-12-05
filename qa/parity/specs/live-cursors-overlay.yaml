@@ -1,0 +1,16 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Parity script: live cursors overlay. The reference has no counterpart, so it is
+# played on our side alone, for its shots, motion, focus and breakpoints.
+# Drafted by scaffold.py --ours-only from our accessibility tree; review before relying on it.
+component: live-cursors-overlay
+reference: null
+steps:
+  - {name: point at Reject, do: hover, ours: {contains: Reject, index: 0}}
+  - {name: point at Accept, do: hover, ours: {contains: Accept, index: 0}}
+  - {name: press Reject, do: click, ours: {contains: Reject, index: 0}}
+  - {name: press Accept, do: click, ours: {contains: Accept, index: 0}}
+  - {name: first Tab stop, do: tabstart}
+  - {name: Tab stop 2, do: key, key: Tab}
+  - {name: Tab stop 3, do: key, key: Tab}
+  - {name: Tab stop 4, do: key, key: Tab}

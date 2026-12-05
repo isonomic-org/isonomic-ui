@@ -1,0 +1,24 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Loading placeholder: drafted by runner/scaffold_script.py from its module docs and the
+# story's live accessibility tree. One step per stated behaviour the story can show.
+# Stated behaviour, from the docs:
+#   - Loading placeholder: grey shapes that stand in for content while it loads, shaped like the lines, rows, cards or table it will become.
+#   - Pick a shape close to what will arrive so the page doesn't jump when it does.
+#   - The shapes pulse gently, and hold still when the system asks for less motion.
+#   - A screen reader hears one "Loading" label, not the shapes.
+#   - Besides lines, rows, a card and a table there are shapes for an assistant's answer (a mark beside paragraphs of uneven lines), a plain list (icon, tit
+component: loading-placeholder
+steps:
+  - name: the story comes to rest after loading
+    check: C8
+    wait: 0.5
+    expect:
+    - alive: true
+    shot: rest
+  - name: the story still fits at the narrowest supported width
+    check: C7
+    width: 360
+    expect:
+    - alive: true
+    shot: narrow

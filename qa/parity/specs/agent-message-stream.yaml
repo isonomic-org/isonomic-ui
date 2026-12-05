@@ -1,0 +1,25 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Parity script: agent message stream. The reference has no counterpart, so it is
+# played on our side alone, for its shots, motion, focus and breakpoints.
+# Drafted by scaffold.py --ours-only from our accessibility tree; review before relying on it.
+component: agent-message-stream
+reference: null
+steps:
+  - {name: point at Show Everyone, do: hover, ours: {name: Show Everyone}}
+  - {name: point at Show Coordinator, do: hover, ours: {name: Show Coordinator}}
+  - {name: point at Show Reconciler, do: hover, ours: {name: Show Reconciler}}
+  - {name: point at Show CardMatcher, do: hover, ours: {name: Show CardMatcher}}
+  - {name: point at Show Payables, do: hover, ours: {name: Show Payables}}
+  - {name: point at Show Maya, do: hover, ours: {name: Show Maya}}
+  - {name: point at Message to the stream, do: hover, ours: {name: Message to the stream}}
+  - {name: point at Send to the stream, do: hover, ours: {name: Send to the stream}}
+  - {name: press Show Everyone, do: click, ours: {name: Show Everyone}}
+  - {name: press Show Coordinator, do: click, ours: {name: Show Coordinator}}
+  - {name: press Show Reconciler, do: click, ours: {name: Show Reconciler}}
+  - {name: press Show CardMatcher, do: click, ours: {name: Show CardMatcher}}
+  # changes data, check the order before enabling: - {name: press Show Payables, do: click, ours: {name: Show Payables}}
+  - {name: press Show Maya, do: click, ours: {name: Show Maya}}
+  # changes data, check the order before enabling: - {name: press Send to the stream, do: click, ours: {name: Send to the stream}}
+  - {name: first Tab stop, do: tabstart}
+  - {name: Tab stop 2, do: key, key: Tab}

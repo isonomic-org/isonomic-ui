@@ -1,0 +1,26 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Parity script: labelled icon button. The reference has no counterpart, so it is
+# played on our side alone, for its shots, motion, focus and breakpoints.
+# Drafted by scaffold.py --ours-only from our accessibility tree; review before relying on it.
+component: labelled-icon-button
+reference: null
+steps:
+  - {name: point at Search the ledger, do: hover, ours: {name: Search the ledger}}
+  - {name: point at Copy selected lines, do: hover, ours: {name: Copy selected lines}}
+  - {name: point at Refresh from the bank, do: hover, ours: {name: Refresh from the bank}}
+  - {name: 'point at Pin this view, on', do: hover, ours: {name: 'Pin this view, on'}}
+  - {name: 'point at Notifications, on', do: hover, ours: {name: 'Notifications, on'}}
+  - {name: 'point at Review inbox, 12', do: hover, ours: {name: 'Review inbox, 12'}}
+  - {name: press Search the ledger, do: click, ours: {name: Search the ledger}}
+  - {name: press Copy selected lines, do: click, ours: {name: Copy selected lines}}
+  - {name: press Refresh from the bank, do: click, ours: {name: Refresh from the bank}}
+  - {name: 'press Pin this view, on', do: click, ours: {name: 'Pin this view, on'}}
+  - {name: 'press Notifications, on', do: click, ours: {name: 'Notifications, on'}}
+  - {name: 'press Review inbox, 12', do: click, ours: {name: 'Review inbox, 12'}}
+  - {name: first Tab stop, do: tabstart}
+  - {name: Tab stop 2, do: key, key: Tab}
+  - {name: Tab stop 3, do: key, key: Tab}
+  - {name: Tab stop 4, do: key, key: Tab}
+  - {name: Tab stop 5, do: key, key: Tab}
+  - {name: Tab stop 6, do: key, key: Tab}

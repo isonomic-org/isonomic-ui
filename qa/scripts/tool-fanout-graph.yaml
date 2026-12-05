@@ -1,0 +1,52 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Tool fan-out graph: drafted by runner/scaffold_script.py from its module docs and the
+# story's live accessibility tree. One step per stated behaviour the story can show.
+# Stated behaviour, from the docs:
+#   - Tool fan-out graph: the calls an agent makes, fanning out to tools and from those tools to the tools they call in turn.
+#   - The agent sits on the left; each column to the right is one more hop.
+#   - Every line is one caller-to-tool edge: it thickens with the number of calls, takes the warning or danger colour when its calls fail often, and carries
+#   - The hottest path, following the busiest edge at every hop, is drawn in the accent colour.
+#   - Pointing at a node or a line picks it, as does clicking.
+#   - From the keyboard the graph is one Tab stop: Right walks from a node to its busiest outgoing line and on to the tool at its end, Left walks back, Up a
+#   - The readout underneath reads the pick in full.
+component: tool-fanout-graph
+steps:
+  - name: the story comes to rest after loading
+    check: C8
+    wait: 0.5
+    expect:
+    - alive: true
+    shot: rest
+  - name: Tab reaches the first control
+    check: C6
+    tabstart: true
+    expect:
+    - focused: true
+  - name: right walks from a node to its busiest outgoing line and on to the tool at its end
+    check: C6
+    key: End
+    expect:
+    - changed: true
+  - name: up and Down move between siblings (Down)
+    check: C6
+    key: Down
+    expect:
+    - changed: true
+  - name: up and Down move between siblings (Up)
+    check: C6
+    key: Up
+    expect:
+    - changed: true
+    note: 'did not pass when drafted: nothing on screen changed'
+  - name: home returns to the agent and Escape clears the pick
+    check: C6
+    key: Escape
+    expect:
+    - changed: true
+  - name: the story still fits at the narrowest supported width
+    check: C7
+    width: 360
+    expect:
+    - alive: true
+    shot: narrow

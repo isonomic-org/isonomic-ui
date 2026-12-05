@@ -1,0 +1,29 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Parity script: confirmation card against the reference.
+# Drafted by scaffold.py --ours-only from our accessibility tree; review before relying on it.
+# Redraft with scaffold.py --all --redraft once the reference harness is served.
+component: confirmation-card
+reference: confirmation-card
+draft: ours-only
+steps:
+  - {name: point at Decrease, do: hover, ours: {contains: Decrease, index: 0}}
+  - {name: point at Increase, do: hover, ours: {contains: Increase, index: 0}}
+  - {name: point at Remove Steel brackets, do: hover, ours: {name: Remove Steel brackets}}
+  - {name: point at Cancel, do: hover, ours: {name: Cancel}}
+  - {name: point at Edit, do: hover, ours: {name: Edit}}
+  - {name: "point at Place order \xB7 $202.90", do: hover, ours: {name: "Place order \xB7 $202.90"}}
+  - {name: press Decrease, do: click, ours: {contains: Decrease, index: 0}}
+  - {name: press Increase, do: click, ours: {contains: Increase, index: 0}}
+  # changes data, check the order before enabling: - {name: press Remove Steel brackets, do: click, ours: {name: Remove Steel brackets}}
+  - {name: press Cancel, do: click, ours: {name: Cancel}}
+  - {name: press Edit, do: click, ours: {name: Edit}}
+  - {name: "press Place order \xB7 $202.90", do: click, ours: {name: "Place order \xB7 $202.90"}}
+  - {name: first Tab stop, do: tabstart}
+  - {name: Tab stop 2, do: key, key: Tab}
+  - {name: Tab stop 3, do: key, key: Tab}
+  - {name: Tab stop 4, do: key, key: Tab}
+  - {name: Tab stop 5, do: key, key: Tab}
+  - {name: Tab stop 6, do: key, key: Tab}
+  - {name: Tab stop 7, do: key, key: Tab}
+  - {name: Tab stop 8, do: key, key: Tab}

@@ -1,0 +1,91 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Approval stack: drafted by runner/scaffold_script.py from its module docs and the
+# story's live accessibility tree. One step per stated behaviour the story can show.
+# Stated behaviour, from the docs:
+#   - Approval stack: pending requests as a deck of cards to approve, edit or reject.
+#   - The front card shows one request in full: who asks, what they'd do, the details that matter and how risky it is.
+#   - The next two peek out behind it so the reviewer can see how much is waiting.
+#   - Deciding moves the front card off; the owner removes it and the next comes forward.
+#   - An undo line names the last decision.
+#   - Keyboard: the stack is a Tab stop.
+#   - A approves, R rejects, E edits and U undoes the last decision.
+#   - Opt in to grant scopes, so approving says for how long: once, for this session or always (A, S and W).
+#   - Or show the requests as a triage queue: riskiest first under a risk filter, with a box on every row to pick many and act on them together.
+#   - In the queue Up and Down move, Space picks the row, A, S and W grant, R rejects, F steps the filter and U undoes.
+component: approval-stack
+steps:
+  - name: the story comes to rest after loading
+    check: C8
+    wait: 0.5
+    expect:
+    - alive: true
+    shot: rest
+  - name: pressing All risks, 7 waiting, shown responds (The next two peek out behind it so the reviewer can see how much is waiting)
+    check: C4
+    click:
+      name: All risks, 7 waiting, shown
+    expect:
+    - changed: true
+    shot: first-press
+    note: 'did not pass when drafted: nothing on screen changed'
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing High risk, 2 waiting responds (The next two peek out behind it so the reviewer can see how much is waiting)
+    check: C4
+    click:
+      name: High risk, 2 waiting
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing Medium risk, 2 waiting responds (The next two peek out behind it so the reviewer can see how much is waiting)
+    check: C4
+    click:
+      name: Medium risk, 2 waiting
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing Low risk, 3 waiting responds (The next two peek out behind it so the reviewer can see how much is waiting)
+    check: C4
+    click:
+      name: Low risk, 3 waiting
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: Tab reaches the first control
+    check: C6
+    tabstart: true
+    expect:
+    - focused: true
+  - name: put focus on Read src/pump.rs, low risk, from Code assistant, j
+    check: C6
+    click:
+      name: Read src/pump.rs, low risk, from Code assistant, just now, not picked
+  - name: in the queue Up and Down move (Down)
+    check: C6
+    key: Down
+    expect:
+    - changed: true
+  - name: in the queue Up and Down move (Up)
+    check: C6
+    key: Up
+    expect:
+    - changed: true
+  - name: space picks the row
+    check: C6
+    key: space
+    expect:
+    - changed: true
+  - name: the story still fits at the narrowest supported width
+    check: C7
+    width: 360
+    expect:
+    - alive: true
+    shot: narrow

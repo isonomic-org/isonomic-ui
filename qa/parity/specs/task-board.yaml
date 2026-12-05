@@ -1,0 +1,42 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Parity script: task board. The reference has no counterpart, so it is
+# played on our side alone, for its shots, motion, focus and breakpoints.
+# Drafted by scaffold.py --ours-only from our accessibility tree; review before relying on it.
+component: task-board
+reference: null
+steps:
+  - {name: point at Star board, do: hover, ours: {contains: Star board, index: 0}}
+  - {name: point at Search, do: hover, ours: {contains: Search, index: 0}}
+  - {name: point at Filter, do: hover, ours: {contains: Filter, index: 0}}
+  - {name: point at Compact, do: hover, ours: {contains: Compact, index: 0}}
+  - {name: point at HB-114 Show delivery dates on the, do: hover, ours: {contains: 'HB-114 Show delivery dates on the basket page, Todo, Medium priority, Storefront, New, assigned to Ines Duarte', index: 0}}
+  - {name: point at HB-109 Card refunds post twice for, do: hover, ours: {contains: 'HB-109 Card refunds post twice for split orders, Todo, High priority, Payments, Bug, due in 2d, assigned to Kofi Mensah', index: 0}}
+  - {name: point at HB-097 Ask the pilot stores what slows, do: hover, ours: {contains: 'HB-097 Ask the pilot stores what slows them down, Todo, Low priority, 2 of 4 subtasks done, assigned to Amara Obi', index: 0}}
+  - {name: point at Add a task to Todo, do: hover, ours: {contains: Add a task to Todo, index: 0}}
+  - {name: point at HB-121 Rewrite the gift card terms in, do: hover, ours: {contains: 'HB-121 Rewrite the gift card terms in plain words, In review, Medium priority, Storefront, due in 1d, assigned to Ruth Lindqvist', index: 0}}
+  - {name: point at HB-105 Cap discount codes at one per, do: hover, ours: {contains: 'HB-105 Cap discount codes at one per basket, In review, High priority, Storefront, New, assigned to Pavel Novak', index: 0}}
+  - {name: point at HB-088 Remember the last pickup store, do: hover, ours: {contains: 'HB-088 Remember the last pickup store in the app, In review, Medium priority, App, change #512, assigned to Ines Duarte', index: 0}}
+  - {name: point at Add a task to In review, do: hover, ours: {contains: Add a task to In review, index: 0}}
+  - {name: press Star board, do: click, ours: {contains: Star board, index: 0}}
+  - {name: press Filter, do: click, ours: {contains: Filter, index: 0}}
+  - {name: press Compact, do: click, ours: {contains: Compact, index: 0}}
+  - {name: press HB-114 Show delivery dates on the, do: click, ours: {contains: 'HB-114 Show delivery dates on the basket page, Todo, Medium priority, Storefront, New, assigned to Ines Duarte', index: 0}}
+  # changes data, check the order before enabling: - {name: press HB-109 Card refunds post twice for, do: click, ours: {contains: 'HB-109 Card refunds post twice for split orders, Todo, High priority, Payments, Bug, due in 2d, assigned to Kofi Mensah', index: 0}}
+  - {name: press HB-097 Ask the pilot stores what slows, do: click, ours: {contains: 'HB-097 Ask the pilot stores what slows them down, Todo, Low priority, 2 of 4 subtasks done, assigned to Amara Obi', index: 0}}
+  - {name: press Add a task to Todo, do: click, ours: {contains: Add a task to Todo, index: 0}}
+  - {name: press HB-121 Rewrite the gift card terms in, do: click, ours: {contains: 'HB-121 Rewrite the gift card terms in plain words, In review, Medium priority, Storefront, due in 1d, assigned to Ruth Lindqvist', index: 0}}
+  - {name: press HB-105 Cap discount codes at one per, do: click, ours: {contains: 'HB-105 Cap discount codes at one per basket, In review, High priority, Storefront, New, assigned to Pavel Novak', index: 0}}
+  - {name: press HB-088 Remember the last pickup store, do: click, ours: {contains: 'HB-088 Remember the last pickup store in the app, In review, Medium priority, App, change #512, assigned to Ines Duarte', index: 0}}
+  - {name: first Tab stop, do: tabstart}
+  - {name: Tab stop 2, do: key, key: Tab}
+  - {name: Tab stop 3, do: key, key: Tab}
+  - {name: Tab stop 4, do: key, key: Tab}
+  - {name: Tab stop 5, do: key, key: Tab}
+  - {name: Tab stop 6, do: key, key: Tab}
+  - {name: Tab stop 7, do: key, key: Tab}
+  - {name: Tab stop 8, do: key, key: Tab}
+  - {name: Tab stop 9, do: key, key: Tab}
+  - {name: Tab stop 10, do: key, key: Tab}
+  - {name: Tab stop 11, do: key, key: Tab}
+  - {name: Tab stop 12, do: key, key: Tab}

@@ -1,0 +1,42 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Parity script: evaluation case grid against the reference.
+# Drafted by scaffold.py --ours-only from our accessibility tree; review before relying on it.
+# Redraft with scaffold.py --all --redraft once the reference harness is served.
+component: evaluation-case-grid
+reference: eval-results
+draft: ours-only
+steps:
+  - {name: point at All, do: hover, ours: {contains: All, index: 0}}
+  - {name: point at Failed, do: hover, ours: {contains: Failed, index: 0}}
+  - {name: point at Regressed, do: hover, ours: {contains: Regressed, index: 0}}
+  - {name: point at Improved, do: hover, ours: {contains: Improved, index: 0}}
+  - {name: 'point at sourdough/halve: Pass', do: hover, ours: {contains: 'sourdough/halve: Pass', index: 0}}
+  - {name: 'point at focaccia/halve: Pass', do: hover, ours: {contains: 'focaccia/halve: Pass', index: 0}}
+  - {name: 'point at brioche/halve: Pass', do: hover, ours: {contains: 'brioche/halve: Pass', index: 0}}
+  - {name: 'point at rye-loaf/halve: Improved', do: hover, ours: {contains: 'rye-loaf/halve: Improved', index: 0}}
+  - {name: 'point at bagels/halve: Pass', do: hover, ours: {contains: 'bagels/halve: Pass', index: 0}}
+  - {name: 'point at ciabatta/halve: Fail', do: hover, ours: {contains: 'ciabatta/halve: Fail', index: 0}}
+  - {name: 'point at pretzels/halve: Pass', do: hover, ours: {contains: 'pretzels/halve: Pass', index: 0}}
+  - {name: 'point at flatbread/halve: Pass', do: hover, ours: {contains: 'flatbread/halve: Pass', index: 0}}
+  - {name: press All, do: click, ours: {contains: All, index: 0}}
+  - {name: press Failed, do: click, ours: {contains: Failed, index: 0}}
+  - {name: press Regressed, do: click, ours: {contains: Regressed, index: 0}}
+  - {name: press Improved, do: click, ours: {contains: Improved, index: 0}}
+  - {name: 'press sourdough/halve: Pass', do: click, ours: {contains: 'sourdough/halve: Pass', index: 0}}
+  - {name: 'press focaccia/halve: Pass', do: click, ours: {contains: 'focaccia/halve: Pass', index: 0}}
+  - {name: 'press brioche/halve: Pass', do: click, ours: {contains: 'brioche/halve: Pass', index: 0}}
+  - {name: 'press rye-loaf/halve: Improved', do: click, ours: {contains: 'rye-loaf/halve: Improved', index: 0}}
+  - {name: 'press bagels/halve: Pass', do: click, ours: {contains: 'bagels/halve: Pass', index: 0}}
+  - {name: 'press ciabatta/halve: Fail', do: click, ours: {contains: 'ciabatta/halve: Fail', index: 0}}
+  - {name: first Tab stop, do: tabstart}
+  - {name: Tab stop 2, do: key, key: Tab}
+  - {name: Tab stop 3, do: key, key: Tab}
+  - {name: Tab stop 4, do: key, key: Tab}
+  - {name: Tab stop 5, do: key, key: Tab}
+  - {name: Tab stop 6, do: key, key: Tab}
+  - {name: Down moves, do: key, key: Down}
+  - {name: Down again, do: key, key: Down}
+  - {name: Up moves back, do: key, key: Up}
+  - {name: Enter picks, do: key, key: Return}
+  - {name: Escape, do: key, key: Escape}

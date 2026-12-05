@@ -1,0 +1,25 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Parity script: agent network graph. The reference has no counterpart, so it is
+# played on our side alone, for its shots, motion, focus and breakpoints.
+# Drafted by scaffold.py --ours-only from our accessibility tree; review before relying on it.
+component: agent-network-graph
+reference: null
+steps:
+  - {name: 'point at Close coordinator, 4 links', do: hover, ours: {name: 'Close coordinator, 4 links'}}
+  - {name: 'point at Reconciler, 4 links', do: hover, ours: {name: 'Reconciler, 4 links'}}
+  - {name: 'point at Ledger, 2 links', do: hover, ours: {name: 'Ledger, 2 links'}}
+  - {name: 'point at Bank feed, 1 links', do: hover, ours: {name: 'Bank feed, 1 links'}}
+  - {name: 'point at Card matcher, 2 links', do: hover, ours: {name: 'Card matcher, 2 links'}}
+  - {name: 'point at Payables assistant, 3 links', do: hover, ours: {name: 'Payables assistant, 3 links'}}
+  - {name: 'point at Maya Okafor, 2 links', do: hover, ours: {name: 'Maya Okafor, 2 links'}}
+  - {name: 'point at Mail, 2 links', do: hover, ours: {name: 'Mail, 2 links'}}
+  - {name: 'press Close coordinator, 4 links', do: click, ours: {name: 'Close coordinator, 4 links'}}
+  - {name: 'press Reconciler, 4 links', do: click, ours: {name: 'Reconciler, 4 links'}}
+  - {name: 'press Ledger, 2 links', do: click, ours: {name: 'Ledger, 2 links'}}
+  - {name: 'press Bank feed, 1 links', do: click, ours: {name: 'Bank feed, 1 links'}}
+  - {name: 'press Card matcher, 2 links', do: click, ours: {name: 'Card matcher, 2 links'}}
+  # changes data, check the order before enabling: - {name: 'press Payables assistant, 3 links', do: click, ours: {name: 'Payables assistant, 3 links'}}
+  - {name: 'press Maya Okafor, 2 links', do: click, ours: {name: 'Maya Okafor, 2 links'}}
+  - {name: 'press Mail, 2 links', do: click, ours: {name: 'Mail, 2 links'}}
+  - {name: first Tab stop, do: tabstart}

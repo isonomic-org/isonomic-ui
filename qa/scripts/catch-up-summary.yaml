@@ -1,0 +1,33 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Catch-up summary: drafted by runner/scaffold_script.py from its module docs and the
+# story's live accessibility tree. One step per stated behaviour the story can show.
+# Stated behaviour, from the docs:
+#   - Catch-up summary: what happened while you were away, as a card that folds to a divider.
+#   - Open, the card counts what finished, what needs you and what failed, and lists the moments worth knowing, each with a way to jump to it.
+#   - Folded, it becomes a thin divider in the conversation that still says how long you were away and how much needs you.
+#   - Folding and every jump go to the owner.
+component: catch-up-summary
+steps:
+  - name: the story comes to rest after loading
+    check: C8
+    wait: 0.5
+    expect:
+    - alive: true
+    shot: rest
+  - name: 'pressing Fold the summary responds (Catch-up summary: what happened while you were away, as a card that folds to a d)'
+    check: C4
+    click:
+      name: Fold the summary
+    expect:
+    - changed: true
+    shot: first-press
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: the story still fits at the narrowest supported width
+    check: C7
+    width: 360
+    expect:
+    - alive: true
+    shot: narrow

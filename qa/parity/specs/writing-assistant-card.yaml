@@ -1,0 +1,48 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Parity script: writing assistant card against the reference.
+# Drafted by scaffold.py --ours-only from our accessibility tree; review before relying on it.
+# Redraft with scaffold.py --all --redraft once the reference harness is served.
+component: writing-assistant-card
+reference: tone-rewrite
+draft: ours-only
+steps:
+  - {name: point at Chase a late invoice, do: hover, ours: {name: Chase a late invoice}}
+  - {name: point at Make it shorter, do: hover, ours: {name: Make it shorter}}
+  - {name: point at Fix the tone, do: hover, ours: {name: Fix the tone}}
+  - {name: point at Draft a reply, do: hover, ours: {name: Draft a reply}}
+  - {name: "point at Ask anything\u2026", do: hover, ours: {name: "Ask anything\u2026"}}
+  - {name: point at Dictate, do: hover, ours: {contains: Dictate, index: 0}}
+  - {name: point at Quick, do: hover, ours: {name: Quick}}
+  - {name: point at Balanced, do: hover, ours: {name: Balanced}}
+  - {name: point at Careful, do: hover, ours: {name: Careful}}
+  - {name: point at Shorter, do: hover, ours: {name: Shorter}}
+  - {name: point at Same length, do: hover, ours: {name: Same length}}
+  - {name: point at Longer, do: hover, ours: {name: Longer}}
+  - {name: press Chase a late invoice, do: click, ours: {name: Chase a late invoice}}
+  - {name: press Make it shorter, do: click, ours: {name: Make it shorter}}
+  - {name: press Fix the tone, do: click, ours: {name: Fix the tone}}
+  - {name: press Draft a reply, do: click, ours: {name: Draft a reply}}
+  - {name: press Dictate, do: click, ours: {contains: Dictate, index: 0}}
+  - {name: press Quick, do: click, ours: {name: Quick}}
+  - {name: press Balanced, do: click, ours: {name: Balanced}}
+  - {name: press Careful, do: click, ours: {name: Careful}}
+  - {name: press Shorter, do: click, ours: {name: Shorter}}
+  - {name: press Same length, do: click, ours: {name: Same length}}
+  - {name: first Tab stop, do: tabstart}
+  - {name: Tab stop 2, do: key, key: Tab}
+  - {name: Tab stop 3, do: key, key: Tab}
+  - {name: Tab stop 4, do: key, key: Tab}
+  - {name: Tab stop 5, do: key, key: Tab}
+  - {name: Tab stop 6, do: key, key: Tab}
+  - {name: Tab stop 7, do: key, key: Tab}
+  - {name: Tab stop 8, do: key, key: Tab}
+  - {name: Tab stop 9, do: key, key: Tab}
+  - {name: Tab stop 10, do: key, key: Tab}
+  - {name: Tab stop 11, do: key, key: Tab}
+  - {name: Tab stop 12, do: key, key: Tab}
+  - {name: Down moves, do: key, key: Down}
+  - {name: Down again, do: key, key: Down}
+  - {name: Up moves back, do: key, key: Up}
+  - {name: Enter picks, do: key, key: Return}
+  - {name: Escape, do: key, key: Escape}

@@ -1,0 +1,105 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Writing assistant card: drafted by runner/scaffold_script.py from its module docs and the
+# story's live accessibility tree. One step per stated behaviour the story can show.
+# Stated behaviour, from the docs:
+#   - Writing assistant card: a small helper for rewriting and drafting text.
+#   - The card opens on a welcome line with suggestions over a faint glow.
+#   - Sending a suggestion or a typed message turns it into a short chat: the message shows on the right, a "Writing…" line holds the place, then the reply 
+#   - The mic dictates into the field and sends the finished sentence on its own.
+#   - Opt-in tone rewrite: the field holds the text to rewrite, and above it sit a model switch, a length switch (shorter, same, longer) and a two-axis tone
+#   - Drag or click the pad, or use the arrow keys on it (Home recentres).
+#   - Rewrite sends the request; the result streams in like a reply, with Use this to carry it back into the field for another pass.
+component: writing-assistant-card
+steps:
+  - name: the story comes to rest after loading
+    check: C8
+    wait: 0.5
+    expect:
+    - alive: true
+    shot: rest
+  - name: pressing Chase a late invoice responds
+    check: C4
+    click:
+      name: Chase a late invoice
+    expect:
+    - changed: true
+    shot: first-press
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing Dictate responds
+    check: C4
+    click:
+      name: Dictate
+      index: 0
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing Quick responds
+    check: C4
+    click:
+      name: Quick
+    expect:
+    - changed: true
+    note: 'did not pass when drafted: nothing on screen changed'
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: click into Ask anything…
+    check: C4
+    click:
+      name: Ask anything…
+  - name: typing into Ask anything… shows the text
+    check: C4
+    type: Quarterly
+    expect:
+    - changed: true
+  - name: select and remove what was typed in Ask anything…
+    check: C4
+    key:
+    - ctrl+a
+    - BackSpace
+  - name: click into Paste or type the text to rewrite…
+    check: C4
+    click:
+      name: Paste or type the text to rewrite…
+  - name: typing into Paste or type the text to rewrite… shows the text
+    check: C4
+    type: Quarterly
+    expect:
+    - changed: true
+  - name: select and remove what was typed in Paste or type the text to rewrite…
+    check: C4
+    key:
+    - ctrl+a
+    - BackSpace
+  - name: Tab reaches the first control
+    check: C6
+    tabstart: true
+    expect:
+    - focused: true
+  - name: put focus on Quick
+    check: C6
+    click:
+      name: Quick
+  - name: use the arrow keys on it (Home recentres) (Down)
+    check: C6
+    key: Down
+    expect:
+    - changed: true
+    note: 'did not pass when drafted: nothing on screen changed'
+  - name: use the arrow keys on it (Home recentres) (Up)
+    check: C6
+    key: Up
+    expect:
+    - changed: true
+    note: 'did not pass when drafted: nothing on screen changed'
+  - name: the story still fits at the narrowest supported width
+    check: C7
+    width: 360
+    expect:
+    - alive: true
+    shot: narrow

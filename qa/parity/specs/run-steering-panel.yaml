@@ -1,0 +1,30 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Parity script: run steering panel. The reference has no counterpart, so it is
+# played on our side alone, for its shots, motion, focus and breakpoints.
+# Drafted by scaffold.py --ours-only from our accessibility tree; review before relying on it.
+component: run-steering-panel
+reference: null
+steps:
+  - {name: point at Pause, do: hover, ours: {name: Pause}}
+  - {name: 'point at Pull 412 card transactions, done, 9.0s', do: hover, ours: {name: 'Pull 412 card transactions, done, 9.0s'}}
+  - {name: point at Match receipts by amount and date, do: hover, ours: {name: 'Match receipts by amount and date, done, 9.2s'}}
+  - {name: point at Code each line to an expense account, do: hover, ours: {name: 'Code each line to an expense account, in progress, 5.8s. Note: Treat the airport parking as travel, not vehicle costs, At step start'}}
+  - {name: 'point at Flag anything over the policy limit, to', do: hover, ours: {name: 'Flag anything over the policy limit, to do'}}
+  - {name: 'point at Post the journal and send a summary, to', do: hover, ours: {name: 'Post the journal and send a summary, to do'}}
+  - {name: point at Note for the agent, do: hover, ours: {name: Note for the agent}}
+  - {name: point at Queue for the next step, do: hover, ours: {name: Queue for the next step}}
+  - {name: press Pause, do: click, ours: {name: Pause}}
+  - {name: 'press Pull 412 card transactions, done, 9.0s', do: click, ours: {name: 'Pull 412 card transactions, done, 9.0s'}}
+  - {name: press Match receipts by amount and date, do: click, ours: {name: 'Match receipts by amount and date, done, 9.2s'}}
+  - {name: press Code each line to an expense account, do: click, ours: {name: 'Code each line to an expense account, in progress, 5.8s. Note: Treat the airport parking as travel, not vehicle costs, At step start'}}
+  - {name: 'press Flag anything over the policy limit, to', do: click, ours: {name: 'Flag anything over the policy limit, to do'}}
+  # changes data, check the order before enabling: - {name: 'press Post the journal and send a summary, to', do: click, ours: {name: 'Post the journal and send a summary, to do'}}
+  - {name: press Queue for the next step, do: click, ours: {name: Queue for the next step}}
+  - {name: first Tab stop, do: tabstart}
+  - {name: Tab stop 2, do: key, key: Tab}
+  - {name: Down moves, do: key, key: Down}
+  - {name: Down again, do: key, key: Down}
+  - {name: Up moves back, do: key, key: Up}
+  - {name: Enter picks, do: key, key: Return}
+  - {name: Escape, do: key, key: Escape}

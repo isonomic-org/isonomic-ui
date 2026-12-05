@@ -1,0 +1,28 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Parity script: media list row. The reference has no counterpart, so it is
+# played on our side alone, for its shots, motion, focus and breakpoints.
+# Drafted by scaffold.py --ours-only from our accessibility tree; review before relying on it.
+component: media-list-row
+reference: null
+steps:
+  - {name: point at March bank statement for the operating, do: hover, ours: {name: "March bank statement for the operating account.csv, 18 KB \xB7 added by you, picked"}}
+  - {name: point at Remove March bank statement for the, do: hover, ours: {name: Remove March bank statement for the operating account.csv}}
+  - {name: "point at Receipts Q1.zip, 2.4 MB \xB7 214 receipts", do: hover, ours: {name: "Receipts Q1.zip, 2.4 MB \xB7 214 receipts"}}
+  - {name: point at Remove Receipts Q1.zip, do: hover, ours: {name: Remove Receipts Q1.zip}}
+  - {name: "point at Bank feed, Read only \xB7 synced 4 minutes", do: hover, ours: {name: "Bank feed, Read only \xB7 synced 4 minutes ago"}}
+  - {name: 'point at Mail, Drafts only', do: hover, ours: {name: 'Mail, Drafts only'}}
+  - {name: 'point at Payroll, Not on the Starter plan', do: hover, ours: {name: 'Payroll, Not on the Starter plan, unavailable'}}
+  - {name: press March bank statement for the operating, do: click, ours: {name: "March bank statement for the operating account.csv, 18 KB \xB7 added by you, picked"}}
+  # changes data, check the order before enabling: - {name: press Remove March bank statement for the, do: click, ours: {name: Remove March bank statement for the operating account.csv}}
+  - {name: "press Receipts Q1.zip, 2.4 MB \xB7 214 receipts", do: click, ours: {name: "Receipts Q1.zip, 2.4 MB \xB7 214 receipts"}}
+  # changes data, check the order before enabling: - {name: press Remove Receipts Q1.zip, do: click, ours: {name: Remove Receipts Q1.zip}}
+  - {name: "press Bank feed, Read only \xB7 synced 4 minutes", do: click, ours: {name: "Bank feed, Read only \xB7 synced 4 minutes ago"}}
+  - {name: 'press Mail, Drafts only', do: click, ours: {name: 'Mail, Drafts only'}}
+  # changes data, check the order before enabling: - {name: 'press Payroll, Not on the Starter plan', do: click, ours: {name: 'Payroll, Not on the Starter plan, unavailable'}}
+  - {name: first Tab stop, do: tabstart}
+  - {name: Tab stop 2, do: key, key: Tab}
+  - {name: Tab stop 3, do: key, key: Tab}
+  - {name: Tab stop 4, do: key, key: Tab}
+  - {name: Tab stop 5, do: key, key: Tab}
+  - {name: Tab stop 6, do: key, key: Tab}

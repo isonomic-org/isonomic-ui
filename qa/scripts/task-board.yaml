@@ -1,0 +1,132 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Task board: drafted by runner/scaffold_script.py from its module docs and the
+# story's live accessibility tree. One step per stated behaviour the story can show.
+# Stated behaviour, from the docs:
+#   - Task board: a sprint's tasks in one column per status, moved by dragging.
+#   - The bar names where the board lives, counts what is shown and holds a search field, a filter menu (labels, priority, assignee) and a compact switch th
+#   - Each column has the status, a count and, on hover, a button that adds an untitled task at its foot.
+#   - A card shows its priority, title, key and dates, labels, status, how soon it is due, subtasks done, a linked change and who has it.
+#   - Clicking a card slides in a panel from the right where the title, status, priority, labels and assignee are edited in place, or the task is deleted.
+#   - Keyboard: every card is a Tab stop; Enter opens it, Alt+Left and Alt+Right move it to the column before or after, and Escape closes the panel.
+#   - Every state is said in the card's name, not only drawn.
+component: task-board
+steps:
+  - name: the story comes to rest after loading
+    check: C8
+    wait: 0.5
+    expect:
+    - alive: true
+    shot: rest
+  - name: 'pressing Star board responds (Task board: a sprint''s tasks in one column per status, moved by dragging)'
+    check: C4
+    click:
+      name: Star board
+      index: 0
+    expect:
+    - changed: true
+    shot: first-press
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing Compact responds (The bar names where the board lives, counts what is shown and holds a search fie)
+    check: C4
+    click:
+      name: Compact
+      index: 0
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing HB-114 Show delivery dates on the basket page, Tod responds (The bar names where the board lives, counts what is shown and holds a search fie)
+    check: C4
+    click:
+      name: HB-114 Show delivery dates on the basket page, Todo, Medium priority, Storefront, New, assigned to Ines Duarte
+      index: 0
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing HB-097 Ask the pilot stores what slows them down,  responds (The bar names where the board lives, counts what is shown and holds a search fie)
+    check: C4
+    click:
+      name: HB-097 Ask the pilot stores what slows them down, Todo, Low priority, 2 of 4 subtasks done, assigned to Amara Obi
+      index: 0
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: 'pressing Add a task to Todo responds (Task board: a sprint''s tasks in one column per status, moved by dragging)'
+    check: C4
+    click:
+      name: Add a task to Todo
+      index: 0
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing HB-121 Rewrite the gift card terms in plain words, responds (The bar names where the board lives, counts what is shown and holds a search fie)
+    check: C4
+    click:
+      name: HB-121 Rewrite the gift card terms in plain words, In review, Medium priority, Storefront, due in 1d, assigned to Ruth Lindqvist
+      index: 0
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: click into Search
+    check: C4
+    click:
+      name: Search
+      index: 0
+  - name: typing into Search shows the text
+    check: C4
+    type: Quarterly
+    expect:
+    - changed: true
+  - name: select and remove what was typed in Search
+    check: C4
+    key:
+    - ctrl+a
+    - BackSpace
+  - name: click into Search
+    check: C4
+    click:
+      name: Search
+      index: 0
+  - name: typing into Search shows the text
+    check: C4
+    type: Quarterly
+    expect:
+    - changed: true
+  - name: select and remove what was typed in Search
+    check: C4
+    key:
+    - ctrl+a
+    - BackSpace
+  - name: Tab reaches the first control
+    check: C6
+    tabstart: true
+    expect:
+    - focused: true
+  - name: enter opens it
+    check: C6
+    key: Return
+    expect:
+    - changed: true
+  - name: escape closes the panel
+    check: C6
+    key: Escape
+    expect:
+    - changed: true
+  - name: the story still fits at the narrowest supported width
+    check: C7
+    width: 360
+    expect:
+    - alive: true
+    shot: narrow

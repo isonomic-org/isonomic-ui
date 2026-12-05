@@ -1,0 +1,48 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Parity script: multi agent dashboard against the reference.
+# Drafted by scaffold.py --ours-only from our accessibility tree; review before relying on it.
+# Redraft with scaffold.py --all --redraft once the reference harness is served.
+component: multi-agent-dashboard
+reference: background-agents
+draft: ours-only
+steps:
+  - {name: 'point at All, 6', do: hover, ours: {name: 'All, 6'}}
+  - {name: 'point at Working, 2', do: hover, ours: {name: 'Working, 2'}}
+  - {name: 'point at Waiting, 1', do: hover, ours: {name: 'Waiting, 1'}}
+  - {name: 'point at Paused, 1', do: hover, ours: {name: 'Paused, 1'}}
+  - {name: 'point at Failed, 1', do: hover, ours: {name: 'Failed, 1'}}
+  - {name: 'point at Done, 1', do: hover, ours: {name: 'Done, 1'}}
+  - {name: point at Pause Reconciler, do: hover, ours: {contains: Pause Reconciler, index: 0}}
+  - {name: point at Stop Reconciler, do: hover, ours: {contains: Stop Reconciler, index: 0}}
+  - {name: point at Open Reconciler, do: hover, ours: {contains: Open Reconciler, index: 0}}
+  - {name: point at Pause Payables assistant, do: hover, ours: {name: Pause Payables assistant}}
+  - {name: point at Stop Payables assistant, do: hover, ours: {name: Stop Payables assistant}}
+  - {name: point at Open Payables assistant, do: hover, ours: {name: Open Payables assistant}}
+  - {name: 'press All, 6', do: click, ours: {name: 'All, 6'}}
+  - {name: 'press Working, 2', do: click, ours: {name: 'Working, 2'}}
+  - {name: 'press Waiting, 1', do: click, ours: {name: 'Waiting, 1'}}
+  - {name: 'press Paused, 1', do: click, ours: {name: 'Paused, 1'}}
+  - {name: 'press Failed, 1', do: click, ours: {name: 'Failed, 1'}}
+  - {name: 'press Done, 1', do: click, ours: {name: 'Done, 1'}}
+  - {name: press Pause Reconciler, do: click, ours: {contains: Pause Reconciler, index: 0}}
+  - {name: press Stop Reconciler, do: click, ours: {contains: Stop Reconciler, index: 0}}
+  - {name: press Open Reconciler, do: click, ours: {contains: Open Reconciler, index: 0}}
+  # changes data, check the order before enabling: - {name: press Pause Payables assistant, do: click, ours: {name: Pause Payables assistant}}
+  - {name: first Tab stop, do: tabstart}
+  - {name: Tab stop 2, do: key, key: Tab}
+  - {name: Tab stop 3, do: key, key: Tab}
+  - {name: Tab stop 4, do: key, key: Tab}
+  - {name: Tab stop 5, do: key, key: Tab}
+  - {name: Tab stop 6, do: key, key: Tab}
+  - {name: Tab stop 7, do: key, key: Tab}
+  - {name: Tab stop 8, do: key, key: Tab}
+  - {name: Tab stop 9, do: key, key: Tab}
+  - {name: Tab stop 10, do: key, key: Tab}
+  - {name: Tab stop 11, do: key, key: Tab}
+  - {name: Tab stop 12, do: key, key: Tab}
+  - {name: Down moves, do: key, key: Down}
+  - {name: Down again, do: key, key: Down}
+  - {name: Up moves back, do: key, key: Up}
+  - {name: Enter picks, do: key, key: Return}
+  - {name: Escape, do: key, key: Escape}

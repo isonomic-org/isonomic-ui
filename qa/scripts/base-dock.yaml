@@ -1,0 +1,74 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Dock: drafted by runner/scaffold_script.py from its module docs and the
+# story's live accessibility tree. One step per stated behaviour the story can show.
+# Stated behaviour, from the docs:
+#   - The isonomic-ui-component appearance for the dock.
+#   - The layout tree, the persisted schema, the drag geometry, the active-panel state machine and the container entities all live in [isonomic_ui_base::doc
+#   - This module is the skin over them: it re-exports the types a consumer needs, adds the presentation half of the panel traits (see [panel]), and impleme
+component: base-dock
+steps:
+  - name: the story comes to rest after loading
+    check: C8
+    wait: 0.5
+    expect:
+    - alive: true
+    shot: rest
+  - name: pressing DockStoryExplorer responds
+    check: C4
+    click:
+      name: DockStoryExplorer
+    expect:
+    - changed: true
+    shot: first-press
+    note: 'did not pass when drafted: nothing on screen changed'
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing DockStorySearch responds
+    check: C4
+    click:
+      name: DockStorySearch
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing Collapse responds
+    check: C4
+    click:
+      name: Collapse
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing DockStoryTerminal responds
+    check: C4
+    click:
+      name: DockStoryTerminal
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing DockStoryProblems responds
+    check: C4
+    click:
+      name: DockStoryProblems
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: Tab reaches the first control
+    check: C6
+    tabstart: true
+    expect:
+    - focused: true
+  - name: the story still fits at the narrowest supported width
+    check: C7
+    width: 360
+    expect:
+    - alive: true
+    shot: narrow

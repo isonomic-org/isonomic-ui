@@ -1,0 +1,38 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Parity script: period picker. The reference has no counterpart, so it is
+# played on our side alone, for its shots, motion, focus and breakpoints.
+# Drafted by scaffold.py --ours-only from our accessibility tree; review before relying on it.
+component: period-picker
+reference: null
+steps:
+  - {name: point at This month, do: hover, ours: {name: This month}}
+  - {name: point at Last month, do: hover, ours: {name: Last month}}
+  - {name: point at This quarter, do: hover, ours: {name: This quarter}}
+  - {name: point at Last quarter, do: hover, ours: {name: Last quarter}}
+  - {name: point at Year to date, do: hover, ours: {name: Year to date}}
+  - {name: point at Last 30 days, do: hover, ours: {name: Last 30 days}}
+  - {name: point at Earlier months, do: hover, ours: {name: Earlier months}}
+  - {name: point at 1 March 2026, do: hover, ours: {name: 1 March 2026}}
+  - {name: point at 2 March 2026, do: hover, ours: {name: 2 March 2026}}
+  - {name: point at 3 March 2026, do: hover, ours: {name: 3 March 2026}}
+  - {name: point at 4 March 2026, do: hover, ours: {name: 4 March 2026}}
+  - {name: point at 5 March 2026, do: hover, ours: {name: 5 March 2026}}
+  - {name: press This month, do: click, ours: {name: This month}}
+  - {name: press Last month, do: click, ours: {name: Last month}}
+  - {name: press This quarter, do: click, ours: {name: This quarter}}
+  - {name: press Last quarter, do: click, ours: {name: Last quarter}}
+  - {name: press Year to date, do: click, ours: {name: Year to date}}
+  - {name: press Last 30 days, do: click, ours: {name: Last 30 days}}
+  - {name: press Earlier months, do: click, ours: {name: Earlier months}}
+  - {name: press 1 March 2026, do: click, ours: {name: 1 March 2026}}
+  - {name: press 2 March 2026, do: click, ours: {name: 2 March 2026}}
+  - {name: press 3 March 2026, do: click, ours: {name: 3 March 2026}}
+  - {name: first Tab stop, do: tabstart}
+  - {name: Tab stop 2, do: key, key: Tab}
+  - {name: Tab stop 3, do: key, key: Tab}
+  - {name: Tab stop 4, do: key, key: Tab}
+  - {name: Tab stop 5, do: key, key: Tab}
+  - {name: Tab stop 6, do: key, key: Tab}
+  - {name: Tab stop 7, do: key, key: Tab}
+  - {name: Tab stop 8, do: key, key: Tab}

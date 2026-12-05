@@ -1,0 +1,27 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Parity script: planned vs actual timeline. The reference has no counterpart, so it is
+# played on our side alone, for its shots, motion, focus and breakpoints.
+# Drafted by scaffold.py --ours-only from our accessibility tree; review before relying on it.
+component: planned-vs-actual-timeline
+reference: null
+steps:
+  - {name: "point at Fetch statements: done in 0:16, \u22124s", do: hover, ours: {name: "Fetch statements: done in 0:16, \u22124s against the plan"}}
+  - {name: 'point at Import bank lines: done in 0:42, +12s', do: hover, ours: {name: 'Import bank lines: done in 0:42, +12s against the plan'}}
+  - {name: "point at Match receipts: done in 0:33, \u22122s", do: hover, ours: {name: "Match receipts: done in 0:33, \u22122s against the plan"}}
+  - {name: 'point at Reconcile accounts: done in 0:46, +6s', do: hover, ours: {name: 'Reconcile accounts: done in 0:46, +6s against the plan'}}
+  - {name: 'point at Post accruals: running, 0:27 so far of', do: hover, ours: {name: 'Post accruals: running, 0:27 so far of 0:25 planned'}}
+  - {name: 'point at Draft the close report: waiting, 0:30', do: hover, ours: {name: 'Draft the close report: waiting, 0:30 planned, expected to start at 2:11'}}
+  - {name: 'point at Send for sign-off: waiting, 0:10', do: hover, ours: {name: 'Send for sign-off: waiting, 0:10 planned, expected to start at 2:41'}}
+  - {name: "press Fetch statements: done in 0:16, \u22124s", do: click, ours: {name: "Fetch statements: done in 0:16, \u22124s against the plan"}}
+  - {name: 'press Import bank lines: done in 0:42, +12s', do: click, ours: {name: 'Import bank lines: done in 0:42, +12s against the plan'}}
+  - {name: "press Match receipts: done in 0:33, \u22122s", do: click, ours: {name: "Match receipts: done in 0:33, \u22122s against the plan"}}
+  - {name: 'press Reconcile accounts: done in 0:46, +6s', do: click, ours: {name: 'Reconcile accounts: done in 0:46, +6s against the plan'}}
+  - {name: 'press Post accruals: running, 0:27 so far of', do: click, ours: {name: 'Post accruals: running, 0:27 so far of 0:25 planned'}}
+  - {name: 'press Draft the close report: waiting, 0:30', do: click, ours: {name: 'Draft the close report: waiting, 0:30 planned, expected to start at 2:11'}}
+  # changes data, check the order before enabling: - {name: 'press Send for sign-off: waiting, 0:10', do: click, ours: {name: 'Send for sign-off: waiting, 0:10 planned, expected to start at 2:41'}}
+  - {name: Down moves, do: key, key: Down}
+  - {name: Down again, do: key, key: Down}
+  - {name: Up moves back, do: key, key: Up}
+  - {name: Enter picks, do: key, key: Return}
+  - {name: Escape, do: key, key: Escape}

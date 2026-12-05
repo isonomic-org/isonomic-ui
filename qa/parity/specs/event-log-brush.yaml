@@ -1,0 +1,48 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Parity script: event log brush against the reference.
+# Drafted by scaffold.py --ours-only from our accessibility tree; review before relying on it.
+# Redraft with scaffold.py --all --redraft once the reference harness is served.
+component: event-log-brush
+reference: message-log
+draft: ours-only
+steps:
+  - {name: 'point at Time window from 0:40.0 to 2:00.0, 29', do: hover, ours: {name: 'Time window from 0:40.0 to 2:00.0, 29 of 57 events. Arrow keys move it, Shift with arrows resizes it, Escape clears it.'}}
+  - {name: point at Clear window, do: hover, ours: {name: Clear window}}
+  - {name: point at Error 0, do: hover, ours: {name: Error 0}}
+  - {name: point at Warning 1, do: hover, ours: {name: Warning 1}}
+  - {name: point at Info 15, do: hover, ours: {name: Info 15}}
+  - {name: point at Debug 13, do: hover, ours: {name: Debug 13}}
+  - {name: point at fetch, do: hover, ours: {name: fetch}}
+  - {name: point at parse, do: hover, ours: {name: parse}}
+  - {name: point at store, do: hover, ours: {name: store}}
+  - {name: point at notify, do: hover, ours: {name: notify}}
+  - {name: point at Filter the log by text, do: hover, ours: {name: Filter the log by text}}
+  - {name: 'point at Debug at 0:40.6, parse, parse-07: Page', do: hover, ours: {name: 'Debug at 0:40.6, parse, parse-07: Page 7: 62 seed varieties read'}}
+  # changes data, check the order before enabling: - {name: press Clear window, do: click, ours: {name: Clear window}}
+  - {name: press Error 0, do: click, ours: {name: Error 0}}
+  - {name: press Warning 1, do: click, ours: {name: Warning 1}}
+  - {name: press Info 15, do: click, ours: {name: Info 15}}
+  - {name: press Debug 13, do: click, ours: {name: Debug 13}}
+  - {name: press fetch, do: click, ours: {name: fetch}}
+  - {name: press parse, do: click, ours: {name: parse}}
+  - {name: press store, do: click, ours: {name: store}}
+  - {name: press notify, do: click, ours: {name: notify}}
+  - {name: 'press Debug at 0:40.6, parse, parse-07: Page', do: click, ours: {name: 'Debug at 0:40.6, parse, parse-07: Page 7: 62 seed varieties read'}}
+  - {name: first Tab stop, do: tabstart}
+  - {name: Tab stop 2, do: key, key: Tab}
+  - {name: Tab stop 3, do: key, key: Tab}
+  - {name: Tab stop 4, do: key, key: Tab}
+  - {name: Tab stop 5, do: key, key: Tab}
+  - {name: Tab stop 6, do: key, key: Tab}
+  - {name: Tab stop 7, do: key, key: Tab}
+  - {name: Tab stop 8, do: key, key: Tab}
+  - {name: Tab stop 9, do: key, key: Tab}
+  - {name: Tab stop 10, do: key, key: Tab}
+  - {name: Tab stop 11, do: key, key: Tab}
+  - {name: Tab stop 12, do: key, key: Tab}
+  - {name: Down moves, do: key, key: Down}
+  - {name: Down again, do: key, key: Down}
+  - {name: Up moves back, do: key, key: Up}
+  - {name: Enter picks, do: key, key: Return}
+  - {name: Escape, do: key, key: Escape}

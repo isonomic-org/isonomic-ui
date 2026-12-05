@@ -1,0 +1,10 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Parity script: verification code field. The reference has no counterpart, so it is
+# played on our side alone, for its shots, motion, focus and breakpoints.
+# Drafted by scaffold.py --ours-only from our accessibility tree; review before relying on it.
+component: verification-code-field
+reference: null
+steps:
+  - {name: 'point at Verification code, 0 of 6 digits', do: hover, ours: {name: 'Verification code, 0 of 6 digits'}}
+  - {name: 'press Verification code, 0 of 6 digits', do: click, ours: {name: 'Verification code, 0 of 6 digits'}}

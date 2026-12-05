@@ -1,0 +1,42 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Parity script: base textarea. The reference has no counterpart, so it is
+# played on our side alone, for its shots, motion, focus and breakpoints.
+# Drafted by scaffold.py --ours-only from our accessibility tree; review before relying on it.
+component: base-textarea
+reference: null
+steps:
+  - {name: 'point at Size: Medium', do: hover, ours: {name: 'Size: Medium'}}
+  - {name: point at Enter text here..., do: hover, ours: {contains: Enter text here..., index: 0}}
+  - {name: point at Insert Text, do: hover, ours: {name: Insert Text}}
+  - {name: point at Replace Text, do: hover, ours: {name: Replace Text}}
+  - {name: 'point at Type a message, Enter to send', do: hover, ours: {name: 'Type a message, Enter to send, Shift+Enter for newline'}}
+  - {name: 'point at Paste a screenshot here, it becomes an', do: hover, ours: {name: 'Paste a screenshot here, it becomes an attachment above'}}
+  - {name: point at Message, do: hover, ours: {name: Message}}
+  - {name: point at /commit-pr, do: hover, ours: {name: /commit-pr}}
+  - {name: point at Alice, do: hover, ours: {name: Alice}}
+  - {name: point at Image 1, do: hover, ours: {name: Image 1}}
+  - {name: point at isonomic-ui, do: hover, ours: {name: isonomic-ui}}
+  - {name: point at Insert command, do: hover, ours: {name: Insert command}}
+  - {name: 'press Size: Medium', do: click, ours: {name: 'Size: Medium'}}
+  - {name: press Insert Text, do: click, ours: {name: Insert Text}}
+  - {name: press Replace Text, do: click, ours: {name: Replace Text}}
+  - {name: press /commit-pr, do: click, ours: {name: /commit-pr}}
+  - {name: press Alice, do: click, ours: {name: Alice}}
+  - {name: press Image 1, do: click, ours: {name: Image 1}}
+  - {name: press isonomic-ui, do: click, ours: {name: isonomic-ui}}
+  - {name: press Insert command, do: click, ours: {name: Insert command}}
+  - {name: press Attach image, do: click, ours: {name: Attach image}}
+  - {name: press Insert skill, do: click, ours: {name: Insert skill}}
+  - {name: first Tab stop, do: tabstart}
+  - {name: Tab stop 2, do: key, key: Tab}
+  - {name: Tab stop 3, do: key, key: Tab}
+  - {name: Tab stop 4, do: key, key: Tab}
+  - {name: Tab stop 5, do: key, key: Tab}
+  - {name: Tab stop 6, do: key, key: Tab}
+  - {name: Tab stop 7, do: key, key: Tab}
+  - {name: Tab stop 8, do: key, key: Tab}
+  - {name: Tab stop 9, do: key, key: Tab}
+  - {name: Tab stop 10, do: key, key: Tab}
+  - {name: Tab stop 11, do: key, key: Tab}
+  - {name: Tab stop 12, do: key, key: Tab}

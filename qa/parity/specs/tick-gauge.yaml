@@ -1,0 +1,12 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Parity script: tick gauge against the reference.
+# Drafted by scaffold.py --ours-only from our accessibility tree; review before relying on it.
+# Redraft with scaffold.py --all --redraft once the reference harness is served.
+component: tick-gauge
+reference: tick-gauge
+draft: ours-only
+steps:
+  - {name: point at Next week, do: hover, ours: {name: Next week}}
+  - {name: press Next week, do: click, ours: {name: Next week}}
+  - {name: first Tab stop, do: tabstart}

@@ -1,0 +1,11 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Parity script: base scrollbar. The reference has no counterpart, so it is
+# played on our side alone, for its shots, motion, focus and breakpoints.
+# Drafted by scaffold.py --ours-only from our accessibility tree; review before relying on it.
+component: base-scrollbar
+reference: null
+steps:
+  - {name: 'point at Dataset: Standard', do: hover, ours: {name: 'Dataset: Standard'}}
+  - {name: 'press Dataset: Standard', do: click, ours: {name: 'Dataset: Standard'}}
+  - {name: first Tab stop, do: tabstart}

@@ -1,0 +1,89 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Confirmation card: drafted by runner/scaffold_script.py from its module docs and the
+# story's live accessibility tree. One step per stated behaviour the story can show.
+# Stated behaviour, from the docs:
+#   - Confirmation card: what an assistant is about to do, itemised, to confirm or change before it acts.
+#   - Line items can have a quantity stepper and a remove button.
+#   - Under them sit the subtotal, any fees and the total, which roll as amounts change, and any warnings.
+#   - The footer cancels, goes back to edit, or confirms for the total.
+#   - Once done the card folds to one row with a reference and, for a while, an undo with the time left.
+#   - The host owns the items: the card reports a new quantity or a removal and is rendered again with the result.
+component: confirmation-card
+steps:
+  - name: the story comes to rest after loading
+    check: C8
+    wait: 0.5
+    expect:
+    - alive: true
+    shot: rest
+  - name: pressing Decrease responds
+    check: C4
+    click:
+      name: Decrease
+      index: 0
+    expect:
+    - changed: true
+    shot: first-press
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing Increase responds
+    check: C4
+    click:
+      name: Increase
+      index: 0
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing Decrease responds
+    check: C4
+    click:
+      name: Decrease
+      index: 0
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing Increase responds
+    check: C4
+    click:
+      name: Increase
+      index: 0
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing Cancel responds
+    check: C4
+    click:
+      name: Cancel
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing Edit responds (The footer cancels, goes back to edit, or confirms for the total)
+    check: C4
+    click:
+      name: Edit
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: Tab reaches the first control
+    check: C6
+    tabstart: true
+    expect:
+    - focused: true
+  - name: the story still fits at the narrowest supported width
+    check: C7
+    width: 360
+    expect:
+    - alive: true
+    shot: narrow

@@ -1,0 +1,88 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Pricing plans: drafted by runner/scaffold_script.py from its module docs and the
+# story's live accessibility tree. One step per stated behaviour the story can show.
+# Stated behaviour, from the docs:
+#   - Pricing plans: a pricing section with a monthly / yearly switch, plan cards and details that fold.
+#   - The head has a title, a line under it and the billing switch; Yearly carries the biggest saving any plan gets, and drops it when yearly is not cheaper
+#   - Each card shows the plan's name (and a badge), the price per month for the chosen period, which rolls digit by digit after a switch, a button, a few l
+#   - The plan with a badge gets the one filled button and an accent ring.
+#   - One to three plans sit side by side and four go two by two from 860px; below that the cards stack.
+component: pricing-plans
+steps:
+  - name: the story comes to rest after loading
+    check: C8
+    wait: 0.5
+    expect:
+    - alive: true
+    shot: rest
+  - name: 'pressing Monthly responds (Pricing plans: a pricing section with a monthly / yearly switch, plan cards and )'
+    check: C4
+    click:
+      name: Monthly
+      index: 0
+    expect:
+    - changed: true
+    shot: first-press
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: 'pressing Yearly responds (Pricing plans: a pricing section with a monthly / yearly switch, plan cards and )'
+    check: C4
+    click:
+      name: Yearly
+      index: 0
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing Start free trial responds
+    check: C4
+    click:
+      name: Start free trial
+      index: 0
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: 'pressing Solo details, open responds (Pricing plans: a pricing section with a monthly / yearly switch, plan cards and )'
+    check: C4
+    click:
+      name: Solo details, open
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing Start free trial responds
+    check: C4
+    click:
+      name: Start free trial
+      index: 0
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: 'pressing Studio details, open responds (Pricing plans: a pricing section with a monthly / yearly switch, plan cards and )'
+    check: C4
+    click:
+      name: Studio details, open
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: Tab reaches the first control
+    check: C6
+    tabstart: true
+    expect:
+    - focused: true
+  - name: the story still fits at the narrowest supported width
+    check: C7
+    width: 360
+    expect:
+    - alive: true
+    shot: narrow

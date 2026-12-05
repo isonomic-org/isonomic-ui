@@ -1,0 +1,39 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Isometric stacked bars: drafted by runner/scaffold_script.py from its module docs and the
+# story's live accessibility tree. One step per stated behaviour the story can show.
+# Stated behaviour, from the docs:
+#   - Isometric stacked bars: rows of boxes seen from above at an angle, each box split into layers, one per series.
+#   - Every layer has three visible faces: a light top, the series colour on the left, and a deeper shade on the right, all mixed from the series colour so 
+#   - Bars rise into place when first shown (at once under reduced motion).
+#   - Pointing at a bar, or stepping with the arrow keys (left and right along a row, up and down between rows), picks it: the others dim and the line under
+component: isometric-stacked-bars
+steps:
+  - name: the story comes to rest after loading
+    check: C8
+    wait: 0.5
+    expect:
+    - alive: true
+    shot: rest
+  - name: Tab reaches the first control
+    check: C6
+    tabstart: true
+    expect:
+    - focused: true
+  - name: stepping with the arrow keys (left and right along a row (Down)
+    check: C6
+    key: Down
+    expect:
+    - changed: true
+  - name: stepping with the arrow keys (left and right along a row (Up)
+    check: C6
+    key: Up
+    expect:
+    - changed: true
+    note: 'did not pass when drafted: nothing on screen changed'
+  - name: the story still fits at the narrowest supported width
+    check: C7
+    width: 360
+    expect:
+    - alive: true
+    shot: narrow

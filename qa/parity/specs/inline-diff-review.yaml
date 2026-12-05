@@ -1,0 +1,21 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Parity script: inline diff review. The reference has no counterpart, so it is
+# played on our side alone, for its shots, motion, focus and breakpoints.
+# Drafted by scaffold.py --ours-only from our accessibility tree; review before relying on it.
+component: inline-diff-review
+reference: null
+steps:
+  - {name: point at Reject all, do: hover, ours: {name: Reject all}}
+  - {name: point at Accept all, do: hover, ours: {name: Accept all}}
+  - {name: point at Reject change 1 of 6, do: hover, ours: {name: Reject change 1 of 6}}
+  - {name: point at Accept change 1 of 6, do: hover, ours: {name: Accept change 1 of 6}}
+  - {name: press Reject all, do: click, ours: {name: Reject all}}
+  - {name: press Accept all, do: click, ours: {name: Accept all}}
+  - {name: press Reject change 1 of 6, do: click, ours: {name: Reject change 1 of 6}}
+  - {name: press Accept change 1 of 6, do: click, ours: {name: Accept change 1 of 6}}
+  - {name: first Tab stop, do: tabstart}
+  - {name: Tab stop 2, do: key, key: Tab}
+  - {name: Tab stop 3, do: key, key: Tab}
+  - {name: Tab stop 4, do: key, key: Tab}
+  - {name: Tab stop 5, do: key, key: Tab}

@@ -1,0 +1,31 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Parity script: plan editor. The reference has no counterpart, so it is
+# played on our side alone, for its shots, motion, focus and breakpoints.
+# Drafted by scaffold.py --ours-only from our accessibility tree; review before relying on it.
+component: plan-editor
+reference: null
+steps:
+  - {name: point at Remove Fetch bank statements, do: hover, ours: {name: Remove Fetch bank statements}}
+  - {name: point at Remove Match payments to invoices, do: hover, ours: {name: Remove Match payments to invoices}}
+  - {name: point at Remove Book accruals, do: hover, ours: {name: Remove Book accruals}}
+  - {name: point at Remove Draft the management report, do: hover, ours: {name: Remove Draft the management report}}
+  - {name: point at Remove Send it to the finance lead, do: hover, ours: {name: Remove Send it to the finance lead}}
+  - {name: point at Add a step, do: hover, ours: {name: Add a step}}
+  - {name: point at Cancel, do: hover, ours: {name: Cancel}}
+  - {name: point at Run plan, do: hover, ours: {name: Run plan}}
+  # changes data, check the order before enabling: - {name: press Remove Fetch bank statements, do: click, ours: {name: Remove Fetch bank statements}}
+  # changes data, check the order before enabling: - {name: press Remove Match payments to invoices, do: click, ours: {name: Remove Match payments to invoices}}
+  # changes data, check the order before enabling: - {name: press Remove Book accruals, do: click, ours: {name: Remove Book accruals}}
+  # changes data, check the order before enabling: - {name: press Remove Draft the management report, do: click, ours: {name: Remove Draft the management report}}
+  # changes data, check the order before enabling: - {name: press Remove Send it to the finance lead, do: click, ours: {name: Remove Send it to the finance lead}}
+  - {name: press Cancel, do: click, ours: {name: Cancel}}
+  - {name: press Run plan, do: click, ours: {name: Run plan}}
+  - {name: first Tab stop, do: tabstart}
+  - {name: Tab stop 2, do: key, key: Tab}
+  - {name: Tab stop 3, do: key, key: Tab}
+  - {name: Tab stop 4, do: key, key: Tab}
+  - {name: Tab stop 5, do: key, key: Tab}
+  - {name: Tab stop 6, do: key, key: Tab}
+  - {name: Tab stop 7, do: key, key: Tab}
+  - {name: Tab stop 8, do: key, key: Tab}

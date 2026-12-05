@@ -1,0 +1,78 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Search picker: drafted by runner/scaffold_script.py from its module docs and the
+# story's live accessibility tree. One step per stated behaviour the story can show.
+# Stated behaviour, from the docs:
+#   - Search picker: a field that filters a list as you type, highlights the matching letters, picks one or many as chips, and offers to create what isn't t
+#   - Matching is forgiving: the typed letters only need to appear in order, so "nwd" finds "Northwind Dental".
+#   - Up, Down and Enter choose; Backspace in an empty field removes the last chip.
+#   - When nothing matches exactly, the last row offers to create the typed name.
+component: search-picker
+steps:
+  - name: the story comes to rest after loading
+    check: C8
+    wait: 0.5
+    expect:
+    - alive: true
+    shot: rest
+  - name: pressing Remove Fuel responds
+    check: C4
+    click:
+      name: Remove Fuel
+    expect:
+    - changed: true
+    shot: first-press
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: click into Type to search
+    check: C4
+    click:
+      name: Type to search
+      index: 0
+  - name: typing into Type to search shows the text
+    check: C4
+    type: Quarterly
+    expect:
+    - changed: true
+  - name: select and remove what was typed in Type to search
+    check: C4
+    key:
+    - ctrl+a
+    - BackSpace
+  - name: click into Type to search
+    check: C4
+    click:
+      name: Type to search
+      index: 0
+  - name: typing into Type to search shows the text
+    check: C4
+    type: Quarterly
+    expect:
+    - changed: true
+  - name: select and remove what was typed in Type to search
+    check: C4
+    key:
+    - ctrl+a
+    - BackSpace
+  - name: Tab reaches the first control
+    check: C6
+    tabstart: true
+    expect:
+    - focused: true
+  - name: down and Enter choose
+    check: C6
+    key: Down
+    expect:
+    - changed: true
+  - name: backspace in an empty field removes the last chip
+    check: C6
+    key: BackSpace
+    expect:
+    - changed: true
+  - name: the story still fits at the narrowest supported width
+    check: C7
+    width: 360
+    expect:
+    - alive: true
+    shot: narrow

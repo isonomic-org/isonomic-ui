@@ -1,0 +1,81 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Agent state machine: drafted by runner/scaffold_script.py from its module docs and the
+# story's live accessibility tree. One step per stated behaviour the story can show.
+# Stated behaviour, from the docs:
+#   - Agent state machine: one agent as a state diagram.
+#   - Every state is a card, every transition a line with a count of how often the run took it, retries are loops and the state the agent is in now glows.
+component: agent-state-machine
+steps:
+  - name: the story comes to rest after loading
+    check: C8
+    wait: 0.5
+    expect:
+    - alive: true
+    shot: rest
+  - name: pressing Planning, entered 3 times, 6s here. Leads to Calli responds
+    check: C4
+    click:
+      name: Planning, entered 3 times, 6s here. Leads to Calling tool on needs data, Waiting for you on needs approval
+    expect:
+    - changed: true
+    shot: first-press
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing Calling tool, entered 4 times, 19s here. Leads to  responds (Every state is a card, every transition a line with a count of how often the run)
+    check: C4
+    click:
+      name: Calling tool, entered 4 times, 19s here. Leads to Calling tool on timeout, retry, Planning on not enough, Writing answer on has enough, Gave up on out of retries
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: 'pressing Waiting for you, current state, waits for a person responds (Agent state machine: one agent as a state diagram)'
+    check: C4
+    click:
+      name: Waiting for you, current state, waits for a person, entered 1 time, 42s here. Leads to Calling tool on approved
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing Writing answer, entered 1 time, 8s here. Leads to  responds
+    check: C4
+    click:
+      name: Writing answer, entered 1 time, 8s here. Leads to Done on answered
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing Gave up, error responds
+    check: C4
+    click:
+      name: Gave up, error
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing Done, final responds
+    check: C4
+    click:
+      name: Done, final
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: Tab reaches the first control
+    check: C6
+    tabstart: true
+    expect:
+    - focused: true
+  - name: the story still fits at the narrowest supported width
+    check: C7
+    width: 360
+    expect:
+    - alive: true
+    shot: narrow

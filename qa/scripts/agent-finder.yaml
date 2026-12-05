@@ -1,0 +1,115 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Agent finder: drafted by runner/scaffold_script.py from its module docs and the
+# story's live accessibility tree. One step per stated behaviour the story can show.
+# Stated behaviour, from the docs:
+#   - Agent finder: a multi-agent run browsed like files in a window.
+#   - Every agent is a folder holding its subagents, and every tool call is a document inside the agent that made it.
+#   - Folders show as icons or as a list.
+#   - Opening a folder steps into it, with back, forward and a path bar to step out again, and a document opens in a quick look that shows what the tool was
+#   - Keys: the arrows move between items, Enter opens, Space shows or hides the quick look, Backspace goes up, and Escape closes the quick look.
+#   - In the list, Right and Left open and close a folder in place.
+component: agent-finder
+steps:
+  - name: the story comes to rest after loading
+    check: C8
+    wait: 0.5
+    expect:
+    - alive: true
+    shot: rest
+  - name: pressing Icons responds (Folders show as icons or as a list)
+    check: C4
+    click:
+      name: Icons
+    expect:
+    - changed: true
+    shot: first-press
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing List responds (Folders show as icons or as a list)
+    check: C4
+    click:
+      name: List
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing Planner, Running, 2 subagents, 2 documents responds (Every agent is a folder holding its subagents, and every tool call is a document)
+    check: C4
+    click:
+      name: Planner, Running, 2 subagents, 2 documents
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing Matcher, Running, 1 document responds (Every agent is a folder holding its subagents, and every tool call is a document)
+    check: C4
+    click:
+      name: Matcher, Running, 1 document
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing Ledger, Waiting, 1 subagent, 1 document responds (Every agent is a folder holding its subagents, and every tool call is a document)
+    check: C4
+    click:
+      name: Ledger, Waiting, 1 subagent, 1 document
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing Reviewer, Waiting responds
+    check: C4
+    click:
+      name: Reviewer, Waiting
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: put focus on Icons
+    check: C6
+    click:
+      name: Icons
+  - name: the arrows move between items (Down)
+    check: C6
+    key: Down
+    expect:
+    - changed: true
+  - name: the arrows move between items (Up)
+    check: C6
+    key: Up
+    expect:
+    - changed: true
+  - name: enter opens
+    check: C6
+    key: Return
+    expect:
+    - changed: true
+  - name: space shows or hides the quick look
+    check: C6
+    key: space
+    expect:
+    - changed: true
+    note: 'did not pass when drafted: nothing on screen changed'
+  - name: backspace goes up
+    check: C6
+    key: BackSpace
+    expect:
+    - changed: true
+  - name: escape closes the quick look
+    check: C6
+    key: Escape
+    expect:
+    - changed: true
+  - name: the story still fits at the narrowest supported width
+    check: C7
+    width: 360
+    expect:
+    - alive: true
+    shot: narrow

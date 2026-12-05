@@ -1,0 +1,57 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Option tree: drafted by runner/scaffold_script.py from its module docs and the
+# story's live accessibility tree. One step per stated behaviour the story can show.
+# Stated behaviour, from the docs:
+#   - Option tree: the branches open at a decision point, what each leads to, and the risks flagged on the way.
+#   - The decision sits at the left; each option branches to the right, and an option's own consequences branch on from it.
+#   - Every card says what happens and how likely or costly it is, and a risk flag marks the ones that need a second look.
+#   - The assistant's recommended path is traced in the accent colour.
+#   - Picking an option goes to the owner.
+component: option-tree
+steps:
+  - name: the story comes to rest after loading
+    check: C8
+    wait: 0.5
+    expect:
+    - alive: true
+    shot: rest
+  - name: pressing Pick Unlock March and post responds
+    check: C4
+    click:
+      name: Pick Unlock March and post
+    expect:
+    - changed: true
+    shot: first-press
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing Pick Post the matches to April responds
+    check: C4
+    click:
+      name: Pick Post the matches to April
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing Pick Hold the matches responds
+    check: C4
+    click:
+      name: Pick Hold the matches
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: Tab reaches the first control
+    check: C6
+    tabstart: true
+    expect:
+    - focused: true
+  - name: the story still fits at the narrowest supported width
+    check: C7
+    width: 360
+    expect:
+    - alive: true
+    shot: narrow

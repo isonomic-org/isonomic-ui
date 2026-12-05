@@ -1,0 +1,11 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Parity script: labelled divider. The reference has no counterpart, so it is
+# played on our side alone, for its shots, motion, focus and breakpoints.
+# Drafted by scaffold.py --ours-only from our accessibility tree; review before relying on it.
+component: labelled-divider
+reference: null
+steps:
+  - {name: point at Mark all read, do: hover, ours: {name: Mark all read}}
+  - {name: press Mark all read, do: click, ours: {name: Mark all read}}
+  - {name: first Tab stop, do: tabstart}

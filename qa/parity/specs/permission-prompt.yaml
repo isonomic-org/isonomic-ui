@@ -1,0 +1,42 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Parity script: permission prompt. The reference has no counterpart, so it is
+# played on our side alone, for its shots, motion, focus and breakpoints.
+# Drafted by scaffold.py --ours-only from our accessibility tree; review before relying on it.
+component: permission-prompt
+reference: null
+steps:
+  - {name: point at 1 more, do: hover, ours: {name: 1 more}}
+  - {name: point at This once, do: hover, ours: {contains: This once, index: 0}}
+  - {name: point at This chat, do: hover, ours: {contains: This chat, index: 0}}
+  - {name: point at 2 minutes, do: hover, ours: {name: 2 minutes}}
+  - {name: point at For good, do: hover, ours: {contains: For good, index: 0}}
+  - {name: point at Deny, do: hover, ours: {contains: Deny, index: 0}}
+  - {name: point at Allow for this chat, do: hover, ours: {name: Allow for this chat}}
+  - {name: point at Allow this once, do: hover, ours: {contains: Allow this once, index: 0}}
+  - {name: point at Reject all, do: hover, ours: {name: Reject all}}
+  - {name: point at Accept all, do: hover, ours: {name: Accept all}}
+  - {name: point at Reject change 1 of 1, do: hover, ours: {name: Reject change 1 of 1}}
+  - {name: point at Accept change 1 of 1, do: hover, ours: {name: Accept change 1 of 1}}
+  - {name: press 1 more, do: click, ours: {name: 1 more}}
+  - {name: press This once, do: click, ours: {contains: This once, index: 0}}
+  - {name: press This chat, do: click, ours: {contains: This chat, index: 0}}
+  - {name: press 2 minutes, do: click, ours: {name: 2 minutes}}
+  - {name: press For good, do: click, ours: {contains: For good, index: 0}}
+  - {name: press Deny, do: click, ours: {contains: Deny, index: 0}}
+  - {name: press Allow for this chat, do: click, ours: {name: Allow for this chat}}
+  - {name: press Allow this once, do: click, ours: {contains: Allow this once, index: 0}}
+  - {name: press Reject all, do: click, ours: {name: Reject all}}
+  - {name: press Accept all, do: click, ours: {name: Accept all}}
+  - {name: first Tab stop, do: tabstart}
+  - {name: Tab stop 2, do: key, key: Tab}
+  - {name: Tab stop 3, do: key, key: Tab}
+  - {name: Tab stop 4, do: key, key: Tab}
+  - {name: Tab stop 5, do: key, key: Tab}
+  - {name: Tab stop 6, do: key, key: Tab}
+  - {name: Tab stop 7, do: key, key: Tab}
+  - {name: Tab stop 8, do: key, key: Tab}
+  - {name: Tab stop 9, do: key, key: Tab}
+  - {name: Tab stop 10, do: key, key: Tab}
+  - {name: Tab stop 11, do: key, key: Tab}
+  - {name: Tab stop 12, do: key, key: Tab}

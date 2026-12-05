@@ -1,0 +1,42 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Parity script: billing phase editor. The reference has no counterpart, so it is
+# played on our side alone, for its shots, motion, focus and breakpoints.
+# Drafted by scaffold.py --ours-only from our accessibility tree; review before relying on it.
+component: billing-phase-editor
+reference: null
+steps:
+  - {name: point at YYYY-MM-DD, do: hover, ours: {contains: YYYY-MM-DD, index: 0}}
+  - {name: point at Less months, do: hover, ours: {contains: Less months, index: 0}}
+  - {name: point at More months, do: hover, ours: {contains: More months, index: 0}}
+  - {name: point at Remove Pilot, do: hover, ours: {name: Remove Pilot}}
+  - {name: point at What it is, do: hover, ours: {contains: What it is, index: 0}}
+  - {name: point at Less quantity, do: hover, ours: {contains: Less quantity, index: 0}}
+  - {name: point at More quantity, do: hover, ours: {contains: More quantity, index: 0}}
+  - {name: point at 0.00, do: hover, ours: {contains: '0.00', index: 0}}
+  - {name: point at Remove Monthly bookkeeping, do: hover, ours: {contains: Remove Monthly bookkeeping, index: 0}}
+  - {name: point at Remove Client portal seats, do: hover, ours: {contains: Remove Client portal seats, index: 0}}
+  - {name: point at Add item, do: hover, ours: {contains: Add item, index: 0}}
+  - {name: point at Less discount, do: hover, ours: {contains: Less discount, index: 0}}
+  - {name: press Less months, do: click, ours: {contains: Less months, index: 0}}
+  - {name: press More months, do: click, ours: {contains: More months, index: 0}}
+  # changes data, check the order before enabling: - {name: press Remove Pilot, do: click, ours: {name: Remove Pilot}}
+  - {name: press Less quantity, do: click, ours: {contains: Less quantity, index: 0}}
+  - {name: press More quantity, do: click, ours: {contains: More quantity, index: 0}}
+  # changes data, check the order before enabling: - {name: press Remove Monthly bookkeeping, do: click, ours: {contains: Remove Monthly bookkeeping, index: 0}}
+  # changes data, check the order before enabling: - {name: press Remove Client portal seats, do: click, ours: {contains: Remove Client portal seats, index: 0}}
+  - {name: press Add item, do: click, ours: {contains: Add item, index: 0}}
+  - {name: press Less discount, do: click, ours: {contains: Less discount, index: 0}}
+  - {name: press More discount, do: click, ours: {contains: More discount, index: 0}}
+  - {name: first Tab stop, do: tabstart}
+  - {name: Tab stop 2, do: key, key: Tab}
+  - {name: Tab stop 3, do: key, key: Tab}
+  - {name: Tab stop 4, do: key, key: Tab}
+  - {name: Tab stop 5, do: key, key: Tab}
+  - {name: Tab stop 6, do: key, key: Tab}
+  - {name: Tab stop 7, do: key, key: Tab}
+  - {name: Tab stop 8, do: key, key: Tab}
+  - {name: Tab stop 9, do: key, key: Tab}
+  - {name: Tab stop 10, do: key, key: Tab}
+  - {name: Tab stop 11, do: key, key: Tab}
+  - {name: Tab stop 12, do: key, key: Tab}

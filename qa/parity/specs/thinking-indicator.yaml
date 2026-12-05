@@ -1,0 +1,18 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Parity script: thinking indicator against the reference.
+# Drafted by scaffold.py --ours-only from our accessibility tree; review before relying on it.
+# Redraft with scaffold.py --all --redraft once the reference harness is served.
+component: thinking-indicator
+reference: loader
+draft: ours-only
+steps:
+  - {name: point at Thought for 14 seconds, do: hover, ours: {name: Thought for 14 seconds}}
+  - {name: point at Thought for 9 seconds, do: hover, ours: {name: Thought for 9 seconds}}
+  - {name: point at Thought for 6 seconds, do: hover, ours: {name: Thought for 6 seconds}}
+  - {name: press Thought for 14 seconds, do: click, ours: {name: Thought for 14 seconds}}
+  - {name: press Thought for 9 seconds, do: click, ours: {name: Thought for 9 seconds}}
+  - {name: press Thought for 6 seconds, do: click, ours: {name: Thought for 6 seconds}}
+  - {name: first Tab stop, do: tabstart}
+  - {name: Tab stop 2, do: key, key: Tab}
+  - {name: Tab stop 3, do: key, key: Tab}

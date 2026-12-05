@@ -1,0 +1,31 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Parity script: base image grid. The reference has no counterpart, so it is
+# played on our side alone, for its shots, motion, focus and breakpoints.
+# Drafted by scaffold.py --ours-only from our accessibility tree; review before relying on it.
+component: base-image-grid
+reference: null
+steps:
+  - {name: point at Photo 1, do: hover, ours: {contains: Photo 1, index: 0}}
+  - {name: point at Photo 2, do: hover, ours: {contains: Photo 2, index: 0}}
+  - {name: point at Photo 3, do: hover, ours: {contains: Photo 3, index: 0}}
+  - {name: point at Photo 4, do: hover, ours: {name: Photo 4}}
+  - {name: point at Photo 5, do: hover, ours: {name: Photo 5}}
+  - {name: point at Photo 6, do: hover, ours: {name: Photo 6}}
+  - {name: press Photo 1, do: click, ours: {contains: Photo 1, index: 0}}
+  - {name: press Photo 2, do: click, ours: {contains: Photo 2, index: 0}}
+  - {name: press Photo 3, do: click, ours: {contains: Photo 3, index: 0}}
+  - {name: press Photo 4, do: click, ours: {name: Photo 4}}
+  - {name: press Photo 5, do: click, ours: {name: Photo 5}}
+  - {name: press Photo 6, do: click, ours: {name: Photo 6}}
+  - {name: first Tab stop, do: tabstart}
+  - {name: Tab stop 2, do: key, key: Tab}
+  - {name: Tab stop 3, do: key, key: Tab}
+  - {name: Tab stop 4, do: key, key: Tab}
+  - {name: Tab stop 5, do: key, key: Tab}
+  - {name: Tab stop 6, do: key, key: Tab}
+  - {name: Down moves, do: key, key: Down}
+  - {name: Down again, do: key, key: Down}
+  - {name: Up moves back, do: key, key: Up}
+  - {name: Enter picks, do: key, key: Return}
+  - {name: Escape, do: key, key: Escape}

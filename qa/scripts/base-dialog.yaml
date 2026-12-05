@@ -1,0 +1,93 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Dialog: drafted by runner/scaffold_script.py from its module docs and the
+# story's live accessibility tree. One step per stated behaviour the story can show.
+# The component file has no module docs, so only the generic steps are drafted.
+component: base-dialog
+steps:
+  - name: the story comes to rest after loading
+    check: C8
+    wait: 0.5
+    expect:
+    - alive: true
+    shot: rest
+  - name: pressing Custom Buttons responds
+    check: C4
+    click:
+      name: Custom Buttons
+    expect:
+    - changed: true
+    shot: first-press
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing Scrollable Dialog responds
+    check: C4
+    click:
+      name: Scrollable Dialog
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing Table Dialog responds
+    check: C4
+    click:
+      name: Table Dialog
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing Dialog without Title responds
+    check: C4
+    click:
+      name: Dialog without Title
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing Custom Paddings responds
+    check: C4
+    click:
+      name: Custom Paddings
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing Custom Dialog Style responds
+    check: C4
+    click:
+      name: Custom Dialog Style
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: click into Type before opening a dialog
+    check: C4
+    click:
+      name: Type before opening a dialog
+  - name: typing into Type before opening a dialog shows the text
+    check: C4
+    type: Quarterly
+    expect:
+    - changed: true
+  - name: select and remove what was typed in Type before opening a dialog
+    check: C4
+    key:
+    - ctrl+a
+    - BackSpace
+  - name: Tab reaches the first control
+    check: C6
+    tabstart: true
+    expect:
+    - focused: true
+  - name: the story still fits at the narrowest supported width
+    check: C7
+    width: 360
+    expect:
+    - alive: true
+    shot: narrow

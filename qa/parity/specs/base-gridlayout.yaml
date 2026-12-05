@@ -1,0 +1,31 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Parity script: base gridlayout. The reference has no counterpart, so it is
+# played on our side alone, for its shots, motion, focus and breakpoints.
+# Drafted by scaffold.py --ours-only from our accessibility tree; review before relying on it.
+component: base-gridlayout
+reference: null
+steps:
+  - {name: point at Vertical, do: hover, ours: {name: Vertical}}
+  - {name: point at Horizontal, do: hover, ours: {name: Horizontal}}
+  - {name: point at Free, do: hover, ours: {name: Free}}
+  - {name: point at Prevent collision, do: hover, ours: {name: Prevent collision}}
+  - {name: point at One column, do: hover, ours: {name: One column}}
+  - {name: point at Editable, do: hover, ours: {name: Editable}}
+  - {name: point at Reset layout, do: hover, ours: {name: Reset layout}}
+  - {name: press Vertical, do: click, ours: {name: Vertical}}
+  - {name: press Horizontal, do: click, ours: {name: Horizontal}}
+  - {name: press Free, do: click, ours: {name: Free}}
+  - {name: press Prevent collision, do: click, ours: {name: Prevent collision}}
+  - {name: press One column, do: click, ours: {name: One column}}
+  - {name: press Editable, do: click, ours: {name: Editable}}
+  # changes data, check the order before enabling: - {name: press Reset layout, do: click, ours: {name: Reset layout}}
+  - {name: first Tab stop, do: tabstart}
+  - {name: Tab stop 2, do: key, key: Tab}
+  - {name: Tab stop 3, do: key, key: Tab}
+  - {name: Tab stop 4, do: key, key: Tab}
+  - {name: Tab stop 5, do: key, key: Tab}
+  - {name: Tab stop 6, do: key, key: Tab}
+  - {name: Tab stop 7, do: key, key: Tab}
+  - {name: Tab stop 8, do: key, key: Tab}
+  - {name: Tab stop 9, do: key, key: Tab}

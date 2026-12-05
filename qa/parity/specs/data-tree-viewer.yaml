@@ -1,0 +1,45 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Parity script: data tree viewer against the reference.
+# Drafted by scaffold.py --ours-only from our accessibility tree; review before relying on it.
+# Redraft with scaffold.py --all --redraft once the reference harness is served.
+component: data-tree-viewer
+reference: json-viewer
+draft: ours-only
+steps:
+  - {name: point at Expand all, do: hover, ours: {name: Expand all}}
+  - {name: point at Collapse all, do: hover, ours: {name: Collapse all}}
+  - {name: point at Copy all, do: hover, ours: {name: Copy all}}
+  - {name: point at Search keys and values, do: hover, ours: {name: Search keys and values}}
+  - {name: 'point at Order lookup: {7}, open', do: hover, ours: {name: 'Order lookup: {7}, open'}}
+  - {name: 'point at order_id: "CER-20418"', do: hover, ours: {name: 'order_id: "CER-20418"'}}
+  - {name: point at Copy the value at $.order_id, do: hover, ours: {name: Copy the value at $.order_id}}
+  - {name: 'point at status: "packed"', do: hover, ours: {name: 'status: "packed"'}}
+  - {name: point at Copy the value at $.status, do: hover, ours: {name: Copy the value at $.status}}
+  - {name: 'point at paid: true', do: hover, ours: {name: 'paid: true'}}
+  - {name: point at Copy the value at $.paid, do: hover, ours: {name: Copy the value at $.paid}}
+  - {name: 'point at gift_note: null', do: hover, ours: {name: 'gift_note: null'}}
+  - {name: press Expand all, do: click, ours: {name: Expand all}}
+  - {name: press Collapse all, do: click, ours: {name: Collapse all}}
+  - {name: press Copy all, do: click, ours: {name: Copy all}}
+  - {name: 'press Order lookup: {7}, open', do: click, ours: {name: 'Order lookup: {7}, open'}}
+  - {name: 'press order_id: "CER-20418"', do: click, ours: {name: 'order_id: "CER-20418"'}}
+  - {name: press Copy the value at $.order_id, do: click, ours: {name: Copy the value at $.order_id}}
+  - {name: 'press status: "packed"', do: click, ours: {name: 'status: "packed"'}}
+  - {name: press Copy the value at $.status, do: click, ours: {name: Copy the value at $.status}}
+  - {name: 'press paid: true', do: click, ours: {name: 'paid: true'}}
+  - {name: press Copy the value at $.paid, do: click, ours: {name: Copy the value at $.paid}}
+  - {name: first Tab stop, do: tabstart}
+  - {name: Tab stop 2, do: key, key: Tab}
+  - {name: Tab stop 3, do: key, key: Tab}
+  - {name: Tab stop 4, do: key, key: Tab}
+  - {name: Tab stop 5, do: key, key: Tab}
+  - {name: Tab stop 6, do: key, key: Tab}
+  - {name: Tab stop 7, do: key, key: Tab}
+  - {name: Tab stop 8, do: key, key: Tab}
+  - {name: Tab stop 9, do: key, key: Tab}
+  - {name: Down moves, do: key, key: Down}
+  - {name: Down again, do: key, key: Down}
+  - {name: Up moves back, do: key, key: Up}
+  - {name: Enter picks, do: key, key: Return}
+  - {name: Escape, do: key, key: Escape}

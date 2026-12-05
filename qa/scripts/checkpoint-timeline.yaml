@@ -1,0 +1,124 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Checkpoint timeline: drafted by runner/scaffold_script.py from its module docs and the
+# story's live accessibility tree. One step per stated behaviour the story can show.
+# Stated behaviour, from the docs:
+#   - Checkpoint timeline: an agent's run as a line of saved points.
+#   - People can rewind to any checkpoint.
+#   - The agent then tries again from there, on a new lane that bends out of the checkpoint they picked, while the attempt it left stays in the list, faded.
+#   - Nothing is thrown away.
+#   - Opt in to a scrubber that runs through the checkpoints turn by turn, and to a panel that says what changed at the one picked: the files, lines added a
+#   - Left and Right scrub, Up and Down move, Enter restores.
+component: checkpoint-timeline
+steps:
+  - name: the story comes to rest after loading
+    check: C8
+    wait: 0.5
+    expect:
+    - alive: true
+    shot: rest
+  - name: pressing Read the reporting brief, turn 1, at 0:09 responds (Opt in to a scrubber that runs through the checkpoints turn by turn, and to a pa)
+    check: C4
+    click:
+      name: Read the reporting brief, turn 1, at 0:09
+      index: 0
+    expect:
+    - changed: true
+    shot: first-press
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing Pulled the trial balance, turn 2, 2 files, at 0:31 responds (Opt in to a scrubber that runs through the checkpoints turn by turn, and to a pa)
+    check: C4
+    click:
+      name: Pulled the trial balance, turn 2, 2 files, at 0:31
+      index: 0
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing Mapped accounts to report lines, turn 3, 1 file, a responds (Opt in to a scrubber that runs through the checkpoints turn by turn, and to a pa)
+    check: C4
+    click:
+      name: Mapped accounts to report lines, turn 3, 1 file, at 0:58
+      index: 0
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing Drafted the profit and loss, turn 4, 3 files, at 1 responds (Opt in to a scrubber that runs through the checkpoints turn by turn, and to a pa)
+    check: C4
+    click:
+      name: Drafted the profit and loss, turn 4, 3 files, at 1:35
+      index: 0
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing Balance check failed by 412.00, failed, turn 5, at responds (Opt in to a scrubber that runs through the checkpoints turn by turn, and to a pa)
+    check: C4
+    click:
+      name: Balance check failed by 412.00, failed, turn 5, at 2:01, current
+      index: 0
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing Read the reporting brief, turn 1, at 0:09 responds (Opt in to a scrubber that runs through the checkpoints turn by turn, and to a pa)
+    check: C4
+    click:
+      name: Read the reporting brief, turn 1, at 0:09
+      index: 0
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: Tab reaches the first control
+    check: C6
+    tabstart: true
+    expect:
+    - focused: true
+    note: 'did not pass when drafted: expected focus on True; focus is on nothing'
+  - name: put focus on Read the reporting brief, turn 1, at 0:09
+    check: C6
+    click:
+      name: Read the reporting brief, turn 1, at 0:09
+      index: 0
+  - name: left and Right scrub (Right)
+    check: C6
+    key: Right
+    expect:
+    - changed: true
+    note: 'did not pass when drafted: nothing on screen changed'
+  - name: left and Right scrub (Left)
+    check: C6
+    key: Left
+    expect:
+    - changed: true
+    note: 'did not pass when drafted: nothing on screen changed'
+  - name: up and Down move (Down)
+    check: C6
+    key: Down
+    expect:
+    - changed: true
+  - name: up and Down move (Up)
+    check: C6
+    key: Up
+    expect:
+    - changed: true
+  - name: enter restores
+    check: C6
+    key: Return
+    expect:
+    - changed: true
+  - name: the story still fits at the narrowest supported width
+    check: C7
+    width: 360
+    expect:
+    - alive: true
+    shot: narrow

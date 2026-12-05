@@ -1,0 +1,42 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Parity script: fault tree. The reference has no counterpart, so it is
+# played on our side alone, for its shots, motion, focus and breakpoints.
+# Drafted by scaffold.py --ours-only from our accessibility tree; review before relying on it.
+component: fault-tree
+reference: null
+steps:
+  - {name: point at 201 card matches didn't post to the, do: hover, ours: {name: '201 card matches didn''t post to the ledger, Open'}}
+  - {name: 'point at The ledger refused the write, Open', do: hover, ours: {name: 'The ledger refused the write, Open'}}
+  - {name: 'point at The March period is locked, Open. The', do: hover, ours: {name: 'The March period is locked, Open. The error names a closed period'}}
+  - {name: 'point at Confirm: The March period is locked', do: hover, ours: {name: 'Confirm: The March period is locked'}}
+  - {name: 'point at Rule out: The March period is locked', do: hover, ours: {name: 'Rule out: The March period is locked'}}
+  - {name: 'point at Reopen: The March period is locked', do: hover, ours: {name: 'Reopen: The March period is locked'}}
+  - {name: 'point at The ledger connection expired, Ruled', do: hover, ours: {name: 'The ledger connection expired, Ruled out. Bank lines posted a minute earlier'}}
+  - {name: 'point at Confirm: The ledger connection expired', do: hover, ours: {name: 'Confirm: The ledger connection expired'}}
+  - {name: 'point at Rule out: The ledger connection expired', do: hover, ours: {name: 'Rule out: The ledger connection expired'}}
+  - {name: 'point at Reopen: The ledger connection expired', do: hover, ours: {name: 'Reopen: The ledger connection expired'}}
+  - {name: 'point at The matches were bad, Ruled out', do: hover, ours: {name: 'The matches were bad, Ruled out'}}
+  - {name: 'point at Some matches were duplicates, Open', do: hover, ours: {name: 'Some matches were duplicates, Open'}}
+  - {name: press 201 card matches didn't post to the, do: click, ours: {name: '201 card matches didn''t post to the ledger, Open'}}
+  - {name: 'press The ledger refused the write, Open', do: click, ours: {name: 'The ledger refused the write, Open'}}
+  - {name: 'press The March period is locked, Open. The', do: click, ours: {name: 'The March period is locked, Open. The error names a closed period'}}
+  - {name: 'press Confirm: The March period is locked', do: click, ours: {name: 'Confirm: The March period is locked'}}
+  - {name: 'press Rule out: The March period is locked', do: click, ours: {name: 'Rule out: The March period is locked'}}
+  - {name: 'press Reopen: The March period is locked', do: click, ours: {name: 'Reopen: The March period is locked'}}
+  - {name: 'press The ledger connection expired, Ruled', do: click, ours: {name: 'The ledger connection expired, Ruled out. Bank lines posted a minute earlier'}}
+  - {name: 'press Confirm: The ledger connection expired', do: click, ours: {name: 'Confirm: The ledger connection expired'}}
+  - {name: 'press Rule out: The ledger connection expired', do: click, ours: {name: 'Rule out: The ledger connection expired'}}
+  - {name: 'press Reopen: The ledger connection expired', do: click, ours: {name: 'Reopen: The ledger connection expired'}}
+  - {name: first Tab stop, do: tabstart}
+  - {name: Tab stop 2, do: key, key: Tab}
+  - {name: Tab stop 3, do: key, key: Tab}
+  - {name: Tab stop 4, do: key, key: Tab}
+  - {name: Tab stop 5, do: key, key: Tab}
+  - {name: Tab stop 6, do: key, key: Tab}
+  - {name: Tab stop 7, do: key, key: Tab}
+  - {name: Tab stop 8, do: key, key: Tab}
+  - {name: Tab stop 9, do: key, key: Tab}
+  - {name: Tab stop 10, do: key, key: Tab}
+  - {name: Tab stop 11, do: key, key: Tab}
+  - {name: Tab stop 12, do: key, key: Tab}

@@ -1,0 +1,29 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Parity script: tips grid. The reference has no counterpart, so it is
+# played on our side alone, for its shots, motion, focus and breakpoints.
+# Drafted by scaffold.py --ours-only from our accessibility tree; review before relying on it.
+component: tips-grid
+reference: null
+steps:
+  - {name: point at Try it, do: hover, ours: {name: Try it}}
+  - {name: point at Set up, do: hover, ours: {name: Set up}}
+  - {name: point at Turn on, do: hover, ours: {name: Turn on}}
+  - {name: point at Export, do: hover, ours: {name: Export}}
+  - {name: point at Get the app, do: hover, ours: {name: Get the app}}
+  - {name: point at See plans, do: hover, ours: {name: See plans}}
+  - {name: point at Close, do: hover, ours: {name: Close}}
+  - {name: press Try it, do: click, ours: {name: Try it}}
+  - {name: press Set up, do: click, ours: {name: Set up}}
+  - {name: press Turn on, do: click, ours: {name: Turn on}}
+  - {name: press Export, do: click, ours: {name: Export}}
+  - {name: press Get the app, do: click, ours: {name: Get the app}}
+  - {name: press See plans, do: click, ours: {name: See plans}}
+  - {name: press Close, do: click, ours: {name: Close}}
+  - {name: first Tab stop, do: tabstart}
+  - {name: Tab stop 2, do: key, key: Tab}
+  - {name: Tab stop 3, do: key, key: Tab}
+  - {name: Tab stop 4, do: key, key: Tab}
+  - {name: Tab stop 5, do: key, key: Tab}
+  - {name: Tab stop 6, do: key, key: Tab}
+  - {name: Tab stop 7, do: key, key: Tab}

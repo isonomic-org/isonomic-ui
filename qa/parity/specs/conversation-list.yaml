@@ -1,0 +1,48 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Parity script: conversation list against the reference.
+# Drafted by scaffold.py --ours-only from our accessibility tree; review before relying on it.
+# Redraft with scaffold.py --all --redraft once the reference harness is served.
+component: conversation-list
+reference: conversation-list
+draft: ours-only
+steps:
+  - {name: point at New chat, do: hover, ours: {contains: New chat, index: 0}}
+  - {name: point at Search chats, do: hover, ours: {contains: Search chats, index: 0}}
+  - {name: point at Opening hours for the spring fair, do: hover, ours: {contains: Opening hours for the spring fair, index: 0}}
+  - {name: point at Actions for Opening hours for the, do: hover, ours: {contains: Actions for Opening hours for the spring fair, index: 0}}
+  - {name: 'point at Celadon glaze keeps crawling, a reply', do: hover, ours: {contains: 'Celadon glaze keeps crawling, a reply is being written', index: 0}}
+  - {name: point at Actions for Celadon glaze keeps crawling, do: hover, ours: {contains: Actions for Celadon glaze keeps crawling, index: 0}}
+  - {name: 'point at Mug handles that do not crack, open', do: hover, ours: {name: 'Mug handles that do not crack, open'}}
+  - {name: point at Actions for Mug handles that do not, do: hover, ours: {contains: Actions for Mug handles that do not crack, index: 0}}
+  - {name: point at Clay order for April, do: hover, ours: {name: Clay order for April}}
+  - {name: point at Actions for Clay order for April, do: hover, ours: {contains: Actions for Clay order for April, index: 0}}
+  - {name: point at Kiln schedule with the new shelves, do: hover, ours: {name: Kiln schedule with the new shelves}}
+  - {name: point at Actions for Kiln schedule with the new, do: hover, ours: {name: Actions for Kiln schedule with the new shelves}}
+  - {name: press New chat, do: click, ours: {contains: New chat, index: 0}}
+  - {name: press Opening hours for the spring fair, do: click, ours: {contains: Opening hours for the spring fair, index: 0}}
+  - {name: press Actions for Opening hours for the, do: click, ours: {contains: Actions for Opening hours for the spring fair, index: 0}}
+  - {name: 'press Celadon glaze keeps crawling, a reply', do: click, ours: {contains: 'Celadon glaze keeps crawling, a reply is being written', index: 0}}
+  - {name: press Actions for Celadon glaze keeps crawling, do: click, ours: {contains: Actions for Celadon glaze keeps crawling, index: 0}}
+  - {name: 'press Mug handles that do not crack, open', do: click, ours: {name: 'Mug handles that do not crack, open'}}
+  - {name: press Actions for Mug handles that do not, do: click, ours: {contains: Actions for Mug handles that do not crack, index: 0}}
+  - {name: press Clay order for April, do: click, ours: {name: Clay order for April}}
+  - {name: press Actions for Clay order for April, do: click, ours: {contains: Actions for Clay order for April, index: 0}}
+  - {name: press Kiln schedule with the new shelves, do: click, ours: {name: Kiln schedule with the new shelves}}
+  - {name: first Tab stop, do: tabstart}
+  - {name: Tab stop 2, do: key, key: Tab}
+  - {name: Tab stop 3, do: key, key: Tab}
+  - {name: Tab stop 4, do: key, key: Tab}
+  - {name: Tab stop 5, do: key, key: Tab}
+  - {name: Tab stop 6, do: key, key: Tab}
+  - {name: Tab stop 7, do: key, key: Tab}
+  - {name: Tab stop 8, do: key, key: Tab}
+  - {name: Tab stop 9, do: key, key: Tab}
+  - {name: Tab stop 10, do: key, key: Tab}
+  - {name: Tab stop 11, do: key, key: Tab}
+  - {name: Tab stop 12, do: key, key: Tab}
+  - {name: Down moves, do: key, key: Down}
+  - {name: Down again, do: key, key: Down}
+  - {name: Up moves back, do: key, key: Up}
+  - {name: Enter picks, do: key, key: Return}
+  - {name: Escape, do: key, key: Escape}

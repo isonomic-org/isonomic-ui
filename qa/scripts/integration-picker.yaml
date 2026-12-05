@@ -1,0 +1,90 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Integration picker: drafted by runner/scaffold_script.py from its module docs and the
+# story's live accessibility tree. One step per stated behaviour the story can show.
+# Stated behaviour, from the docs:
+#   - Integration picker: find a service and switch it on, without leaving.
+#   - A search field sits over a list of services, grouped into connected and available.
+#   - The picked one shows on the right: the two products side by side, what the connection does, and a switch.
+#   - The keyboard does it all: arrows move, Enter switches, Escape clears and then closes.
+component: integration-picker
+steps:
+  - name: the story comes to rest after loading
+    check: C8
+    wait: 0.5
+    expect:
+    - alive: true
+    shot: rest
+  - name: pressing Back responds
+    check: C4
+    click:
+      name: Back
+    expect:
+    - changed: true
+    shot: first-press
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing Connect Bankfeed responds
+    check: C4
+    click:
+      name: Connect Bankfeed
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing Learn more responds
+    check: C4
+    click:
+      name: Learn more
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: click into Search integrations
+    check: C4
+    click:
+      name: Search integrations
+  - name: typing into Search integrations shows the text
+    check: C4
+    type: Quarterly
+    expect:
+    - changed: true
+  - name: select and remove what was typed in Search integrations
+    check: C4
+    key:
+    - ctrl+a
+    - BackSpace
+  - name: Tab reaches the first control
+    check: C6
+    tabstart: true
+    expect:
+    - focused: true
+  - name: arrows move (Down)
+    check: C6
+    key: Down
+    expect:
+    - changed: true
+  - name: arrows move (Up)
+    check: C6
+    key: Up
+    expect:
+    - changed: true
+  - name: enter switches
+    check: C6
+    key: Return
+    expect:
+    - changed: true
+  - name: escape clears
+    check: C6
+    key: Escape
+    expect:
+    - changed: true
+  - name: the story still fits at the narrowest supported width
+    check: C7
+    width: 360
+    expect:
+    - alive: true
+    shot: narrow

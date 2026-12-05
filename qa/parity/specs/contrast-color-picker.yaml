@@ -1,0 +1,31 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Parity script: contrast color picker. The reference has no counterpart, so it is
+# played on our side alone, for its shots, motion, focus and breakpoints.
+# Drafted by scaffold.py --ours-only from our accessibility tree; review before relying on it.
+component: contrast-color-picker
+reference: null
+steps:
+  - {name: 'point at Ink, contrast 15.5 to 1, readable', do: hover, ours: {name: 'Ink, contrast 15.5 to 1, readable'}}
+  - {name: 'point at Slate, contrast 5.0 to 1, readable', do: hover, ours: {name: 'Slate, contrast 5.0 to 1, readable'}}
+  - {name: 'point at Mist, contrast 2.0 to 1, not readable', do: hover, ours: {name: 'Mist, contrast 2.0 to 1, not readable'}}
+  - {name: 'point at Forest, contrast 5.5 to 1, readable', do: hover, ours: {name: 'Forest, contrast 5.5 to 1, readable'}}
+  - {name: 'point at Mint, contrast 2.0 to 1, not readable', do: hover, ours: {name: 'Mint, contrast 2.0 to 1, not readable'}}
+  - {name: 'point at Amber, contrast 2.2 to 1, not readable', do: hover, ours: {name: 'Amber, contrast 2.2 to 1, not readable'}}
+  - {name: 'point at Rust, contrast 5.7 to 1, readable', do: hover, ours: {name: 'Rust, contrast 5.7 to 1, readable'}}
+  - {name: 'point at Coral, contrast 2.7 to 1, not readable', do: hover, ours: {name: 'Coral, contrast 2.7 to 1, not readable'}}
+  - {name: 'point at Indigo, contrast 8.8 to 1, readable', do: hover, ours: {name: 'Indigo, contrast 8.8 to 1, readable'}}
+  - {name: 'point at Sky, contrast 2.3 to 1, not readable', do: hover, ours: {name: 'Sky, contrast 2.3 to 1, not readable'}}
+  - {name: 'point at Use again: Rust, contrast 5.7 to 1', do: hover, ours: {name: 'Use again: Rust, contrast 5.7 to 1, readable'}}
+  - {name: 'point at Use again: Ink, contrast 15.5 to 1', do: hover, ours: {name: 'Use again: Ink, contrast 15.5 to 1, readable'}}
+  - {name: 'press Ink, contrast 15.5 to 1, readable', do: click, ours: {name: 'Ink, contrast 15.5 to 1, readable'}}
+  - {name: 'press Slate, contrast 5.0 to 1, readable', do: click, ours: {name: 'Slate, contrast 5.0 to 1, readable'}}
+  - {name: 'press Mist, contrast 2.0 to 1, not readable', do: click, ours: {name: 'Mist, contrast 2.0 to 1, not readable'}}
+  - {name: 'press Forest, contrast 5.5 to 1, readable', do: click, ours: {name: 'Forest, contrast 5.5 to 1, readable'}}
+  - {name: 'press Mint, contrast 2.0 to 1, not readable', do: click, ours: {name: 'Mint, contrast 2.0 to 1, not readable'}}
+  - {name: 'press Amber, contrast 2.2 to 1, not readable', do: click, ours: {name: 'Amber, contrast 2.2 to 1, not readable'}}
+  - {name: 'press Rust, contrast 5.7 to 1, readable', do: click, ours: {name: 'Rust, contrast 5.7 to 1, readable'}}
+  - {name: 'press Coral, contrast 2.7 to 1, not readable', do: click, ours: {name: 'Coral, contrast 2.7 to 1, not readable'}}
+  - {name: 'press Indigo, contrast 8.8 to 1, readable', do: click, ours: {name: 'Indigo, contrast 8.8 to 1, readable'}}
+  - {name: 'press Sky, contrast 2.3 to 1, not readable', do: click, ours: {name: 'Sky, contrast 2.3 to 1, not readable'}}
+  - {name: first Tab stop, do: tabstart}

@@ -1,0 +1,43 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Parity script: decision table. The reference has no counterpart, so it is
+# played on our side alone, for its shots, motion, focus and breakpoints.
+# Drafted by scaffold.py --ours-only from our accessibility tree; review before relying on it.
+component: decision-table
+reference: null
+steps:
+  - {name: 'point at Rule 1, did not match', do: hover, ours: {contains: 'Rule 1, did not match', index: 0}}
+  - {name: 'point at Rule 2, matched', do: hover, ours: {name: 'Rule 2, matched'}}
+  - {name: point at Rule 3, do: hover, ours: {name: Rule 3}}
+  - {name: point at Rule 4, do: hover, ours: {name: Rule 4}}
+  - {name: point at Rule 5, do: hover, ours: {contains: Rule 5, index: 0}}
+  - {name: point at Rule 6, do: hover, ours: {contains: Rule 6, index: 0}}
+  - {name: point at Check Ines Duarte again, do: hover, ours: {contains: Check Ines Duarte again, index: 0}}
+  - {name: point at Check Kofi Mensah again, do: hover, ours: {contains: Check Kofi Mensah again, index: 0}}
+  - {name: point at Check Ruth Lindqvist again, do: hover, ours: {contains: Check Ruth Lindqvist again, index: 0}}
+  - {name: 'point at Rule 2, did not match', do: hover, ours: {name: 'Rule 2, did not match'}}
+  - {name: 'point at Rule 3, did not match', do: hover, ours: {name: 'Rule 3, did not match'}}
+  - {name: 'point at Rule 4, matched', do: hover, ours: {name: 'Rule 4, matched'}}
+  - {name: 'press Rule 1, did not match', do: click, ours: {contains: 'Rule 1, did not match', index: 0}}
+  - {name: 'press Rule 2, matched', do: click, ours: {name: 'Rule 2, matched'}}
+  - {name: press Rule 3, do: click, ours: {name: Rule 3}}
+  - {name: press Rule 4, do: click, ours: {name: Rule 4}}
+  - {name: press Rule 5, do: click, ours: {contains: Rule 5, index: 0}}
+  - {name: press Rule 6, do: click, ours: {contains: Rule 6, index: 0}}
+  - {name: press Check Ines Duarte again, do: click, ours: {contains: Check Ines Duarte again, index: 0}}
+  - {name: press Check Kofi Mensah again, do: click, ours: {contains: Check Kofi Mensah again, index: 0}}
+  - {name: press Check Ruth Lindqvist again, do: click, ours: {contains: Check Ruth Lindqvist again, index: 0}}
+  - {name: 'press Rule 2, did not match', do: click, ours: {name: 'Rule 2, did not match'}}
+  - {name: first Tab stop, do: tabstart}
+  - {name: Tab stop 2, do: key, key: Tab}
+  - {name: Tab stop 3, do: key, key: Tab}
+  - {name: Tab stop 4, do: key, key: Tab}
+  - {name: Tab stop 5, do: key, key: Tab}
+  - {name: Tab stop 6, do: key, key: Tab}
+  - {name: Tab stop 7, do: key, key: Tab}
+  - {name: Tab stop 8, do: key, key: Tab}
+  - {name: Down moves, do: key, key: Down}
+  - {name: Down again, do: key, key: Down}
+  - {name: Up moves back, do: key, key: Up}
+  - {name: Enter picks, do: key, key: Return}
+  - {name: Escape, do: key, key: Escape}

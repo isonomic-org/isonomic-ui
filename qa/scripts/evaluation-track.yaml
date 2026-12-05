@@ -1,0 +1,45 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Evaluation track: drafted by runner/scaffold_script.py from its module docs and the
+# story's live accessibility tree. One step per stated behaviour the story can show.
+# Stated behaviour, from the docs:
+#   - Evaluation track: several evaluation runs racing round an oval.
+#   - Each run has its own lane and a marker that laps the oval as the run makes progress through its laps (passes over the test set, say).
+#   - The marker carries the run's place, so the race reads at a glance; the infield names the leader or the picked run.
+#   - Beside the track a standings table lists the runs in order with their lap, score and gap to the leader.
+#   - Pick a run by clicking its marker or its name, or focus the track and step with the arrow keys; Escape lets go.
+#   - Markers glide to their new place, and simply move there under reduced motion.
+component: evaluation-track
+steps:
+  - name: the story comes to rest after loading
+    check: C8
+    wait: 0.5
+    expect:
+    - alive: true
+    shot: rest
+  - name: Tab reaches the first control
+    check: C6
+    tabstart: true
+    expect:
+    - focused: true
+  - name: focus the track and step with the arrow keys (Down)
+    check: C6
+    key: Down
+    expect:
+    - changed: true
+  - name: focus the track and step with the arrow keys (Up)
+    check: C6
+    key: Up
+    expect:
+    - changed: true
+  - name: escape lets go
+    check: C6
+    key: Escape
+    expect:
+    - changed: true
+  - name: the story still fits at the narrowest supported width
+    check: C7
+    width: 360
+    expect:
+    - alive: true
+    shot: narrow

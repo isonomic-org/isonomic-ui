@@ -1,0 +1,119 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Event log brush: drafted by runner/scaffold_script.py from its module docs and the
+# story's live accessibility tree. One step per stated behaviour the story can show.
+# Stated behaviour, from the docs:
+#   - Event log with a timeline brush: every event of a run as a dot on a time track, a brush that narrows the log to a window of time, and the log itself u
+#   - The track has one lane per level, errors on top.
+#   - Dragging across it draws a window; dragging inside the window moves it, and dragging an edge resizes it.
+#   - A click on a dot picks that event, and a click on empty track clears the window.
+#   - From the keyboard the track is a Tab stop: Left and Right move the window, Shift with them resizes it, Home and End send it to either end and Escape c
+#   - Below the track, toggles filter the log by level and by kind, and a field filters it by text.
+#   - The log is a list: Up and Down move the pick, Home and End jump to the ends.
+#   - The picked event shows each of its attempts with its status, how long it took and the error it ended with.
+component: event-log-brush
+steps:
+  - name: the story comes to rest after loading
+    check: C8
+    wait: 0.5
+    expect:
+    - alive: true
+    shot: rest
+  - name: pressing Error 0 responds (The picked event shows each of its attempts with its status, how long it took an)
+    check: C4
+    click:
+      name: Error 0
+    expect:
+    - changed: true
+    shot: first-press
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing Warning 1 responds
+    check: C4
+    click:
+      name: Warning 1
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing Info 15 responds
+    check: C4
+    click:
+      name: Info 15
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing Debug 13 responds
+    check: C4
+    click:
+      name: Debug 13
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing fetch responds
+    check: C4
+    click:
+      name: fetch
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing parse responds
+    check: C4
+    click:
+      name: parse
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: click into Filter the log by text
+    check: C4
+    click:
+      name: Filter the log by text
+  - name: typing into Filter the log by text shows the text
+    check: C4
+    type: Quarterly
+    expect:
+    - changed: true
+  - name: select and remove what was typed in Filter the log by text
+    check: C4
+    key:
+    - ctrl+a
+    - BackSpace
+  - name: Tab reaches the first control
+    check: C6
+    tabstart: true
+    expect:
+    - focused: true
+  - name: left and Right move the window (Right)
+    check: C6
+    key: Right
+    expect:
+    - changed: true
+    note: 'did not pass when drafted: nothing on screen changed'
+  - name: left and Right move the window (Left)
+    check: C6
+    key: Left
+    expect:
+    - changed: true
+    note: 'did not pass when drafted: nothing on screen changed'
+  - name: home and End send it to either end and Escape clears it
+    check: C6
+    key: Escape
+    expect:
+    - changed: true
+    note: 'did not pass when drafted: nothing on screen changed'
+  - name: the story still fits at the narrowest supported width
+    check: C7
+    width: 360
+    expect:
+    - alive: true
+    shot: narrow

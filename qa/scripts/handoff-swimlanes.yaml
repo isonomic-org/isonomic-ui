@@ -1,0 +1,97 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Handoff swimlanes: drafted by runner/scaffold_script.py from its module docs and the
+# story's live accessibility tree. One step per stated behaviour the story can show.
+# Stated behaviour, from the docs:
+#   - Handoff swimlanes: who does what in an agent run and where work changes hands.
+#   - A lane per person, agent and tool, handoffs as arrows, approvals as diamonds that can be approved in place.
+component: handoff-swimlanes
+steps:
+  - name: the story comes to rest after loading
+    check: C8
+    wait: 0.5
+    expect:
+    - alive: true
+    shot: rest
+  - name: pressing You lane, Owner responds (A lane per person, agent and tool, handoffs as arrows, approvals as diamonds tha)
+    check: C4
+    click:
+      name: You lane, Owner
+      index: 0
+    expect:
+    - changed: true
+    shot: first-press
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: 'pressing Lead lane, Splits the work responds (Handoff swimlanes: who does what in an agent run and where work changes hands)'
+    check: C4
+    click:
+      name: Lead lane, Splits the work
+      index: 0
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing Coder lane, Writes code responds (A lane per person, agent and tool, handoffs as arrows, approvals as diamonds tha)
+    check: C4
+    click:
+      name: Coder lane, Writes code
+      index: 0
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing Reviewer lane, Reads the diff responds (A lane per person, agent and tool, handoffs as arrows, approvals as diamonds tha)
+    check: C4
+    click:
+      name: Reviewer lane, Reads the diff
+      index: 0
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing Deploy lane, Ships builds responds (A lane per person, agent and tool, handoffs as arrows, approvals as diamonds tha)
+    check: C4
+    click:
+      name: Deploy lane, Ships builds
+      index: 0
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing Fix billing, start, You, Queued responds
+    check: C4
+    click:
+      name: Fix billing, start, You, Queued
+      index: 0
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: Tab reaches the first control
+    check: C6
+    tabstart: true
+    expect:
+    - focused: true
+  - name: handoffs as arrows (Down)
+    check: C6
+    key: Down
+    expect:
+    - changed: true
+  - name: handoffs as arrows (Up)
+    check: C6
+    key: Up
+    expect:
+    - changed: true
+  - name: the story still fits at the narrowest supported width
+    check: C7
+    width: 360
+    expect:
+    - alive: true
+    shot: narrow

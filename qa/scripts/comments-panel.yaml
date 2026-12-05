@@ -1,0 +1,98 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Comments panel: drafted by runner/scaffold_script.py from its module docs and the
+# story's live accessibility tree. One step per stated behaviour the story can show.
+# Stated behaviour, from the docs:
+#   - Comments panel: a sidebar feed of comments on one piece of work.
+#   - Tabs narrow the feed to questions or to edits.
+#   - A comment that starts with /edit is a request an assistant can carry out, so it gets a Run button that shows the edit running and then applied.
+#   - Comments can be resolved, and the composer at the bottom posts new ones.
+component: comments-panel
+steps:
+  - name: the story comes to rest after loading
+    check: C8
+    wait: 0.5
+    expect:
+    - alive: true
+    shot: rest
+  - name: pressing Close responds
+    check: C4
+    click:
+      name: Close
+    expect:
+    - changed: true
+    shot: first-press
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing All responds
+    check: C4
+    click:
+      name: All
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing Questions responds (Tabs narrow the feed to questions or to edits)
+    check: C4
+    click:
+      name: Questions
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing Edits responds (Tabs narrow the feed to questions or to edits)
+    check: C4
+    click:
+      name: Edits
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing Resolve responds
+    check: C4
+    click:
+      name: Resolve
+      index: 0
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing Run edit responds (A comment that starts with /edit is a request an assistant can carry out, so it )
+    check: C4
+    click:
+      name: Run edit
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: click into Add a comment or /edit
+    check: C4
+    click:
+      name: Add a comment or /edit
+  - name: typing into Add a comment or /edit shows the text
+    check: C4
+    type: Quarterly
+    expect:
+    - changed: true
+  - name: select and remove what was typed in Add a comment or /edit
+    check: C4
+    key:
+    - ctrl+a
+    - BackSpace
+  - name: Tab reaches the first control
+    check: C6
+    tabstart: true
+    expect:
+    - focused: true
+  - name: the story still fits at the narrowest supported width
+    check: C7
+    width: 360
+    expect:
+    - alive: true
+    shot: narrow

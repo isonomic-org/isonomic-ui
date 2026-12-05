@@ -1,0 +1,38 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Form select: drafted by runner/scaffold_script.py from its module docs and the
+# story's live accessibility tree. One step per stated behaviour the story can show.
+# Stated behaviour, from the docs:
+#   - Form select: a form field that picks one value from a list split into named groups, with a placeholder, a required mark, an error line and a way to cl
+#   - The field shows the picked option, or the placeholder in a quieter ink until something is picked.
+#   - Its menu lists each group under its name, ticks the picked option, and greys out options that can't be picked.
+#   - An optional "Clear" entry at the end empties the field.
+component: form-select
+steps:
+  - name: the story comes to rest after loading
+    check: C8
+    wait: 0.5
+    expect:
+    - alive: true
+    shot: rest
+  - name: pressing Save coding responds
+    check: C4
+    click:
+      name: Save coding
+    expect:
+    - changed: true
+    shot: first-press
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: Tab reaches the first control
+    check: C6
+    tabstart: true
+    expect:
+    - focused: true
+  - name: the story still fits at the narrowest supported width
+    check: C7
+    width: 360
+    expect:
+    - alive: true
+    shot: narrow

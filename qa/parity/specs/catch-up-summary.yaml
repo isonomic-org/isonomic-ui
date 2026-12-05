@@ -1,0 +1,19 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Parity script: catch up summary. The reference has no counterpart, so it is
+# played on our side alone, for its shots, motion, focus and breakpoints.
+# Drafted by scaffold.py --ours-only from our accessibility tree; review before relying on it.
+component: catch-up-summary
+reference: null
+steps:
+  - {name: point at Fold the summary, do: hover, ours: {name: Fold the summary}}
+  - {name: 'point at Review: Friday''s supplier run is ready', do: hover, ours: {name: 'Review: Friday''s supplier run is ready: 9 bills, $14,822.10'}}
+  - {name: 'point at Open: Northwind Dental replied asking', do: hover, ours: {name: 'Open: Northwind Dental replied asking for a payment plan'}}
+  - {name: 'point at See why: 201 card matches couldn''t post', do: hover, ours: {name: 'See why: 201 card matches couldn''t post because the March ledger is locked'}}
+  - {name: press Fold the summary, do: click, ours: {name: Fold the summary}}
+  - {name: 'press Review: Friday''s supplier run is ready', do: click, ours: {name: 'Review: Friday''s supplier run is ready: 9 bills, $14,822.10'}}
+  # changes data, check the order before enabling: - {name: 'press Open: Northwind Dental replied asking', do: click, ours: {name: 'Open: Northwind Dental replied asking for a payment plan'}}
+  - {name: 'press See why: 201 card matches couldn''t post', do: click, ours: {name: 'See why: 201 card matches couldn''t post because the March ledger is locked'}}
+  - {name: first Tab stop, do: tabstart}
+  - {name: Tab stop 2, do: key, key: Tab}
+  - {name: Tab stop 3, do: key, key: Tab}

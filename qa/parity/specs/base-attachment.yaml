@@ -1,0 +1,21 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Parity script: base attachment against the reference.
+# Drafted by scaffold.py --ours-only from our accessibility tree; review before relying on it.
+# Redraft with scaffold.py --all --redraft once the reference harness is served.
+component: base-attachment
+reference: attachment-preview
+draft: ours-only
+steps:
+  - {name: point at Remove, do: hover, ours: {contains: Remove, index: 0}}
+  - {name: point at Retry, do: hover, ours: {contains: Retry, index: 0}}
+  - {name: point at Open, do: hover, ours: {name: Open}}
+  # changes data, check the order before enabling: - {name: press Remove, do: click, ours: {contains: Remove, index: 0}}
+  - {name: press Retry, do: click, ours: {contains: Retry, index: 0}}
+  - {name: press Open, do: click, ours: {name: Open}}
+  - {name: first Tab stop, do: tabstart}
+  - {name: Tab stop 2, do: key, key: Tab}
+  - {name: Tab stop 3, do: key, key: Tab}
+  - {name: Tab stop 4, do: key, key: Tab}
+  - {name: Tab stop 5, do: key, key: Tab}
+  - {name: Tab stop 6, do: key, key: Tab}

@@ -1,0 +1,100 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Agent network graph: drafted by runner/scaffold_script.py from its module docs and the
+# story's live accessibility tree. One step per stated behaviour the story can show.
+# Stated behaviour, from the docs:
+#   - Agent network graph: assistants, people and tools as nodes, joined by how much they talk.
+#   - Nodes sit where the owner places them, or in a ring around the first node when no place is given.
+#   - Lines between them grow thicker with the number of messages, and lines in use right now are drawn in the accent colour.
+#   - Selecting a node brings its lines forward, fades the rest and lists who it talks to underneath.
+#   - Keyboard: the graph is a Tab stop.
+#   - Left and Right step through the nodes, and Escape clears the selection.
+component: agent-network-graph
+steps:
+  - name: the story comes to rest after loading
+    check: C8
+    wait: 0.5
+    expect:
+    - alive: true
+    shot: rest
+  - name: pressing Close coordinator, 4 links responds
+    check: C4
+    click:
+      name: Close coordinator, 4 links
+    expect:
+    - changed: true
+    shot: first-press
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing Reconciler, 4 links responds
+    check: C4
+    click:
+      name: Reconciler, 4 links
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing Ledger, 2 links responds
+    check: C4
+    click:
+      name: Ledger, 2 links
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing Bank feed, 1 links responds
+    check: C4
+    click:
+      name: Bank feed, 1 links
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing Card matcher, 2 links responds
+    check: C4
+    click:
+      name: Card matcher, 2 links
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing Maya Okafor, 2 links responds
+    check: C4
+    click:
+      name: Maya Okafor, 2 links
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: Tab reaches the first control
+    check: C6
+    tabstart: true
+    expect:
+    - focused: true
+  - name: left and Right step through the nodes (Right)
+    check: C6
+    key: Right
+    expect:
+    - changed: true
+  - name: left and Right step through the nodes (Left)
+    check: C6
+    key: Left
+    expect:
+    - changed: true
+  - name: escape clears the selection
+    check: C6
+    key: Escape
+    expect:
+    - changed: true
+  - name: the story still fits at the narrowest supported width
+    check: C7
+    width: 360
+    expect:
+    - alive: true
+    shot: narrow

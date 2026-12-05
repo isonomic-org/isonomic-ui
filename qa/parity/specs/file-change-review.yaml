@@ -1,0 +1,48 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Parity script: file change review against the reference.
+# Drafted by scaffold.py --ours-only from our accessibility tree; review before relying on it.
+# Redraft with scaffold.py --all --redraft once the reference harness is served.
+component: file-change-review
+reference: file-changes
+draft: ours-only
+steps:
+  - {name: point at Folder classes, do: hover, ours: {name: Folder classes}}
+  - {name: 'point at prices.toml, modified, 3 added, 2', do: hover, ours: {contains: 'prices.toml, modified, 3 added, 2 removed', index: 0}}
+  - {name: 'point at booking.rs, modified, 3 added, 1 removed', do: hover, ours: {contains: 'booking.rs, modified, 3 added, 1 removed', index: 0}}
+  - {name: point at Folder kiln, do: hover, ours: {name: Folder kiln}}
+  - {name: 'point at firing_log.md, added, 4 added, 0 removed', do: hover, ours: {contains: 'firing_log.md, added, 4 added, 0 removed', index: 0}}
+  - {name: 'point at schedule.md, renamed, 1 added, 1 removed', do: hover, ours: {contains: 'schedule.md, renamed, 1 added, 1 removed', index: 0}}
+  - {name: point at Folder root, do: hover, ours: {name: Folder root}}
+  - {name: 'point at old_flyer.txt, deleted, 0 added, 2', do: hover, ours: {contains: 'old_flyer.txt, deleted, 0 added, 2 removed', index: 0}}
+  - {name: point at Keep, do: hover, ours: {contains: Keep, index: 0}}
+  - {name: point at Revert, do: hover, ours: {contains: Revert, index: 0}}
+  - {name: point at Discard all, do: hover, ours: {name: Discard all}}
+  - {name: point at Apply, do: hover, ours: {contains: Apply, index: 0}}
+  - {name: press Folder classes, do: click, ours: {name: Folder classes}}
+  # changes data, check the order before enabling: - {name: 'press prices.toml, modified, 3 added, 2', do: click, ours: {contains: 'prices.toml, modified, 3 added, 2 removed', index: 0}}
+  # changes data, check the order before enabling: - {name: 'press booking.rs, modified, 3 added, 1 removed', do: click, ours: {contains: 'booking.rs, modified, 3 added, 1 removed', index: 0}}
+  - {name: press Folder kiln, do: click, ours: {name: Folder kiln}}
+  # changes data, check the order before enabling: - {name: 'press firing_log.md, added, 4 added, 0 removed', do: click, ours: {contains: 'firing_log.md, added, 4 added, 0 removed', index: 0}}
+  # changes data, check the order before enabling: - {name: 'press schedule.md, renamed, 1 added, 1 removed', do: click, ours: {contains: 'schedule.md, renamed, 1 added, 1 removed', index: 0}}
+  - {name: press Folder root, do: click, ours: {name: Folder root}}
+  # changes data, check the order before enabling: - {name: 'press old_flyer.txt, deleted, 0 added, 2', do: click, ours: {contains: 'old_flyer.txt, deleted, 0 added, 2 removed', index: 0}}
+  - {name: press Keep, do: click, ours: {contains: Keep, index: 0}}
+  - {name: press Revert, do: click, ours: {contains: Revert, index: 0}}
+  - {name: first Tab stop, do: tabstart}
+  - {name: Tab stop 2, do: key, key: Tab}
+  - {name: Tab stop 3, do: key, key: Tab}
+  - {name: Tab stop 4, do: key, key: Tab}
+  - {name: Tab stop 5, do: key, key: Tab}
+  - {name: Tab stop 6, do: key, key: Tab}
+  - {name: Tab stop 7, do: key, key: Tab}
+  - {name: Tab stop 8, do: key, key: Tab}
+  - {name: Tab stop 9, do: key, key: Tab}
+  - {name: Tab stop 10, do: key, key: Tab}
+  - {name: Tab stop 11, do: key, key: Tab}
+  - {name: Tab stop 12, do: key, key: Tab}
+  - {name: Down moves, do: key, key: Down}
+  - {name: Down again, do: key, key: Down}
+  - {name: Up moves back, do: key, key: Up}
+  - {name: Enter picks, do: key, key: Return}
+  - {name: Escape, do: key, key: Escape}

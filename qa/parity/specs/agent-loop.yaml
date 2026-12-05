@@ -1,0 +1,32 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Parity script: agent loop. The reference has no counterpart, so it is
+# played on our side alone, for its shots, motion, focus and breakpoints.
+# Drafted by scaffold.py --ours-only from our accessibility tree; review before relying on it.
+component: agent-loop
+reference: null
+steps:
+  - {name: 'point at Plan, step 1 of 5, done, Large', do: hover, ours: {name: 'Plan, step 1 of 5, done, Large reasoning, Split the task into 4 changes, 1m 06s, 15K tokens'}}
+  - {name: 'point at Build, step 2 of 5, running, Code', do: hover, ours: {name: 'Build, step 2 of 5, running, Code model, Fixing the Pay button, 3m 12s, 61K tokens, ran 4 times'}}
+  - {name: 'point at QA, step 3 of 5, queued, Vision model', do: hover, ours: {name: 'QA, step 3 of 5, queued, Vision model, 22K tokens'}}
+  - {name: 'point at Review, step 4 of 5, queued, Large', do: hover, ours: {name: 'Review, step 4 of 5, queued, Large reasoning'}}
+  - {name: 'point at Security, step 5 of 5, queued', do: hover, ours: {name: 'Security, step 5 of 5, queued, Dependency and secret scan'}}
+  - {name: 'point at checks failed: QA back to Build, 2 times', do: hover, ours: {name: 'checks failed: QA back to Build, 2 times'}}
+  - {name: 'point at needs a new plan: Review back to Plan', do: hover, ours: {name: 'needs a new plan: Review back to Plan, 0 times'}}
+  - {name: 'point at secret in diff: Security back to Build', do: hover, ours: {name: 'secret in diff: Security back to Build, 1 time'}}
+  - {name: "point at Screenshot, Checkout \xB7 375px, from QA", do: hover, ours: {name: "Screenshot, Checkout \xB7 375px, from QA, failed"}}
+  - {name: 'point at Log, Build log, from Build, passed', do: hover, ours: {name: 'Log, Build log, from Build, passed'}}
+  - {name: 'point at Log, Secret scan, from Security, failed', do: hover, ours: {name: 'Log, Secret scan, from Security, failed'}}
+  - {name: 'point at Draft, step 1 of 3, done, Wrote the', do: hover, ours: {name: 'Draft, step 1 of 3, done, Wrote the reply, 3.2K tokens, ran 2 times'}}
+  - {name: 'press Plan, step 1 of 5, done, Large', do: click, ours: {name: 'Plan, step 1 of 5, done, Large reasoning, Split the task into 4 changes, 1m 06s, 15K tokens'}}
+  # changes data, check the order before enabling: - {name: 'press Build, step 2 of 5, running, Code', do: click, ours: {name: 'Build, step 2 of 5, running, Code model, Fixing the Pay button, 3m 12s, 61K tokens, ran 4 times'}}
+  - {name: 'press QA, step 3 of 5, queued, Vision model', do: click, ours: {name: 'QA, step 3 of 5, queued, Vision model, 22K tokens'}}
+  - {name: 'press Review, step 4 of 5, queued, Large', do: click, ours: {name: 'Review, step 4 of 5, queued, Large reasoning'}}
+  - {name: 'press Security, step 5 of 5, queued', do: click, ours: {name: 'Security, step 5 of 5, queued, Dependency and secret scan'}}
+  - {name: 'press checks failed: QA back to Build, 2 times', do: click, ours: {name: 'checks failed: QA back to Build, 2 times'}}
+  - {name: 'press needs a new plan: Review back to Plan', do: click, ours: {name: 'needs a new plan: Review back to Plan, 0 times'}}
+  - {name: 'press secret in diff: Security back to Build', do: click, ours: {name: 'secret in diff: Security back to Build, 1 time'}}
+  - {name: "press Screenshot, Checkout \xB7 375px, from QA", do: click, ours: {name: "Screenshot, Checkout \xB7 375px, from QA, failed"}}
+  - {name: 'press Log, Build log, from Build, passed', do: click, ours: {name: 'Log, Build log, from Build, passed'}}
+  - {name: first Tab stop, do: tabstart}
+  - {name: Tab stop 2, do: key, key: Tab}

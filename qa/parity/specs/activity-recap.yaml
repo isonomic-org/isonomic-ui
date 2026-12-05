@@ -1,0 +1,17 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Parity script: activity recap. The reference has no counterpart, so it is
+# played on our side alone, for its shots, motion, focus and breakpoints.
+# Drafted by scaffold.py --ours-only from our accessibility tree; review before relying on it.
+component: activity-recap
+reference: null
+steps:
+  - {name: point at Open Approve Friday's supplier run, do: hover, ours: {name: 'Open Approve Friday''s supplier run, $14,822.10'}}
+  - {name: point at Open Reply to Northwind Dental's, do: hover, ours: {name: Open Reply to Northwind Dental's payment plan request}}
+  - {name: point at Open Check two contacts merged as one, do: hover, ours: {name: Open Check two contacts merged as one}}
+  - {name: press Open Approve Friday's supplier run, do: click, ours: {name: 'Open Approve Friday''s supplier run, $14,822.10'}}
+  # changes data, check the order before enabling: - {name: press Open Reply to Northwind Dental's, do: click, ours: {name: Open Reply to Northwind Dental's payment plan request}}
+  - {name: press Open Check two contacts merged as one, do: click, ours: {name: Open Check two contacts merged as one}}
+  - {name: first Tab stop, do: tabstart}
+  - {name: Tab stop 2, do: key, key: Tab}
+  - {name: Tab stop 3, do: key, key: Tab}

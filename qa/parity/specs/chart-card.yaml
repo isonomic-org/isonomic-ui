@@ -1,0 +1,46 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Parity script: chart card against the reference.
+# Drafted by scaffold.py --ours-only from our accessibility tree; review before relying on it.
+# Redraft with scaffold.py --all --redraft once the reference harness is served.
+component: chart-card
+reference: chart-card
+draft: ours-only
+steps:
+  - {name: point at Change season, do: hover, ours: {name: Change season}}
+  - {name: point at Bar chart, do: hover, ours: {name: Bar chart}}
+  - {name: point at Line chart, do: hover, ours: {contains: Line chart, index: 0}}
+  - {name: point at Area chart, do: hover, ours: {name: Area chart}}
+  - {name: point at Donut chart, do: hover, ours: {contains: Donut chart, index: 0}}
+  - {name: 'point at Bread, shown, total 3k', do: hover, ours: {name: 'Bread, shown, total 3k'}}
+  - {name: 'point at Pastry, shown, total 1.6k', do: hover, ours: {name: 'Pastry, shown, total 1.6k'}}
+  - {name: 'point at Coffee, shown, total 860', do: hover, ours: {name: 'Coffee, shown, total 860'}}
+  - {name: 'point at Front, shown, total 720', do: hover, ours: {name: 'Front, shown, total 720'}}
+  - {name: 'point at Side, shown, total 265', do: hover, ours: {name: 'Side, shown, total 265'}}
+  - {name: 'point at Patio, hidden, total 144', do: hover, ours: {name: 'Patio, hidden, total 144'}}
+  - {name: press Change season, do: click, ours: {name: Change season}}
+  - {name: press Bar chart, do: click, ours: {name: Bar chart}}
+  - {name: press Line chart, do: click, ours: {contains: Line chart, index: 0}}
+  - {name: press Area chart, do: click, ours: {name: Area chart}}
+  - {name: press Donut chart, do: click, ours: {contains: Donut chart, index: 0}}
+  - {name: 'press Bread, shown, total 3k', do: click, ours: {name: 'Bread, shown, total 3k'}}
+  - {name: 'press Pastry, shown, total 1.6k', do: click, ours: {name: 'Pastry, shown, total 1.6k'}}
+  - {name: 'press Coffee, shown, total 860', do: click, ours: {name: 'Coffee, shown, total 860'}}
+  - {name: 'press Front, shown, total 720', do: click, ours: {name: 'Front, shown, total 720'}}
+  - {name: 'press Side, shown, total 265', do: click, ours: {name: 'Side, shown, total 265'}}
+  - {name: first Tab stop, do: tabstart}
+  - {name: Tab stop 2, do: key, key: Tab}
+  - {name: Tab stop 3, do: key, key: Tab}
+  - {name: Tab stop 4, do: key, key: Tab}
+  - {name: Tab stop 5, do: key, key: Tab}
+  - {name: Tab stop 6, do: key, key: Tab}
+  - {name: Tab stop 7, do: key, key: Tab}
+  - {name: Tab stop 8, do: key, key: Tab}
+  - {name: Tab stop 9, do: key, key: Tab}
+  - {name: Tab stop 10, do: key, key: Tab}
+  - {name: Tab stop 11, do: key, key: Tab}
+  - {name: Down moves, do: key, key: Down}
+  - {name: Down again, do: key, key: Down}
+  - {name: Up moves back, do: key, key: Up}
+  - {name: Enter picks, do: key, key: Return}
+  - {name: Escape, do: key, key: Escape}

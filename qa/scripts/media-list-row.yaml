@@ -1,0 +1,99 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Media list row: drafted by runner/scaffold_script.py from its module docs and the
+# story's live accessibility tree. One step per stated behaviour the story can show.
+# Stated behaviour, from the docs:
+#   - Media list row: one compact row with a small picture or icon, a title over a quieter line, and an optional control at the end, for lists of files, con
+#   - The title and the line under it each end in an ellipsis when space runs out, and screen readers hear both in full.
+#   - A row can be clicked, can be the picked one, or can be turned off; a clickable row is a Tab stop that Enter or Space opens.
+#   - The compact form drops the second line's spacing for dense lists.
+component: media-list-row
+steps:
+  - name: the story comes to rest after loading
+    check: C8
+    wait: 0.5
+    expect:
+    - alive: true
+    shot: rest
+  - name: pressing March bank statement for the operating account.csv responds (A row can be clicked, can be the picked one, or can be turned off; a clickable r)
+    check: C4
+    click:
+      name: March bank statement for the operating account.csv, 18 KB · added by you, picked
+    expect:
+    - changed: true
+    shot: first-press
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing Receipts Q1.zip, 2.4 MB · 214 receipts responds
+    check: C4
+    click:
+      name: Receipts Q1.zip, 2.4 MB · 214 receipts
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing Bank feed, Read only · synced 4 minutes ago responds
+    check: C4
+    click:
+      name: Bank feed, Read only · synced 4 minutes ago
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing Mail, Drafts only responds
+    check: C4
+    click:
+      name: Mail, Drafts only
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing Remove March bank statement for the operating acco responds
+    check: C4
+    click:
+      name: Remove March bank statement for the operating account.csv
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing Remove Receipts Q1.zip responds
+    check: C4
+    click:
+      name: Remove Receipts Q1.zip
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: Tab reaches the first control
+    check: C6
+    tabstart: true
+    expect:
+    - focused: true
+  - name: put focus on Bank feed, Read only · synced 4 minutes ago
+    check: C6
+    click:
+      name: Bank feed, Read only · synced 4 minutes ago
+  - name: the title and the line under it each end in an ellipsis when space runs out
+    check: C6
+    key: space
+    expect:
+    - changed: true
+    note: 'did not pass when drafted: nothing on screen changed'
+  - name: a clickable row is a Tab stop that Enter or Space opens
+    check: C6
+    key: Return
+    expect:
+    - changed: true
+    note: 'did not pass when drafted: nothing on screen changed'
+  - name: the story still fits at the narrowest supported width
+    check: C7
+    width: 360
+    expect:
+    - alive: true
+    shot: narrow

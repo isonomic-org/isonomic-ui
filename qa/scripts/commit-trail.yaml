@@ -1,0 +1,100 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Commit trail: drafted by runner/scaffold_script.py from its module docs and the
+# story's live accessibility tree. One step per stated behaviour the story can show.
+# Stated behaviour, from the docs:
+#   - Commit trail: one line per commit on a trail, for a branch where people and agents both commit.
+#   - Each row has a marker on the trail, the message (names in backticks show as small chips: a file with the file icon, anything else with the branch icon
+#   - Opening a row shows who wrote it (and with whom), when, the short hash with a copy button, the files and lines it changed, and the rest of the message
+#   - A merge folds the commits it brought in; unfolded, they bend off the trail as small dots.
+#   - A commit still being written turns its marker and says "Committing" until it lands.
+#   - The list is one tab stop: Up and Down move between commits (into an unfolded merge too), Home and End jump, Enter or Space opens a commit or folds a m
+component: commit-trail
+steps:
+  - name: the story comes to rest after loading
+    check: C8
+    wait: 0.5
+    expect:
+    - alive: true
+    shot: rest
+  - name: pressing Scale servings in recipe.rs, by Sous, feature, now responds
+    check: C4
+    click:
+      name: Scale servings in recipe.rs, by Sous, feature, now ago
+    expect:
+    - changed: true
+    shot: first-press
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing Bump version in Cargo.toml, by Teo Varga, release, responds (Each row has a marker on the trail, the message (names in backticks show as smal)
+    check: C4
+    click:
+      name: Bump version in Cargo.toml, by Teo Varga, release, 40m ago
+      index: 0
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing Merge shopping-list into main, by Teo Varga, merge responds (A merge folds the commits it brought in; unfolded, they bend off the trail as sm)
+    check: C4
+    click:
+      name: Merge shopping-list into main, by Teo Varga, merge, 1h ago, 3 commits folded
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing Speed up search over tags, by Ama Boateng, speed,  responds
+    check: C4
+    click:
+      name: Speed up search over tags, by Ama Boateng, speed, 5h ago
+      index: 0
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: Tab reaches the first control
+    check: C6
+    tabstart: true
+    expect:
+    - focused: true
+  - name: put focus on Scale servings in recipe.rs, by Sous, feature, now
+    check: C6
+    click:
+      name: Scale servings in recipe.rs, by Sous, feature, now ago
+  - name: up and Down move between commits (into an unfolded merge too) (Down)
+    check: C6
+    key: Down
+    expect:
+    - changed: true
+  - name: up and Down move between commits (into an unfolded merge too) (Up)
+    check: C6
+    key: Up
+    expect:
+    - changed: true
+  - name: home and End jump
+    check: C6
+    key: Home
+    expect:
+    - changed: true
+    note: 'did not pass when drafted: nothing on screen changed'
+  - name: enter or Space opens a commit or folds a merge
+    check: C6
+    key: Return
+    expect:
+    - changed: true
+  - name: escape closes or folds
+    check: C6
+    key: Escape
+    expect:
+    - changed: true
+    note: 'did not pass when drafted: nothing on screen changed'
+  - name: the story still fits at the narrowest supported width
+    check: C7
+    width: 360
+    expect:
+    - alive: true
+    shot: narrow

@@ -1,0 +1,88 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Artifact panel: drafted by runner/scaffold_script.py from its module docs and the
+# story's live accessibility tree. One step per stated behaviour the story can show.
+# Stated behaviour, from the docs:
+#   - Artifact panel: a generated piece of work shown beside a conversation.
+#   - The header names the artifact, its kind and when the shown version was made, and steps back and forth through the versions.
+#   - Under it, Preview and Source switch between the rendered result and its numbered text, with copy, download, open and close beside them.
+#   - New content slides in from the side it comes from.
+#   - An older version says so under the content, with a way back to the latest or a restore.
+#   - Opt in, every version is listed beside the content with its note and time.
+#   - Keys: the tabs and buttons are ordinary tab stops; the arrow keys step on the version stepper, and [ and ] step from anywhere inside the panel.
+component: artifact-panel
+steps:
+  - name: the story comes to rest after loading
+    check: C8
+    wait: 0.5
+    expect:
+    - alive: true
+    shot: rest
+  - name: pressing Older version responds (The header names the artifact, its kind and when the shown version was made, and)
+    check: C4
+    click:
+      name: Older version
+      index: 0
+    expect:
+    - changed: true
+    shot: first-press
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing Preview responds (Under it, Preview and Source switch between the rendered result and its numbered)
+    check: C4
+    click:
+      name: Preview
+      index: 0
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing Source responds (Under it, Preview and Source switch between the rendered result and its numbered)
+    check: C4
+    click:
+      name: Source
+      index: 0
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing Close Picnic plan responds (Under it, Preview and Source switch between the rendered result and its numbered)
+    check: C4
+    click:
+      name: Close Picnic plan
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: Tab reaches the first control
+    check: C6
+    tabstart: true
+    expect:
+    - focused: true
+  - name: put focus on Preview
+    check: C6
+    click:
+      name: Preview
+      index: 0
+  - name: the arrow keys step on the version stepper (Down)
+    check: C6
+    key: Down
+    expect:
+    - changed: true
+    note: 'did not pass when drafted: nothing on screen changed'
+  - name: the arrow keys step on the version stepper (Up)
+    check: C6
+    key: Up
+    expect:
+    - changed: true
+    note: 'did not pass when drafted: nothing on screen changed'
+  - name: the story still fits at the narrowest supported width
+    check: C7
+    width: 360
+    expect:
+    - alive: true
+    shot: narrow

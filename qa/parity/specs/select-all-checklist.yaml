@@ -1,0 +1,24 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Parity script: select all checklist. The reference has no counterpart, so it is
+# played on our side alone, for its shots, motion, focus and breakpoints.
+# Drafted by scaffold.py --ours-only from our accessibility tree; review before relying on it.
+component: select-all-checklist
+reference: null
+steps:
+  - {name: 'point at Pay on Friday, 3 of 5 ticked', do: hover, ours: {name: 'Pay on Friday, 3 of 5 ticked'}}
+  - {name: 'point at Harbour Supply, invoice 2291', do: hover, ours: {name: 'Harbour Supply, invoice 2291'}}
+  - {name: 'point at Northline Fuel, March', do: hover, ours: {name: 'Northline Fuel, March'}}
+  - {name: 'point at Kestrel Print, 400 flyers', do: hover, ours: {name: 'Kestrel Print, 400 flyers'}}
+  - {name: 'point at Bayview Rent, April', do: hover, ours: {name: 'Bayview Rent, April'}}
+  - {name: 'point at Oak & Iron, disputed', do: hover, ours: {name: 'Oak & Iron, disputed'}}
+  # changes data, check the order before enabling: - {name: 'press Pay on Friday, 3 of 5 ticked', do: click, ours: {name: 'Pay on Friday, 3 of 5 ticked'}}
+  - {name: 'press Harbour Supply, invoice 2291', do: click, ours: {name: 'Harbour Supply, invoice 2291'}}
+  - {name: 'press Northline Fuel, March', do: click, ours: {name: 'Northline Fuel, March'}}
+  - {name: 'press Kestrel Print, 400 flyers', do: click, ours: {name: 'Kestrel Print, 400 flyers'}}
+  - {name: 'press Bayview Rent, April', do: click, ours: {name: 'Bayview Rent, April'}}
+  - {name: 'press Oak & Iron, disputed', do: click, ours: {name: 'Oak & Iron, disputed'}}
+  - {name: first Tab stop, do: tabstart}
+  - {name: Tab stop 2, do: key, key: Tab}
+  - {name: Tab stop 3, do: key, key: Tab}
+  - {name: Tab stop 4, do: key, key: Tab}

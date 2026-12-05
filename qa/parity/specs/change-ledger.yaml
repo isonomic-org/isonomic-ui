@@ -1,0 +1,28 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Parity script: change ledger. The reference has no counterpart, so it is
+# played on our side alone, for its shots, motion, focus and breakpoints.
+# Drafted by scaffold.py --ours-only from our accessibility tree; review before relying on it.
+component: change-ledger
+reference: null
+steps:
+  - {name: 'point at Emailed clients Fee notice, Sent to 38', do: hover, ours: {name: 'Emailed clients Fee notice, Sent to 38 contacts, with the new letter, 10s ago, Mail, can''t be undone'}}
+  - {name: 'point at Drafted invoices April run, 38 drafts', do: hover, ours: {name: 'Drafted invoices April run, 38 drafts at the new retainer, 43s ago, Billing'}}
+  - {name: point at Updated 38 clients Monthly retainers, do: hover, ours: {name: 'Updated 38 clients Monthly retainers, from 340.00 / month to 368.00 / month, 1m ago, Practice'}}
+  - {name: 'point at Updated terms Engagement letter, from', do: hover, ours: {name: 'Updated terms Engagement letter, from Rates from 2025 to Rates from April 2026, 2m ago, Documents'}}
+  - {name: point at Changed hourly rate Bookkeeping, do: hover, ours: {name: 'Changed hourly rate Bookkeeping, standard, from 85.00 / hour to 92.00 / hour, 2m ago, Billing'}}
+  - {name: 'press Emailed clients Fee notice, Sent to 38', do: click, ours: {name: 'Emailed clients Fee notice, Sent to 38 contacts, with the new letter, 10s ago, Mail, can''t be undone'}}
+  - {name: 'press Drafted invoices April run, 38 drafts', do: click, ours: {name: 'Drafted invoices April run, 38 drafts at the new retainer, 43s ago, Billing'}}
+  - {name: press Updated 38 clients Monthly retainers, do: click, ours: {name: 'Updated 38 clients Monthly retainers, from 340.00 / month to 368.00 / month, 1m ago, Practice'}}
+  - {name: 'press Updated terms Engagement letter, from', do: click, ours: {name: 'Updated terms Engagement letter, from Rates from 2025 to Rates from April 2026, 2m ago, Documents'}}
+  - {name: press Changed hourly rate Bookkeeping, do: click, ours: {name: 'Changed hourly rate Bookkeeping, standard, from 85.00 / hour to 92.00 / hour, 2m ago, Billing'}}
+  - {name: first Tab stop, do: tabstart}
+  - {name: Tab stop 2, do: key, key: Tab}
+  - {name: Tab stop 3, do: key, key: Tab}
+  - {name: Tab stop 4, do: key, key: Tab}
+  - {name: Tab stop 5, do: key, key: Tab}
+  - {name: Down moves, do: key, key: Down}
+  - {name: Down again, do: key, key: Down}
+  - {name: Up moves back, do: key, key: Up}
+  - {name: Enter picks, do: key, key: Return}
+  - {name: Escape, do: key, key: Escape}

@@ -1,0 +1,66 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Checked text field: drafted by runner/scaffold_script.py from its module docs and the
+# story's live accessibility tree. One step per stated behaviour the story can show.
+# Stated behaviour, from the docs:
+#   - Checked text field: a single-line field that checks what's typed against simple rules and says what's wrong, without nagging before the person has fin
+#   - Rules cover required, shortest and longest length, and the shape of an email address, web address or digits.
+#   - Checking starts when the person first leaves the field; after that it follows each change, so a fixed mistake clears at once.
+#   - A good value shows a check; a bad one shows the first rule it breaks, in red, under the field.
+component: checked-text-field
+steps:
+  - name: the story comes to rest after loading
+    check: C8
+    wait: 0.5
+    expect:
+    - alive: true
+    shot: rest
+  - name: pressing Save client responds
+    check: C4
+    click:
+      name: Save client
+    expect:
+    - changed: true
+    shot: first-press
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: click into Billing email (required)
+    check: C4
+    click:
+      name: Billing email (required)
+  - name: typing into Billing email (required) shows the text
+    check: C4
+    type: Quarterly
+    expect:
+    - changed: true
+  - name: select and remove what was typed in Billing email (required)
+    check: C4
+    key:
+    - ctrl+a
+    - BackSpace
+  - name: click into Website
+    check: C4
+    click:
+      name: Website
+  - name: typing into Website shows the text
+    check: C4
+    type: Quarterly
+    expect:
+    - changed: true
+  - name: select and remove what was typed in Website
+    check: C4
+    key:
+    - ctrl+a
+    - BackSpace
+  - name: Tab reaches the first control
+    check: C6
+    tabstart: true
+    expect:
+    - focused: true
+  - name: the story still fits at the narrowest supported width
+    check: C7
+    width: 360
+    expect:
+    - alive: true
+    shot: narrow

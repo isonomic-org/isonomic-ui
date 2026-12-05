@@ -1,0 +1,27 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Parity script: folder tree. The reference has no counterpart, so it is
+# played on our side alone, for its shots, motion, focus and breakpoints.
+# Drafted by scaffold.py --ours-only from our accessibility tree; review before relying on it.
+component: folder-tree
+reference: null
+steps:
+  - {name: 'point at Clients, folder, open', do: hover, ours: {name: 'Clients, folder, open'}}
+  - {name: 'point at Harbor Dental, folder, open', do: hover, ours: {name: 'Harbor Dental, folder, open'}}
+  - {name: point at Engagement letter.pdf, do: hover, ours: {name: Engagement letter.pdf}}
+  - {name: 'point at 2026, folder, closed', do: hover, ours: {name: '2026, folder, closed'}}
+  - {name: 'point at Brightline Cafe, folder, closed', do: hover, ours: {name: 'Brightline Cafe, folder, closed'}}
+  - {name: 'point at Templates, folder, closed', do: hover, ours: {name: 'Templates, folder, closed'}}
+  - {name: point at Firm handbook.pdf, do: hover, ours: {name: Firm handbook.pdf}}
+  - {name: 'press Clients, folder, open', do: click, ours: {name: 'Clients, folder, open'}}
+  - {name: 'press Harbor Dental, folder, open', do: click, ours: {name: 'Harbor Dental, folder, open'}}
+  - {name: press Engagement letter.pdf, do: click, ours: {name: Engagement letter.pdf}}
+  - {name: 'press 2026, folder, closed', do: click, ours: {name: '2026, folder, closed'}}
+  - {name: 'press Brightline Cafe, folder, closed', do: click, ours: {name: 'Brightline Cafe, folder, closed'}}
+  - {name: 'press Templates, folder, closed', do: click, ours: {name: 'Templates, folder, closed'}}
+  - {name: press Firm handbook.pdf, do: click, ours: {name: Firm handbook.pdf}}
+  - {name: Down moves, do: key, key: Down}
+  - {name: Down again, do: key, key: Down}
+  - {name: Up moves back, do: key, key: Up}
+  - {name: Enter picks, do: key, key: Return}
+  - {name: Escape, do: key, key: Escape}

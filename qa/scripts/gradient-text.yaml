@@ -1,0 +1,22 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Gradient text: drafted by runner/scaffold_script.py from its module docs and the
+# story's live accessibility tree. One step per stated behaviour the story can show.
+# Stated behaviour, from the docs:
+#   - Gradient text: letters filled with a slow, flowing gradient that sweeps in from the left the first time the text is shown.
+#   - The text is laid out once by StyledText, so it wraps and inherits the parent's font like any other text.
+#   - Its glyphs are then painted through narrow vertical slices, each in the gradient's colour at that point.
+component: gradient-text
+steps:
+  - name: the story comes to rest after loading
+    check: C8
+    wait: 0.5
+    expect:
+    - alive: true
+    shot: rest
+  - name: the story still fits at the narrowest supported width
+    check: C7
+    width: 360
+    expect:
+    - alive: true
+    shot: narrow

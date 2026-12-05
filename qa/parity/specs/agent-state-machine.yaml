@@ -1,0 +1,31 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Parity script: agent state machine. The reference has no counterpart, so it is
+# played on our side alone, for its shots, motion, focus and breakpoints.
+# Drafted by scaffold.py --ours-only from our accessibility tree; review before relying on it.
+component: agent-state-machine
+reference: null
+steps:
+  - {name: 'point at Planning, entered 3 times, 6s here', do: hover, ours: {name: 'Planning, entered 3 times, 6s here. Leads to Calling tool on needs data, Waiting for you on needs approval'}}
+  - {name: 'point at Calling tool, entered 4 times, 19s', do: hover, ours: {name: 'Calling tool, entered 4 times, 19s here. Leads to Calling tool on timeout, retry, Planning on not enough, Writing answer on has enough, Gave up on out of retries'}}
+  - {name: 'point at Waiting for you, current state, waits', do: hover, ours: {name: 'Waiting for you, current state, waits for a person, entered 1 time, 42s here. Leads to Calling tool on approved'}}
+  - {name: 'point at Writing answer, entered 1 time, 8s', do: hover, ours: {name: 'Writing answer, entered 1 time, 8s here. Leads to Done on answered'}}
+  - {name: 'point at Gave up, error', do: hover, ours: {name: 'Gave up, error'}}
+  - {name: 'point at Done, final', do: hover, ours: {name: 'Done, final'}}
+  - {name: 'point at needs data: Planning to Calling tool, 3', do: hover, ours: {name: 'needs data: Planning to Calling tool, 3 times'}}
+  - {name: 'point at timeout, retry: Calling tool again, 1', do: hover, ours: {name: 'timeout, retry: Calling tool again, 1 time'}}
+  - {name: 'point at not enough: Calling tool to Planning, 2', do: hover, ours: {name: 'not enough: Calling tool to Planning, 2 times'}}
+  - {name: 'point at needs approval: Planning to Waiting for', do: hover, ours: {name: 'needs approval: Planning to Waiting for you, 1 time'}}
+  - {name: 'point at approved: Waiting for you to Calling', do: hover, ours: {name: 'approved: Waiting for you to Calling tool'}}
+  - {name: 'point at has enough: Calling tool to Writing', do: hover, ours: {name: 'has enough: Calling tool to Writing answer, 1 time'}}
+  - {name: 'press Planning, entered 3 times, 6s here', do: click, ours: {name: 'Planning, entered 3 times, 6s here. Leads to Calling tool on needs data, Waiting for you on needs approval'}}
+  - {name: 'press Calling tool, entered 4 times, 19s', do: click, ours: {name: 'Calling tool, entered 4 times, 19s here. Leads to Calling tool on timeout, retry, Planning on not enough, Writing answer on has enough, Gave up on out of retries'}}
+  - {name: 'press Waiting for you, current state, waits', do: click, ours: {name: 'Waiting for you, current state, waits for a person, entered 1 time, 42s here. Leads to Calling tool on approved'}}
+  - {name: 'press Writing answer, entered 1 time, 8s', do: click, ours: {name: 'Writing answer, entered 1 time, 8s here. Leads to Done on answered'}}
+  - {name: 'press Gave up, error', do: click, ours: {name: 'Gave up, error'}}
+  - {name: 'press Done, final', do: click, ours: {name: 'Done, final'}}
+  - {name: 'press needs data: Planning to Calling tool, 3', do: click, ours: {name: 'needs data: Planning to Calling tool, 3 times'}}
+  - {name: 'press timeout, retry: Calling tool again, 1', do: click, ours: {name: 'timeout, retry: Calling tool again, 1 time'}}
+  - {name: 'press not enough: Calling tool to Planning, 2', do: click, ours: {name: 'not enough: Calling tool to Planning, 2 times'}}
+  - {name: 'press needs approval: Planning to Waiting for', do: click, ours: {name: 'needs approval: Planning to Waiting for you, 1 time'}}
+  - {name: first Tab stop, do: tabstart}

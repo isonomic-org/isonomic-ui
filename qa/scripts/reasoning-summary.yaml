@@ -1,0 +1,81 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Reasoning summary: drafted by runner/scaffold_script.py from its module docs and the
+# story's live accessibility tree. One step per stated behaviour the story can show.
+# Stated behaviour, from the docs:
+#   - Reasoning summary: how an agent spent its time on one answer, in one small card.
+#   - A bar with a segment per step, the time per kind, the models that took part and the sources it searched.
+component: reasoning-summary
+steps:
+  - name: the story comes to rest after loading
+    check: C8
+    wait: 0.5
+    expect:
+    - alive: true
+    shot: rest
+  - name: pressing Large model, Researching, 4.6s, medium effort responds
+    check: C4
+    click:
+      name: Large model, Researching, 4.6s, medium effort
+    expect:
+    - changed: true
+    shot: first-press
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing Fast model, Analyzing, 2.2s, high effort responds
+    check: C4
+    click:
+      name: Fast model, Analyzing, 2.2s, high effort
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing Code model, Solving, 4.2s, max effort responds
+    check: C4
+    click:
+      name: Code model, Solving, 4.2s, max effort
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing 24 sources responds (A bar with a segment per step, the time per kind, the models that took part and )
+    check: C4
+    click:
+      name: 24 sources
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing 6 steps responds
+    check: C4
+    click:
+      name: 6 steps
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing Large model, Researching, 3.6s, medium effort responds
+    check: C4
+    click:
+      name: Large model, Researching, 3.6s, medium effort
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: Tab reaches the first control
+    check: C6
+    tabstart: true
+    expect:
+    - focused: true
+  - name: the story still fits at the narrowest supported width
+    check: C7
+    width: 360
+    expect:
+    - alive: true
+    shot: narrow

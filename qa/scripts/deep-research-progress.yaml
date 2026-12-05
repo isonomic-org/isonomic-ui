@@ -1,0 +1,114 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Deep research progress: drafted by runner/scaffold_script.py from its module docs and the
+# story's live accessibility tree. One step per stated behaviour the story can show.
+# Stated behaviour, from the docs:
+#   - Deep research progress: an agent researching a question.
+#   - The sources it finds fill a list on the left; the report takes shape section by section on the right.
+#   - While it reads a source a line runs from that source to the section it feeds, with a light running along it.
+#   - When a source is read its mark joins the section's citations.
+#   - A footer adds up sources, citations and words, with a ring for the sections written.
+#   - The source list is one Tab stop: Up and Down move through it and show the source's card, Home and End jump to the ends, Enter or Space keeps the card 
+component: deep-research-progress
+steps:
+  - name: the story comes to rest after loading
+    check: C8
+    wait: 0.5
+    expect:
+    - alive: true
+    shot: rest
+  - name: pressing City transport budget 2026, citydata.test, read responds (When a source is read its mark joins the section's citations)
+    check: C4
+    click:
+      name: City transport budget 2026, citydata.test, read
+      index: 0
+    expect:
+    - changed: true
+    shot: first-press
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing Federal grants for safe streets, transit.test, rea responds (When a source is read its mark joins the section's citations)
+    check: C4
+    click:
+      name: Federal grants for safe streets, transit.test, read
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing What a mile of lane costs, streetlab.test, read responds (When a source is read its mark joins the section's citations)
+    check: C4
+    click:
+      name: What a mile of lane costs, streetlab.test, read
+      index: 0
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing Ten hacks to fund anything, blogspot.test, skipped responds
+    check: C4
+    click:
+      name: Ten hacks to fund anything, blogspot.test, skipped
+      index: 0
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing Riders after the new lanes, mobility.test, read responds (When a source is read its mark joins the section's citations)
+    check: C4
+    click:
+      name: Riders after the new lanes, mobility.test, read
+      index: 0
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing Sales on streets with lanes, localbiz.test, read responds (While it reads a source a line runs from that source to the section it feeds, wi)
+    check: C4
+    click:
+      name: Sales on streets with lanes, localbiz.test, read
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: Tab reaches the first control
+    check: C6
+    tabstart: true
+    expect:
+    - focused: true
+  - name: put focus on City transport budget 2026, citydata.test, read
+    check: C6
+    click:
+      name: City transport budget 2026, citydata.test, read
+      index: 0
+  - name: up and Down move through it and show the source's card (Down)
+    check: C6
+    key: Down
+    expect:
+    - changed: true
+  - name: up and Down move through it and show the source's card (Up)
+    check: C6
+    key: Up
+    expect:
+    - changed: true
+  - name: home and End jump to the ends
+    check: C6
+    key: Home
+    expect:
+    - changed: true
+  - name: enter or Space keeps the card open and Escape closes it
+    check: C6
+    key: Return
+    expect:
+    - changed: true
+  - name: the story still fits at the narrowest supported width
+    check: C7
+    width: 360
+    expect:
+    - alive: true
+    shot: narrow

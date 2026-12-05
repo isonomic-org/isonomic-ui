@@ -1,0 +1,32 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Parity script: diverging bars against the reference.
+# Drafted by scaffold.py --ours-only from our accessibility tree; review before relying on it.
+# Redraft with scaffold.py --all --redraft once the reference harness is served.
+component: diverging-bars
+reference: diverging-bars
+draft: ours-only
+steps:
+  - {name: 'point at Wheat, shown', do: hover, ours: {name: 'Wheat, shown'}}
+  - {name: 'point at Rye, shown', do: hover, ours: {name: 'Rye, shown'}}
+  - {name: 'point at Rolls, shown', do: hover, ours: {name: 'Rolls, shown'}}
+  - {name: 'point at Unsold, shown', do: hover, ours: {name: 'Unsold, shown'}}
+  - {name: point at Other month, do: hover, ours: {name: Other month}}
+  - {name: 'point at Deck oven, shown', do: hover, ours: {name: 'Deck oven, shown'}}
+  - {name: 'point at Rack oven, shown', do: hover, ours: {name: 'Rack oven, shown'}}
+  - {name: 'press Wheat, shown', do: click, ours: {name: 'Wheat, shown'}}
+  - {name: 'press Rye, shown', do: click, ours: {name: 'Rye, shown'}}
+  - {name: 'press Rolls, shown', do: click, ours: {name: 'Rolls, shown'}}
+  - {name: 'press Unsold, shown', do: click, ours: {name: 'Unsold, shown'}}
+  - {name: press Other month, do: click, ours: {name: Other month}}
+  - {name: 'press Deck oven, shown', do: click, ours: {name: 'Deck oven, shown'}}
+  - {name: 'press Rack oven, shown', do: click, ours: {name: 'Rack oven, shown'}}
+  - {name: first Tab stop, do: tabstart}
+  - {name: Tab stop 2, do: key, key: Tab}
+  - {name: Tab stop 3, do: key, key: Tab}
+  - {name: Tab stop 4, do: key, key: Tab}
+  - {name: Tab stop 5, do: key, key: Tab}
+  - {name: Tab stop 6, do: key, key: Tab}
+  - {name: Tab stop 7, do: key, key: Tab}
+  - {name: Tab stop 8, do: key, key: Tab}
+  - {name: Tab stop 9, do: key, key: Tab}

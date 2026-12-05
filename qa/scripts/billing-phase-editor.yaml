@@ -1,0 +1,120 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Billing phase editor: drafted by runner/scaffold_script.py from its module docs and the
+# story's live accessibility tree. One step per stated behaviour the story can show.
+# Stated behaviour, from the docs:
+#   - Billing phase editor: the phases of a contract, each with its dates, line items, discount and minimum.
+#   - Each phase is a card: when it starts and for how many months, the line items with quantity and unit price, a percentage discount and a monthly minimum
+#   - Totals update as values change: per month, per phase and for the whole contract.
+#   - An amount that does not read as money is marked, and the totals keep its last good value until it does.
+#   - The editor reports every change with the whole plan, so its owner can keep it, check it or save it.
+component: billing-phase-editor
+steps:
+  - name: the story comes to rest after loading
+    check: C8
+    wait: 0.5
+    expect:
+    - alive: true
+    shot: rest
+  - name: 'pressing Less months responds (Each phase is a card: when it starts and for how many months, the line items wit)'
+    check: C4
+    click:
+      name: Less months
+      index: 0
+    expect:
+    - changed: true
+    shot: first-press
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: 'pressing More months responds (Each phase is a card: when it starts and for how many months, the line items wit)'
+    check: C4
+    click:
+      name: More months
+      index: 0
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: 'pressing Less quantity responds (Each phase is a card: when it starts and for how many months, the line items wit)'
+    check: C4
+    click:
+      name: Less quantity
+      index: 0
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: 'pressing More quantity responds (Each phase is a card: when it starts and for how many months, the line items wit)'
+    check: C4
+    click:
+      name: More quantity
+      index: 0
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: 'pressing Less quantity responds (Each phase is a card: when it starts and for how many months, the line items wit)'
+    check: C4
+    click:
+      name: Less quantity
+      index: 0
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: 'pressing More quantity responds (Each phase is a card: when it starts and for how many months, the line items wit)'
+    check: C4
+    click:
+      name: More quantity
+      index: 0
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: click into YYYY-MM-DD
+    check: C4
+    click:
+      name: YYYY-MM-DD
+      index: 0
+  - name: typing into YYYY-MM-DD shows the text
+    check: C4
+    type: Quarterly
+    expect:
+    - changed: true
+  - name: select and remove what was typed in YYYY-MM-DD
+    check: C4
+    key:
+    - ctrl+a
+    - BackSpace
+  - name: click into What it is
+    check: C4
+    click:
+      name: What it is
+      index: 0
+  - name: typing into What it is shows the text
+    check: C4
+    type: Quarterly
+    expect:
+    - changed: true
+  - name: select and remove what was typed in What it is
+    check: C4
+    key:
+    - ctrl+a
+    - BackSpace
+  - name: Tab reaches the first control
+    check: C6
+    tabstart: true
+    expect:
+    - focused: true
+  - name: the story still fits at the narrowest supported width
+    check: C7
+    width: 360
+    expect:
+    - alive: true
+    shot: narrow

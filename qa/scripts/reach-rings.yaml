@@ -1,0 +1,39 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Reach rings: drafted by runner/scaffold_script.py from its module docs and the
+# story's live accessibility tree. One step per stated behaviour the story can show.
+# Stated behaviour, from the docs:
+#   - Reach rings: what one thing can reach, hop by hop, as rings round it.
+#   - The thing measured from sits in the middle.
+#   - Whatever it reaches directly sits on the first ring, whatever those reach on the next, each fanned out round the node it is reached through.
+#   - Affected nodes carry a ring in the danger colour and their path is traced in it back to the middle, so the size of the damage reads at a glance.
+#   - Pointing at a node, or stepping with the arrow keys, lights its path and names it.
+component: reach-rings
+steps:
+  - name: the story comes to rest after loading
+    check: C8
+    wait: 0.5
+    expect:
+    - alive: true
+    shot: rest
+  - name: Tab reaches the first control
+    check: C6
+    tabstart: true
+    expect:
+    - focused: true
+  - name: stepping with the arrow keys (Down)
+    check: C6
+    key: Down
+    expect:
+    - changed: true
+  - name: stepping with the arrow keys (Up)
+    check: C6
+    key: Up
+    expect:
+    - changed: true
+  - name: the story still fits at the narrowest supported width
+    check: C7
+    width: 360
+    expect:
+    - alive: true
+    shot: narrow

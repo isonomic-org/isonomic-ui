@@ -1,0 +1,86 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Agent timeline lanes: drafted by runner/scaffold_script.py from its module docs and the
+# story's live accessibility tree. One step per stated behaviour the story can show.
+# Stated behaviour, from the docs:
+#   - Agent timeline lanes: one lane per assistant, with its tasks as blocks, the handoffs between lanes and the decisions taken.
+#   - Time runs left to right with minute ticks.
+#   - Each assistant's tasks are blocks along its lane, coloured by how they ended.
+#   - A handoff is an arrow from one lane down or up to another at the moment work changed hands, and a decision is a square mark on the lane that took it.
+#   - A line marks now.
+#   - Selecting a block or a decision names it underneath.
+component: agent-timeline-lanes
+steps:
+  - name: the story comes to rest after loading
+    check: C8
+    wait: 0.5
+    expect:
+    - alive: true
+    shot: rest
+  - name: pressing Plan the close, 0:00 to 1:10 responds
+    check: C4
+    click:
+      name: Plan the close, 0:00 to 1:10
+    expect:
+    - changed: true
+    shot: first-press
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing Draft the close note, 11:40 to now responds
+    check: C4
+    click:
+      name: Draft the close note, 11:40 to now
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: 'pressing Decision at 0:40: Cards first, then bank responds (A handoff is an arrow from one lane down or up to another at the moment work cha)'
+    check: C4
+    click:
+      name: 'Decision at 0:40: Cards first, then bank'
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing Match the bank lines, 1:20 to 5:00 responds
+    check: C4
+    click:
+      name: Match the bank lines, 1:20 to 5:00
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing Decide where to post, 10:20 to now responds
+    check: C4
+    click:
+      name: Decide where to post, 10:20 to now
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: 'pressing Decision at 11:00: Ask Maya before posting to Apri responds (A handoff is an arrow from one lane down or up to another at the moment work cha)'
+    check: C4
+    click:
+      name: 'Decision at 11:00: Ask Maya before posting to April'
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: a handoff is an arrow from one lane down or up to another at the moment work changed hands
+    check: C6
+    key: Down
+    expect:
+    - changed: true
+    note: 'did not pass when drafted: nothing on screen changed'
+  - name: the story still fits at the narrowest supported width
+    check: C7
+    width: 360
+    expect:
+    - alive: true
+    shot: narrow

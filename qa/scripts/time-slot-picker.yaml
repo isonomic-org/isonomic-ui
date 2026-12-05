@@ -1,0 +1,71 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Time slot picker: drafted by runner/scaffold_script.py from its module docs and the
+# story's live accessibility tree. One step per stated behaviour the story can show.
+# Stated behaviour, from the docs:
+#   - Time slot picker: picks a start time from slots at a set step within working hours, greys out booked slots, and writes times the 12- or 24-hour way.
+#   - The field shows the picked time, and the end time too when a length is set, such as "9:30 – 10:00 am".
+#   - Its menu lists every slot from the first to the last and ticks the picked one; booked slots show but can't be picked.
+#   - Given days, it opens up into a panel instead: a strip of days with how many slots are free on each, the free slots of the chosen day as a grid, a time
+#   - Every part is a button, so Tab reaches it and Enter or Space presses it.
+component: time-slot-picker
+steps:
+  - name: the story comes to rest after loading
+    check: C8
+    wait: 0.5
+    expect:
+    - alive: true
+    shot: rest
+  - name: 'pressing Monday 17 November, 10 free slots responds (Time slot picker: picks a start time from slots at a set step within working hou)'
+    check: C4
+    click:
+      name: Monday 17 November, 10 free slots
+    expect:
+    - changed: true
+    shot: first-press
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: 'pressing Thursday 20 November, 12 free slots responds (Time slot picker: picks a start time from slots at a set step within working hou)'
+    check: C4
+    click:
+      name: Thursday 20 November, 12 free slots
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: 'pressing Friday 21 November, 10 free slots responds (Time slot picker: picks a start time from slots at a set step within working hou)'
+    check: C4
+    click:
+      name: Friday 21 November, 10 free slots
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: 'pressing 9:30 – 10:00 am, free responds (Given days, it opens up into a panel instead: a strip of days with how many slot)'
+    check: C4
+    click:
+      name: 9:30 – 10:00 am, free
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: Tab reaches the first control
+    check: C6
+    tabstart: true
+    expect:
+    - focused: true
+  - name: so Tab reaches it and Enter or Space presses it
+    check: C6
+    key: Return
+    expect:
+    - changed: true
+  - name: the story still fits at the narrowest supported width
+    check: C7
+    width: 360
+    expect:
+    - alive: true
+    shot: narrow

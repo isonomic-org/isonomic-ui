@@ -1,0 +1,28 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Explained tooltip: drafted by runner/scaffold_script.py from its module docs and the
+# story's live accessibility tree. One step per stated behaviour the story can show.
+# Stated behaviour, from the docs:
+#   - Explained tooltip: a hover note on any element with a title, a line or two of explanation and its keyboard shortcut, or the reason a control is off.
+#   - Wrap a control and give it a title; add a body for what it does and a shortcut to show as key caps.
+#   - When the control is turned off, pass the reason instead and the note leads with it, so people learn why rather than guessing.
+#   - Long notes wrap at a readable width.
+component: explained-tooltip
+steps:
+  - name: the story comes to rest after loading
+    check: C8
+    wait: 0.5
+    expect:
+    - alive: true
+    shot: rest
+  - name: Tab reaches the first control
+    check: C6
+    tabstart: true
+    expect:
+    - focused: true
+  - name: the story still fits at the narrowest supported width
+    check: C7
+    width: 360
+    expect:
+    - alive: true
+    shot: narrow

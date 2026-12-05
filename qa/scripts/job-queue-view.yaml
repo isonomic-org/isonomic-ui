@@ -1,0 +1,83 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Job queue view: drafted by runner/scaffold_script.py from its module docs and the
+# story's live accessibility tree. One step per stated behaviour the story can show.
+# Stated behaviour, from the docs:
+#   - Job queue view: the work waiting, the workers taking it, and how deep the backlog has run.
+#   - The top row shows each worker slot: busy with a job and its progress, free, or off.
+#   - Below, the waiting jobs in the order they'll be taken, each with how long it has waited, a button to move it to the front and one to cancel it.
+#   - A small chart shows the backlog's depth over the last samples the owner passes in, against the number of workers.
+component: job-queue-view
+steps:
+  - name: the story comes to rest after loading
+    check: C8
+    wait: 0.5
+    expect:
+    - alive: true
+    shot: rest
+  - name: pressing Move Match the savings account to the front responds (Below, the waiting jobs in the order they'll be taken, each with how long it has)
+    check: C4
+    click:
+      name: Move Match the savings account to the front
+    expect:
+    - changed: true
+    shot: first-press
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing Cancel Match the savings account responds (Below, the waiting jobs in the order they'll be taken, each with how long it has)
+    check: C4
+    click:
+      name: Cancel Match the savings account
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing Move Draft reminders for 7 overdue invoices to the responds (Below, the waiting jobs in the order they'll be taken, each with how long it has)
+    check: C4
+    click:
+      name: Move Draft reminders for 7 overdue invoices to the front
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing Cancel Draft reminders for 7 overdue invoices responds (Below, the waiting jobs in the order they'll be taken, each with how long it has)
+    check: C4
+    click:
+      name: Cancel Draft reminders for 7 overdue invoices
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing Move File 43 receipts from the inbox to the front responds (Below, the waiting jobs in the order they'll be taken, each with how long it has)
+    check: C4
+    click:
+      name: Move File 43 receipts from the inbox to the front
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing Cancel File 43 receipts from the inbox responds (Below, the waiting jobs in the order they'll be taken, each with how long it has)
+    check: C4
+    click:
+      name: Cancel File 43 receipts from the inbox
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: Tab reaches the first control
+    check: C6
+    tabstart: true
+    expect:
+    - focused: true
+  - name: the story still fits at the narrowest supported width
+    check: C7
+    width: 360
+    expect:
+    - alive: true
+    shot: narrow

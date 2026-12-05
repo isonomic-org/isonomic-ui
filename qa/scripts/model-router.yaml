@@ -1,0 +1,91 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Model router: drafted by runner/scaffold_script.py from its module docs and the
+# story's live accessibility tree. One step per stated behaviour the story can show.
+# Stated behaviour, from the docs:
+#   - Model router: how a gateway splits its traffic across models.
+#   - A flow runs from the gateway on the left into one line per model, each as wide as that model's share, with streaks of light travelling along it as oft
+#   - A strategy switch on top (cheaper, balanced, stronger, or whatever the owner names) changes the split; every line, share bar and the blended price per
+#   - Under the flow, a table carries the numbers, and a fallback rule names the model that takes over when another fails.
+#   - The footer says whether the policy on screen is live, has unsaved changes or is deploying, and offers Revert and Deploy.
+#   - The flow is decoration: the table, the switch and the footer carry every number and state in words.
+component: model-router
+steps:
+  - name: the story comes to rest after loading
+    check: C8
+    wait: 0.5
+    expect:
+    - alive: true
+    shot: rest
+  - name: pressing Cost responds
+    check: C4
+    click:
+      name: Cost
+      index: 0
+    expect:
+    - changed: true
+    shot: first-press
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing Balanced responds (A strategy switch on top (cheaper, balanced, stronger, or whatever the owner nam)
+    check: C4
+    click:
+      name: Balanced
+      index: 0
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing Quality responds
+    check: C4
+    click:
+      name: Quality
+      index: 0
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing Fallback responds (Under the flow, a table carries the numbers, and a fallback rule names the model)
+    check: C4
+    click:
+      name: Fallback
+      index: 0
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing Cost responds
+    check: C4
+    click:
+      name: Cost
+      index: 0
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing Balanced responds (A strategy switch on top (cheaper, balanced, stronger, or whatever the owner nam)
+    check: C4
+    click:
+      name: Balanced
+      index: 0
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: Tab reaches the first control
+    check: C6
+    tabstart: true
+    expect:
+    - focused: true
+  - name: the story still fits at the narrowest supported width
+    check: C7
+    width: 360
+    expect:
+    - alive: true
+    shot: narrow

@@ -1,0 +1,17 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Parity script: reasoning steps panel. The reference has no counterpart, so it is
+# played on our side alone, for its shots, motion, focus and breakpoints.
+# Drafted by scaffold.py --ours-only from our accessibility tree; review before relying on it.
+component: reasoning-steps-panel
+reference: null
+steps:
+  - {name: point at Took 5s, do: hover, ours: {name: Took 5s}}
+  - {name: point at Show 2 more sources, do: hover, ours: {name: Show 2 more sources}}
+  - {name: point at Took 1s, do: hover, ours: {name: Took 1s}}
+  - {name: press Took 5s, do: click, ours: {name: Took 5s}}
+  - {name: press Show 2 more sources, do: click, ours: {name: Show 2 more sources}}
+  - {name: press Took 1s, do: click, ours: {name: Took 1s}}
+  - {name: first Tab stop, do: tabstart}
+  - {name: Tab stop 2, do: key, key: Tab}
+  - {name: Tab stop 3, do: key, key: Tab}

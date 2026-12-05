@@ -1,0 +1,48 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Parity script: due date picker against the reference.
+# Drafted by scaffold.py --ours-only from our accessibility tree; review before relying on it.
+# Redraft with scaffold.py --all --redraft once the reference harness is served.
+component: due-date-picker
+reference: date-field
+draft: ours-only
+steps:
+  - {name: point at Today, do: hover, ours: {contains: Today, index: 0}}
+  - {name: point at In a week, do: hover, ours: {contains: In a week, index: 0}}
+  - {name: point at In 30 days, do: hover, ours: {contains: In 30 days, index: 0}}
+  - {name: point at End of month, do: hover, ours: {contains: End of month, index: 0}}
+  - {name: point at Previous month, do: hover, ours: {contains: Previous month, index: 0}}
+  - {name: point at Next month, do: hover, ours: {contains: Next month, index: 0}}
+  - {name: point at Mon 27 April 2026, do: hover, ours: {contains: Mon 27 April 2026, index: 0}}
+  - {name: point at Tue 28 April 2026, do: hover, ours: {contains: Tue 28 April 2026, index: 0}}
+  - {name: point at Wed 29 April 2026, do: hover, ours: {contains: Wed 29 April 2026, index: 0}}
+  - {name: point at Thu 30 April 2026, do: hover, ours: {contains: Thu 30 April 2026, index: 0}}
+  - {name: point at Fri 1 May 2026, do: hover, ours: {contains: Fri 1 May 2026, index: 0}}
+  - {name: 'point at Sat 2 May 2026, not available', do: hover, ours: {name: 'Sat 2 May 2026, not available'}}
+  - {name: press Today, do: click, ours: {contains: Today, index: 0}}
+  - {name: press In a week, do: click, ours: {contains: In a week, index: 0}}
+  - {name: press In 30 days, do: click, ours: {contains: In 30 days, index: 0}}
+  - {name: press End of month, do: click, ours: {contains: End of month, index: 0}}
+  - {name: press Previous month, do: click, ours: {contains: Previous month, index: 0}}
+  - {name: press Next month, do: click, ours: {contains: Next month, index: 0}}
+  - {name: press Mon 27 April 2026, do: click, ours: {contains: Mon 27 April 2026, index: 0}}
+  - {name: press Tue 28 April 2026, do: click, ours: {contains: Tue 28 April 2026, index: 0}}
+  - {name: press Wed 29 April 2026, do: click, ours: {contains: Wed 29 April 2026, index: 0}}
+  - {name: press Thu 30 April 2026, do: click, ours: {contains: Thu 30 April 2026, index: 0}}
+  - {name: first Tab stop, do: tabstart}
+  - {name: Tab stop 2, do: key, key: Tab}
+  - {name: Tab stop 3, do: key, key: Tab}
+  - {name: Tab stop 4, do: key, key: Tab}
+  - {name: Tab stop 5, do: key, key: Tab}
+  - {name: Tab stop 6, do: key, key: Tab}
+  - {name: Tab stop 7, do: key, key: Tab}
+  - {name: Tab stop 8, do: key, key: Tab}
+  - {name: Tab stop 9, do: key, key: Tab}
+  - {name: Tab stop 10, do: key, key: Tab}
+  - {name: Tab stop 11, do: key, key: Tab}
+  - {name: Tab stop 12, do: key, key: Tab}
+  - {name: Down moves, do: key, key: Down}
+  - {name: Down again, do: key, key: Down}
+  - {name: Up moves back, do: key, key: Up}
+  - {name: Enter picks, do: key, key: Return}
+  - {name: Escape, do: key, key: Escape}

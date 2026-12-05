@@ -1,0 +1,43 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Parity script: base layout direction. The reference has no counterpart, so it is
+# played on our side alone, for its shots, motion, focus and breakpoints.
+# Drafted by scaffold.py --ours-only from our accessibility tree; review before relying on it.
+component: base-layout-direction
+reference: null
+steps:
+  - {name: point at Switch to Right to Left, do: hover, ours: {name: Switch to Right to Left}}
+  - {name: "point at \u0627\u0644\u062D\u0633\u0627\u0628", do: hover, ours: {name: "\u0627\u0644\u062D\u0633\u0627\u0628"}}
+  - {name: "point at \u0627\u0644\u0645\u0644\u0641 \u0627\u0644\u0634\u062E\u0635\u064A", do: hover, ours: {name: "\u0627\u0644\u0645\u0644\u0641 \u0627\u0644\u0634\u062E\u0635\u064A"}}
+  - {name: "point at \u0627\u0644\u0625\u0639\u062F\u0627\u062F\u0627\u062A", do: hover, ours: {name: "\u0627\u0644\u0625\u0639\u062F\u0627\u062F\u0627\u062A"}}
+  - {name: "point at \u0627\u0644\u0627\u0633\u0645 \u0627\u0644\u0643\u0627\u0645\u0644", do: hover, ours: {name: "\u0627\u0644\u0627\u0633\u0645 \u0627\u0644\u0643\u0627\u0645\u0644"}}
+  - {name: "point at \u0628\u062D\u062B\u2026", do: hover, ours: {name: "\u0628\u062D\u062B\u2026"}}
+  - {name: point at Notifications, do: hover, ours: {name: Notifications}}
+  - {name: "point at \u062A\u0630\u0643\u0631\u0646\u064A", do: hover, ours: {name: "\u062A\u0630\u0643\u0631\u0646\u064A"}}
+  - {name: "point at \u062D\u0641\u0638", do: hover, ours: {name: "\u062D\u0641\u0638"}}
+  - {name: "point at \u0625\u0644\u063A\u0627\u0621", do: hover, ours: {name: "\u0625\u0644\u063A\u0627\u0621"}}
+  - {name: "point at \u0627\u0644\u062A\u0627\u0644\u064A", do: hover, ours: {name: "\u0627\u0644\u062A\u0627\u0644\u064A"}}
+  - {name: press Switch to Right to Left, do: click, ours: {name: Switch to Right to Left}}
+  - {name: "press \u0627\u0644\u062D\u0633\u0627\u0628", do: click, ours: {name: "\u0627\u0644\u062D\u0633\u0627\u0628"}}
+  - {name: "press \u0627\u0644\u0645\u0644\u0641 \u0627\u0644\u0634\u062E\u0635\u064A", do: click, ours: {name: "\u0627\u0644\u0645\u0644\u0641 \u0627\u0644\u0634\u062E\u0635\u064A"}}
+  - {name: "press \u0627\u0644\u0625\u0639\u062F\u0627\u062F\u0627\u062A", do: click, ours: {name: "\u0627\u0644\u0625\u0639\u062F\u0627\u062F\u0627\u062A"}}
+  - {name: press Notifications, do: click, ours: {name: Notifications}}
+  - {name: "press \u062A\u0630\u0643\u0631\u0646\u064A", do: click, ours: {name: "\u062A\u0630\u0643\u0631\u0646\u064A"}}
+  - {name: "press \u062D\u0641\u0638", do: click, ours: {name: "\u062D\u0641\u0638"}}
+  - {name: "press \u0625\u0644\u063A\u0627\u0621", do: click, ours: {name: "\u0625\u0644\u063A\u0627\u0621"}}
+  - {name: "press \u0627\u0644\u062A\u0627\u0644\u064A", do: click, ours: {name: "\u0627\u0644\u062A\u0627\u0644\u064A"}}
+  - {name: first Tab stop, do: tabstart}
+  - {name: Tab stop 2, do: key, key: Tab}
+  - {name: Tab stop 3, do: key, key: Tab}
+  - {name: Tab stop 4, do: key, key: Tab}
+  - {name: Tab stop 5, do: key, key: Tab}
+  - {name: Tab stop 6, do: key, key: Tab}
+  - {name: Tab stop 7, do: key, key: Tab}
+  - {name: Tab stop 8, do: key, key: Tab}
+  - {name: Tab stop 9, do: key, key: Tab}
+  - {name: Tab stop 10, do: key, key: Tab}
+  - {name: Down moves, do: key, key: Down}
+  - {name: Down again, do: key, key: Down}
+  - {name: Up moves back, do: key, key: Up}
+  - {name: Enter picks, do: key, key: Return}
+  - {name: Escape, do: key, key: Escape}

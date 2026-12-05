@@ -1,0 +1,75 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Toggle button set: drafted by runner/scaffold_script.py from its module docs and the
+# story's live accessibility tree. One step per stated behaviour the story can show.
+# Stated behaviour, from the docs:
+#   - Toggle button set: a row of buttons that each stay pressed or not, where either any number or at most one can be pressed at a time.
+#   - In Many mode each button flips on its own, like bold and italic.
+#   - In One mode pressing a button releases the others, and pressing the pressed one releases it unless the set must keep one pressed.
+#   - Buttons can be icons with a label for screen readers, or text.
+component: toggle-button-set
+steps:
+  - name: the story comes to rest after loading
+    check: C8
+    wait: 0.5
+    expect:
+    - alive: true
+    shot: rest
+  - name: pressing Date, on responds
+    check: C4
+    click:
+      name: Date, on
+    expect:
+    - changed: true
+    shot: first-press
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing Category, off responds
+    check: C4
+    click:
+      name: Category, off
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing Memo, off responds
+    check: C4
+    click:
+      name: Memo, off
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing Smallest first, off responds
+    check: C4
+    click:
+      name: Smallest first, off
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing List, on responds
+    check: C4
+    click:
+      name: List, on
+    expect:
+    - changed: true
+    note: 'did not pass when drafted: nothing on screen changed'
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: Tab reaches the first control
+    check: C6
+    tabstart: true
+    expect:
+    - focused: true
+  - name: the story still fits at the narrowest supported width
+    check: C7
+    width: 360
+    expect:
+    - alive: true
+    shot: narrow

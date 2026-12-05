@@ -1,0 +1,42 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Parity script: guardrail funnel. The reference has no counterpart, so it is
+# played on our side alone, for its shots, motion, focus and breakpoints.
+# Drafted by scaffold.py --ours-only from our accessibility tree; review before relying on it.
+component: guardrail-funnel
+reference: null
+steps:
+  - {name: point at 1h, do: hover, ours: {name: 1h}}
+  - {name: point at 24h, do: hover, ours: {contains: 24h, index: 0}}
+  - {name: point at 7d, do: hover, ours: {contains: 7d, index: 0}}
+  - {name: 'point at Requests, 18,240 through', do: hover, ours: {name: 'Requests, 18,240 through'}}
+  - {name: 'point at Input check, checks injection, abuse', do: hover, ours: {name: 'Input check, checks injection, abuse, 17,610 through, 630 blocked, 3.5% of all'}}
+  - {name: 'point at PII redacted, checks cards, emails', do: hover, ours: {name: 'PII redacted, checks cards, emails, phones, 17,610 through, 1,540 redacted, 8.4% of all'}}
+  - {name: 'point at Tool call allowed, checks refunds', do: hover, ours: {name: 'Tool call allowed, checks refunds, account changes, 17,220 through, 390 denied, 2.1% of all'}}
+  - {name: 'point at Output check, checks policy, tone', do: hover, ours: {name: 'Output check, checks policy, tone, 16,980 through, 240 rejected, 1.3% of all'}}
+  - {name: 'point at Delivered, 16,980 through', do: hover, ours: {name: 'Delivered, 16,980 through'}}
+  - {name: 'point at Requests, 2,310 through', do: hover, ours: {name: 'Requests, 2,310 through'}}
+  - {name: 'point at Input check, 2,302 through, 8 blocked', do: hover, ours: {name: 'Input check, 2,302 through, 8 blocked, 0.3% of all'}}
+  - {name: 'point at Output check, 2,299 through, 3', do: hover, ours: {name: 'Output check, 2,299 through, 3 rejected, 0.1% of all'}}
+  - {name: press 1h, do: click, ours: {name: 1h}}
+  - {name: press 24h, do: click, ours: {contains: 24h, index: 0}}
+  - {name: press 7d, do: click, ours: {contains: 7d, index: 0}}
+  - {name: 'press Requests, 18,240 through', do: click, ours: {name: 'Requests, 18,240 through'}}
+  - {name: 'press Input check, checks injection, abuse', do: click, ours: {name: 'Input check, checks injection, abuse, 17,610 through, 630 blocked, 3.5% of all'}}
+  - {name: 'press PII redacted, checks cards, emails', do: click, ours: {name: 'PII redacted, checks cards, emails, phones, 17,610 through, 1,540 redacted, 8.4% of all'}}
+  - {name: 'press Tool call allowed, checks refunds', do: click, ours: {name: 'Tool call allowed, checks refunds, account changes, 17,220 through, 390 denied, 2.1% of all'}}
+  - {name: 'press Output check, checks policy, tone', do: click, ours: {name: 'Output check, checks policy, tone, 16,980 through, 240 rejected, 1.3% of all'}}
+  - {name: 'press Delivered, 16,980 through', do: click, ours: {name: 'Delivered, 16,980 through'}}
+  - {name: 'press Requests, 2,310 through', do: click, ours: {name: 'Requests, 2,310 through'}}
+  - {name: first Tab stop, do: tabstart}
+  - {name: Tab stop 2, do: key, key: Tab}
+  - {name: Tab stop 3, do: key, key: Tab}
+  - {name: Tab stop 4, do: key, key: Tab}
+  - {name: Tab stop 5, do: key, key: Tab}
+  - {name: Tab stop 6, do: key, key: Tab}
+  - {name: Tab stop 7, do: key, key: Tab}
+  - {name: Down moves, do: key, key: Down}
+  - {name: Down again, do: key, key: Down}
+  - {name: Up moves back, do: key, key: Up}
+  - {name: Enter picks, do: key, key: Return}
+  - {name: Escape, do: key, key: Escape}

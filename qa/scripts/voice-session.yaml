@@ -1,0 +1,83 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Voice session: drafted by runner/scaffold_script.py from its module docs and the
+# story's live accessibility tree. One step per stated behaviour the story can show.
+# Stated behaviour, from the docs:
+#   - Voice session: a live spoken conversation, with a meter per speaker and a transcript that writes itself a word at a time.
+#   - Each speaker has a row of level bars that rise with their voice and fall back to dots in silence.
+#   - Hand the session a [SpeechState] with [VoiceSession::listen] and the first speaker (you) is the microphone: its bars become the speech module's own wa
+#   - The transcript shows each turn up to the words that have arrived, each new word fading in.
+#   - When you talk over the other speaker the session shows the interruption: a notice, your row marked as talking over, and their turn cut where it stoppe
+#   - Mute and End sit at the foot; both are buttons, so Tab and Enter reach them.
+#   - Under reduced motion words appear without the fade.
+component: voice-session
+steps:
+  - name: the story comes to rest after loading
+    check: C8
+    wait: 0.5
+    expect:
+    - alive: true
+    shot: rest
+  - name: pressing Mute responds (Mute and End sit at the foot; both are buttons, so Tab and Enter reach them)
+    check: C4
+    click:
+      name: Mute
+      index: 0
+    expect:
+    - changed: true
+    shot: first-press
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing End responds
+    check: C4
+    click:
+      name: End
+      index: 0
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing Mute responds (Mute and End sit at the foot; both are buttons, so Tab and Enter reach them)
+    check: C4
+    click:
+      name: Mute
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing End responds
+    check: C4
+    click:
+      name: End
+      index: 1
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: Tab reaches the first control
+    check: C6
+    tabstart: true
+    expect:
+    - focused: true
+  - name: mute and End sit at the foot
+    check: C6
+    key: End
+    expect:
+    - changed: true
+    note: 'did not pass when drafted: nothing on screen changed'
+  - name: so Tab and Enter reach them
+    check: C6
+    key: Return
+    expect:
+    - changed: true
+    note: 'did not pass when drafted: nothing on screen changed'
+  - name: the story still fits at the narrowest supported width
+    check: C7
+    width: 360
+    expect:
+    - alive: true
+    shot: narrow

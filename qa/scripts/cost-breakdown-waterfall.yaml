@@ -1,0 +1,53 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Cost breakdown waterfall: drafted by runner/scaffold_script.py from its module docs and the
+# story's live accessibility tree. One step per stated behaviour the story can show.
+# Stated behaviour, from the docs:
+#   - Cost breakdown waterfall: what each step of a run cost, stacked up to the total.
+#   - Each row is a step, and its bar starts where the step before it ended, so the bars walk down and across to the run's total at the foot.
+#   - Steps that ran helpers fold open into their own steps, which split the parent's bar.
+#   - A switch shows cost or tokens.
+#   - Selecting a row names its share of the whole.
+component: cost-breakdown-waterfall
+steps:
+  - name: the story comes to rest after loading
+    check: C8
+    wait: 0.5
+    expect:
+    - alive: true
+    shot: rest
+  - name: 'pressing Measure in cost responds (Cost breakdown waterfall: what each step of a run cost, stacked up to the total)'
+    check: C4
+    click:
+      name: Measure in cost
+    expect:
+    - changed: true
+    shot: first-press
+    note: 'did not pass when drafted: nothing on screen changed'
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing Measure in tokens responds (A switch shows cost or tokens)
+    check: C4
+    click:
+      name: Measure in tokens
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing Fold Reconciler responds (Steps that ran helpers fold open into their own steps, which split the parent's )
+    check: C4
+    click:
+      name: Fold Reconciler
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: the story still fits at the narrowest supported width
+    check: C7
+    width: 360
+    expect:
+    - alive: true
+    shot: narrow

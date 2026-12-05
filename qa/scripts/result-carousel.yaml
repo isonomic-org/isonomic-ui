@@ -1,0 +1,79 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Result carousel: drafted by runner/scaffold_script.py from its module docs and the
+# story's live accessibility tree. One step per stated behaviour the story can show.
+# Stated behaviour, from the docs:
+#   - Result carousel: search results as cards in a row that scrolls sideways.
+#   - Each card has a tinted picture area with an optional badge, a title, a quieter line, a rating and a price, and an action button; the first card's acti
+#   - Arrows in the header move one card at a time and switch off at either end.
+#   - A compact form drops the picture.
+component: result-carousel
+steps:
+  - name: the story comes to rest after loading
+    check: C8
+    wait: 0.5
+    expect:
+    - alive: true
+    shot: rest
+  - name: 'pressing Next results responds (Result carousel: search results as cards in a row that scrolls sideways)'
+    check: C4
+    click:
+      name: Next results
+      index: 0
+    expect:
+    - changed: true
+    shot: first-press
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing Garden room responds
+    check: C4
+    click:
+      name: Garden room
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing Select responds
+    check: C4
+    click:
+      name: Select
+      index: 0
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing Moored sailboat responds
+    check: C4
+    click:
+      name: Moored sailboat
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: Tab reaches the first control
+    check: C6
+    tabstart: true
+    expect:
+    - focused: true
+  - name: arrows in the header move one card at a time and switch off at either end (Down)
+    check: C6
+    key: Down
+    expect:
+    - changed: true
+    note: 'did not pass when drafted: nothing on screen changed'
+  - name: arrows in the header move one card at a time and switch off at either end (Up)
+    check: C6
+    key: Up
+    expect:
+    - changed: true
+    note: 'did not pass when drafted: nothing on screen changed'
+  - name: the story still fits at the narrowest supported width
+    check: C7
+    width: 360
+    expect:
+    - alive: true
+    shot: narrow

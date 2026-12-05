@@ -1,0 +1,29 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Parity script: agent hierarchy cards. The reference has no counterpart, so it is
+# played on our side alone, for its shots, motion, focus and breakpoints.
+# Drafted by scaffold.py --ours-only from our accessibility tree; review before relying on it.
+component: agent-hierarchy-cards
+reference: null
+steps:
+  - {name: 'point at Close coordinator, Runs the March', do: hover, ours: {name: 'Close coordinator, Runs the March close, Waiting for two helpers, 5 helpers'}}
+  - {name: point at Hide 5 helpers of Close coordinator, do: hover, ours: {name: Hide 5 helpers of Close coordinator}}
+  - {name: 'point at Reconciler, Matches bank and card', do: hover, ours: {name: 'Reconciler, Matches bank and card lines, Matching 214 card payouts, 2 helpers'}}
+  - {name: point at Hide 2 helpers of Reconciler, do: hover, ours: {name: Hide 2 helpers of Reconciler}}
+  - {name: 'point at Bank matcher, Operating account, Done', do: hover, ours: {name: 'Bank matcher, Operating account, Done'}}
+  - {name: 'point at Card matcher, Company cards, The March', do: hover, ours: {name: 'Card matcher, Company cards, The March ledger is locked'}}
+  - {name: 'point at Payables assistant, Supplier bills', do: hover, ours: {name: 'Payables assistant, Supplier bills, Waiting on Maya''s approval'}}
+  - {name: 'point at Report writer, Drafts the close', do: hover, ours: {name: 'Report writer, Drafts the close summary, Idle'}}
+  - {name: 'press Close coordinator, Runs the March', do: click, ours: {name: 'Close coordinator, Runs the March close, Waiting for two helpers, 5 helpers'}}
+  - {name: press Hide 5 helpers of Close coordinator, do: click, ours: {name: Hide 5 helpers of Close coordinator}}
+  # changes data, check the order before enabling: - {name: 'press Reconciler, Matches bank and card', do: click, ours: {name: 'Reconciler, Matches bank and card lines, Matching 214 card payouts, 2 helpers'}}
+  - {name: press Hide 2 helpers of Reconciler, do: click, ours: {name: Hide 2 helpers of Reconciler}}
+  - {name: 'press Bank matcher, Operating account, Done', do: click, ours: {name: 'Bank matcher, Operating account, Done'}}
+  - {name: 'press Card matcher, Company cards, The March', do: click, ours: {name: 'Card matcher, Company cards, The March ledger is locked'}}
+  # changes data, check the order before enabling: - {name: 'press Payables assistant, Supplier bills', do: click, ours: {name: 'Payables assistant, Supplier bills, Waiting on Maya''s approval'}}
+  - {name: 'press Report writer, Drafts the close', do: click, ours: {name: 'Report writer, Drafts the close summary, Idle'}}
+  - {name: Down moves, do: key, key: Down}
+  - {name: Down again, do: key, key: Down}
+  - {name: Up moves back, do: key, key: Up}
+  - {name: Enter picks, do: key, key: Return}
+  - {name: Escape, do: key, key: Escape}

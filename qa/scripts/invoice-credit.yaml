@@ -1,0 +1,114 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Invoice and credit note: drafted by runner/scaffold_script.py from its module docs and the
+# story's live accessibility tree. One step per stated behaviour the story can show.
+# Stated behaviour, from the docs:
+#   - Invoice and credit note: an invoice and its credit note stacked like two sheets of paper.
+#   - A switch on top picks the sheet in front; the other tucks behind with only its top edge showing.
+#   - The invoice shows the amount due, who it is from and to, its terms, the lines (grouped under a heading where a line has a group) and the totals.
+#   - The credit note lists the same lines with a box to pick each one and an amount to credit, never more than the line's total, and adds up the credit wit
+#   - Issue locks the note and reports what was credited; Edit opens it again.
+#   - Below 560px the parties stack, the rate and tax columns hide and the credit list drops its total column.
+component: invoice-credit
+steps:
+  - name: the story comes to rest after loading
+    check: C8
+    wait: 0.5
+    expect:
+    - alive: true
+    shot: rest
+  - name: 'pressing Invoice responds (Invoice and credit note: an invoice and its credit note stacked like two sheets )'
+    check: C4
+    click:
+      name: Invoice
+      index: 0
+    expect:
+    - changed: true
+    shot: first-press
+    note: 'did not pass when drafted: nothing on screen changed'
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: 'pressing Credit note responds (Invoice and credit note: an invoice and its credit note stacked like two sheets )'
+    check: C4
+    click:
+      name: Credit note
+      index: 0
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing PDF responds
+    check: C4
+    click:
+      name: PDF
+      index: 0
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: 'pressing Invoice responds (Invoice and credit note: an invoice and its credit note stacked like two sheets )'
+    check: C4
+    click:
+      name: Invoice
+      index: 0
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: 'pressing Credit note responds (Invoice and credit note: an invoice and its credit note stacked like two sheets )'
+    check: C4
+    click:
+      name: Credit note
+      index: 0
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: click into Credit for Team plan
+    check: C4
+    click:
+      name: Credit for Team plan
+      index: 0
+  - name: typing into Credit for Team plan shows the text
+    check: C4
+    type: Quarterly
+    expect:
+    - changed: true
+    note: 'did not pass when drafted: nothing on screen changed'
+  - name: select and remove what was typed in Credit for Team plan
+    check: C4
+    key:
+    - ctrl+a
+    - BackSpace
+  - name: click into Credit for Added seats
+    check: C4
+    click:
+      name: Credit for Added seats
+      index: 0
+  - name: typing into Credit for Added seats shows the text
+    check: C4
+    type: Quarterly
+    expect:
+    - changed: true
+    note: 'did not pass when drafted: nothing on screen changed'
+  - name: select and remove what was typed in Credit for Added seats
+    check: C4
+    key:
+    - ctrl+a
+    - BackSpace
+  - name: Tab reaches the first control
+    check: C6
+    tabstart: true
+    expect:
+    - focused: true
+  - name: the story still fits at the narrowest supported width
+    check: C7
+    width: 360
+    expect:
+    - alive: true
+    shot: narrow

@@ -1,0 +1,42 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Parity script: base datepicker. The reference has no counterpart, so it is
+# played on our side alone, for its shots, motion, focus and breakpoints.
+# Drafted by scaffold.py --ours-only from our accessibility tree; review before relying on it.
+component: base-datepicker
+reference: null
+steps:
+  - {name: 'point at Size: Medium', do: hover, ours: {name: 'Size: Medium'}}
+  - {name: point at Clear, do: hover, ours: {contains: Clear, index: 0}}
+  - {name: point at Previous, do: hover, ours: {name: Previous}}
+  - {name: point at December, do: hover, ours: {name: December}}
+  - {name: point at 2026, do: hover, ours: {name: '2026'}}
+  - {name: point at Next, do: hover, ours: {name: Next}}
+  - {name: point at 2026-11-29, do: hover, ours: {name: '2026-11-29'}}
+  - {name: point at 2026-11-30, do: hover, ours: {name: '2026-11-30'}}
+  - {name: point at 2026-12-01, do: hover, ours: {name: '2026-12-01'}}
+  - {name: point at 2026-12-02, do: hover, ours: {name: '2026-12-02'}}
+  - {name: point at 2026-12-03, do: hover, ours: {name: '2026-12-03'}}
+  - {name: point at 2026-12-04, do: hover, ours: {name: '2026-12-04'}}
+  - {name: 'press Size: Medium', do: click, ours: {name: 'Size: Medium'}}
+  # changes data, check the order before enabling: - {name: press Clear, do: click, ours: {contains: Clear, index: 0}}
+  - {name: press Previous, do: click, ours: {name: Previous}}
+  - {name: press December, do: click, ours: {name: December}}
+  - {name: press 2026, do: click, ours: {name: '2026'}}
+  - {name: press Next, do: click, ours: {name: Next}}
+  - {name: press 2026-11-29, do: click, ours: {name: '2026-11-29'}}
+  - {name: press 2026-11-30, do: click, ours: {name: '2026-11-30'}}
+  - {name: press 2026-12-01, do: click, ours: {name: '2026-12-01'}}
+  - {name: press 2026-12-02, do: click, ours: {name: '2026-12-02'}}
+  - {name: first Tab stop, do: tabstart}
+  - {name: Tab stop 2, do: key, key: Tab}
+  - {name: Tab stop 3, do: key, key: Tab}
+  - {name: Tab stop 4, do: key, key: Tab}
+  - {name: Tab stop 5, do: key, key: Tab}
+  - {name: Tab stop 6, do: key, key: Tab}
+  - {name: Tab stop 7, do: key, key: Tab}
+  - {name: Tab stop 8, do: key, key: Tab}
+  - {name: Tab stop 9, do: key, key: Tab}
+  - {name: Tab stop 10, do: key, key: Tab}
+  - {name: Tab stop 11, do: key, key: Tab}
+  - {name: Tab stop 12, do: key, key: Tab}

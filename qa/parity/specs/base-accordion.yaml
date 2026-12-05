@@ -1,0 +1,33 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Parity script: base accordion against the reference.
+# Drafted by scaffold.py --ours-only from our accessibility tree; review before relying on it.
+# Redraft with scaffold.py --all --redraft once the reference harness is served.
+component: base-accordion
+reference: disclosure
+draft: ours-only
+steps:
+  - {name: 'point at Size: Medium', do: hover, ours: {name: 'Size: Medium'}}
+  - {name: point at Options, do: hover, ours: {name: Options}}
+  - {name: 'point at Is it accessible?', do: hover, ours: {name: 'Is it accessible?'}}
+  - {name: 'point at Can it hold any content?', do: hover, ours: {name: 'Can it hold any content?'}}
+  - {name: 'point at Is it animated?', do: hover, ours: {name: 'Is it animated?'}}
+  - {name: point at Disabled item, do: hover, ours: {name: Disabled item}}
+  - {name: point at Monthly plan, do: hover, ours: {name: Monthly plan}}
+  - {name: point at Yearly plan, do: hover, ours: {name: Yearly plan}}
+  - {name: point at Pay as you go, do: hover, ours: {name: Pay as you go}}
+  - {name: point at Account Settings, do: hover, ours: {name: Account Settings}}
+  - {name: point at Privacy & Security, do: hover, ours: {name: Privacy & Security}}
+  - {name: point at Help & Support, do: hover, ours: {name: Help & Support}}
+  - {name: 'press Size: Medium', do: click, ours: {name: 'Size: Medium'}}
+  - {name: press Options, do: click, ours: {name: Options}}
+  - {name: 'press Is it accessible?', do: click, ours: {name: 'Is it accessible?'}}
+  - {name: 'press Can it hold any content?', do: click, ours: {name: 'Can it hold any content?'}}
+  - {name: 'press Is it animated?', do: click, ours: {name: 'Is it animated?'}}
+  - {name: press Disabled item, do: click, ours: {name: Disabled item}}
+  - {name: press Monthly plan, do: click, ours: {name: Monthly plan}}
+  - {name: press Yearly plan, do: click, ours: {name: Yearly plan}}
+  # changes data, check the order before enabling: - {name: press Pay as you go, do: click, ours: {name: Pay as you go}}
+  - {name: press Account Settings, do: click, ours: {name: Account Settings}}
+  - {name: first Tab stop, do: tabstart}
+  - {name: Tab stop 2, do: key, key: Tab}

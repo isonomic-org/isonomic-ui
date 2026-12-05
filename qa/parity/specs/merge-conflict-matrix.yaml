@@ -1,0 +1,26 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Parity script: merge conflict matrix. The reference has no counterpart, so it is
+# played on our side alone, for its shots, motion, focus and breakpoints.
+# Drafted by scaffold.py --ours-only from our accessibility tree; review before relying on it.
+component: merge-conflict-matrix
+reference: null
+steps:
+  - {name: 'point at ledger/march.csv, changed on 2', do: hover, ours: {name: 'ledger/march.csv, changed on 2 branches, conflict'}}
+  - {name: point at Resolve ledger/march.csv, do: hover, ours: {name: Resolve ledger/march.csv}}
+  - {name: 'point at rules/matching.toml, changed on 2', do: hover, ours: {name: 'rules/matching.toml, changed on 2 branches, conflict'}}
+  - {name: point at Resolve rules/matching.toml, do: hover, ours: {name: Resolve rules/matching.toml}}
+  - {name: 'point at payables/friday-run.json, changed on 1', do: hover, ours: {name: 'payables/friday-run.json, changed on 1 branches'}}
+  - {name: 'point at notes/close-march.md, changed on 2', do: hover, ours: {name: 'notes/close-march.md, changed on 2 branches, conflict'}}
+  - {name: point at Resolve notes/close-march.md, do: hover, ours: {name: Resolve notes/close-march.md}}
+  - {name: 'point at vendors/balances.csv, changed on 2', do: hover, ours: {name: 'vendors/balances.csv, changed on 2 branches, conflict'}}
+  - {name: point at Resolve vendors/balances.csv, do: hover, ours: {name: Resolve vendors/balances.csv}}
+  - {name: 'point at receipts/index.json, changed on 1', do: hover, ours: {name: 'receipts/index.json, changed on 1 branches'}}
+  - {name: press Resolve ledger/march.csv, do: click, ours: {name: Resolve ledger/march.csv}}
+  - {name: press Resolve rules/matching.toml, do: click, ours: {name: Resolve rules/matching.toml}}
+  - {name: press Resolve notes/close-march.md, do: click, ours: {name: Resolve notes/close-march.md}}
+  - {name: press Resolve vendors/balances.csv, do: click, ours: {name: Resolve vendors/balances.csv}}
+  - {name: first Tab stop, do: tabstart}
+  - {name: Tab stop 2, do: key, key: Tab}
+  - {name: Tab stop 3, do: key, key: Tab}
+  - {name: Tab stop 4, do: key, key: Tab}

@@ -1,0 +1,26 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Parity script: base resizable. The reference has no counterpart, so it is
+# played on our side alone, for its shots, motion, focus and breakpoints.
+# Drafted by scaffold.py --ours-only from our accessibility tree; review before relying on it.
+component: base-resizable
+reference: null
+steps:
+  - {name: point at Hide Left, do: hover, ours: {name: Hide Left}}
+  - {name: 'point at Use flex_none: ON', do: hover, ours: {name: 'Use flex_none: ON'}}
+  - {name: "point at Compact left \u2192 100", do: hover, ours: {name: "Compact left \u2192 100"}}
+  - {name: "point at Reset left \u2192 200", do: hover, ours: {name: "Reset left \u2192 200"}}
+  - {name: "point at Compact right \u2192 80", do: hover, ours: {name: "Compact right \u2192 80"}}
+  - {name: "point at Reset right \u2192 200", do: hover, ours: {name: "Reset right \u2192 200"}}
+  - {name: press Hide Left, do: click, ours: {name: Hide Left}}
+  - {name: 'press Use flex_none: ON', do: click, ours: {name: 'Use flex_none: ON'}}
+  - {name: "press Compact left \u2192 100", do: click, ours: {name: "Compact left \u2192 100"}}
+  # changes data, check the order before enabling: - {name: "press Reset left \u2192 200", do: click, ours: {name: "Reset left \u2192 200"}}
+  - {name: "press Compact right \u2192 80", do: click, ours: {name: "Compact right \u2192 80"}}
+  # changes data, check the order before enabling: - {name: "press Reset right \u2192 200", do: click, ours: {name: "Reset right \u2192 200"}}
+  - {name: first Tab stop, do: tabstart}
+  - {name: Tab stop 2, do: key, key: Tab}
+  - {name: Tab stop 3, do: key, key: Tab}
+  - {name: Tab stop 4, do: key, key: Tab}
+  - {name: Tab stop 5, do: key, key: Tab}
+  - {name: Tab stop 6, do: key, key: Tab}

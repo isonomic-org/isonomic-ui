@@ -1,0 +1,84 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Context treemap: drafted by runner/scaffold_script.py from its module docs and the
+# story's live accessibility tree. One step per stated behaviour the story can show.
+# Stated behaviour, from the docs:
+#   - Context treemap: what fills a context budget as nested boxes, before and after compaction.
+#   - Each kind of content (instructions, files, conversation, tool results) gets a column as wide as its share of the budget, split into boxes for its item
+#   - A switch shows the same budget after compaction, where items that would shrink are drawn at their smaller size and the space won back shows as free.
+#   - Selecting a box names it and its size underneath.
+component: context-treemap
+steps:
+  - name: the story comes to rest after loading
+    check: C8
+    wait: 0.5
+    expect:
+    - alive: true
+    shot: rest
+  - name: pressing Assistant instructions, 6.2k tokens responds (Each kind of content (instructions, files, conversation, tool results) gets a co)
+    check: C4
+    click:
+      name: Assistant instructions, 6.2k tokens
+    expect:
+    - changed: true
+    shot: first-press
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing Close checklist, 2.1k tokens responds
+    check: C4
+    click:
+      name: Close checklist, 2.1k tokens
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing March ledger export, 38.4k tokens responds
+    check: C4
+    click:
+      name: March ledger export, 38.4k tokens
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing Operating statement, 14.8k tokens responds
+    check: C4
+    click:
+      name: Operating statement, 14.8k tokens
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing Expense policy, 5.3k tokens responds
+    check: C4
+    click:
+      name: Expense policy, 5.3k tokens
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing This morning's turns, 21.6k tokens responds
+    check: C4
+    click:
+      name: This morning's turns, 21.6k tokens
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: free space fills the rest
+    check: C6
+    key: space
+    expect:
+    - changed: true
+    note: 'did not pass when drafted: nothing on screen changed'
+  - name: the story still fits at the narrowest supported width
+    check: C7
+    width: 360
+    expect:
+    - alive: true
+    shot: narrow

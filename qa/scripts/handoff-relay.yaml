@@ -1,0 +1,74 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Handoff relay: drafted by runner/scaffold_script.py from its module docs and the
+# story's live accessibility tree. One step per stated behaviour the story can show.
+# Stated behaviour, from the docs:
+#   - Handoff relay: a task passed from worker to worker.
+#   - The workers stand in a row, each with what it is for and what it is on.
+#   - Between two workers, a column holds what one handed to the next: a card per task with what went along, and what got lost on the way.
+#   - Cards can be pushed on to a later worker, by dragging or from the opened card.
+component: handoff-relay
+steps:
+  - name: the story comes to rest after loading
+    check: C8
+    wait: 0.5
+    expect:
+    - alive: true
+    shot: rest
+  - name: 'pressing VAT return for Q1, from Collector to Preparer, Wit responds (Handoff relay: a task passed from worker to worker)'
+    check: C4
+    click:
+      name: VAT return for Q1, from Collector to Preparer, With Preparer. Press Enter for details
+    expect:
+    - changed: true
+    shot: first-press
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: 'pressing Supplier statement match, from Collector to Prepar responds (Handoff relay: a task passed from worker to worker)'
+    check: C4
+    click:
+      name: Supplier statement match, from Collector to Preparer, Looks good. Press Enter for details
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: 'pressing Supplier statement match, from Preparer to Checker responds (Handoff relay: a task passed from worker to worker)'
+    check: C4
+    click:
+      name: Supplier statement match, from Preparer to Checker, Looks good. Press Enter for details
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: 'pressing Payroll journal, from Collector to Preparer, Needs responds (Handoff relay: a task passed from worker to worker)'
+    check: C4
+    click:
+      name: Payroll journal, from Collector to Preparer, Needs a look, 1 lost. Press Enter for details
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: 'pressing Payroll journal, from Preparer to Checker, Needs a responds (Handoff relay: a task passed from worker to worker)'
+    check: C4
+    click:
+      name: Payroll journal, from Preparer to Checker, Needs a look, 1 lost. Press Enter for details
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: Tab reaches the first control
+    check: C6
+    tabstart: true
+    expect:
+    - focused: true
+  - name: the story still fits at the narrowest supported width
+    check: C7
+    width: 360
+    expect:
+    - alive: true
+    shot: narrow

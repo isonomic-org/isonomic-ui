@@ -1,0 +1,42 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Parity script: agent time split. The reference has no counterpart, so it is
+# played on our side alone, for its shots, motion, focus and breakpoints.
+# Drafted by scaffold.py --ours-only from our accessibility tree; review before relying on it.
+component: agent-time-split
+reference: null
+steps:
+  - {name: point at Open, do: hover, ours: {name: Open}}
+  - {name: 'point at Working, 38h 48m, 66%', do: hover, ours: {name: 'Working, 38h 48m, 66%'}}
+  - {name: 'point at Tool calls, 11h 5m, 19%', do: hover, ours: {name: 'Tool calls, 11h 5m, 19%'}}
+  - {name: 'point at Waiting on you, 6h 20m, 11%', do: hover, ours: {name: 'Waiting on you, 6h 20m, 11%'}}
+  - {name: 'point at Idle, 2h 12m, 4%', do: hover, ours: {name: 'Idle, 2h 12m, 4%'}}
+  - {name: 'point at Working, 2h 40m, 33%', do: hover, ours: {name: 'Working, 2h 40m, 33%'}}
+  - {name: 'point at Waiting on reviewers, 5h 2m, 63%', do: hover, ours: {name: 'Waiting on reviewers, 5h 2m, 63%'}}
+  - {name: 'point at Idle, 20m 0s, 4%', do: hover, ours: {name: 'Idle, 20m 0s, 4%'}}
+  - {name: 'point at Retrying, 30s, <1%', do: hover, ours: {name: 'Retrying, 30s, <1%'}}
+  - {name: 'point at Working, 5d 0h, 64%', do: hover, ours: {name: 'Working, 5d 0h, 64%'}}
+  - {name: 'point at Browsing, 22h 0m, 12%', do: hover, ours: {name: 'Browsing, 22h 0m, 12%'}}
+  - {name: 'point at Tool calls, 31h 0m, 16%', do: hover, ours: {name: 'Tool calls, 31h 0m, 16%'}}
+  - {name: press Open, do: click, ours: {name: Open}}
+  - {name: 'press Working, 38h 48m, 66%', do: click, ours: {name: 'Working, 38h 48m, 66%'}}
+  - {name: 'press Tool calls, 11h 5m, 19%', do: click, ours: {name: 'Tool calls, 11h 5m, 19%'}}
+  - {name: 'press Waiting on you, 6h 20m, 11%', do: click, ours: {name: 'Waiting on you, 6h 20m, 11%'}}
+  - {name: 'press Idle, 2h 12m, 4%', do: click, ours: {name: 'Idle, 2h 12m, 4%'}}
+  - {name: 'press Working, 2h 40m, 33%', do: click, ours: {name: 'Working, 2h 40m, 33%'}}
+  - {name: 'press Waiting on reviewers, 5h 2m, 63%', do: click, ours: {name: 'Waiting on reviewers, 5h 2m, 63%'}}
+  - {name: 'press Idle, 20m 0s, 4%', do: click, ours: {name: 'Idle, 20m 0s, 4%'}}
+  - {name: 'press Retrying, 30s, <1%', do: click, ours: {name: 'Retrying, 30s, <1%'}}
+  - {name: 'press Working, 5d 0h, 64%', do: click, ours: {name: 'Working, 5d 0h, 64%'}}
+  - {name: first Tab stop, do: tabstart}
+  - {name: Tab stop 2, do: key, key: Tab}
+  - {name: Tab stop 3, do: key, key: Tab}
+  - {name: Tab stop 4, do: key, key: Tab}
+  - {name: Tab stop 5, do: key, key: Tab}
+  - {name: Tab stop 6, do: key, key: Tab}
+  - {name: Tab stop 7, do: key, key: Tab}
+  - {name: Tab stop 8, do: key, key: Tab}
+  - {name: Tab stop 9, do: key, key: Tab}
+  - {name: Tab stop 10, do: key, key: Tab}
+  - {name: Tab stop 11, do: key, key: Tab}
+  - {name: Tab stop 12, do: key, key: Tab}

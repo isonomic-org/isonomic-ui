@@ -1,0 +1,13 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Parity script: base meter. The reference has no counterpart, so it is
+# played on our side alone, for its shots, motion, focus and breakpoints.
+# Drafted by scaffold.py --ours-only from our accessibility tree; review before relying on it.
+component: base-meter
+reference: null
+steps:
+  - {name: 'point at Size: Medium', do: hover, ours: {name: 'Size: Medium'}}
+  - {name: point at Storage used, do: hover, ours: {name: Storage used}}
+  - {name: 'press Size: Medium', do: click, ours: {name: 'Size: Medium'}}
+  - {name: first Tab stop, do: tabstart}
+  - {name: Tab stop 2, do: key, key: Tab}

@@ -1,0 +1,19 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Parity script: integration picker. The reference has no counterpart, so it is
+# played on our side alone, for its shots, motion, focus and breakpoints.
+# Drafted by scaffold.py --ours-only from our accessibility tree; review before relying on it.
+component: integration-picker
+reference: null
+steps:
+  - {name: point at Back, do: hover, ours: {name: Back}}
+  - {name: point at Search integrations, do: hover, ours: {name: Search integrations}}
+  - {name: point at Connect Bankfeed, do: hover, ours: {name: Connect Bankfeed}}
+  - {name: point at Learn more, do: hover, ours: {name: Learn more}}
+  - {name: press Back, do: click, ours: {name: Back}}
+  - {name: press Connect Bankfeed, do: click, ours: {name: Connect Bankfeed}}
+  - {name: press Learn more, do: click, ours: {name: Learn more}}
+  - {name: first Tab stop, do: tabstart}
+  - {name: Tab stop 2, do: key, key: Tab}
+  - {name: Tab stop 3, do: key, key: Tab}
+  - {name: Tab stop 4, do: key, key: Tab}

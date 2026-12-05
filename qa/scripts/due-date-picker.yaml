@@ -1,0 +1,108 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Due date picker: drafted by runner/scaffold_script.py from its module docs and the
+# story's live accessibility tree. One step per stated behaviour the story can show.
+# Stated behaviour, from the docs:
+#   - Due date picker: a month calendar with one-click presets for the dates people actually pick, and days that can't be picked greyed out.
+#   - Presets sit above the grid: today, in a week, in 30 days, end of month.
+#   - Days before the earliest allowed date or after the latest, and weekends when they're off, can't be picked, and the month arrows stop at the ends.
+#   - Arrow keys move a day or a week (left and right follow the reading direction), Home and End go to the week's ends, Page Up and Down move a month, and 
+#   - Today is ringed; the picked day is filled.
+#   - In range mode the first and last days are filled and the days between are tinted; with only the first picked, the days up to the one under the pointer
+component: due-date-picker
+steps:
+  - name: the story comes to rest after loading
+    check: C8
+    wait: 0.5
+    expect:
+    - alive: true
+    shot: rest
+  - name: 'pressing Today responds (Presets sit above the grid: today, in a week, in 30 days, end of month)'
+    check: C4
+    click:
+      name: Today
+      index: 0
+    expect:
+    - changed: true
+    shot: first-press
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: 'pressing In a week responds (Presets sit above the grid: today, in a week, in 30 days, end of month)'
+    check: C4
+    click:
+      name: In a week
+      index: 0
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: 'pressing In 30 days responds (Due date picker: a month calendar with one-click presets for the dates people ac)'
+    check: C4
+    click:
+      name: In 30 days
+      index: 0
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: 'pressing End of month responds (Due date picker: a month calendar with one-click presets for the dates people ac)'
+    check: C4
+    click:
+      name: End of month
+      index: 0
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: 'pressing Next month responds (Due date picker: a month calendar with one-click presets for the dates people ac)'
+    check: C4
+    click:
+      name: Next month
+      index: 0
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: Tab reaches the first control
+    check: C6
+    tabstart: true
+    expect:
+    - focused: true
+  - name: put focus on Mon 27 April 2026
+    check: C6
+    click:
+      name: Mon 27 April 2026
+      index: 0
+  - name: the month arrows stop at the ends (Down)
+    check: C6
+    key: Down
+    expect:
+    - changed: true
+  - name: the month arrows stop at the ends (Up)
+    check: C6
+    key: Up
+    expect:
+    - changed: true
+  - name: home and End go to the week's ends
+    check: C6
+    key: Home
+    expect:
+    - changed: true
+    note: 'did not pass when drafted: nothing on screen changed'
+  - name: enter picks
+    check: C6
+    key: Return
+    expect:
+    - changed: true
+    note: 'did not pass when drafted: nothing on screen changed'
+  - name: the story still fits at the narrowest supported width
+    check: C7
+    width: 360
+    expect:
+    - alive: true
+    shot: narrow

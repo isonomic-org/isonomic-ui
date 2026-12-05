@@ -1,0 +1,17 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Parity script: option tree. The reference has no counterpart, so it is
+# played on our side alone, for its shots, motion, focus and breakpoints.
+# Drafted by scaffold.py --ours-only from our accessibility tree; review before relying on it.
+component: option-tree
+reference: null
+steps:
+  - {name: point at Pick Unlock March and post, do: hover, ours: {name: Pick Unlock March and post}}
+  - {name: point at Pick Post the matches to April, do: hover, ours: {name: Pick Post the matches to April}}
+  - {name: point at Pick Hold the matches, do: hover, ours: {name: Pick Hold the matches}}
+  - {name: press Pick Unlock March and post, do: click, ours: {name: Pick Unlock March and post}}
+  - {name: press Pick Post the matches to April, do: click, ours: {name: Pick Post the matches to April}}
+  - {name: press Pick Hold the matches, do: click, ours: {name: Pick Hold the matches}}
+  - {name: first Tab stop, do: tabstart}
+  - {name: Tab stop 2, do: key, key: Tab}
+  - {name: Tab stop 3, do: key, key: Tab}

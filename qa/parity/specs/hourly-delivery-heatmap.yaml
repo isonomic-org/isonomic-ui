@@ -1,0 +1,39 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Parity script: hourly delivery heatmap against the reference.
+# Drafted by scaffold.py --ours-only from our accessibility tree; review before relying on it.
+# Redraft with scaffold.py --all --redraft once the reference harness is served.
+component: hourly-delivery-heatmap
+reference: delivery-heatmap
+draft: ours-only
+steps:
+  - {name: point at 1h, do: hover, ours: {name: 1h}}
+  - {name: point at 24h, do: hover, ours: {name: 24h}}
+  - {name: point at 7d, do: hover, ours: {name: 7d}}
+  - {name: point at ovens, do: hover, ours: {name: ovens}}
+  - {name: 'point at ovens, 00:00: 103 attempts, 0 failed', do: hover, ours: {name: 'ovens, 00:00: 103 attempts, 0 failed'}}
+  - {name: 'point at ovens, 01:00: 110 attempts, 0 failed', do: hover, ours: {name: 'ovens, 01:00: 110 attempts, 0 failed'}}
+  - {name: 'point at ovens, 02:00: 142 attempts, 0 failed', do: hover, ours: {name: 'ovens, 02:00: 142 attempts, 0 failed'}}
+  - {name: 'point at ovens, 03:00: 217 attempts, 0 failed', do: hover, ours: {name: 'ovens, 03:00: 217 attempts, 0 failed'}}
+  - {name: 'point at ovens, 04:00: 593 attempts, 0 failed', do: hover, ours: {name: 'ovens, 04:00: 593 attempts, 0 failed'}}
+  - {name: 'point at ovens, 05:00: 1,208 attempts, 0 failed', do: hover, ours: {name: 'ovens, 05:00: 1,208 attempts, 0 failed'}}
+  - {name: 'point at ovens, 06:00: 1,394 attempts, 0 failed', do: hover, ours: {name: 'ovens, 06:00: 1,394 attempts, 0 failed'}}
+  - {name: 'point at ovens, 07:00: 2,228 attempts, 0 failed', do: hover, ours: {name: 'ovens, 07:00: 2,228 attempts, 0 failed'}}
+  - {name: press 1h, do: click, ours: {name: 1h}}
+  - {name: press 24h, do: click, ours: {name: 24h}}
+  - {name: press 7d, do: click, ours: {name: 7d}}
+  - {name: 'press ovens, 00:00: 103 attempts, 0 failed', do: click, ours: {name: 'ovens, 00:00: 103 attempts, 0 failed'}}
+  - {name: 'press ovens, 01:00: 110 attempts, 0 failed', do: click, ours: {name: 'ovens, 01:00: 110 attempts, 0 failed'}}
+  - {name: 'press ovens, 02:00: 142 attempts, 0 failed', do: click, ours: {name: 'ovens, 02:00: 142 attempts, 0 failed'}}
+  - {name: 'press ovens, 03:00: 217 attempts, 0 failed', do: click, ours: {name: 'ovens, 03:00: 217 attempts, 0 failed'}}
+  - {name: 'press ovens, 04:00: 593 attempts, 0 failed', do: click, ours: {name: 'ovens, 04:00: 593 attempts, 0 failed'}}
+  - {name: 'press ovens, 05:00: 1,208 attempts, 0 failed', do: click, ours: {name: 'ovens, 05:00: 1,208 attempts, 0 failed'}}
+  - {name: 'press ovens, 06:00: 1,394 attempts, 0 failed', do: click, ours: {name: 'ovens, 06:00: 1,394 attempts, 0 failed'}}
+  - {name: first Tab stop, do: tabstart}
+  - {name: Tab stop 2, do: key, key: Tab}
+  - {name: Tab stop 3, do: key, key: Tab}
+  - {name: Down moves, do: key, key: Down}
+  - {name: Down again, do: key, key: Down}
+  - {name: Up moves back, do: key, key: Up}
+  - {name: Enter picks, do: key, key: Return}
+  - {name: Escape, do: key, key: Escape}

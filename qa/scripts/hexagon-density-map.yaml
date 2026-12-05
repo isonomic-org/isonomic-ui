@@ -1,0 +1,40 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Hexagon density map: drafted by runner/scaffold_script.py from its module docs and the
+# story's live accessibility tree. One step per stated behaviour the story can show.
+# Stated behaviour, from the docs:
+#   - Hexagon density map: many points binned into hexagons, split by a line.
+#   - Points fall into a grid of hexagons; the more points, the deeper the colour.
+#   - A threshold line (any slope) splits the plot: hexagons whose centre lies above it take one colour ramp, those below another, so two measures read at o
+#   - The legend shows both ramps and how many points fall on each side.
+#   - Pointing at a hexagon, or stepping with the arrow keys, outlines it and reads its place, count and side.
+component: hexagon-density-map
+steps:
+  - name: the story comes to rest after loading
+    check: C8
+    wait: 0.5
+    expect:
+    - alive: true
+    shot: rest
+  - name: Tab reaches the first control
+    check: C6
+    tabstart: true
+    expect:
+    - focused: true
+  - name: stepping with the arrow keys (Down)
+    check: C6
+    key: Down
+    expect:
+    - changed: true
+  - name: stepping with the arrow keys (Up)
+    check: C6
+    key: Up
+    expect:
+    - changed: true
+    note: 'did not pass when drafted: nothing on screen changed'
+  - name: the story still fits at the narrowest supported width
+    check: C7
+    width: 360
+    expect:
+    - alive: true
+    shot: narrow

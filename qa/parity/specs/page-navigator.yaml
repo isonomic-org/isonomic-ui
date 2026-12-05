@@ -1,0 +1,35 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Parity script: page navigator. The reference has no counterpart, so it is
+# played on our side alone, for its shots, motion, focus and breakpoints.
+# Drafted by scaffold.py --ours-only from our accessibility tree; review before relying on it.
+component: page-navigator
+reference: null
+steps:
+  - {name: 'point at Rows per page: 20', do: hover, ours: {name: 'Rows per page: 20'}}
+  - {name: point at Previous page, do: hover, ours: {contains: Previous page, index: 0}}
+  - {name: point at Page 1, do: hover, ours: {name: Page 1}}
+  - {name: point at Page 4, do: hover, ours: {name: Page 4}}
+  - {name: 'point at Page 5, current', do: hover, ours: {name: 'Page 5, current'}}
+  - {name: point at Page 6, do: hover, ours: {name: Page 6}}
+  - {name: point at Page 16, do: hover, ours: {name: Page 16}}
+  - {name: point at Next page, do: hover, ours: {contains: Next page, index: 0}}
+  - {name: 'point at Page 1, current', do: hover, ours: {name: 'Page 1, current'}}
+  - {name: 'press Rows per page: 20', do: click, ours: {name: 'Rows per page: 20'}}
+  - {name: press Previous page, do: click, ours: {contains: Previous page, index: 0}}
+  - {name: press Page 1, do: click, ours: {name: Page 1}}
+  - {name: press Page 4, do: click, ours: {name: Page 4}}
+  - {name: 'press Page 5, current', do: click, ours: {name: 'Page 5, current'}}
+  - {name: press Page 6, do: click, ours: {name: Page 6}}
+  - {name: press Page 16, do: click, ours: {name: Page 16}}
+  - {name: press Next page, do: click, ours: {contains: Next page, index: 0}}
+  - {name: 'press Page 1, current', do: click, ours: {name: 'Page 1, current'}}
+  - {name: first Tab stop, do: tabstart}
+  - {name: Tab stop 2, do: key, key: Tab}
+  - {name: Tab stop 3, do: key, key: Tab}
+  - {name: Tab stop 4, do: key, key: Tab}
+  - {name: Tab stop 5, do: key, key: Tab}
+  - {name: Tab stop 6, do: key, key: Tab}
+  - {name: Tab stop 7, do: key, key: Tab}
+  - {name: Tab stop 8, do: key, key: Tab}
+  - {name: Tab stop 9, do: key, key: Tab}

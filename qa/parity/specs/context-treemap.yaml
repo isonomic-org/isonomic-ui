@@ -1,0 +1,29 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Parity script: context treemap. The reference has no counterpart, so it is
+# played on our side alone, for its shots, motion, focus and breakpoints.
+# Drafted by scaffold.py --ours-only from our accessibility tree; review before relying on it.
+component: context-treemap
+reference: null
+steps:
+  - {name: 'point at Assistant instructions, 6.2k tokens', do: hover, ours: {name: 'Assistant instructions, 6.2k tokens'}}
+  - {name: 'point at Close checklist, 2.1k tokens', do: hover, ours: {name: 'Close checklist, 2.1k tokens'}}
+  - {name: 'point at March ledger export, 38.4k tokens', do: hover, ours: {name: 'March ledger export, 38.4k tokens'}}
+  - {name: 'point at Operating statement, 14.8k tokens', do: hover, ours: {name: 'Operating statement, 14.8k tokens'}}
+  - {name: 'point at Expense policy, 5.3k tokens', do: hover, ours: {name: 'Expense policy, 5.3k tokens'}}
+  - {name: 'point at This morning''s turns, 21.6k tokens', do: hover, ours: {name: 'This morning''s turns, 21.6k tokens'}}
+  - {name: 'point at Last hour, 9.8k tokens', do: hover, ours: {name: 'Last hour, 9.8k tokens'}}
+  - {name: 'point at Unmatched card lines, 26.9k tokens', do: hover, ours: {name: 'Unmatched card lines, 26.9k tokens'}}
+  - {name: 'point at Vendor balances, 7.7k tokens', do: hover, ours: {name: 'Vendor balances, 7.7k tokens'}}
+  - {name: 'point at Posting errors, 1.9k tokens', do: hover, ours: {name: 'Posting errors, 1.9k tokens'}}
+  - {name: 'point at Free, 25.3k tokens', do: hover, ours: {name: 'Free, 25.3k tokens'}}
+  - {name: 'press Assistant instructions, 6.2k tokens', do: click, ours: {name: 'Assistant instructions, 6.2k tokens'}}
+  - {name: 'press Close checklist, 2.1k tokens', do: click, ours: {name: 'Close checklist, 2.1k tokens'}}
+  - {name: 'press March ledger export, 38.4k tokens', do: click, ours: {name: 'March ledger export, 38.4k tokens'}}
+  - {name: 'press Operating statement, 14.8k tokens', do: click, ours: {name: 'Operating statement, 14.8k tokens'}}
+  - {name: 'press Expense policy, 5.3k tokens', do: click, ours: {name: 'Expense policy, 5.3k tokens'}}
+  - {name: 'press This morning''s turns, 21.6k tokens', do: click, ours: {name: 'This morning''s turns, 21.6k tokens'}}
+  - {name: 'press Last hour, 9.8k tokens', do: click, ours: {name: 'Last hour, 9.8k tokens'}}
+  - {name: 'press Unmatched card lines, 26.9k tokens', do: click, ours: {name: 'Unmatched card lines, 26.9k tokens'}}
+  - {name: 'press Vendor balances, 7.7k tokens', do: click, ours: {name: 'Vendor balances, 7.7k tokens'}}
+  - {name: 'press Posting errors, 1.9k tokens', do: click, ours: {name: 'Posting errors, 1.9k tokens'}}

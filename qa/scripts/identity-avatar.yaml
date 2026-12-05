@@ -1,0 +1,26 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Identity avatar: drafted by runner/scaffold_script.py from its module docs and the
+# story's live accessibility tree. One step per stated behaviour the story can show.
+# Stated behaviour, from the docs:
+#   - Identity avatar: the kit's avatar for people and assistants, with presence, a working ring and a stack that counts the rest.
+#   - A person shows their picture or initials; an assistant shows a bot mark on a tinted square.
+#   - A dot in the corner says whether they're online, busy or away, and an assistant that's working gets a turning ring.
+#   - The stack overlaps a few and counts the rest, naming everyone for screen readers.
+#   - Beyond presence an avatar can show what someone is doing: working (the turning ring), typing (three dots in a bubble at the top corner) or speaking (a
+#   - Under reduced motion each is drawn still.
+#   - A stack can spread its faces apart while the pointer is over it, easing over the theme's hover fade, and names the people the count hides in a tooltip
+component: identity-avatar
+steps:
+  - name: the story comes to rest after loading
+    check: C8
+    wait: 0.5
+    expect:
+    - alive: true
+    shot: rest
+  - name: the story still fits at the narrowest supported width
+    check: C7
+    width: 360
+    expect:
+    - alive: true
+    shot: narrow

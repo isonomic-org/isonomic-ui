@@ -1,0 +1,31 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Parity script: base sheet. The reference has no counterpart, so it is
+# played on our side alone, for its shots, motion, focus and breakpoints.
+# Drafted by scaffold.py --ours-only from our accessibility tree; review before relying on it.
+component: base-sheet
+reference: null
+steps:
+  - {name: point at Options, do: hover, ours: {name: Options}}
+  - {name: point at Left Sheet..., do: hover, ours: {name: Left Sheet...}}
+  - {name: point at Top Sheet..., do: hover, ours: {name: Top Sheet...}}
+  - {name: point at Right Sheet..., do: hover, ours: {name: Right Sheet...}}
+  - {name: point at Bottom Sheet..., do: hover, ours: {name: Bottom Sheet...}}
+  - {name: point at Scrollable Sheet..., do: hover, ours: {name: Scrollable Sheet...}}
+  - {name: point at For test focus back on dialog close., do: hover, ours: {name: For test focus back on dialog close.}}
+  - {name: point at Test Action, do: hover, ours: {name: Test Action}}
+  - {name: press Options, do: click, ours: {name: Options}}
+  - {name: press Left Sheet..., do: click, ours: {name: Left Sheet...}}
+  - {name: press Top Sheet..., do: click, ours: {name: Top Sheet...}}
+  - {name: press Right Sheet..., do: click, ours: {name: Right Sheet...}}
+  - {name: press Bottom Sheet..., do: click, ours: {name: Bottom Sheet...}}
+  - {name: press Scrollable Sheet..., do: click, ours: {name: Scrollable Sheet...}}
+  - {name: press Test Action, do: click, ours: {name: Test Action}}
+  - {name: first Tab stop, do: tabstart}
+  - {name: Tab stop 2, do: key, key: Tab}
+  - {name: Tab stop 3, do: key, key: Tab}
+  - {name: Tab stop 4, do: key, key: Tab}
+  - {name: Tab stop 5, do: key, key: Tab}
+  - {name: Tab stop 6, do: key, key: Tab}
+  - {name: Tab stop 7, do: key, key: Tab}
+  - {name: Tab stop 8, do: key, key: Tab}

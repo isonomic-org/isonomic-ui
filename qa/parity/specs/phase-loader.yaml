@@ -1,0 +1,14 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Parity script: phase loader. The reference has no counterpart, so it is
+# played on our side alone, for its shots, motion, focus and breakpoints.
+# Drafted by scaffold.py --ours-only from our accessibility tree; review before relying on it.
+component: phase-loader
+reference: null
+steps:
+  - {name: point at Next phase, do: hover, ours: {name: Next phase}}
+  - {name: point at Finish, do: hover, ours: {name: Finish}}
+  - {name: press Next phase, do: click, ours: {name: Next phase}}
+  - {name: press Finish, do: click, ours: {name: Finish}}
+  - {name: first Tab stop, do: tabstart}
+  - {name: Tab stop 2, do: key, key: Tab}

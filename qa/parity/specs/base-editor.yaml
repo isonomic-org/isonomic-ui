@@ -1,0 +1,26 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Parity script: base editor. The reference has no counterpart, so it is
+# played on our side alone, for its shots, motion, focus and breakpoints.
+# Drafted by scaffold.py --ours-only from our accessibility tree; review before relying on it.
+component: base-editor
+reference: null
+steps:
+  - {name: point at Code, do: hover, ours: {name: Code}}
+  - {name: point at Decorations, do: hover, ours: {name: Decorations}}
+  - {name: point at Completions, do: hover, ours: {name: Completions}}
+  - {name: point at Gutter, do: hover, ours: {name: Gutter}}
+  - {name: point at Options, do: hover, ours: {name: Options}}
+  - {name: press Code, do: click, ours: {name: Code}}
+  - {name: press Decorations, do: click, ours: {name: Decorations}}
+  - {name: press Completions, do: click, ours: {name: Completions}}
+  - {name: press Gutter, do: click, ours: {name: Gutter}}
+  - {name: press Options, do: click, ours: {name: Options}}
+  - {name: first Tab stop, do: tabstart}
+  - {name: Tab stop 2, do: key, key: Tab}
+  - {name: Tab stop 3, do: key, key: Tab}
+  - {name: Down moves, do: key, key: Down}
+  - {name: Down again, do: key, key: Down}
+  - {name: Up moves back, do: key, key: Up}
+  - {name: Enter picks, do: key, key: Return}
+  - {name: Escape, do: key, key: Escape}

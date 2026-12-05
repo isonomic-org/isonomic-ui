@@ -1,0 +1,28 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Parity script: form card against the reference.
+# Drafted by scaffold.py --ours-only from our accessibility tree; review before relying on it.
+# Redraft with scaffold.py --all --redraft once the reference harness is served.
+component: form-card
+reference: form-card
+draft: ours-only
+steps:
+  - {name: point at Full name, do: hover, ours: {name: Full name}}
+  - {name: point at you@example.org, do: hover, ours: {name: you@example.org}}
+  - {name: point at 2, do: hover, ours: {name: '2'}}
+  - {name: 'point at 18:00', do: hover, ours: {name: '18:00'}}
+  - {name: 'point at 20:15', do: hover, ours: {name: '20:15'}}
+  - {name: 'point at Allergies, a birthday, a pram', do: hover, ours: {name: 'Allergies, a birthday, a pram'}}
+  - {name: point at Request booking, do: hover, ours: {name: Request booking}}
+  - {name: 'press 18:00', do: click, ours: {name: '18:00'}}
+  - {name: 'press 20:15', do: click, ours: {name: '20:15'}}
+  - {name: press Request booking, do: click, ours: {name: Request booking}}
+  - {name: first Tab stop, do: tabstart}
+  - {name: Tab stop 2, do: key, key: Tab}
+  - {name: Tab stop 3, do: key, key: Tab}
+  - {name: Tab stop 4, do: key, key: Tab}
+  - {name: Tab stop 5, do: key, key: Tab}
+  - {name: Tab stop 6, do: key, key: Tab}
+  - {name: Tab stop 7, do: key, key: Tab}
+  - {name: Tab stop 8, do: key, key: Tab}
+  - {name: Tab stop 9, do: key, key: Tab}

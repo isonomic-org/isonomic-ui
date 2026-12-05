@@ -1,0 +1,32 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Parity script: base select against the reference.
+# Drafted by scaffold.py --ours-only from our accessibility tree; review before relying on it.
+# Redraft with scaffold.py --all --redraft once the reference harness is served.
+component: base-select
+reference: select-field
+draft: ours-only
+steps:
+  - {name: 'point at Size: Medium', do: hover, ours: {name: 'Size: Medium'}}
+  - {name: point at Options, do: hover, ours: {name: Options}}
+  - {name: point at Clear, do: hover, ours: {name: Clear}}
+  - {name: point at Programming language, do: hover, ours: {name: Programming language}}
+  - {name: point at Your phone number, do: hover, ours: {name: Your phone number}}
+  - {name: point at Send, do: hover, ours: {name: Send}}
+  - {name: 'press Size: Medium', do: click, ours: {name: 'Size: Medium'}}
+  - {name: press Options, do: click, ours: {name: Options}}
+  # changes data, check the order before enabling: - {name: press Clear, do: click, ours: {name: Clear}}
+  - {name: press Programming language, do: click, ours: {name: Programming language}}
+  # changes data, check the order before enabling: - {name: press Send, do: click, ours: {name: Send}}
+  - {name: first Tab stop, do: tabstart}
+  - {name: Tab stop 2, do: key, key: Tab}
+  - {name: Tab stop 3, do: key, key: Tab}
+  - {name: Tab stop 4, do: key, key: Tab}
+  - {name: Tab stop 5, do: key, key: Tab}
+  - {name: Tab stop 6, do: key, key: Tab}
+  - {name: Tab stop 7, do: key, key: Tab}
+  - {name: Tab stop 8, do: key, key: Tab}
+  - {name: Tab stop 9, do: key, key: Tab}
+  - {name: Tab stop 10, do: key, key: Tab}
+  - {name: Tab stop 11, do: key, key: Tab}
+  - {name: Tab stop 12, do: key, key: Tab}

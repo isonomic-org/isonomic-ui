@@ -1,0 +1,32 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Parity script: agent fleet. The reference has no counterpart, so it is
+# played on our side alone, for its shots, motion, focus and breakpoints.
+# Drafted by scaffold.py --ours-only from our accessibility tree; review before relying on it.
+component: agent-fleet
+reference: null
+steps:
+  - {name: 'point at Books lead, Running, 1 needs you', do: hover, ours: {name: 'Books lead, Running, 1 needs you'}}
+  - {name: 'point at Matcher, Done', do: hover, ours: {name: 'Matcher, Done'}}
+  - {name: 'point at Accruals, Needs you', do: hover, ours: {name: 'Accruals, Needs you'}}
+  - {name: point at Answer, do: hover, ours: {name: Answer}}
+  - {name: 'point at Rates, Running', do: hover, ours: {name: 'Rates, Running'}}
+  - {name: 'point at Reporter, Queued', do: hover, ours: {name: 'Reporter, Queued'}}
+  - {name: 'point at Support lead, Running, 1/2 running', do: hover, ours: {name: 'Support lead, Running, 1/2 running'}}
+  - {name: 'point at Release manager, Running, 1 failed', do: hover, ours: {name: 'Release manager, Running, 1 failed'}}
+  - {name: 'point at Market analyst, Done, All 3 done', do: hover, ours: {name: 'Market analyst, Done, All 3 done'}}
+  - {name: 'press Books lead, Running, 1 needs you', do: click, ours: {name: 'Books lead, Running, 1 needs you'}}
+  - {name: 'press Matcher, Done', do: click, ours: {name: 'Matcher, Done'}}
+  - {name: 'press Accruals, Needs you', do: click, ours: {name: 'Accruals, Needs you'}}
+  - {name: press Answer, do: click, ours: {name: Answer}}
+  - {name: 'press Rates, Running', do: click, ours: {name: 'Rates, Running'}}
+  - {name: 'press Reporter, Queued', do: click, ours: {name: 'Reporter, Queued'}}
+  - {name: 'press Support lead, Running, 1/2 running', do: click, ours: {name: 'Support lead, Running, 1/2 running'}}
+  - {name: 'press Release manager, Running, 1 failed', do: click, ours: {name: 'Release manager, Running, 1 failed'}}
+  - {name: 'press Market analyst, Done, All 3 done', do: click, ours: {name: 'Market analyst, Done, All 3 done'}}
+  - {name: first Tab stop, do: tabstart}
+  - {name: Down moves, do: key, key: Down}
+  - {name: Down again, do: key, key: Down}
+  - {name: Up moves back, do: key, key: Up}
+  - {name: Enter picks, do: key, key: Return}
+  - {name: Escape, do: key, key: Escape}

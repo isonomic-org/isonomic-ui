@@ -1,0 +1,41 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Parity script: job queue view. The reference has no counterpart, so it is
+# played on our side alone, for its shots, motion, focus and breakpoints.
+# Drafted by scaffold.py --ours-only from our accessibility tree; review before relying on it.
+component: job-queue-view
+reference: null
+steps:
+  - {name: 'point at Post the payroll journal, waited 9m', do: hover, ours: {name: 'Post the payroll journal, waited 9m'}}
+  - {name: point at Move Post the payroll journal to the, do: hover, ours: {name: Move Post the payroll journal to the front}}
+  - {name: point at Cancel Post the payroll journal, do: hover, ours: {name: Cancel Post the payroll journal}}
+  - {name: 'point at Match the savings account, waited 7m', do: hover, ours: {name: 'Match the savings account, waited 7m'}}
+  - {name: point at Move Match the savings account to the, do: hover, ours: {name: Move Match the savings account to the front}}
+  - {name: point at Cancel Match the savings account, do: hover, ours: {name: Cancel Match the savings account}}
+  - {name: point at Draft reminders for 7 overdue invoices, do: hover, ours: {name: 'Draft reminders for 7 overdue invoices, waited 6m'}}
+  - {name: point at Move Draft reminders for 7 overdue, do: hover, ours: {name: Move Draft reminders for 7 overdue invoices to the front}}
+  - {name: point at Cancel Draft reminders for 7 overdue, do: hover, ours: {name: Cancel Draft reminders for 7 overdue invoices}}
+  - {name: 'point at File 43 receipts from the inbox, waited', do: hover, ours: {name: 'File 43 receipts from the inbox, waited 5m'}}
+  - {name: point at Move File 43 receipts from the inbox to, do: hover, ours: {name: Move File 43 receipts from the inbox to the front}}
+  - {name: point at Cancel File 43 receipts from the inbox, do: hover, ours: {name: Cancel File 43 receipts from the inbox}}
+  # changes data, check the order before enabling: - {name: 'press Post the payroll journal, waited 9m', do: click, ours: {name: 'Post the payroll journal, waited 9m'}}
+  # changes data, check the order before enabling: - {name: press Move Post the payroll journal to the, do: click, ours: {name: Move Post the payroll journal to the front}}
+  # changes data, check the order before enabling: - {name: press Cancel Post the payroll journal, do: click, ours: {name: Cancel Post the payroll journal}}
+  - {name: 'press Match the savings account, waited 7m', do: click, ours: {name: 'Match the savings account, waited 7m'}}
+  - {name: press Move Match the savings account to the, do: click, ours: {name: Move Match the savings account to the front}}
+  - {name: press Cancel Match the savings account, do: click, ours: {name: Cancel Match the savings account}}
+  - {name: press Draft reminders for 7 overdue invoices, do: click, ours: {name: 'Draft reminders for 7 overdue invoices, waited 6m'}}
+  - {name: press Move Draft reminders for 7 overdue, do: click, ours: {name: Move Draft reminders for 7 overdue invoices to the front}}
+  - {name: press Cancel Draft reminders for 7 overdue, do: click, ours: {name: Cancel Draft reminders for 7 overdue invoices}}
+  - {name: 'press File 43 receipts from the inbox, waited', do: click, ours: {name: 'File 43 receipts from the inbox, waited 5m'}}
+  - {name: first Tab stop, do: tabstart}
+  - {name: Tab stop 2, do: key, key: Tab}
+  - {name: Tab stop 3, do: key, key: Tab}
+  - {name: Tab stop 4, do: key, key: Tab}
+  - {name: Tab stop 5, do: key, key: Tab}
+  - {name: Tab stop 6, do: key, key: Tab}
+  - {name: Tab stop 7, do: key, key: Tab}
+  - {name: Tab stop 8, do: key, key: Tab}
+  - {name: Tab stop 9, do: key, key: Tab}
+  - {name: Tab stop 10, do: key, key: Tab}
+  - {name: Tab stop 11, do: key, key: Tab}

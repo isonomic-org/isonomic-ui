@@ -1,0 +1,111 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Form card: drafted by runner/scaffold_script.py from its module docs and the
+# story's live accessibility tree. One step per stated behaviour the story can show.
+# Stated behaviour, from the docs:
+#   - Form card: a short form an assistant hands over in the middle of a conversation.
+#   - Fields are text, email, number, a longer note, a select, a set of choices, a checkbox or a switch.
+#   - A field shows its problem once it has been left or a submit was tried.
+#   - A good submit emits the answers and waits; the host then marks the form submitted, and it folds to a summary with a way back.
+component: form-card
+steps:
+  - name: the story comes to rest after loading
+    check: C8
+    wait: 0.5
+    expect:
+    - alive: true
+    shot: rest
+  - name: pressing combo box responds
+    check: C4
+    click:
+      role: combo box
+    expect:
+    - changed: true
+    shot: first-press
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing 18:00 responds
+    check: C4
+    click:
+      name: '18:00'
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing 20:15 responds
+    check: C4
+    click:
+      name: '20:15'
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing combo box responds
+    check: C4
+    click:
+      role: combo box
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing combo box responds
+    check: C4
+    click:
+      role: combo box
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing Request booking responds
+    check: C4
+    click:
+      name: Request booking
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: click into Full name
+    check: C4
+    click:
+      name: Full name
+  - name: typing into Full name shows the text
+    check: C4
+    type: Quarterly
+    expect:
+    - changed: true
+  - name: select and remove what was typed in Full name
+    check: C4
+    key:
+    - ctrl+a
+    - BackSpace
+  - name: click into you@example.org
+    check: C4
+    click:
+      name: you@example.org
+  - name: typing into you@example.org shows the text
+    check: C4
+    type: Quarterly
+    expect:
+    - changed: true
+  - name: select and remove what was typed in you@example.org
+    check: C4
+    key:
+    - ctrl+a
+    - BackSpace
+  - name: Tab reaches the first control
+    check: C6
+    tabstart: true
+    expect:
+    - focused: true
+  - name: the story still fits at the narrowest supported width
+    check: C7
+    width: 360
+    expect:
+    - alive: true
+    shot: narrow

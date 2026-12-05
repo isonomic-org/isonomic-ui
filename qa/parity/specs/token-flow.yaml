@@ -1,0 +1,36 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Parity script: token flow. The reference has no counterpart, so it is
+# played on our side alone, for its shots, motion, focus and breakpoints.
+# Drafted by scaffold.py --ours-only from our accessibility tree; review before relying on it.
+component: token-flow
+reference: null
+steps:
+  - {name: point at Tokens, do: hover, ours: {contains: Tokens, index: 0}}
+  - {name: point at Cost in dollars, do: hover, ours: {contains: Cost in dollars, index: 0}}
+  - {name: 'point at System prompt, 18K tokens, $0.08, 7% of', do: hover, ours: {name: 'System prompt, 18K tokens, $0.08, 7% of all: to Large reasoning 9K, Medium general 9K'}}
+  - {name: 'point at Customer messages, 14K tokens, $0.08', do: hover, ours: {name: 'Customer messages, 14K tokens, $0.08, 6% of all: to Large reasoning 14K'}}
+  - {name: 'point at Tool results, 182K tokens, $0.75, 72%', do: hover, ours: {name: 'Tool results, 182K tokens, $0.75, 72% of all: to Large reasoning 104K, Medium general 46K, Small fast 32K'}}
+  - {name: 'point at Past cases, 21K tokens, $0.05, 8% of', do: hover, ours: {name: 'Past cases, 21K tokens, $0.05, 8% of all: to Medium general 21K'}}
+  - {name: 'point at Refund policy, 18K tokens, $0.07, 7% of', do: hover, ours: {name: 'Refund policy, 18K tokens, $0.07, 7% of all: to Large reasoning 12K, Small fast 6K'}}
+  - {name: 'point at Large reasoning, 139K tokens, $0.83', do: hover, ours: {name: 'Large reasoning, 139K tokens, $0.83, 55% of all, $0.01 per 1K: to Answer delivered 112K, Retried 27K'}}
+  - {name: 'point at Medium general, 76K tokens, $0.19, 30%', do: hover, ours: {name: 'Medium general, 76K tokens, $0.19, 30% of all, <$0.01 per 1K: to Answer delivered 61K, Cancelled 15K'}}
+  - {name: 'point at Small fast, 38K tokens, $0.02, 15% of', do: hover, ours: {name: 'Small fast, 38K tokens, $0.02, 15% of all, <$0.01 per 1K: to Answer delivered 30K, Retried 8K'}}
+  - {name: 'point at Answer delivered, 203K tokens, $0.84', do: hover, ours: {name: 'Answer delivered, 203K tokens, $0.84, 80% of all: from Large reasoning 112K, Medium general 61K, Small fast 30K'}}
+  - {name: 'point at Retried, 35K tokens, $0.17, 14% of all', do: hover, ours: {name: 'Retried, 35K tokens, $0.17, 14% of all: from Large reasoning 27K, Small fast 8K'}}
+  - {name: press Tokens, do: click, ours: {contains: Tokens, index: 0}}
+  - {name: press Cost in dollars, do: click, ours: {contains: Cost in dollars, index: 0}}
+  - {name: 'press System prompt, 18K tokens, $0.08, 7% of', do: click, ours: {name: 'System prompt, 18K tokens, $0.08, 7% of all: to Large reasoning 9K, Medium general 9K'}}
+  - {name: 'press Customer messages, 14K tokens, $0.08', do: click, ours: {name: 'Customer messages, 14K tokens, $0.08, 6% of all: to Large reasoning 14K'}}
+  - {name: 'press Tool results, 182K tokens, $0.75, 72%', do: click, ours: {name: 'Tool results, 182K tokens, $0.75, 72% of all: to Large reasoning 104K, Medium general 46K, Small fast 32K'}}
+  - {name: 'press Past cases, 21K tokens, $0.05, 8% of', do: click, ours: {name: 'Past cases, 21K tokens, $0.05, 8% of all: to Medium general 21K'}}
+  - {name: 'press Refund policy, 18K tokens, $0.07, 7% of', do: click, ours: {name: 'Refund policy, 18K tokens, $0.07, 7% of all: to Large reasoning 12K, Small fast 6K'}}
+  - {name: 'press Large reasoning, 139K tokens, $0.83', do: click, ours: {name: 'Large reasoning, 139K tokens, $0.83, 55% of all, $0.01 per 1K: to Answer delivered 112K, Retried 27K'}}
+  - {name: 'press Medium general, 76K tokens, $0.19, 30%', do: click, ours: {name: 'Medium general, 76K tokens, $0.19, 30% of all, <$0.01 per 1K: to Answer delivered 61K, Cancelled 15K'}}
+  - {name: 'press Small fast, 38K tokens, $0.02, 15% of', do: click, ours: {name: 'Small fast, 38K tokens, $0.02, 15% of all, <$0.01 per 1K: to Answer delivered 30K, Retried 8K'}}
+  - {name: first Tab stop, do: tabstart}
+  - {name: Tab stop 2, do: key, key: Tab}
+  - {name: Tab stop 3, do: key, key: Tab}
+  - {name: Tab stop 4, do: key, key: Tab}
+  - {name: Tab stop 5, do: key, key: Tab}
+  - {name: Tab stop 6, do: key, key: Tab}

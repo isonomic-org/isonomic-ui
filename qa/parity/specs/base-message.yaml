@@ -1,0 +1,26 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Parity script: base message. The reference has no counterpart, so it is
+# played on our side alone, for its shots, motion, focus and breakpoints.
+# Drafted by scaffold.py --ours-only from our accessibility tree; review before relying on it.
+component: base-message
+reference: null
+steps:
+  - {name: point at Copy message, do: hover, ours: {name: Copy message}}
+  - {name: point at Like message, do: hover, ours: {name: Like message}}
+  - {name: point at Save message, do: hover, ours: {name: Save message}}
+  - {name: point at Retry, do: hover, ours: {name: Retry}}
+  - {name: point at Open, do: hover, ours: {name: Open}}
+  - {name: "point at \U0001F44D 2", do: hover, ours: {name: "\U0001F44D 2"}}
+  - {name: press Copy message, do: click, ours: {name: Copy message}}
+  - {name: press Like message, do: click, ours: {name: Like message}}
+  - {name: press Save message, do: click, ours: {name: Save message}}
+  - {name: press Retry, do: click, ours: {name: Retry}}
+  - {name: press Open, do: click, ours: {name: Open}}
+  - {name: "press \U0001F44D 2", do: click, ours: {name: "\U0001F44D 2"}}
+  - {name: first Tab stop, do: tabstart}
+  - {name: Tab stop 2, do: key, key: Tab}
+  - {name: Tab stop 3, do: key, key: Tab}
+  - {name: Tab stop 4, do: key, key: Tab}
+  - {name: Tab stop 5, do: key, key: Tab}
+  - {name: Tab stop 6, do: key, key: Tab}

@@ -1,0 +1,83 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Contrast colour picker: drafted by runner/scaffold_script.py from its module docs and the
+# story's live accessibility tree. One step per stated behaviour the story can show.
+# Stated behaviour, from the docs:
+#   - Contrast colour picker: a palette of swatches that checks each one as text on a background, with the ratio and whether it passes.
+#   - Every swatch shows a tick or a warning for readability against the chosen background.
+#   - The picked colour's panel shows sample text on that background, its contrast ratio, and whether it passes for normal and large text.
+#   - Recently picked colours sit in a row of their own.
+component: contrast-color-picker
+steps:
+  - name: the story comes to rest after loading
+    check: C8
+    wait: 0.5
+    expect:
+    - alive: true
+    shot: rest
+  - name: 'pressing Ink, contrast 15.5 to 1, readable responds (Contrast colour picker: a palette of swatches that checks each one as text on a )'
+    check: C4
+    click:
+      name: Ink, contrast 15.5 to 1, readable
+    expect:
+    - changed: true
+    shot: first-press
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: 'pressing Slate, contrast 5.0 to 1, readable responds (Contrast colour picker: a palette of swatches that checks each one as text on a )'
+    check: C4
+    click:
+      name: Slate, contrast 5.0 to 1, readable
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: 'pressing Mist, contrast 2.0 to 1, not readable responds (Contrast colour picker: a palette of swatches that checks each one as text on a )'
+    check: C4
+    click:
+      name: Mist, contrast 2.0 to 1, not readable
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: 'pressing Forest, contrast 5.5 to 1, readable responds (Contrast colour picker: a palette of swatches that checks each one as text on a )'
+    check: C4
+    click:
+      name: Forest, contrast 5.5 to 1, readable
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: 'pressing Mint, contrast 2.0 to 1, not readable responds (Contrast colour picker: a palette of swatches that checks each one as text on a )'
+    check: C4
+    click:
+      name: Mint, contrast 2.0 to 1, not readable
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: 'pressing Amber, contrast 2.2 to 1, not readable responds (Contrast colour picker: a palette of swatches that checks each one as text on a )'
+    check: C4
+    click:
+      name: Amber, contrast 2.2 to 1, not readable
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: Tab reaches the first control
+    check: C6
+    tabstart: true
+    expect:
+    - focused: true
+  - name: the story still fits at the narrowest supported width
+    check: C7
+    width: 360
+    expect:
+    - alive: true
+    shot: narrow

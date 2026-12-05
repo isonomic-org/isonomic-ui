@@ -1,0 +1,75 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Stat grid: drafted by runner/scaffold_script.py from its module docs and the
+# story's live accessibility tree. One step per stated behaviour the story can show.
+# Stated behaviour, from the docs:
+#   - Stat grid: a few headline figures side by side, each with how it moved.
+#   - A card carries a label, a figure that rolls when it changes, a small trend line with "now" marked, the change against the last period as a toned pill,
+#   - Whether a rise is good is up to each stat, so falling latency reads as good and falling revenue as bad.
+component: stat-grid
+steps:
+  - name: the story comes to rest after loading
+    check: C8
+    wait: 0.5
+    expect:
+    - alive: true
+    shot: rest
+  - name: 'pressing Plants sold: 1,204, +8.4%, better vs last week, 80 responds (A card carries a label, a figure that rolls when it changes, a small trend line )'
+    check: C4
+    click:
+      name: 'Plants sold: 1,204, +8.4%, better vs last week, 80% of Goal 1,500'
+      index: 0
+    expect:
+    - changed: true
+    shot: first-press
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: 'pressing Wait at the till: 3.4 min, -12.0%, better vs last  responds (A card carries a label, a figure that rolls when it changes, a small trend line )'
+    check: C4
+    click:
+      name: 'Wait at the till: 3.4 min, -12.0%, better vs last week'
+      index: 0
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: 'pressing Returns: 38, +15.2%, worse mostly ferns responds'
+    check: C4
+    click:
+      name: 'Returns: 38, +15.2%, worse mostly ferns'
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: 'pressing Seedlings in stock: 12.6k, flat no change responds (A card carries a label, a figure that rolls when it changes, a small trend line )'
+    check: C4
+    click:
+      name: 'Seedlings in stock: 12.6k, flat no change'
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing Other week responds
+    check: C4
+    click:
+      name: Other week
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: Tab reaches the first control
+    check: C6
+    tabstart: true
+    expect:
+    - focused: true
+  - name: the story still fits at the narrowest supported width
+    check: C7
+    width: 360
+    expect:
+    - alive: true
+    shot: narrow

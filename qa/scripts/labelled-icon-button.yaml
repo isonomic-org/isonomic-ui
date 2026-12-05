@@ -1,0 +1,83 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Labelled icon button: drafted by runner/scaffold_script.py from its module docs and the
+# story's live accessibility tree. One step per stated behaviour the story can show.
+# Stated behaviour, from the docs:
+#   - Labelled icon button: a square icon button that can't be built without a name, shows that name on hover, can stay pressed, and can carry a count.
+#   - Icon-only buttons are where accessible names go missing, so this one takes its name up front and uses it three ways: for screen readers, as the hover 
+#   - A toggle stays pressed and says so.
+#   - A count sits on its corner, capped at 99.
+component: labelled-icon-button
+steps:
+  - name: the story comes to rest after loading
+    check: C8
+    wait: 0.5
+    expect:
+    - alive: true
+    shot: rest
+  - name: pressing Search the ledger responds
+    check: C4
+    click:
+      name: Search the ledger
+    expect:
+    - changed: true
+    shot: first-press
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing Copy selected lines responds
+    check: C4
+    click:
+      name: Copy selected lines
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing Refresh from the bank responds
+    check: C4
+    click:
+      name: Refresh from the bank
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing Pin this view, on responds (Icon-only buttons are where accessible names go missing, so this one takes its n)
+    check: C4
+    click:
+      name: Pin this view, on
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing Notifications, on responds
+    check: C4
+    click:
+      name: Notifications, on
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing Review inbox, 12 responds
+    check: C4
+    click:
+      name: Review inbox, 12
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: Tab reaches the first control
+    check: C6
+    tabstart: true
+    expect:
+    - focused: true
+  - name: the story still fits at the narrowest supported width
+    check: C7
+    width: 360
+    expect:
+    - alive: true
+    shot: narrow

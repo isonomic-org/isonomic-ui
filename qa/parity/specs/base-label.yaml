@@ -1,0 +1,19 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Parity script: base label. The reference has no counterpart, so it is
+# played on our side alone, for its shots, motion, focus and breakpoints.
+# Drafted by scaffold.py --ours-only from our accessibility tree; review before relying on it.
+component: base-label
+reference: null
+steps:
+  - {name: point at Options, do: hover, ours: {name: Options}}
+  - {name: point at Search labels, do: hover, ours: {name: Search labels}}
+  - {name: point at Mask, do: hover, ours: {name: Mask}}
+  - {name: point at Hide the value, do: hover, ours: {name: Hide the value}}
+  - {name: press Options, do: click, ours: {name: Options}}
+  - {name: press Mask, do: click, ours: {name: Mask}}
+  - {name: press Hide the value, do: click, ours: {name: Hide the value}}
+  - {name: first Tab stop, do: tabstart}
+  - {name: Tab stop 2, do: key, key: Tab}
+  - {name: Tab stop 3, do: key, key: Tab}
+  - {name: Tab stop 4, do: key, key: Tab}

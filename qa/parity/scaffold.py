@@ -248,6 +248,7 @@ def main():
     ap.add_argument("--write", action="store_true")
     ap.add_argument("--ours-only", action="store_true", help="draft from our tree alone (no harness needed)")
     ap.add_argument("--redraft", action="store_true", help="with --all, also replace drafts marked ours-only")
+    ap.add_argument("--only", nargs="+", help="with --all, only these slugs")
     a = ap.parse_args()
     Q.ensure_display()
     Q.ensure_a11y()
@@ -258,6 +259,8 @@ def main():
             pairs = [(slug, refs.get(slug)) for slug in Q.story_slugs()]
         else:
             pairs = list(refs.items())
+        if a.only:
+            pairs = [(slug, ref) for slug, ref in pairs if slug in a.only]
         todo = [(slug, ref) for slug, ref in pairs if not (P.SPECS / f"{slug}.yaml").exists()
                 or (a.redraft and not a.ours_only and is_ours_draft(P.SPECS / f"{slug}.yaml"))]
         Q.log(f"drafting {len(todo)} specs")

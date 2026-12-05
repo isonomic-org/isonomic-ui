@@ -1,0 +1,89 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Tool server list: drafted by runner/scaffold_script.py from its module docs and the
+# story's live accessibility tree. One step per stated behaviour the story can show.
+# Stated behaviour, from the docs:
+#   - Tool server list: the tool servers an assistant is connected to, each with its state, a prompt to sign in or reconnect when it needs one, and a switch
+#   - Grouped by server, one server opens at a time to show its tools and a switch for all of them; a server that failed shows what went wrong.
+#   - The other view is one list of every tool with a search field.
+#   - Switches are off limits until their server is connected.
+#   - Nothing here changes the data: the host hears every switch, sign-in and reconnect and passes new data back.
+component: tool-server-list
+steps:
+  - name: the story comes to rest after loading
+    check: C8
+    wait: 0.5
+    expect:
+    - alive: true
+    shot: rest
+  - name: 'pressing Stockroom, stdio, Connected, 3/4 tools responds (Tool server list: the tool servers an assistant is connected to, each with its s)'
+    check: C4
+    click:
+      name: Stockroom, stdio, Connected, 3/4 tools
+    expect:
+    - changed: true
+    shot: first-press
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing count_stock on Stockroom responds
+    check: C4
+    click:
+      name: count_stock on Stockroom
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing order_flour on Stockroom responds
+    check: C4
+    click:
+      name: order_flour on Stockroom
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: 'pressing list_suppliers on Stockroom responds (Tool server list: the tool servers an assistant is connected to, each with its s)'
+    check: C4
+    click:
+      name: list_suppliers on Stockroom
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing write_off on Stockroom responds
+    check: C4
+    click:
+      name: write_off on Stockroom
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: click into Search tools
+    check: C4
+    click:
+      name: Search tools
+  - name: typing into Search tools shows the text
+    check: C4
+    type: Quarterly
+    expect:
+    - changed: true
+  - name: select and remove what was typed in Search tools
+    check: C4
+    key:
+    - ctrl+a
+    - BackSpace
+  - name: Tab reaches the first control
+    check: C6
+    tabstart: true
+    expect:
+    - focused: true
+  - name: the story still fits at the narrowest supported width
+    check: C7
+    width: 360
+    expect:
+    - alive: true
+    shot: narrow

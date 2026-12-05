@@ -1,0 +1,12 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Parity script: base chart against the reference.
+# Drafted by scaffold.py --ours-only from our accessibility tree; review before relying on it.
+# Redraft with scaffold.py --all --redraft once the reference harness is served.
+component: base-chart
+reference: radar-chart
+draft: ours-only
+steps:
+  - {name: point at Replay, do: hover, ours: {name: Replay}}
+  - {name: press Replay, do: click, ours: {name: Replay}}
+  - {name: first Tab stop, do: tabstart}

@@ -1,0 +1,42 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Parity script: base questionnaire. The reference has no counterpart, so it is
+# played on our side alone, for its shots, motion, focus and breakpoints.
+# Drafted by scaffold.py --ours-only from our accessibility tree; review before relying on it.
+component: base-questionnaire
+reference: null
+steps:
+  - {name: 'point at Size: Medium', do: hover, ours: {name: 'Size: Medium'}}
+  - {name: point at Delegation, do: hover, ours: {name: Delegation}}
+  - {name: point at Question prompts, do: hover, ours: {name: Question prompts}}
+  - {name: point at Both together, do: hover, ours: {name: Both together}}
+  - {name: point at Another direction, do: hover, ours: {name: Another direction}}
+  - {name: point at Next, do: hover, ours: {contains: Next, index: 0}}
+  - {name: point at Public handle, do: hover, ours: {name: Public handle}}
+  - {name: point at Personal, do: hover, ours: {name: Personal}}
+  - {name: point at Team, do: hover, ours: {name: Team}}
+  - {name: point at Submit, do: hover, ours: {contains: Submit, index: 0}}
+  - {name: point at Apply server error, do: hover, ours: {name: Apply server error}}
+  - {name: point at Clear error, do: hover, ours: {name: Clear error}}
+  - {name: 'press Size: Medium', do: click, ours: {name: 'Size: Medium'}}
+  - {name: press Delegation, do: click, ours: {name: Delegation}}
+  - {name: press Question prompts, do: click, ours: {name: Question prompts}}
+  - {name: press Both together, do: click, ours: {name: Both together}}
+  - {name: press Next, do: click, ours: {contains: Next, index: 0}}
+  - {name: press Personal, do: click, ours: {name: Personal}}
+  - {name: press Team, do: click, ours: {name: Team}}
+  # changes data, check the order before enabling: - {name: press Submit, do: click, ours: {contains: Submit, index: 0}}
+  - {name: press Apply server error, do: click, ours: {name: Apply server error}}
+  # changes data, check the order before enabling: - {name: press Clear error, do: click, ours: {name: Clear error}}
+  - {name: first Tab stop, do: tabstart}
+  - {name: Tab stop 2, do: key, key: Tab}
+  - {name: Tab stop 3, do: key, key: Tab}
+  - {name: Tab stop 4, do: key, key: Tab}
+  - {name: Tab stop 5, do: key, key: Tab}
+  - {name: Tab stop 6, do: key, key: Tab}
+  - {name: Tab stop 7, do: key, key: Tab}
+  - {name: Tab stop 8, do: key, key: Tab}
+  - {name: Tab stop 9, do: key, key: Tab}
+  - {name: Tab stop 10, do: key, key: Tab}
+  - {name: Tab stop 11, do: key, key: Tab}
+  - {name: Tab stop 12, do: key, key: Tab}

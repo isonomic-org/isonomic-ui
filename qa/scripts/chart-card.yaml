@@ -1,0 +1,94 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Chart card: drafted by runner/scaffold_script.py from its module docs and the
+# story's live accessibility tree. One step per stated behaviour the story can show.
+# Stated behaviour, from the docs:
+#   - Chart card: one set of series shown as bars, lines, an area or a donut.
+#   - A switch in the header picks the chart type.
+#   - The legend lists every series; pressing one hides it or brings it back.
+#   - When the data changes, or a series is hidden, the values glide to their new heights; a new chart type grows in from zero.
+#   - Under reduced motion every change is instant.
+#   - Pointing at the chart shows a tooltip; from the keyboard the arrow keys step through the months (or the slices of the donut) and the line under the ch
+component: chart-card
+steps:
+  - name: the story comes to rest after loading
+    check: C8
+    wait: 0.5
+    expect:
+    - alive: true
+    shot: rest
+  - name: pressing Change season responds (Under reduced motion every change is instant)
+    check: C4
+    click:
+      name: Change season
+    expect:
+    - changed: true
+    shot: first-press
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: 'pressing Bar chart responds (Chart card: one set of series shown as bars, lines, an area or a donut)'
+    check: C4
+    click:
+      name: Bar chart
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: 'pressing Line chart responds (Chart card: one set of series shown as bars, lines, an area or a donut)'
+    check: C4
+    click:
+      name: Line chart
+      index: 0
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: 'pressing Area chart responds (Chart card: one set of series shown as bars, lines, an area or a donut)'
+    check: C4
+    click:
+      name: Area chart
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: 'pressing Donut chart responds (Chart card: one set of series shown as bars, lines, an area or a donut)'
+    check: C4
+    click:
+      name: Donut chart
+      index: 0
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: Tab reaches the first control
+    check: C6
+    tabstart: true
+    expect:
+    - focused: true
+  - name: put focus on Bar chart
+    check: C6
+    click:
+      name: Bar chart
+  - name: from the keyboard the arrow keys step through the months (or the slices of the donut) and  (Down)
+    check: C6
+    key: Down
+    expect:
+    - changed: true
+    note: 'did not pass when drafted: nothing on screen changed'
+  - name: from the keyboard the arrow keys step through the months (or the slices of the donut) and  (Up)
+    check: C6
+    key: Up
+    expect:
+    - changed: true
+    note: 'did not pass when drafted: nothing on screen changed'
+  - name: the story still fits at the narrowest supported width
+    check: C7
+    width: 360
+    expect:
+    - alive: true
+    shot: narrow

@@ -1,0 +1,32 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Parity script: score rating. The reference has no counterpart, so it is
+# played on our side alone, for its shots, motion, focus and breakpoints.
+# Drafted by scaffold.py --ours-only from our accessibility tree; review before relying on it.
+component: score-rating
+reference: null
+steps:
+  - {name: point at Not rated, do: hover, ours: {name: Not rated}}
+  - {name: point at Rate 1 out of 5, do: hover, ours: {contains: Rate 1 out of 5, index: 0}}
+  - {name: point at Rate 2 out of 5, do: hover, ours: {contains: Rate 2 out of 5, index: 0}}
+  - {name: point at Rate 3 out of 5, do: hover, ours: {contains: Rate 3 out of 5, index: 0}}
+  - {name: point at Rate 4 out of 5, do: hover, ours: {contains: Rate 4 out of 5, index: 0}}
+  - {name: point at Rate 5 out of 5, do: hover, ours: {contains: Rate 5 out of 5, index: 0}}
+  - {name: point at 3.5 out of 5, do: hover, ours: {name: 3.5 out of 5}}
+  - {name: point at Rate 0.5 out of 5, do: hover, ours: {name: Rate 0.5 out of 5}}
+  - {name: point at Rate 1.5 out of 5, do: hover, ours: {name: Rate 1.5 out of 5}}
+  - {name: point at Rate 2.5 out of 5, do: hover, ours: {name: Rate 2.5 out of 5}}
+  - {name: point at Rate 3.5 out of 5, do: hover, ours: {name: Rate 3.5 out of 5}}
+  - {name: point at Rate 4.5 out of 5, do: hover, ours: {name: Rate 4.5 out of 5}}
+  - {name: press Rate 1 out of 5, do: click, ours: {contains: Rate 1 out of 5, index: 0}}
+  - {name: press Rate 2 out of 5, do: click, ours: {contains: Rate 2 out of 5, index: 0}}
+  - {name: press Rate 3 out of 5, do: click, ours: {contains: Rate 3 out of 5, index: 0}}
+  - {name: press Rate 4 out of 5, do: click, ours: {contains: Rate 4 out of 5, index: 0}}
+  - {name: press Rate 5 out of 5, do: click, ours: {contains: Rate 5 out of 5, index: 0}}
+  - {name: press Rate 0.5 out of 5, do: click, ours: {name: Rate 0.5 out of 5}}
+  - {name: press Rate 1.5 out of 5, do: click, ours: {name: Rate 1.5 out of 5}}
+  - {name: press Rate 2.5 out of 5, do: click, ours: {name: Rate 2.5 out of 5}}
+  - {name: press Rate 3.5 out of 5, do: click, ours: {name: Rate 3.5 out of 5}}
+  - {name: press Rate 4.5 out of 5, do: click, ours: {name: Rate 4.5 out of 5}}
+  - {name: first Tab stop, do: tabstart}
+  - {name: Tab stop 2, do: key, key: Tab}

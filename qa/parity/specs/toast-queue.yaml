@@ -1,0 +1,30 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Parity script: toast queue against the reference.
+# Drafted by scaffold.py --ours-only from our accessibility tree; review before relying on it.
+# Redraft with scaffold.py --all --redraft once the reference harness is served.
+component: toast-queue
+reference: toast-stack
+draft: ours-only
+steps:
+  - {name: point at Archive an invoice, do: hover, ours: {name: Archive an invoice}}
+  - {name: point at Record a payment, do: hover, ours: {name: Record a payment}}
+  - {name: point at Export the ledger, do: hover, ours: {name: Export the ledger}}
+  - {name: point at Fail a sync, do: hover, ours: {name: Fail a sync}}
+  - {name: point at View, do: hover, ours: {name: View}}
+  - {name: point at Undo, do: hover, ours: {name: Undo}}
+  - {name: point at Close notice, do: hover, ours: {name: Close notice}}
+  - {name: press Archive an invoice, do: click, ours: {name: Archive an invoice}}
+  # changes data, check the order before enabling: - {name: press Record a payment, do: click, ours: {name: Record a payment}}
+  - {name: press Export the ledger, do: click, ours: {name: Export the ledger}}
+  - {name: press Fail a sync, do: click, ours: {name: Fail a sync}}
+  - {name: press View, do: click, ours: {name: View}}
+  - {name: press Undo, do: click, ours: {name: Undo}}
+  - {name: press Close notice, do: click, ours: {name: Close notice}}
+  - {name: first Tab stop, do: tabstart}
+  - {name: Tab stop 2, do: key, key: Tab}
+  - {name: Tab stop 3, do: key, key: Tab}
+  - {name: Tab stop 4, do: key, key: Tab}
+  - {name: Tab stop 5, do: key, key: Tab}
+  - {name: Tab stop 6, do: key, key: Tab}
+  - {name: Tab stop 7, do: key, key: Tab}

@@ -1,0 +1,40 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Parity script: base command. The reference has no counterpart, so it is
+# played on our side alone, for its shots, motion, focus and breakpoints.
+# Drafted by scaffold.py --ours-only from our accessibility tree; review before relying on it.
+component: base-command
+reference: null
+steps:
+  - {name: point at Type a command or search..., do: hover, ours: {contains: Type a command or search..., index: 0}}
+  - {name: point at Calendar, do: hover, ours: {name: Calendar}}
+  - {name: point at Search Emoji, do: hover, ours: {name: Search Emoji}}
+  - {name: point at Calculator, do: hover, ours: {name: Calculator}}
+  - {name: point at Profile, do: hover, ours: {name: Profile}}
+  - {name: point at Billing, do: hover, ours: {name: Billing}}
+  - {name: point at Settings, do: hover, ours: {name: Settings}}
+  - {name: point at Open Menu, do: hover, ours: {name: Open Menu}}
+  - {name: point at New File, do: hover, ours: {contains: New File, index: 0}}
+  - {name: point at Duplicate, do: hover, ours: {name: Duplicate}}
+  - {name: point at Move to Trash, do: hover, ours: {name: Move to Trash}}
+  - {name: point at Home, do: hover, ours: {name: Home}}
+  - {name: press Calendar, do: click, ours: {name: Calendar}}
+  - {name: press Search Emoji, do: click, ours: {name: Search Emoji}}
+  - {name: press Calculator, do: click, ours: {name: Calculator}}
+  - {name: press Profile, do: click, ours: {name: Profile}}
+  - {name: press Billing, do: click, ours: {name: Billing}}
+  - {name: press Settings, do: click, ours: {name: Settings}}
+  - {name: press Open Menu, do: click, ours: {name: Open Menu}}
+  - {name: press New File, do: click, ours: {contains: New File, index: 0}}
+  - {name: press Duplicate, do: click, ours: {name: Duplicate}}
+  - {name: press Move to Trash, do: click, ours: {name: Move to Trash}}
+  - {name: first Tab stop, do: tabstart}
+  - {name: Tab stop 2, do: key, key: Tab}
+  - {name: Tab stop 3, do: key, key: Tab}
+  - {name: Tab stop 4, do: key, key: Tab}
+  - {name: Tab stop 5, do: key, key: Tab}
+  - {name: Down moves, do: key, key: Down}
+  - {name: Down again, do: key, key: Down}
+  - {name: Up moves back, do: key, key: Up}
+  - {name: Enter picks, do: key, key: Return}
+  - {name: Escape, do: key, key: Escape}

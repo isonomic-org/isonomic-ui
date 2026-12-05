@@ -1,0 +1,32 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Parity script: flow builder. The reference has no counterpart, so it is
+# played on our side alone, for its shots, motion, focus and breakpoints.
+# Drafted by scaffold.py --ours-only from our accessibility tree; review before relying on it.
+component: flow-builder
+reference: null
+steps:
+  - {name: point at Test, do: hover, ours: {name: Test}}
+  - {name: point at When An invoice is 7 days overdue, do: hover, ours: {name: When An invoice is 7 days overdue}}
+  - {name: point at Add a step here, do: hover, ours: {contains: Add a step here, index: 0}}
+  - {name: 'point at If Is it over 1,000?', do: hover, ours: {name: 'If Is it over 1,000?'}}
+  - {name: point at Do Ask the account owner to call, do: hover, ours: {name: Do Ask the account owner to call}}
+  - {name: point at Do Send the friendly reminder, do: hover, ours: {name: Do Send the friendly reminder}}
+  - {name: point at Wait Wait 5 days, do: hover, ours: {name: Wait Wait 5 days}}
+  - {name: point at Do Add a note to the ledger, do: hover, ours: {name: Do Add a note to the ledger}}
+  - {name: press Test, do: click, ours: {name: Test}}
+  - {name: press When An invoice is 7 days overdue, do: click, ours: {name: When An invoice is 7 days overdue}}
+  - {name: press Add a step here, do: click, ours: {contains: Add a step here, index: 0}}
+  - {name: 'press If Is it over 1,000?', do: click, ours: {name: 'If Is it over 1,000?'}}
+  - {name: press Do Ask the account owner to call, do: click, ours: {name: Do Ask the account owner to call}}
+  # changes data, check the order before enabling: - {name: press Do Send the friendly reminder, do: click, ours: {name: Do Send the friendly reminder}}
+  - {name: press Wait Wait 5 days, do: click, ours: {name: Wait Wait 5 days}}
+  - {name: press Do Add a note to the ledger, do: click, ours: {name: Do Add a note to the ledger}}
+  - {name: first Tab stop, do: tabstart}
+  - {name: Tab stop 2, do: key, key: Tab}
+  - {name: Tab stop 3, do: key, key: Tab}
+  - {name: Tab stop 4, do: key, key: Tab}
+  - {name: Tab stop 5, do: key, key: Tab}
+  - {name: Tab stop 6, do: key, key: Tab}
+  - {name: Tab stop 7, do: key, key: Tab}
+  - {name: Tab stop 8, do: key, key: Tab}

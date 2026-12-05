@@ -1,0 +1,24 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Parity script: stat grid against the reference.
+# Drafted by scaffold.py --ours-only from our accessibility tree; review before relying on it.
+# Redraft with scaffold.py --all --redraft once the reference harness is served.
+component: stat-grid
+reference: stat-grid
+draft: ours-only
+steps:
+  - {name: 'point at Plants sold: 1,204, +8.4%, better vs', do: hover, ours: {contains: 'Plants sold: 1,204, +8.4%, better vs last week, 80% of Goal 1,500', index: 0}}
+  - {name: 'point at Wait at the till: 3.4 min, -12.0%', do: hover, ours: {contains: 'Wait at the till: 3.4 min, -12.0%, better vs last week', index: 0}}
+  - {name: 'point at Returns: 38, +15.2%, worse mostly ferns', do: hover, ours: {name: 'Returns: 38, +15.2%, worse mostly ferns'}}
+  - {name: 'point at Seedlings in stock: 12.6k, flat no', do: hover, ours: {name: 'Seedlings in stock: 12.6k, flat no change'}}
+  - {name: point at Other week, do: hover, ours: {name: Other week}}
+  - {name: 'press Plants sold: 1,204, +8.4%, better vs', do: click, ours: {contains: 'Plants sold: 1,204, +8.4%, better vs last week, 80% of Goal 1,500', index: 0}}
+  - {name: 'press Wait at the till: 3.4 min, -12.0%', do: click, ours: {contains: 'Wait at the till: 3.4 min, -12.0%, better vs last week', index: 0}}
+  - {name: 'press Returns: 38, +15.2%, worse mostly ferns', do: click, ours: {name: 'Returns: 38, +15.2%, worse mostly ferns'}}
+  - {name: 'press Seedlings in stock: 12.6k, flat no', do: click, ours: {name: 'Seedlings in stock: 12.6k, flat no change'}}
+  - {name: press Other week, do: click, ours: {name: Other week}}
+  - {name: first Tab stop, do: tabstart}
+  - {name: Tab stop 2, do: key, key: Tab}
+  - {name: Tab stop 3, do: key, key: Tab}
+  - {name: Tab stop 4, do: key, key: Tab}
+  - {name: Tab stop 5, do: key, key: Tab}

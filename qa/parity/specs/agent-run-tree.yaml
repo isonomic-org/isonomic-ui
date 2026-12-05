@@ -1,0 +1,30 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Parity script: agent run tree. The reference has no counterpart, so it is
+# played on our side alone, for its shots, motion, focus and breakpoints.
+# Drafted by scaffold.py --ours-only from our accessibility tree; review before relying on it.
+component: agent-run-tree
+reference: null
+steps:
+  - {name: 'point at Thought, Work out what''s unmatched for', do: hover, ours: {name: 'Thought, Work out what''s unmatched for March, ok, 1.8 s'}}
+  - {name: 'point at Helper, Card matcher, failed, 38.2 s', do: hover, ours: {name: 'Helper, Card matcher, failed, 38.2 s'}}
+  - {name: point at Tool call, do: hover, ours: {name: 'Tool call, ledger.list_unmatched(account="cards"), ok, 920 ms'}}
+  - {name: point at Tool call, do: hover, ours: {name: 'Tool call, match.by_amount_and_date(window=3d), ok, 6.3 s'}}
+  - {name: point at Tool call, do: hover, ours: {name: 'Tool call, ledger.post_matches(count=201), failed, 410 ms'}}
+  - {name: 'point at Helper, Bank matcher, ok, 22.9 s', do: hover, ours: {name: 'Helper, Bank matcher, ok, 22.9 s'}}
+  - {name: 'point at Message, Tell Maya what''s left, skipped', do: hover, ours: {name: 'Message, Tell Maya what''s left, skipped'}}
+  - {name: 'point at Thought, Decide whether to post to', do: hover, ours: {name: 'Thought, Decide whether to post to April, running'}}
+  - {name: 'press Thought, Work out what''s unmatched for', do: click, ours: {name: 'Thought, Work out what''s unmatched for March, ok, 1.8 s'}}
+  - {name: 'press Helper, Card matcher, failed, 38.2 s', do: click, ours: {name: 'Helper, Card matcher, failed, 38.2 s'}}
+  - {name: press Tool call, do: click, ours: {name: 'Tool call, ledger.list_unmatched(account="cards"), ok, 920 ms'}}
+  - {name: press Tool call, do: click, ours: {name: 'Tool call, match.by_amount_and_date(window=3d), ok, 6.3 s'}}
+  - {name: press Tool call, do: click, ours: {name: 'Tool call, ledger.post_matches(count=201), failed, 410 ms'}}
+  - {name: 'press Helper, Bank matcher, ok, 22.9 s', do: click, ours: {name: 'Helper, Bank matcher, ok, 22.9 s'}}
+  - {name: 'press Message, Tell Maya what''s left, skipped', do: click, ours: {name: 'Message, Tell Maya what''s left, skipped'}}
+  - {name: 'press Thought, Decide whether to post to', do: click, ours: {name: 'Thought, Decide whether to post to April, running'}}
+  - {name: first Tab stop, do: tabstart}
+  - {name: Down moves, do: key, key: Down}
+  - {name: Down again, do: key, key: Down}
+  - {name: Up moves back, do: key, key: Up}
+  - {name: Enter picks, do: key, key: Return}
+  - {name: Escape, do: key, key: Escape}

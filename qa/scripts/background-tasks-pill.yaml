@@ -1,0 +1,44 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Background tasks pill: drafted by runner/scaffold_script.py from its module docs and the
+# story's live accessibility tree. One step per stated behaviour the story can show.
+# Stated behaviour, from the docs:
+#   - Background tasks pill: a small header pill that opens into the tasks running behind the scenes.
+#   - Closed, the pill says how many tasks are running, with a spinner while any are, and turns amber when one waits on you or red when one failed.
+#   - Open, a panel below it lists each task with its progress and a pause or resume button.
+#   - Opening, closing and every button go to the owner.
+#   - Keyboard: the pill is a button; Escape closes the panel.
+component: background-tasks-pill
+steps:
+  - name: the story comes to rest after loading
+    check: C8
+    wait: 0.5
+    expect:
+    - alive: true
+    shot: rest
+  - name: 'pressing Background tasks, 2 running, 1 waiting responds (Background tasks pill: a small header pill that opens into the tasks running beh)'
+    check: C4
+    click:
+      name: Background tasks, 2 running, 1 waiting
+    expect:
+    - changed: true
+    shot: first-press
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: Tab reaches the first control
+    check: C6
+    tabstart: true
+    expect:
+    - focused: true
+  - name: escape closes the panel
+    check: C6
+    key: Escape
+    expect:
+    - changed: true
+  - name: the story still fits at the narrowest supported width
+    check: C7
+    width: 360
+    expect:
+    - alive: true
+    shot: narrow

@@ -1,0 +1,31 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Shortcut keys: drafted by runner/scaffold_script.py from its module docs and the
+# story's live accessibility tree. One step per stated behaviour the story can show.
+# Stated behaviour, from the docs:
+#   - Shortcut keys: a keyboard shortcut written the way each platform writes it, including sequences ("⌘K, then P") and alternatives ("or").
+#   - A shortcut is written once in a neutral form, such as "mod-k p", where "mod" means Command on a Mac and Ctrl elsewhere and a space separates the steps
+#   - Each step shows as key caps; a screen reader hears it in words, such as "Command K, then P".
+#   - Caps are the base key cap.
+#   - A joined hint puts each step in one cap, the way a menu writes it: "⌘⇧P" on a Mac, "Ctrl+Shift+P" elsewhere.
+#   - The platform defaults to the one the build runs on and can be set, so a settings page can show each platform's keys side by side.
+component: shortcut-keys
+steps:
+  - name: the story comes to rest after loading
+    check: C8
+    wait: 0.5
+    expect:
+    - alive: true
+    shot: rest
+  - name: where "mod" means Command on a Mac and Ctrl elsewhere and a space separates the steps of a
+    check: C6
+    key: space
+    expect:
+    - changed: true
+    note: 'did not pass when drafted: nothing on screen changed'
+  - name: the story still fits at the narrowest supported width
+    check: C7
+    width: 360
+    expect:
+    - alive: true
+    shot: narrow

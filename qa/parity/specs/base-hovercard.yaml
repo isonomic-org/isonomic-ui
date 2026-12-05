@@ -1,0 +1,32 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Parity script: base hovercard. The reference has no counterpart, so it is
+# played on our side alone, for its shots, motion, focus and breakpoints.
+# Drafted by scaffold.py --ours-only from our accessibility tree; review before relying on it.
+component: base-hovercard
+reference: null
+steps:
+  - {name: point at Fast Open (200ms), do: hover, ours: {name: Fast Open (200ms)}}
+  - {name: point at Slow Open (1000ms), do: hover, ours: {name: Slow Open (1000ms)}}
+  - {name: point at Top Left, do: hover, ours: {name: Top Left}}
+  - {name: point at Top Center, do: hover, ours: {name: Top Center}}
+  - {name: point at Top Right, do: hover, ours: {name: Top Right}}
+  - {name: point at Bottom Left, do: hover, ours: {name: Bottom Left}}
+  - {name: point at Bottom Center, do: hover, ours: {name: Bottom Center}}
+  - {name: point at Bottom Right, do: hover, ours: {name: Bottom Right}}
+  - {name: press Fast Open (200ms), do: click, ours: {name: Fast Open (200ms)}}
+  - {name: press Slow Open (1000ms), do: click, ours: {name: Slow Open (1000ms)}}
+  - {name: press Top Left, do: click, ours: {name: Top Left}}
+  - {name: press Top Center, do: click, ours: {name: Top Center}}
+  - {name: press Top Right, do: click, ours: {name: Top Right}}
+  - {name: press Bottom Left, do: click, ours: {name: Bottom Left}}
+  - {name: press Bottom Center, do: click, ours: {name: Bottom Center}}
+  - {name: press Bottom Right, do: click, ours: {name: Bottom Right}}
+  - {name: first Tab stop, do: tabstart}
+  - {name: Tab stop 2, do: key, key: Tab}
+  - {name: Tab stop 3, do: key, key: Tab}
+  - {name: Tab stop 4, do: key, key: Tab}
+  - {name: Tab stop 5, do: key, key: Tab}
+  - {name: Tab stop 6, do: key, key: Tab}
+  - {name: Tab stop 7, do: key, key: Tab}
+  - {name: Tab stop 8, do: key, key: Tab}

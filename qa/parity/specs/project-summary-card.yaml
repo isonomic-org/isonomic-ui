@@ -1,0 +1,33 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Parity script: project summary card. The reference has no counterpart, so it is
+# played on our side alone, for its shots, motion, focus and breakpoints.
+# Drafted by scaffold.py --ours-only from our accessibility tree; review before relying on it.
+component: project-summary-card
+reference: null
+steps:
+  - {name: 'point at March close, At risk, 2 of 5 subtasks', do: hover, ours: {name: 'March close, At risk, 2 of 5 subtasks done'}}
+  - {name: 'point at Status: At risk', do: hover, ours: {name: 'Status: At risk'}}
+  - {name: point at Take Maya Okafor off the project, do: hover, ours: {name: Take Maya Okafor off the project}}
+  - {name: point at Take Tom Brandt off the project, do: hover, ours: {name: Take Tom Brandt off the project}}
+  - {name: point at Take Reconciler off the project, do: hover, ours: {name: Take Reconciler off the project}}
+  - {name: 'point at Match bank lines, done', do: hover, ours: {name: 'Match bank lines, done'}}
+  - {name: 'point at Match card payouts, done', do: hover, ours: {name: 'Match card payouts, done'}}
+  - {name: 'point at Unlock March and post the matches, open', do: hover, ours: {name: 'Unlock March and post the matches, open'}}
+  - {name: 'point at Approve Friday''s supplier run, open', do: hover, ours: {name: 'Approve Friday''s supplier run, open'}}
+  - {name: 'point at Send the close note to the board, open', do: hover, ours: {name: 'Send the close note to the board, open'}}
+  - {name: 'point at Year-end packet for the accountant, On', do: hover, ours: {name: 'Year-end packet for the accountant, On track, 1 of 2 subtasks done'}}
+  - {name: 'press March close, At risk, 2 of 5 subtasks', do: click, ours: {name: 'March close, At risk, 2 of 5 subtasks done'}}
+  - {name: 'press Status: At risk', do: click, ours: {name: 'Status: At risk'}}
+  - {name: press Take Maya Okafor off the project, do: click, ours: {name: Take Maya Okafor off the project}}
+  - {name: press Take Tom Brandt off the project, do: click, ours: {name: Take Tom Brandt off the project}}
+  - {name: press Take Reconciler off the project, do: click, ours: {name: Take Reconciler off the project}}
+  - {name: 'press Match bank lines, done', do: click, ours: {name: 'Match bank lines, done'}}
+  # changes data, check the order before enabling: - {name: 'press Match card payouts, done', do: click, ours: {name: 'Match card payouts, done'}}
+  - {name: 'press Unlock March and post the matches, open', do: click, ours: {name: 'Unlock March and post the matches, open'}}
+  - {name: 'press Approve Friday''s supplier run, open', do: click, ours: {name: 'Approve Friday''s supplier run, open'}}
+  # changes data, check the order before enabling: - {name: 'press Send the close note to the board, open', do: click, ours: {name: 'Send the close note to the board, open'}}
+  - {name: first Tab stop, do: tabstart}
+  - {name: Tab stop 2, do: key, key: Tab}
+  - {name: Tab stop 3, do: key, key: Tab}
+  - {name: Tab stop 4, do: key, key: Tab}

@@ -1,0 +1,28 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Parity script: base dropdownbutton. The reference has no counterpart, so it is
+# played on our side alone, for its shots, motion, focus and breakpoints.
+# Drafted by scaffold.py --ours-only from our accessibility tree; review before relying on it.
+component: base-dropdownbutton
+reference: null
+steps:
+  - {name: 'point at Size: Medium', do: hover, ours: {name: 'Size: Medium'}}
+  - {name: point at Options, do: hover, ours: {name: Options}}
+  - {name: point at Export, do: hover, ours: {name: Export}}
+  - {name: point at More options, do: hover, ours: {contains: More options, index: 0}}
+  - {name: point at Save, do: hover, ours: {name: Save}}
+  - {name: point at Open latest, do: hover, ours: {name: Open latest}}
+  - {name: 'press Size: Medium', do: click, ours: {name: 'Size: Medium'}}
+  - {name: press Options, do: click, ours: {name: Options}}
+  - {name: press Export, do: click, ours: {name: Export}}
+  - {name: press More options, do: click, ours: {contains: More options, index: 0}}
+  - {name: press Save, do: click, ours: {name: Save}}
+  - {name: press Open latest, do: click, ours: {name: Open latest}}
+  - {name: first Tab stop, do: tabstart}
+  - {name: Tab stop 2, do: key, key: Tab}
+  - {name: Tab stop 3, do: key, key: Tab}
+  - {name: Tab stop 4, do: key, key: Tab}
+  - {name: Tab stop 5, do: key, key: Tab}
+  - {name: Tab stop 6, do: key, key: Tab}
+  - {name: Tab stop 7, do: key, key: Tab}
+  - {name: Tab stop 8, do: key, key: Tab}

@@ -1,0 +1,38 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Radial dot cycle: drafted by runner/scaffold_script.py from its module docs and the
+# story's live accessibility tree. One step per stated behaviour the story can show.
+# Stated behaviour, from the docs:
+#   - Radial dot cycle: a daily or weekly rhythm as rings of dots round a dial.
+#   - The cycle runs clockwise from the top, one spoke per slot.
+#   - Each spoke fills outward with dots, coloured by series, so the busiest slots reach the rim.
+#   - The middle shows a headline until a slot is picked with the pointer or the arrow keys; then it shows that slot's label and total.
+component: radial-dot-cycle
+steps:
+  - name: the story comes to rest after loading
+    check: C8
+    wait: 0.5
+    expect:
+    - alive: true
+    shot: rest
+  - name: Tab reaches the first control
+    check: C6
+    tabstart: true
+    expect:
+    - focused: true
+  - name: the middle shows a headline until a slot is picked with the pointer or the arrow keys (Down)
+    check: C6
+    key: Down
+    expect:
+    - changed: true
+  - name: the middle shows a headline until a slot is picked with the pointer or the arrow keys (Up)
+    check: C6
+    key: Up
+    expect:
+    - changed: true
+  - name: the story still fits at the narrowest supported width
+    check: C7
+    width: 360
+    expect:
+    - alive: true
+    shot: narrow

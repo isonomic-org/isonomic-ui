@@ -1,0 +1,14 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Parity script: sequence diagram. The reference has no counterpart, so it is
+# played on our side alone, for its shots, motion, focus and breakpoints.
+# Drafted by scaffold.py --ours-only from our accessibility tree; review before relying on it.
+component: sequence-diagram
+reference: null
+steps:
+  - {name: 'point at maya to lead: Close March', do: hover, ours: {name: 'maya to lead: Close March'}}
+  - {name: 'point at lead to recon: Match cards, then bank', do: hover, ours: {name: 'lead to recon: Match cards, then bank'}}
+  - {name: 'point at recon to ledger: List unmatched lines', do: hover, ours: {name: 'recon to ledger: List unmatched lines'}}
+  - {name: 'press maya to lead: Close March', do: click, ours: {name: 'maya to lead: Close March'}}
+  - {name: 'press lead to recon: Match cards, then bank', do: click, ours: {name: 'lead to recon: Match cards, then bank'}}
+  - {name: 'press recon to ledger: List unmatched lines', do: click, ours: {name: 'recon to ledger: List unmatched lines'}}

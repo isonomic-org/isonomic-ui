@@ -1,0 +1,38 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Parity script: base collapsible. The reference has no counterpart, so it is
+# played on our side alone, for its shots, motion, focus and breakpoints.
+# Drafted by scaffold.py --ours-only from our accessibility tree; review before relying on it.
+component: base-collapsible
+reference: null
+steps:
+  - {name: point at Toggle details, do: hover, ours: {contains: Toggle details, index: 0}}
+  - {name: 'point at Payment terms, collapsed', do: hover, ours: {name: 'Payment terms, collapsed'}}
+  - {name: point at Billing, do: hover, ours: {name: Billing}}
+  - {name: point at Notification settings, do: hover, ours: {name: Notification settings}}
+  - {name: point at Push notifications, do: hover, ours: {name: Push notifications}}
+  - {name: point at Email notifications, do: hover, ours: {name: Email notifications}}
+  - {name: point at SMS notifications, do: hover, ours: {name: SMS notifications}}
+  - {name: point at Add key, do: hover, ours: {name: Add key}}
+  - {name: point at More, do: hover, ours: {contains: More, index: 0}}
+  - {name: press Toggle details, do: click, ours: {contains: Toggle details, index: 0}}
+  # changes data, check the order before enabling: - {name: 'press Payment terms, collapsed', do: click, ours: {name: 'Payment terms, collapsed'}}
+  - {name: press Billing, do: click, ours: {name: Billing}}
+  - {name: press Notification settings, do: click, ours: {name: Notification settings}}
+  - {name: press Push notifications, do: click, ours: {name: Push notifications}}
+  - {name: press Email notifications, do: click, ours: {name: Email notifications}}
+  - {name: press SMS notifications, do: click, ours: {name: SMS notifications}}
+  - {name: press Add key, do: click, ours: {name: Add key}}
+  - {name: press More, do: click, ours: {contains: More, index: 0}}
+  - {name: first Tab stop, do: tabstart}
+  - {name: Tab stop 2, do: key, key: Tab}
+  - {name: Tab stop 3, do: key, key: Tab}
+  - {name: Tab stop 4, do: key, key: Tab}
+  - {name: Tab stop 5, do: key, key: Tab}
+  - {name: Tab stop 6, do: key, key: Tab}
+  - {name: Tab stop 7, do: key, key: Tab}
+  - {name: Tab stop 8, do: key, key: Tab}
+  - {name: Tab stop 9, do: key, key: Tab}
+  - {name: Tab stop 10, do: key, key: Tab}
+  - {name: Tab stop 11, do: key, key: Tab}
+  - {name: Tab stop 12, do: key, key: Tab}

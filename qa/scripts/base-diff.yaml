@@ -1,0 +1,73 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Diff: drafted by runner/scaffold_script.py from its module docs and the
+# story's live accessibility tree. One step per stated behaviour the story can show.
+# Stated behaviour, from the docs:
+#   - Readonly, virtualized patch display inspired by Diffs from Pierre.
+#   - Parse an externally supplied patch into [DiffFile]s, retain one [DiffState] for all of them in the owner, and build [Diff] during rendering.
+component: base-diff
+steps:
+  - name: the story comes to rest after loading
+    check: C8
+    wait: 0.5
+    expect:
+    - alive: true
+    shot: rest
+  - name: pressing Unified responds
+    check: C4
+    click:
+      name: Unified
+    expect:
+    - changed: true
+    shot: first-press
+    note: 'did not pass when drafted: nothing on screen changed'
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing Split responds
+    check: C4
+    click:
+      name: Split
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing Previous change responds
+    check: C4
+    click:
+      name: Previous change
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing Next change responds
+    check: C4
+    click:
+      name: Next change
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing Collapse src/retry.rs responds
+    check: C4
+    click:
+      name: Collapse src/retry.rs
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: Tab reaches the first control
+    check: C6
+    tabstart: true
+    expect:
+    - focused: true
+  - name: the story still fits at the narrowest supported width
+    check: C7
+    width: 360
+    expect:
+    - alive: true
+    shot: narrow

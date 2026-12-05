@@ -1,0 +1,38 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Quick edit popover: drafted by runner/scaffold_script.py from its module docs and the
+# story's live accessibility tree. One step per stated behaviour the story can show.
+# Stated behaviour, from the docs:
+#   - Quick edit popover: a value shown in place that opens a small popover to change it, with Save and Cancel, without leaving the page.
+#   - Click the value to open the popover with the field focused and filled.
+#   - Enter or Save reports the new text; Escape or Cancel closes without change.
+#   - While the owner saves, the buttons wait; if the save fails its reason shows in the popover and the text stays for another go.
+component: quick-edit-popover
+steps:
+  - name: the story comes to rest after loading
+    check: C8
+    wait: 0.5
+    expect:
+    - alive: true
+    shot: rest
+  - name: Tab reaches the first control
+    check: C6
+    tabstart: true
+    expect:
+    - focused: true
+  - name: enter or Save reports the new text
+    check: C6
+    key: Return
+    expect:
+    - changed: true
+  - name: escape or Cancel closes without change
+    check: C6
+    key: Escape
+    expect:
+    - changed: true
+  - name: the story still fits at the narrowest supported width
+    check: C7
+    width: 360
+    expect:
+    - alive: true
+    shot: narrow

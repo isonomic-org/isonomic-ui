@@ -1,0 +1,17 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Parity script: checked text field. The reference has no counterpart, so it is
+# played on our side alone, for its shots, motion, focus and breakpoints.
+# Drafted by scaffold.py --ours-only from our accessibility tree; review before relying on it.
+component: checked-text-field
+reference: null
+steps:
+  - {name: point at Billing email (required), do: hover, ours: {name: Billing email (required)}}
+  - {name: point at Website, do: hover, ours: {name: Website}}
+  - {name: point at Tax number (required), do: hover, ours: {name: Tax number (required)}}
+  - {name: point at Save client, do: hover, ours: {name: Save client}}
+  - {name: press Save client, do: click, ours: {name: Save client}}
+  - {name: first Tab stop, do: tabstart}
+  - {name: Tab stop 2, do: key, key: Tab}
+  - {name: Tab stop 3, do: key, key: Tab}
+  - {name: Tab stop 4, do: key, key: Tab}

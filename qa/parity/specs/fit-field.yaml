@@ -1,0 +1,25 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Parity script: fit field against the reference.
+# Drafted by scaffold.py --ours-only from our accessibility tree; review before relying on it.
+# Redraft with scaffold.py --all --redraft once the reference harness is served.
+component: fit-field
+reference: match-field
+draft: ours-only
+steps:
+  - {name: 'point at Jade Mensah, Operations, score 92', do: hover, ours: {name: 'Jade Mensah, Operations, score 92'}}
+  - {name: 'point at Ana Ruiz, Design, score 85', do: hover, ours: {name: 'Ana Ruiz, Design, score 85'}}
+  - {name: 'point at Eli Novak, Engineering, score 85', do: hover, ours: {name: 'Eli Novak, Engineering, score 85'}}
+  - {name: 'point at Fay Lindqvist, Engineering, score 83', do: hover, ours: {name: 'Fay Lindqvist, Engineering, score 83'}}
+  - {name: 'point at Ivo Petrov, Operations, score 77', do: hover, ours: {name: 'Ivo Petrov, Operations, score 77'}}
+  - {name: 'press Jade Mensah, Operations, score 92', do: click, ours: {name: 'Jade Mensah, Operations, score 92'}}
+  - {name: 'press Ana Ruiz, Design, score 85', do: click, ours: {name: 'Ana Ruiz, Design, score 85'}}
+  - {name: 'press Eli Novak, Engineering, score 85', do: click, ours: {name: 'Eli Novak, Engineering, score 85'}}
+  - {name: 'press Fay Lindqvist, Engineering, score 83', do: click, ours: {name: 'Fay Lindqvist, Engineering, score 83'}}
+  - {name: 'press Ivo Petrov, Operations, score 77', do: click, ours: {name: 'Ivo Petrov, Operations, score 77'}}
+  - {name: first Tab stop, do: tabstart}
+  - {name: Tab stop 2, do: key, key: Tab}
+  - {name: Tab stop 3, do: key, key: Tab}
+  - {name: Tab stop 4, do: key, key: Tab}
+  - {name: Tab stop 5, do: key, key: Tab}
+  - {name: Tab stop 6, do: key, key: Tab}

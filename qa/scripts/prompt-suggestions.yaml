@@ -1,0 +1,89 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Prompt suggestions: drafted by runner/scaffold_script.py from its module docs and the
+# story's live accessibility tree. One step per stated behaviour the story can show.
+# Stated behaviour, from the docs:
+#   - Prompt suggestions: prompts a person can send with one click.
+#   - Cards open an empty conversation: each has an icon, a title and a quieter second line, in one or two columns.
+#   - Chips follow an answer: short follow-ups in a wrapping row, with an optional button that asks for a new set.
+#   - Picking one reports its id and the text to send, which is the title unless the suggestion carries a longer prompt.
+component: prompt-suggestions
+steps:
+  - name: the story comes to rest after loading
+    check: C8
+    wait: 0.5
+    expect:
+    - alive: true
+    shot: rest
+  - name: pressing Plan this week's firings, Two kilns, eleven orders responds
+    check: C4
+    click:
+      name: Plan this week's firings, Two kilns, eleven orders
+      index: 0
+    expect:
+    - changed: true
+    shot: first-press
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing Explain a glaze defect, Crawling, pinholes, crazin responds
+    check: C4
+    click:
+      name: Explain a glaze defect, Crawling, pinholes, crazing
+      index: 0
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing Price a custom dinner set, Materials, hours and ma responds
+    check: C4
+    click:
+      name: Price a custom dinner set, Materials, hours and margin
+      index: 0
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: 'pressing Draft a reply to a late-order complaint, Kind, sho responds (Prompt suggestions: prompts a person can send with one click)'
+    check: C4
+    click:
+      name: Draft a reply to a late-order complaint, Kind, short, with a new date
+      index: 0
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing Plan this week's firings, Two kilns, eleven orders responds
+    check: C4
+    click:
+      name: Plan this week's firings, Two kilns, eleven orders
+      index: 0
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing Explain a glaze defect, Crawling, pinholes, crazin responds
+    check: C4
+    click:
+      name: Explain a glaze defect, Crawling, pinholes, crazing
+      index: 0
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: Tab reaches the first control
+    check: C6
+    tabstart: true
+    expect:
+    - focused: true
+  - name: the story still fits at the narrowest supported width
+    check: C7
+    width: 360
+    expect:
+    - alive: true
+    shot: narrow

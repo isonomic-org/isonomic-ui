@@ -1,0 +1,72 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Hourly delivery heatmap: drafted by runner/scaffold_script.py from its module docs and the
+# story's live accessibility tree. One step per stated behaviour the story can show.
+# Stated behaviour, from the docs:
+#   - Hourly delivery heatmap: how much each endpoint handled in every hour, and where it went wrong.
+#   - One row per endpoint, one column per hour.
+#   - A cell is a slot filled as high as its volume, in six steps; a failing hour turns to the danger colour.
+#   - A column of dots over the grid counts each hour across all rows, and a thin bar at the end of a row compares the rows.
+#   - Pointing at a cell, or moving to it with the arrow keys, names it and its counts above the grid.
+component: hourly-delivery-heatmap
+steps:
+  - name: the story comes to rest after loading
+    check: C8
+    wait: 0.5
+    expect:
+    - alive: true
+    shot: rest
+  - name: pressing 1h responds
+    check: C4
+    click:
+      name: 1h
+    expect:
+    - changed: true
+    shot: first-press
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing 24h responds
+    check: C4
+    click:
+      name: 24h
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing 7d responds
+    check: C4
+    click:
+      name: 7d
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: Tab reaches the first control
+    check: C6
+    tabstart: true
+    expect:
+    - focused: true
+  - name: put focus on 1h
+    check: C6
+    click:
+      name: 1h
+  - name: moving to it with the arrow keys (Down)
+    check: C6
+    key: Down
+    expect:
+    - changed: true
+  - name: moving to it with the arrow keys (Up)
+    check: C6
+    key: Up
+    expect:
+    - changed: true
+    note: 'did not pass when drafted: nothing on screen changed'
+  - name: the story still fits at the narrowest supported width
+    check: C7
+    width: 360
+    expect:
+    - alive: true
+    shot: narrow

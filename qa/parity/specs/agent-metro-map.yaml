@@ -1,0 +1,37 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Parity script: agent metro map. The reference has no counterpart, so it is
+# played on our side alone, for its shots, motion, focus and breakpoints.
+# Drafted by scaffold.py --ours-only from our accessibility tree; review before relying on it.
+component: agent-metro-map
+reference: null
+steps:
+  - {name: 'point at Brief, Lead line, done', do: hover, ours: {name: 'Brief, Lead line, done'}}
+  - {name: 'point at Split work, interchange, Lead, Coder', do: hover, ours: {name: 'Split work, interchange, Lead, Coder and Writer lines, done'}}
+  - {name: 'point at Write fix, Coder line, done', do: hover, ours: {name: 'Write fix, Coder line, done'}}
+  - {name: 'point at Tests, Coder line, done', do: hover, ours: {name: 'Tests, Coder line, done'}}
+  - {name: 'point at Draft notes, Writer line, done', do: hover, ours: {name: 'Draft notes, Writer line, done'}}
+  - {name: 'point at Review, interchange, Lead, Coder and', do: hover, ours: {name: 'Review, interchange, Lead, Coder and Writer lines, done'}}
+  - {name: 'point at Ship, Lead line, waiting for approval', do: hover, ours: {name: 'Ship, Lead line, waiting for approval, a train is here'}}
+  - {name: 'point at Lead line, Large model, at Ship, 4 of 4', do: hover, ours: {name: 'Lead line, Large model, at Ship, 4 of 4 stations'}}
+  - {name: 'point at Coder line, Code model, arrived, 4', do: hover, ours: {name: 'Coder line, Code model, arrived, 4 stations'}}
+  - {name: 'point at Writer line, Small model, arrived, 3', do: hover, ours: {name: 'Writer line, Small model, arrived, 3 stations'}}
+  - {name: 'point at Welcome, Guide line, done', do: hover, ours: {name: 'Welcome, Guide line, done'}}
+  - {name: 'point at Account, interchange, Guide and Loader', do: hover, ours: {name: 'Account, interchange, Guide and Loader lines, a train is here'}}
+  - {name: 'press Brief, Lead line, done', do: click, ours: {name: 'Brief, Lead line, done'}}
+  - {name: 'press Split work, interchange, Lead, Coder', do: click, ours: {name: 'Split work, interchange, Lead, Coder and Writer lines, done'}}
+  - {name: 'press Write fix, Coder line, done', do: click, ours: {name: 'Write fix, Coder line, done'}}
+  - {name: 'press Tests, Coder line, done', do: click, ours: {name: 'Tests, Coder line, done'}}
+  - {name: 'press Draft notes, Writer line, done', do: click, ours: {name: 'Draft notes, Writer line, done'}}
+  - {name: 'press Review, interchange, Lead, Coder and', do: click, ours: {name: 'Review, interchange, Lead, Coder and Writer lines, done'}}
+  - {name: 'press Ship, Lead line, waiting for approval', do: click, ours: {name: 'Ship, Lead line, waiting for approval, a train is here'}}
+  - {name: 'press Lead line, Large model, at Ship, 4 of 4', do: click, ours: {name: 'Lead line, Large model, at Ship, 4 of 4 stations'}}
+  - {name: 'press Coder line, Code model, arrived, 4', do: click, ours: {name: 'Coder line, Code model, arrived, 4 stations'}}
+  - {name: 'press Writer line, Small model, arrived, 3', do: click, ours: {name: 'Writer line, Small model, arrived, 3 stations'}}
+  - {name: first Tab stop, do: tabstart}
+  - {name: Tab stop 2, do: key, key: Tab}
+  - {name: Tab stop 3, do: key, key: Tab}
+  - {name: Tab stop 4, do: key, key: Tab}
+  - {name: Tab stop 5, do: key, key: Tab}
+  - {name: Tab stop 6, do: key, key: Tab}
+  - {name: Tab stop 7, do: key, key: Tab}

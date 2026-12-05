@@ -1,0 +1,100 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Sent message: drafted by runner/scaffold_script.py from its module docs and the
+# story's live accessibility tree. One step per stated behaviour the story can show.
+# Stated behaviour, from the docs:
+#   - Sent message: the person's own turn in a conversation.
+#   - Attachments sit above the bubble as chips with a name, a kind and a size.
+#   - Under the bubble a quiet line says where delivery stands: sending with a spinner, sent or edited with the time, or not sent with a way to try again.
+#   - Edit and copy appear under the pointer or with keyboard focus.
+#   - Editing swaps the bubble for a field in place: Enter saves and sends the new text again, Shift+Enter breaks the line, Escape cancels.
+component: sent-message
+steps:
+  - name: the story comes to rest after loading
+    check: C8
+    wait: 0.5
+    expect:
+    - alive: true
+    shot: rest
+  - name: 'pressing Edit message responds (Sent message: the person''s own turn in a conversation)'
+    check: C4
+    click:
+      name: Edit message
+      index: 0
+    expect:
+    - changed: true
+    shot: first-press
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: 'pressing Copy message responds (Sent message: the person''s own turn in a conversation)'
+    check: C4
+    click:
+      name: Copy message
+      index: 0
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: 'pressing Edit message responds (Sent message: the person''s own turn in a conversation)'
+    check: C4
+    click:
+      name: Edit message
+      index: 0
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: 'pressing Copy message responds (Sent message: the person''s own turn in a conversation)'
+    check: C4
+    click:
+      name: Copy message
+      index: 0
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: 'pressing Copy message responds (Sent message: the person''s own turn in a conversation)'
+    check: C4
+    click:
+      name: Copy message
+      index: 0
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: 'pressing Edit message responds (Sent message: the person''s own turn in a conversation)'
+    check: C4
+    click:
+      name: Edit message
+      index: 0
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: Tab reaches the first control
+    check: C6
+    tabstart: true
+    expect:
+    - focused: true
+  - name: enter saves and sends the new text again
+    check: C6
+    key: Return
+    expect:
+    - changed: true
+  - name: escape cancels
+    check: C6
+    key: Escape
+    expect:
+    - changed: true
+  - name: the story still fits at the narrowest supported width
+    check: C7
+    width: 360
+    expect:
+    - alive: true
+    shot: narrow

@@ -1,0 +1,42 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Parity script: base messagescroller. The reference has no counterpart, so it is
+# played on our side alone, for its shots, motion, focus and breakpoints.
+# Drafted by scaffold.py --ours-only from our accessibility tree; review before relying on it.
+component: base-messagescroller
+reference: null
+steps:
+  - {name: point at Append, do: hover, ours: {name: Append}}
+  - {name: point at Prepend history, do: hover, ours: {name: Prepend history}}
+  - {name: point at Scroll to unread, do: hover, ours: {name: Scroll to unread}}
+  - {name: point at Reset conversation, do: hover, ours: {name: Reset conversation}}
+  - {name: "point at Write a message\u2026", do: hover, ours: {name: "Write a message\u2026"}}
+  - {name: point at Send, do: hover, ours: {name: Send}}
+  - {name: point at Stream response, do: hover, ours: {name: Stream response}}
+  - {name: point at Stop, do: hover, ours: {name: Stop}}
+  - {name: point at Expand response, do: hover, ours: {name: Expand response}}
+  - {name: point at Reset, do: hover, ours: {name: Reset}}
+  - {name: point at Load five earlier, do: hover, ours: {name: Load five earlier}}
+  - {name: point at Scroll to oldest, do: hover, ours: {name: Scroll to oldest}}
+  - {name: press Append, do: click, ours: {name: Append}}
+  - {name: press Prepend history, do: click, ours: {name: Prepend history}}
+  - {name: press Scroll to unread, do: click, ours: {name: Scroll to unread}}
+  # changes data, check the order before enabling: - {name: press Reset conversation, do: click, ours: {name: Reset conversation}}
+  # changes data, check the order before enabling: - {name: press Send, do: click, ours: {name: Send}}
+  - {name: press Stream response, do: click, ours: {name: Stream response}}
+  - {name: press Stop, do: click, ours: {name: Stop}}
+  - {name: press Expand response, do: click, ours: {name: Expand response}}
+  # changes data, check the order before enabling: - {name: press Reset, do: click, ours: {name: Reset}}
+  - {name: press Load five earlier, do: click, ours: {name: Load five earlier}}
+  - {name: first Tab stop, do: tabstart}
+  - {name: Tab stop 2, do: key, key: Tab}
+  - {name: Tab stop 3, do: key, key: Tab}
+  - {name: Tab stop 4, do: key, key: Tab}
+  - {name: Tab stop 5, do: key, key: Tab}
+  - {name: Tab stop 6, do: key, key: Tab}
+  - {name: Tab stop 7, do: key, key: Tab}
+  - {name: Tab stop 8, do: key, key: Tab}
+  - {name: Tab stop 9, do: key, key: Tab}
+  - {name: Tab stop 10, do: key, key: Tab}
+  - {name: Tab stop 11, do: key, key: Tab}
+  - {name: Tab stop 12, do: key, key: Tab}

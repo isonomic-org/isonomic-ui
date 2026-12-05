@@ -1,0 +1,24 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Parity script: onboarding checklist. The reference has no counterpart, so it is
+# played on our side alone, for its shots, motion, focus and breakpoints.
+# Drafted by scaffold.py --ours-only from our accessibility tree; review before relying on it.
+component: onboarding-checklist
+reference: null
+steps:
+  - {name: point at Name the workspace, do: hover, ours: {contains: Name the workspace, index: 0}}
+  - {name: point at Import last year's ledger, do: hover, ours: {contains: Import last year's ledger, index: 0}}
+  - {name: point at Invite the finance team, do: hover, ours: {contains: Invite the finance team, index: 0}}
+  - {name: point at Choose which alerts to get, do: hover, ours: {contains: Choose which alerts to get, index: 0}}
+  - {name: press Name the workspace, do: click, ours: {contains: Name the workspace, index: 0}}
+  - {name: press Import last year's ledger, do: click, ours: {contains: Import last year's ledger, index: 0}}
+  - {name: press Invite the finance team, do: click, ours: {contains: Invite the finance team, index: 0}}
+  - {name: press Choose which alerts to get, do: click, ours: {contains: Choose which alerts to get, index: 0}}
+  - {name: first Tab stop, do: tabstart}
+  - {name: Tab stop 2, do: key, key: Tab}
+  - {name: Tab stop 3, do: key, key: Tab}
+  - {name: Tab stop 4, do: key, key: Tab}
+  - {name: Tab stop 5, do: key, key: Tab}
+  - {name: Tab stop 6, do: key, key: Tab}
+  - {name: Tab stop 7, do: key, key: Tab}
+  - {name: Tab stop 8, do: key, key: Tab}

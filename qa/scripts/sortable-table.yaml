@@ -1,0 +1,93 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Sortable table: drafted by runner/scaffold_script.py from its module docs and the
+# story's live accessibility tree. One step per stated behaviour the story can show.
+# Stated behaviour, from the docs:
+#   - Sortable table: rows under headers that sort when clicked, with row selection, a totals row and a quiet empty state.
+#   - Clicking a header sorts by it; clicking again flips the order, and the header says which way it runs.
+#   - Numbers sort as numbers and line up on the right.
+#   - A box at the start of each row selects it, and the header's box selects all.
+#   - Numeric columns can be totalled in a footer row, over the selection when there is one.
+#   - Opt-in data table parts: a filter field over the rows that matches any cell, pages of a set size with a pager underneath, and Copy as CSV, which copie
+#   - The header's box then selects what the filter leaves.
+component: sortable-table
+steps:
+  - name: the story comes to rest after loading
+    check: C8
+    wait: 0.5
+    expect:
+    - alive: true
+    shot: rest
+  - name: 'pressing Select every row responds (Opt-in data table parts: a filter field over the rows that matches any cell, pag)'
+    check: C4
+    click:
+      name: Select every row
+      index: 0
+    expect:
+    - changed: true
+    shot: first-press
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing Supplier, not sorted responds
+    check: C4
+    click:
+      name: Supplier, not sorted
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing For, not sorted responds
+    check: C4
+    click:
+      name: For, not sorted
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing Due, not sorted responds
+    check: C4
+    click:
+      name: Due, not sorted
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing Select Bayview Rentals responds
+    check: C4
+    click:
+      name: Select Bayview Rentals
+      index: 0
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: click into Filter payments
+    check: C4
+    click:
+      name: Filter payments
+  - name: typing into Filter payments shows the text
+    check: C4
+    type: Quarterly
+    expect:
+    - changed: true
+  - name: select and remove what was typed in Filter payments
+    check: C4
+    key:
+    - ctrl+a
+    - BackSpace
+  - name: Tab reaches the first control
+    check: C6
+    tabstart: true
+    expect:
+    - focused: true
+  - name: the story still fits at the narrowest supported width
+    check: C7
+    width: 360
+    expect:
+    - alive: true
+    shot: narrow

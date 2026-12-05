@@ -1,0 +1,52 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Autosave notes: drafted by runner/scaffold_script.py from its module docs and the
+# story's live accessibility tree. One step per stated behaviour the story can show.
+# Stated behaviour, from the docs:
+#   - Autosave notes: a growing multi-line field that asks to be saved a moment after typing stops, and says whether its text is saved.
+#   - After a pause in typing it reports the text once; the owner saves it and calls saved or save_failed.
+#   - The footer reads "Unsaved changes", "Saving…", "Saved" or the failure, beside a word count and, with a limit, how many characters are left.
+#   - Cmd or Ctrl and S saves at once.
+component: autosave-notes
+steps:
+  - name: the story comes to rest after loading
+    check: C8
+    wait: 0.5
+    expect:
+    - alive: true
+    shot: rest
+  - name: pressing Go offline responds
+    check: C4
+    click:
+      name: Go offline
+    expect:
+    - changed: true
+    shot: first-press
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: click into Notes on Harbor Dental
+    check: C4
+    click:
+      name: Notes on Harbor Dental
+  - name: typing into Notes on Harbor Dental shows the text
+    check: C4
+    type: Quarterly
+    expect:
+    - changed: true
+  - name: select and remove what was typed in Notes on Harbor Dental
+    check: C4
+    key:
+    - ctrl+a
+    - BackSpace
+  - name: Tab reaches the first control
+    check: C6
+    tabstart: true
+    expect:
+    - focused: true
+  - name: the story still fits at the narrowest supported width
+    check: C7
+    width: 360
+    expect:
+    - alive: true
+    shot: narrow

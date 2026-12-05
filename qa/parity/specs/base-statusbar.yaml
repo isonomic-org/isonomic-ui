@@ -1,0 +1,23 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Parity script: base statusbar. The reference has no counterpart, so it is
+# played on our side alone, for its shots, motion, focus and breakpoints.
+# Drafted by scaffold.py --ours-only from our accessibility tree; review before relying on it.
+component: base-statusbar
+reference: null
+steps:
+  - {name: point at main, do: hover, ours: {name: main}}
+  - {name: 'point at Ln 12, Col 34', do: hover, ours: {name: 'Ln 12, Col 34'}}
+  - {name: point at UTF-8, do: hover, ours: {name: UTF-8}}
+  - {name: point at Rust, do: hover, ours: {name: Rust}}
+  - {name: point at 3, do: hover, ours: {name: '3'}}
+  - {name: press main, do: click, ours: {name: main}}
+  - {name: 'press Ln 12, Col 34', do: click, ours: {name: 'Ln 12, Col 34'}}
+  - {name: press UTF-8, do: click, ours: {name: UTF-8}}
+  - {name: press Rust, do: click, ours: {name: Rust}}
+  - {name: press 3, do: click, ours: {name: '3'}}
+  - {name: first Tab stop, do: tabstart}
+  - {name: Tab stop 2, do: key, key: Tab}
+  - {name: Tab stop 3, do: key, key: Tab}
+  - {name: Tab stop 4, do: key, key: Tab}
+  - {name: Tab stop 5, do: key, key: Tab}

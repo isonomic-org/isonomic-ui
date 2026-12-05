@@ -1,0 +1,43 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Parity script: sortable table against the reference.
+# Drafted by scaffold.py --ours-only from our accessibility tree; review before relying on it.
+# Redraft with scaffold.py --all --redraft once the reference harness is served.
+component: sortable-table
+reference: data-table
+draft: ours-only
+steps:
+  - {name: point at Select every row, do: hover, ours: {contains: Select every row, index: 0}}
+  - {name: 'point at Supplier, not sorted', do: hover, ours: {name: 'Supplier, not sorted'}}
+  - {name: 'point at For, not sorted', do: hover, ours: {name: 'For, not sorted'}}
+  - {name: 'point at Due, not sorted', do: hover, ours: {name: 'Due, not sorted'}}
+  - {name: 'point at Amount, sorted down', do: hover, ours: {name: 'Amount, sorted down'}}
+  - {name: point at Select Bayview Rentals, do: hover, ours: {contains: Select Bayview Rentals, index: 0}}
+  - {name: point at Select Harbour Supply, do: hover, ours: {contains: Select Harbour Supply, index: 0}}
+  - {name: point at Select Oak & Iron, do: hover, ours: {contains: Select Oak & Iron, index: 0}}
+  - {name: point at Select Northline Fuel, do: hover, ours: {contains: Select Northline Fuel, index: 0}}
+  - {name: point at Select Kestrel Print, do: hover, ours: {contains: Select Kestrel Print, index: 0}}
+  - {name: point at Select Juniper Cafe, do: hover, ours: {contains: Select Juniper Cafe, index: 0}}
+  - {name: point at Filter payments, do: hover, ours: {name: Filter payments}}
+  - {name: press Select every row, do: click, ours: {contains: Select every row, index: 0}}
+  - {name: 'press Supplier, not sorted', do: click, ours: {name: 'Supplier, not sorted'}}
+  - {name: 'press For, not sorted', do: click, ours: {name: 'For, not sorted'}}
+  - {name: 'press Due, not sorted', do: click, ours: {name: 'Due, not sorted'}}
+  - {name: 'press Amount, sorted down', do: click, ours: {name: 'Amount, sorted down'}}
+  - {name: press Select Bayview Rentals, do: click, ours: {contains: Select Bayview Rentals, index: 0}}
+  - {name: press Select Harbour Supply, do: click, ours: {contains: Select Harbour Supply, index: 0}}
+  - {name: press Select Oak & Iron, do: click, ours: {contains: Select Oak & Iron, index: 0}}
+  - {name: press Select Northline Fuel, do: click, ours: {contains: Select Northline Fuel, index: 0}}
+  - {name: press Select Kestrel Print, do: click, ours: {contains: Select Kestrel Print, index: 0}}
+  - {name: first Tab stop, do: tabstart}
+  - {name: Tab stop 2, do: key, key: Tab}
+  - {name: Tab stop 3, do: key, key: Tab}
+  - {name: Tab stop 4, do: key, key: Tab}
+  - {name: Tab stop 5, do: key, key: Tab}
+  - {name: Tab stop 6, do: key, key: Tab}
+  - {name: Tab stop 7, do: key, key: Tab}
+  - {name: Tab stop 8, do: key, key: Tab}
+  - {name: Tab stop 9, do: key, key: Tab}
+  - {name: Tab stop 10, do: key, key: Tab}
+  - {name: Tab stop 11, do: key, key: Tab}
+  - {name: Tab stop 12, do: key, key: Tab}

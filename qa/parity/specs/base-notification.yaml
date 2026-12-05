@@ -1,0 +1,42 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Parity script: base notification. The reference has no counterpart, so it is
+# played on our side alone, for its shots, motion, focus and breakpoints.
+# Drafted by scaffold.py --ours-only from our accessibility tree; review before relying on it.
+component: base-notification
+reference: null
+steps:
+  - {name: 'point at Placement: TopRight', do: hover, ours: {name: 'Placement: TopRight'}}
+  - {name: 'point at Max items: 10', do: hover, ours: {name: 'Max items: 10'}}
+  - {name: point at Show Notification, do: hover, ours: {name: Show Notification}}
+  - {name: point at Info, do: hover, ours: {contains: Info, index: 0}}
+  - {name: point at Success, do: hover, ours: {contains: Success, index: 0}}
+  - {name: point at Warning, do: hover, ours: {contains: Warning, index: 0}}
+  - {name: point at Error, do: hover, ours: {contains: Error, index: 0}}
+  - {name: point at Unique Notification, do: hover, ours: {name: Unique Notification}}
+  - {name: point at A Notification, do: hover, ours: {name: A Notification}}
+  - {name: point at B Notification, do: hover, ours: {name: B Notification}}
+  - {name: point at Notification with Title, do: hover, ours: {name: Notification with Title}}
+  - {name: point at Click vs Close, do: hover, ours: {name: Click vs Close}}
+  - {name: 'press Placement: TopRight', do: click, ours: {name: 'Placement: TopRight'}}
+  - {name: 'press Max items: 10', do: click, ours: {name: 'Max items: 10'}}
+  - {name: press Show Notification, do: click, ours: {name: Show Notification}}
+  - {name: press Info, do: click, ours: {contains: Info, index: 0}}
+  - {name: press Success, do: click, ours: {contains: Success, index: 0}}
+  - {name: press Warning, do: click, ours: {contains: Warning, index: 0}}
+  - {name: press Error, do: click, ours: {contains: Error, index: 0}}
+  - {name: press Unique Notification, do: click, ours: {name: Unique Notification}}
+  - {name: press A Notification, do: click, ours: {name: A Notification}}
+  - {name: press B Notification, do: click, ours: {name: B Notification}}
+  - {name: first Tab stop, do: tabstart}
+  - {name: Tab stop 2, do: key, key: Tab}
+  - {name: Tab stop 3, do: key, key: Tab}
+  - {name: Tab stop 4, do: key, key: Tab}
+  - {name: Tab stop 5, do: key, key: Tab}
+  - {name: Tab stop 6, do: key, key: Tab}
+  - {name: Tab stop 7, do: key, key: Tab}
+  - {name: Tab stop 8, do: key, key: Tab}
+  - {name: Tab stop 9, do: key, key: Tab}
+  - {name: Tab stop 10, do: key, key: Tab}
+  - {name: Tab stop 11, do: key, key: Tab}
+  - {name: Tab stop 12, do: key, key: Tab}

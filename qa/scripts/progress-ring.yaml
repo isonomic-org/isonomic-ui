@@ -1,0 +1,23 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Progress ring: drafted by runner/scaffold_script.py from its module docs and the
+# story's live accessibility tree. One step per stated behaviour the story can show.
+# Stated behaviour, from the docs:
+#   - Progress ring: a circular indicator that fills as work completes, or circles while the amount is unknown, with an optional label beside it.
+#   - Give it a share from 0 to 1 and the ring fills clockwise from the top; the large size prints the percent in the middle.
+#   - Leave the share out and a short arc circles instead, holding still when the system asks for less motion.
+#   - A finished ring turns to the success color.
+component: progress-ring
+steps:
+  - name: the story comes to rest after loading
+    check: C8
+    wait: 0.5
+    expect:
+    - alive: true
+    shot: rest
+  - name: the story still fits at the narrowest supported width
+    check: C7
+    width: 360
+    expect:
+    - alive: true
+    shot: narrow

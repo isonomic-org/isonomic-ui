@@ -1,0 +1,67 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Review queue workspace: drafted by runner/scaffold_script.py from its module docs and the
+# story's live accessibility tree. One step per stated behaviour the story can show.
+# Stated behaviour, from the docs:
+#   - Review queue workspace: an assistant's proposals reviewed one at a time, riskiest first.
+#   - The queue sits on the left, sorted by risk and then by age.
+#   - The current proposal fills the right: who proposed it, why, and each field it would change from its old value to its new one.
+#   - A decision moves on to the next proposal still open, so a reviewer can work through the queue from the keyboard alone.
+#   - Keyboard: the workspace is a Tab stop.
+#   - J and K (or Down and Up) move through the queue, A approves, R rejects, S skips and U reopens.
+component: review-queue-workspace
+steps:
+  - name: the story comes to rest after loading
+    check: C8
+    wait: 0.5
+    expect:
+    - alive: true
+    shot: rest
+  - name: pressing Void invoice 2240, High risk responds (The queue sits on the left, sorted by risk and then by age)
+    check: C4
+    click:
+      name: Void invoice 2240, High risk
+    expect:
+    - changed: true
+    shot: first-press
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing Merge two contacts named Dana Whitlock, Medium ris responds (The queue sits on the left, sorted by risk and then by age)
+    check: C4
+    click:
+      name: Merge two contacts named Dana Whitlock, Medium risk
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing Move 3 fuel receipts to Vehicle costs, Low risk responds (The queue sits on the left, sorted by risk and then by age)
+    check: C4
+    click:
+      name: Move 3 fuel receipts to Vehicle costs, Low risk
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing Rename the tag 'misc' to 'Sundries', Low risk responds (The queue sits on the left, sorted by risk and then by age)
+    check: C4
+    click:
+      name: Rename the tag 'misc' to 'Sundries', Low risk
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: Tab reaches the first control
+    check: C6
+    tabstart: true
+    expect:
+    - focused: true
+  - name: the story still fits at the narrowest supported width
+    check: C7
+    width: 360
+    expect:
+    - alive: true
+    shot: narrow

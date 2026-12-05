@@ -1,0 +1,42 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Parity script: base toggle. The reference has no counterpart, so it is
+# played on our side alone, for its shots, motion, focus and breakpoints.
+# Drafted by scaffold.py --ours-only from our accessibility tree; review before relying on it.
+component: base-toggle
+reference: null
+steps:
+  - {name: 'point at Size: Medium', do: hover, ours: {name: 'Size: Medium'}}
+  - {name: point at Preview, do: hover, ours: {name: Preview}}
+  - {name: point at Favourite, do: hover, ours: {name: Favourite}}
+  - {name: point at Notifications, do: hover, ours: {contains: Notifications, index: 0}}
+  - {name: point at Inbox, do: hover, ours: {contains: Inbox, index: 0}}
+  - {name: point at Done, do: hover, ours: {contains: Done, index: 0}}
+  - {name: point at Bold, do: hover, ours: {name: Bold}}
+  - {name: point at Italic, do: hover, ours: {name: Italic}}
+  - {name: point at Code, do: hover, ours: {name: Code}}
+  - {name: point at Day, do: hover, ours: {name: Day}}
+  - {name: point at Week, do: hover, ours: {name: Week}}
+  - {name: point at Month, do: hover, ours: {name: Month}}
+  - {name: 'press Size: Medium', do: click, ours: {name: 'Size: Medium'}}
+  - {name: press Preview, do: click, ours: {name: Preview}}
+  - {name: press Favourite, do: click, ours: {name: Favourite}}
+  - {name: press Notifications, do: click, ours: {contains: Notifications, index: 0}}
+  - {name: press Inbox, do: click, ours: {contains: Inbox, index: 0}}
+  - {name: press Done, do: click, ours: {contains: Done, index: 0}}
+  - {name: press Bold, do: click, ours: {name: Bold}}
+  - {name: press Italic, do: click, ours: {name: Italic}}
+  - {name: press Code, do: click, ours: {name: Code}}
+  - {name: press Day, do: click, ours: {name: Day}}
+  - {name: first Tab stop, do: tabstart}
+  - {name: Tab stop 2, do: key, key: Tab}
+  - {name: Tab stop 3, do: key, key: Tab}
+  - {name: Tab stop 4, do: key, key: Tab}
+  - {name: Tab stop 5, do: key, key: Tab}
+  - {name: Tab stop 6, do: key, key: Tab}
+  - {name: Tab stop 7, do: key, key: Tab}
+  - {name: Tab stop 8, do: key, key: Tab}
+  - {name: Tab stop 9, do: key, key: Tab}
+  - {name: Tab stop 10, do: key, key: Tab}
+  - {name: Tab stop 11, do: key, key: Tab}
+  - {name: Tab stop 12, do: key, key: Tab}

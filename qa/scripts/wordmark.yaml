@@ -1,0 +1,28 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Wordmark: drafted by runner/scaffold_script.py from its module docs and the
+# story's live accessibility tree. One step per stated behaviour the story can show.
+# Stated behaviour, from the docs:
+#   - Wordmark: the name "Isonomic", alone or followed by a product's name, set the one way the brand allows. "Isonomic" is always in the bundled sans at re
+#   - A product's name follows it after a space in the same sans at light weight, at the same size and in the same colour: Isonomic Chat, Isonomic Docs.
+#   - The wordmark is never set in the serif, and it does not follow a theme that changes the interface font.
+component: wordmark
+steps:
+  - name: the story comes to rest after loading
+    check: C8
+    wait: 0.5
+    expect:
+    - alive: true
+    shot: rest
+  - name: a product's name follows it after a space in the same sans at light weight
+    check: C6
+    key: space
+    expect:
+    - changed: true
+    note: 'did not pass when drafted: nothing on screen changed'
+  - name: the story still fits at the narrowest supported width
+    check: C7
+    width: 360
+    expect:
+    - alive: true
+    shot: narrow

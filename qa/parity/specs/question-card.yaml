@@ -1,0 +1,41 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Parity script: question card against the reference.
+# Drafted by scaffold.py --ours-only from our accessibility tree; review before relying on it.
+# Redraft with scaffold.py --all --redraft once the reference harness is served.
+component: question-card
+reference: agent-question
+draft: ours-only
+steps:
+  - {name: point at Previous question, do: hover, ours: {contains: Previous question, index: 0}}
+  - {name: point at Next question, do: hover, ours: {contains: Next question, index: 0}}
+  - {name: point at Not now, do: hover, ours: {contains: Not now, index: 0}}
+  - {name: point at 1. Approve, do: hover, ours: {name: 1. Approve}}
+  - {name: point at 2. Decline, do: hover, ours: {name: 2. Decline}}
+  - {name: "point at Or write your own\u2026", do: hover, ours: {contains: "Or write your own\u2026", index: 0}}
+  - {name: point at Ask both again, do: hover, ours: {name: Ask both again}}
+  - {name: 'point at 1. One page, recommended because The', do: hover, ours: {name: '1. One page, recommended because The board asked for shorter packs last quarter. Headline numbers and three charts'}}
+  - {name: 'point at 2. Detailed. Every account, with notes', do: hover, ours: {name: '2. Detailed. Every account, with notes on each change'}}
+  - {name: point at 3. By team. One section per budget, do: hover, ours: {name: 3. By team. One section per budget holder}}
+  - {name: point at 4. Year on year. This quarter beside, do: hover, ours: {name: 4. Year on year. This quarter beside the same quarter last year}}
+  - {name: press Previous question, do: click, ours: {contains: Previous question, index: 0}}
+  - {name: press Next question, do: click, ours: {contains: Next question, index: 0}}
+  - {name: press Not now, do: click, ours: {contains: Not now, index: 0}}
+  - {name: press 1. Approve, do: click, ours: {name: 1. Approve}}
+  - {name: press 2. Decline, do: click, ours: {name: 2. Decline}}
+  - {name: press Ask both again, do: click, ours: {name: Ask both again}}
+  - {name: 'press 1. One page, recommended because The', do: click, ours: {name: '1. One page, recommended because The board asked for shorter packs last quarter. Headline numbers and three charts'}}
+  - {name: 'press 2. Detailed. Every account, with notes', do: click, ours: {name: '2. Detailed. Every account, with notes on each change'}}
+  - {name: press 3. By team. One section per budget, do: click, ours: {name: 3. By team. One section per budget holder}}
+  - {name: press 4. Year on year. This quarter beside, do: click, ours: {name: 4. Year on year. This quarter beside the same quarter last year}}
+  - {name: first Tab stop, do: tabstart}
+  - {name: Tab stop 2, do: key, key: Tab}
+  - {name: Tab stop 3, do: key, key: Tab}
+  - {name: Tab stop 4, do: key, key: Tab}
+  - {name: Tab stop 5, do: key, key: Tab}
+  - {name: Tab stop 6, do: key, key: Tab}
+  - {name: Tab stop 7, do: key, key: Tab}
+  - {name: Tab stop 8, do: key, key: Tab}
+  - {name: Tab stop 9, do: key, key: Tab}
+  - {name: Tab stop 10, do: key, key: Tab}
+  - {name: Tab stop 11, do: key, key: Tab}

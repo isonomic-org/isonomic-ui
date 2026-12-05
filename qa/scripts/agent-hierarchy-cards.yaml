@@ -1,0 +1,42 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Agent hierarchy cards: drafted by runner/scaffold_script.py from its module docs and the
+# story's live accessibility tree. One step per stated behaviour the story can show.
+# Stated behaviour, from the docs:
+#   - Agent hierarchy cards: a lead assistant and the helpers it handed work to, as a tree of cards.
+#   - Each card says who the assistant is, what it's doing now, how many steps it has taken and what it has spent.
+#   - Helpers hang below the card that started them, joined by lines, and any branch can be folded away.
+#   - The owner keeps which branches are folded and which card is selected.
+component: agent-hierarchy-cards
+steps:
+  - name: the story comes to rest after loading
+    check: C8
+    wait: 0.5
+    expect:
+    - alive: true
+    shot: rest
+  - name: 'pressing Close coordinator, Runs the March close, Waiting f responds (Agent hierarchy cards: a lead assistant and the helpers it handed work to, as a )'
+    check: C4
+    click:
+      name: Close coordinator, Runs the March close, Waiting for two helpers, 5 helpers
+    expect:
+    - changed: true
+    shot: first-press
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: 'pressing Hide 5 helpers of Close coordinator responds (Agent hierarchy cards: a lead assistant and the helpers it handed work to, as a )'
+    check: C4
+    click:
+      name: Hide 5 helpers of Close coordinator
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: the story still fits at the narrowest supported width
+    check: C7
+    width: 360
+    expect:
+    - alive: true
+    shot: narrow

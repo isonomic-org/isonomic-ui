@@ -1,0 +1,51 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Stage stopwatch: drafted by runner/scaffold_script.py from its module docs and the
+# story's live accessibility tree. One step per stated behaviour the story can show.
+# Stated behaviour, from the docs:
+#   - Stage stopwatch: a pipeline timed stage by stage on a stopwatch dial.
+#   - The rim is cut into one sector per stage, each as wide as that stage took last run.
+#   - While the watch runs, the hand sweeps the current stage's sector and fills it behind itself; a stage that runs past last run's time fills in the warni
+#   - Finished stages carry a thin outer arc, green when they beat last run and red when they lost time.
+#   - Below the dial a table lists each stage's split against last run, and the controls start, stop and reset the watch.
+#   - Under reduced motion the times and fills still change, but the hand rests on the current stage instead of sweeping.
+component: stage-stopwatch
+steps:
+  - name: the story comes to rest after loading
+    check: C8
+    wait: 0.5
+    expect:
+    - alive: true
+    shot: rest
+  - name: pressing Reset responds (Below the dial a table lists each stage's split against last run, and the contro)
+    check: C4
+    click:
+      name: Reset
+      index: 0
+    expect:
+    - changed: true
+    shot: first-press
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing Reset responds (Below the dial a table lists each stage's split against last run, and the contro)
+    check: C4
+    click:
+      name: Reset
+      index: 1
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: Tab reaches the first control
+    check: C6
+    tabstart: true
+    expect:
+    - focused: true
+  - name: the story still fits at the narrowest supported width
+    check: C7
+    width: 360
+    expect:
+    - alive: true
+    shot: narrow

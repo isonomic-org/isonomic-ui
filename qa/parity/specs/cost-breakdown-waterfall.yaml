@@ -1,0 +1,29 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Parity script: cost breakdown waterfall. The reference has no counterpart, so it is
+# played on our side alone, for its shots, motion, focus and breakpoints.
+# Drafted by scaffold.py --ours-only from our accessibility tree; review before relying on it.
+component: cost-breakdown-waterfall
+reference: null
+steps:
+  - {name: point at Measure in cost, do: hover, ours: {name: Measure in cost}}
+  - {name: point at Measure in tokens, do: hover, ours: {name: Measure in tokens}}
+  - {name: "point at Plan the close, 18.5\xA2", do: hover, ours: {name: "Plan the close, 18.5\xA2"}}
+  - {name: "point at Reconciler, 9.0\xA2", do: hover, ours: {name: "Reconciler, 9.0\xA2"}}
+  - {name: point at Fold Reconciler, do: hover, ours: {name: Fold Reconciler}}
+  - {name: 'point at Card matcher, $1.12', do: hover, ours: {name: 'Card matcher, $1.12'}}
+  - {name: "point at Bank matcher, 63.0\xA2", do: hover, ours: {name: "Bank matcher, 63.0\xA2"}}
+  - {name: "point at Post matches, 4.2\xA2", do: hover, ours: {name: "Post matches, 4.2\xA2"}}
+  - {name: "point at Payables assistant, 41.0\xA2", do: hover, ours: {name: "Payables assistant, 41.0\xA2"}}
+  - {name: "point at Draft reminders, 36.0\xA2", do: hover, ours: {name: "Draft reminders, 36.0\xA2"}}
+  - {name: "point at Write the close note, 12.0\xA2", do: hover, ours: {name: "Write the close note, 12.0\xA2"}}
+  - {name: press Measure in cost, do: click, ours: {name: Measure in cost}}
+  - {name: press Measure in tokens, do: click, ours: {name: Measure in tokens}}
+  - {name: "press Plan the close, 18.5\xA2", do: click, ours: {name: "Plan the close, 18.5\xA2"}}
+  - {name: "press Reconciler, 9.0\xA2", do: click, ours: {name: "Reconciler, 9.0\xA2"}}
+  - {name: press Fold Reconciler, do: click, ours: {name: Fold Reconciler}}
+  - {name: 'press Card matcher, $1.12', do: click, ours: {name: 'Card matcher, $1.12'}}
+  - {name: "press Bank matcher, 63.0\xA2", do: click, ours: {name: "Bank matcher, 63.0\xA2"}}
+  - {name: "press Post matches, 4.2\xA2", do: click, ours: {name: "Post matches, 4.2\xA2"}}
+  # changes data, check the order before enabling: - {name: "press Payables assistant, 41.0\xA2", do: click, ours: {name: "Payables assistant, 41.0\xA2"}}
+  - {name: "press Draft reminders, 36.0\xA2", do: click, ours: {name: "Draft reminders, 36.0\xA2"}}

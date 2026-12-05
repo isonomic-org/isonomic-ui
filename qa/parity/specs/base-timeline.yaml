@@ -1,0 +1,30 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Parity script: base timeline. The reference has no counterpart, so it is
+# played on our side alone, for its shots, motion, focus and breakpoints.
+# Drafted by scaffold.py --ours-only from our accessibility tree; review before relying on it.
+component: base-timeline
+reference: null
+steps:
+  - {name: 'point at Out for delivery, Today, 09:14', do: hover, ours: {name: 'Out for delivery, Today, 09:14, Expected by 18:00'}}
+  - {name: 'point at Payment received, Yesterday, 16:02', do: hover, ours: {name: 'Payment received, Yesterday, 16:02, Visa ending 4417'}}
+  - {name: 'point at Address checked, Yesterday, 15:40, The', do: hover, ours: {name: 'Address checked, Yesterday, 15:40, The postcode was corrected'}}
+  - {name: 'point at Order placed, Yesterday, 15:31', do: hover, ours: {name: 'Order placed, Yesterday, 15:31'}}
+  - {name: "point at Comment from Sam Rivera, 2 h ago, \u201CCan", do: hover, ours: {name: "Comment from Sam Rivera, 2 h ago, \u201CCan we move the launch to the 30th?\u201D"}}
+  - {name: point at Reply, do: hover, ours: {name: Reply}}
+  - {name: 'point at Shared with Finance, 3 h ago', do: hover, ours: {name: 'Shared with Finance, 3 h ago'}}
+  - {name: 'point at Upload failed, 4 h ago, The file was', do: hover, ours: {name: 'Upload failed, 4 h ago, The file was larger than 25 MB'}}
+  - {name: 'press Out for delivery, Today, 09:14', do: click, ours: {name: 'Out for delivery, Today, 09:14, Expected by 18:00'}}
+  # changes data, check the order before enabling: - {name: 'press Payment received, Yesterday, 16:02', do: click, ours: {name: 'Payment received, Yesterday, 16:02, Visa ending 4417'}}
+  - {name: 'press Address checked, Yesterday, 15:40, The', do: click, ours: {name: 'Address checked, Yesterday, 15:40, The postcode was corrected'}}
+  - {name: 'press Order placed, Yesterday, 15:31', do: click, ours: {name: 'Order placed, Yesterday, 15:31'}}
+  - {name: "press Comment from Sam Rivera, 2 h ago, \u201CCan", do: click, ours: {name: "Comment from Sam Rivera, 2 h ago, \u201CCan we move the launch to the 30th?\u201D"}}
+  - {name: press Reply, do: click, ours: {name: Reply}}
+  - {name: 'press Shared with Finance, 3 h ago', do: click, ours: {name: 'Shared with Finance, 3 h ago'}}
+  - {name: 'press Upload failed, 4 h ago, The file was', do: click, ours: {name: 'Upload failed, 4 h ago, The file was larger than 25 MB'}}
+  - {name: first Tab stop, do: tabstart}
+  - {name: Down moves, do: key, key: Down}
+  - {name: Down again, do: key, key: Down}
+  - {name: Up moves back, do: key, key: Up}
+  - {name: Enter picks, do: key, key: Return}
+  - {name: Escape, do: key, key: Escape}

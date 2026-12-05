@@ -1,0 +1,37 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Parity script: total breakdown card. The reference has no counterpart, so it is
+# played on our side alone, for its shots, motion, focus and breakpoints.
+# Drafted by scaffold.py --ours-only from our accessibility tree; review before relying on it.
+component: total-breakdown-card
+reference: null
+steps:
+  - {name: point at Week, do: hover, ours: {name: Week}}
+  - {name: point at Month, do: hover, ours: {name: Month}}
+  - {name: point at Quarter, do: hover, ours: {name: Quarter}}
+  - {name: 'point at Payroll: 27,100, 78% of the total', do: hover, ours: {name: 'Payroll: 27,100, 78% of the total'}}
+  - {name: 'point at Rent: 4,200, 12% of the total', do: hover, ours: {name: 'Rent: 4,200, 12% of the total'}}
+  - {name: 'point at Software: 1,760, 5% of the total', do: hover, ours: {name: 'Software: 1,760, 5% of the total'}}
+  - {name: 'point at Travel: 1,290, 4% of the total', do: hover, ours: {name: 'Travel: 1,290, 4% of the total'}}
+  - {name: 'point at Bank fees: 180, 1% of the total', do: hover, ours: {name: 'Bank fees: 180, 1% of the total'}}
+  - {name: 'point at Not yet due: 38, 72% of the total', do: hover, ours: {name: 'Not yet due: 38, 72% of the total'}}
+  - {name: 'point at 1 to 30 days late: 11, 21% of the total', do: hover, ours: {name: '1 to 30 days late: 11, 21% of the total'}}
+  - {name: 'point at Over 30 days late: 4, 8% of the total', do: hover, ours: {name: 'Over 30 days late: 4, 8% of the total'}}
+  - {name: press Week, do: click, ours: {name: Week}}
+  - {name: press Month, do: click, ours: {name: Month}}
+  - {name: press Quarter, do: click, ours: {name: Quarter}}
+  # changes data, check the order before enabling: - {name: 'press Payroll: 27,100, 78% of the total', do: click, ours: {name: 'Payroll: 27,100, 78% of the total'}}
+  - {name: 'press Rent: 4,200, 12% of the total', do: click, ours: {name: 'Rent: 4,200, 12% of the total'}}
+  - {name: 'press Software: 1,760, 5% of the total', do: click, ours: {name: 'Software: 1,760, 5% of the total'}}
+  - {name: 'press Travel: 1,290, 4% of the total', do: click, ours: {name: 'Travel: 1,290, 4% of the total'}}
+  - {name: 'press Bank fees: 180, 1% of the total', do: click, ours: {name: 'Bank fees: 180, 1% of the total'}}
+  - {name: 'press Not yet due: 38, 72% of the total', do: click, ours: {name: 'Not yet due: 38, 72% of the total'}}
+  - {name: 'press 1 to 30 days late: 11, 21% of the total', do: click, ours: {name: '1 to 30 days late: 11, 21% of the total'}}
+  - {name: first Tab stop, do: tabstart}
+  - {name: Tab stop 2, do: key, key: Tab}
+  - {name: Tab stop 3, do: key, key: Tab}
+  - {name: Down moves, do: key, key: Down}
+  - {name: Down again, do: key, key: Down}
+  - {name: Up moves back, do: key, key: Up}
+  - {name: Enter picks, do: key, key: Return}
+  - {name: Escape, do: key, key: Escape}

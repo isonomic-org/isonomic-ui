@@ -1,0 +1,35 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Parity script: toggle button set. The reference has no counterpart, so it is
+# played on our side alone, for its shots, motion, focus and breakpoints.
+# Drafted by scaffold.py --ours-only from our accessibility tree; review before relying on it.
+component: toggle-button-set
+reference: null
+steps:
+  - {name: 'point at Date, on', do: hover, ours: {name: 'Date, on'}}
+  - {name: 'point at Payee, on', do: hover, ours: {name: 'Payee, on'}}
+  - {name: 'point at Category, off', do: hover, ours: {name: 'Category, off'}}
+  - {name: 'point at Memo, off', do: hover, ours: {name: 'Memo, off'}}
+  - {name: 'point at Smallest first, off', do: hover, ours: {name: 'Smallest first, off'}}
+  - {name: 'point at Largest first, on', do: hover, ours: {name: 'Largest first, on'}}
+  - {name: 'point at List, on', do: hover, ours: {name: 'List, on'}}
+  - {name: 'point at Board, off', do: hover, ours: {name: 'Board, off'}}
+  - {name: 'point at Calendar, off', do: hover, ours: {name: 'Calendar, off'}}
+  - {name: 'press Date, on', do: click, ours: {name: 'Date, on'}}
+  # changes data, check the order before enabling: - {name: 'press Payee, on', do: click, ours: {name: 'Payee, on'}}
+  - {name: 'press Category, off', do: click, ours: {name: 'Category, off'}}
+  - {name: 'press Memo, off', do: click, ours: {name: 'Memo, off'}}
+  - {name: 'press Smallest first, off', do: click, ours: {name: 'Smallest first, off'}}
+  - {name: 'press Largest first, on', do: click, ours: {name: 'Largest first, on'}}
+  - {name: 'press List, on', do: click, ours: {name: 'List, on'}}
+  - {name: 'press Board, off', do: click, ours: {name: 'Board, off'}}
+  - {name: 'press Calendar, off', do: click, ours: {name: 'Calendar, off'}}
+  - {name: first Tab stop, do: tabstart}
+  - {name: Tab stop 2, do: key, key: Tab}
+  - {name: Tab stop 3, do: key, key: Tab}
+  - {name: Tab stop 4, do: key, key: Tab}
+  - {name: Tab stop 5, do: key, key: Tab}
+  - {name: Tab stop 6, do: key, key: Tab}
+  - {name: Tab stop 7, do: key, key: Tab}
+  - {name: Tab stop 8, do: key, key: Tab}
+  - {name: Tab stop 9, do: key, key: Tab}

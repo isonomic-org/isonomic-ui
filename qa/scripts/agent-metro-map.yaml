@@ -1,0 +1,81 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Agent metro map: drafted by runner/scaffold_script.py from its module docs and the
+# story's live accessibility tree. One step per stated behaviour the story can show.
+# Stated behaviour, from the docs:
+#   - Agent metro map: a multi-agent run drawn as a metro map.
+#   - Every agent is a line, every step a station, lines meet at interchanges where work is handed over, and a train rides each line to show where its agent
+component: agent-metro-map
+steps:
+  - name: the story comes to rest after loading
+    check: C8
+    wait: 0.5
+    expect:
+    - alive: true
+    shot: rest
+  - name: pressing Brief, Lead line, done responds (Every agent is a line, every step a station, lines meet at interchanges where wo)
+    check: C4
+    click:
+      name: Brief, Lead line, done
+    expect:
+    - changed: true
+    shot: first-press
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing Split work, interchange, Lead, Coder and Writer li responds (Every agent is a line, every step a station, lines meet at interchanges where wo)
+    check: C4
+    click:
+      name: Split work, interchange, Lead, Coder and Writer lines, done
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing Write fix, Coder line, done responds (Every agent is a line, every step a station, lines meet at interchanges where wo)
+    check: C4
+    click:
+      name: Write fix, Coder line, done
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing Tests, Coder line, done responds (Every agent is a line, every step a station, lines meet at interchanges where wo)
+    check: C4
+    click:
+      name: Tests, Coder line, done
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing Draft notes, Writer line, done responds (Every agent is a line, every step a station, lines meet at interchanges where wo)
+    check: C4
+    click:
+      name: Draft notes, Writer line, done
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing Review, interchange, Lead, Coder and Writer lines, responds (Every agent is a line, every step a station, lines meet at interchanges where wo)
+    check: C4
+    click:
+      name: Review, interchange, Lead, Coder and Writer lines, done
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: Tab reaches the first control
+    check: C6
+    tabstart: true
+    expect:
+    - focused: true
+  - name: the story still fits at the narrowest supported width
+    check: C7
+    width: 360
+    expect:
+    - alive: true
+    shot: narrow

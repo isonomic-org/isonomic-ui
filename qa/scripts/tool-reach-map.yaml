@@ -1,0 +1,84 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Tool reach map: drafted by runner/scaffold_script.py from its module docs and the
+# story's live accessibility tree. One step per stated behaviour the story can show.
+# Stated behaviour, from the docs:
+#   - Tool reach map: every tool an assistant can reach, grouped by service, showing what it used, what failed and what it's not allowed to touch, with each
+#   - Each service is a group of tool chips.
+#   - A chip is quiet when the tool was never called, green with a count when it was, red when a call failed, and dashed when the assistant isn't allowed to
+#   - Selecting a chip lists its calls underneath, newest first, each with a Replay button.
+#   - Filters narrow the map to used, failed or blocked tools.
+component: tool-reach-map
+steps:
+  - name: the story comes to rest after loading
+    check: C8
+    wait: 0.5
+    expect:
+    - alive: true
+    shot: rest
+  - name: pressing list_unmatched, called 2 times responds (A chip is quiet when the tool was never called, green with a count when it was, )
+    check: C4
+    click:
+      name: list_unmatched, called 2 times
+    expect:
+    - changed: true
+    shot: first-press
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: 'pressing post_matches, 1 of 2 calls failed responds (Tool reach map: every tool an assistant can reach, grouped by service, showing w)'
+    check: C4
+    click:
+      name: post_matches, 1 of 2 calls failed
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: 'pressing unlock_period, not allowed responds (Tool reach map: every tool an assistant can reach, grouped by service, showing w)'
+    check: C4
+    click:
+      name: unlock_period, not allowed
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing create_journal, never called responds (A chip is quiet when the tool was never called, green with a count when it was, )
+    check: C4
+    click:
+      name: create_journal, never called
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing statement, called 1 times responds (A chip is quiet when the tool was never called, green with a count when it was, )
+    check: C4
+    click:
+      name: statement, called 1 times
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing draft, called 1 times responds (A chip is quiet when the tool was never called, green with a count when it was, )
+    check: C4
+    click:
+      name: draft, called 1 times
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: Tab reaches the first control
+    check: C6
+    tabstart: true
+    expect:
+    - focused: true
+  - name: the story still fits at the narrowest supported width
+    check: C7
+    width: 360
+    expect:
+    - alive: true
+    shot: narrow

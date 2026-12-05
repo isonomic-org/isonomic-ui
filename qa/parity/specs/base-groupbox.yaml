@@ -1,0 +1,37 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Parity script: base groupbox. The reference has no counterpart, so it is
+# played on our side alone, for its shots, motion, focus and breakpoints.
+# Drafted by scaffold.py --ours-only from our accessibility tree; review before relying on it.
+component: base-groupbox
+reference: null
+steps:
+  - {name: point at All activity, do: hover, ours: {name: All activity}}
+  - {name: point at Product updates, do: hover, ours: {name: Product updates}}
+  - {name: point at Account activity, do: hover, ours: {name: Account activity}}
+  - {name: point at Save preferences, do: hover, ours: {name: Save preferences}}
+  - {name: point at Make profile private, do: hover, ours: {contains: Make profile private, index: 0}}
+  - {name: point at Include private contributions, do: hover, ours: {name: Include private contributions}}
+  - {name: point at Save, do: hover, ours: {name: Save}}
+  - {name: point at Light, do: hover, ours: {name: Light}}
+  - {name: point at Dark, do: hover, ours: {name: Dark}}
+  - {name: point at System, do: hover, ours: {name: System}}
+  - {name: press All activity, do: click, ours: {name: All activity}}
+  - {name: press Product updates, do: click, ours: {name: Product updates}}
+  - {name: press Account activity, do: click, ours: {name: Account activity}}
+  - {name: press Save preferences, do: click, ours: {name: Save preferences}}
+  - {name: press Make profile private, do: click, ours: {contains: Make profile private, index: 0}}
+  - {name: press Include private contributions, do: click, ours: {name: Include private contributions}}
+  - {name: press Save, do: click, ours: {name: Save}}
+  - {name: press Light, do: click, ours: {name: Light}}
+  - {name: press Dark, do: click, ours: {name: Dark}}
+  - {name: press System, do: click, ours: {name: System}}
+  - {name: first Tab stop, do: tabstart}
+  - {name: Tab stop 2, do: key, key: Tab}
+  - {name: Tab stop 3, do: key, key: Tab}
+  - {name: Tab stop 4, do: key, key: Tab}
+  - {name: Tab stop 5, do: key, key: Tab}
+  - {name: Tab stop 6, do: key, key: Tab}
+  - {name: Tab stop 7, do: key, key: Tab}
+  - {name: Tab stop 8, do: key, key: Tab}
+  - {name: Tab stop 9, do: key, key: Tab}

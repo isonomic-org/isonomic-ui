@@ -1,0 +1,11 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Parity script: split view. The reference has no counterpart, so it is
+# played on our side alone, for its shots, motion, focus and breakpoints.
+# Drafted by scaffold.py --ours-only from our accessibility tree; review before relying on it.
+component: split-view
+reference: null
+steps:
+  - {name: point at Fold the list, do: hover, ours: {name: Fold the list}}
+  - {name: press Fold the list, do: click, ours: {name: Fold the list}}
+  - {name: first Tab stop, do: tabstart}

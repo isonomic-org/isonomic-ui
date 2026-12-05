@@ -1,0 +1,109 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Agent message stream: drafted by runner/scaffold_script.py from its module docs and the
+# story's live accessibility tree. One step per stated behaviour the story can show.
+# Stated behaviour, from the docs:
+#   - Agent message stream: a live log of what assistants say to each other, with a composer that can mention them.
+#   - Each message shows who sent it, who it was for, when, and what it said, with mentions picked out.
+#   - Status lines from the system sit quietly between them.
+#   - A filter narrows the log to one participant.
+#   - The composer at the foot sends a note into the stream; typing @ opens a picker of participants, and Up, Down and Enter choose one.
+component: agent-message-stream
+steps:
+  - name: the story comes to rest after loading
+    check: C8
+    wait: 0.5
+    expect:
+    - alive: true
+    shot: rest
+  - name: pressing Show Everyone responds
+    check: C4
+    click:
+      name: Show Everyone
+    expect:
+    - changed: true
+    shot: first-press
+    note: 'did not pass when drafted: nothing on screen changed'
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing Show Coordinator responds
+    check: C4
+    click:
+      name: Show Coordinator
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing Show Reconciler responds
+    check: C4
+    click:
+      name: Show Reconciler
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing Show CardMatcher responds
+    check: C4
+    click:
+      name: Show CardMatcher
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing Show Maya responds
+    check: C4
+    click:
+      name: Show Maya
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing Show Payables responds
+    check: C4
+    click:
+      name: Show Payables
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: click into Message to the stream
+    check: C4
+    click:
+      name: Message to the stream
+  - name: typing into Message to the stream shows the text
+    check: C4
+    type: Quarterly
+    expect:
+    - changed: true
+  - name: select and remove what was typed in Message to the stream
+    check: C4
+    key:
+    - ctrl+a
+    - BackSpace
+  - name: Tab reaches the first control
+    check: C6
+    tabstart: true
+    expect:
+    - focused: true
+  - name: put focus on Show Everyone
+    check: C6
+    click:
+      name: Show Everyone
+  - name: down and Enter choose one
+    check: C6
+    key: Down
+    expect:
+    - changed: true
+    note: 'did not pass when drafted: nothing on screen changed'
+  - name: the story still fits at the narrowest supported width
+    check: C7
+    width: 360
+    expect:
+    - alive: true
+    shot: narrow

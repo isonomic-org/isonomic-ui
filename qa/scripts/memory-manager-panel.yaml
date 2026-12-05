@@ -1,0 +1,95 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Memory manager panel: drafted by runner/scaffold_script.py from its module docs and the
+# story's live accessibility tree. One step per stated behaviour the story can show.
+# Stated behaviour, from the docs:
+#   - Memory manager panel: what an assistant remembers, to search, edit, pause or remove, with undo.
+#   - Each remembered item shows what it says, where it came from and when it last changed.
+#   - Search narrows the list as you type.
+#   - Edit opens the item in place with Save and Cancel; pause keeps an item but stops it being used; remove takes it out, with an undo line until the next 
+#   - The panel reports each of these and shows whatever items its owner passes back.
+#   - Items can carry a scope, such as one person, a workspace or a project.
+#   - When any do, tabs above the list filter by scope with a count each, every row names its scope, editing offers to move an item to another scope, and a 
+#   - While editing, Enter saves, Shift with Enter starts a new line and Escape cancels.
+#   - The panel is a shell: a header with the count, search and the scope tabs in its padding, the rows on one panel, and a footer line that holds Undo for 
+#   - Rows can be marked pinned or new; each row's scope is a tinted pill.
+component: memory-manager-panel
+steps:
+  - name: the story comes to rest after loading
+    check: C8
+    wait: 0.5
+    expect:
+    - alive: true
+    shot: rest
+  - name: pressing All 7 responds
+    check: C4
+    click:
+      name: All 7
+    expect:
+    - changed: true
+    shot: first-press
+    note: 'did not pass when drafted: nothing on screen changed'
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing Business 3 responds
+    check: C4
+    click:
+      name: Business 3
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing Team 3 responds
+    check: C4
+    click:
+      name: Team 3
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing Clients 1 responds
+    check: C4
+    click:
+      name: Clients 1
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: click into Search what's remembered
+    check: C4
+    click:
+      name: Search what's remembered
+  - name: typing into Search what's remembered shows the text
+    check: C4
+    type: Quarterly
+    expect:
+    - changed: true
+  - name: select and remove what was typed in Search what's remembered
+    check: C4
+    key:
+    - ctrl+a
+    - BackSpace
+  - name: Tab reaches the first control
+    check: C6
+    tabstart: true
+    expect:
+    - focused: true
+  - name: put focus on All 7
+    check: C6
+    click:
+      name: All 7
+  - name: enter saves
+    check: C6
+    key: Return
+    expect:
+    - changed: true
+  - name: the story still fits at the narrowest supported width
+    check: C7
+    width: 360
+    expect:
+    - alive: true
+    shot: narrow

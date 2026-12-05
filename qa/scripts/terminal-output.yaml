@@ -1,0 +1,50 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Terminal output: drafted by runner/scaffold_script.py from its module docs and the
+# story's live accessibility tree. One step per stated behaviour the story can show.
+# Stated behaviour, from the docs:
+#   - Terminal output: one command and what it printed, while it runs and after.
+#   - The header shows the command, where it ran, and a pill with its state and time.
+#   - The output follows new lines until the reader scrolls up; then a button offers the way back once more lines arrive.
+#   - Error lines are tinted and marked.
+#   - The footer counts lines and carries copy and stop.
+component: terminal-output
+steps:
+  - name: the story comes to rest after loading
+    check: C8
+    wait: 0.5
+    expect:
+    - alive: true
+    shot: rest
+  - name: pressing Copy responds (The footer counts lines and carries copy and stop)
+    check: C4
+    click:
+      name: Copy
+      index: 0
+    expect:
+    - changed: true
+    shot: first-press
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing Copy responds (The footer counts lines and carries copy and stop)
+    check: C4
+    click:
+      name: Copy
+      index: 0
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: Tab reaches the first control
+    check: C6
+    tabstart: true
+    expect:
+    - focused: true
+  - name: the story still fits at the narrowest supported width
+    check: C7
+    width: 360
+    expect:
+    - alive: true
+    shot: narrow

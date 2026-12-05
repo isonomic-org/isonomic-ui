@@ -1,0 +1,50 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Voice call monitor: drafted by runner/scaffold_script.py from its module docs and the
+# story's live accessibility tree. One step per stated behaviour the story can show.
+# Stated behaviour, from the docs:
+#   - Voice call monitor: how a live voice call with an agent is going, and where each answer's time went.
+#   - The conversation surface itself, with the microphone, is voice_session; this is the view for tuning its latency.
+#   - The top shows the turn, its status and the last exchange word by word; two lanes below draw how loud the person and the agent are, a bar every 90ms, w
+#   - The panel under it breaks the last answer's voice-to-voice time into its parts against a budget.
+#   - The footer counts the call time, the turns and the median answer time, with Pause and Barge in.
+component: voice-call-monitor
+steps:
+  - name: the story comes to rest after loading
+    check: C8
+    wait: 0.5
+    expect:
+    - alive: true
+    shot: rest
+  - name: pressing Pause responds (The footer counts the call time, the turns and the median answer time, with Paus)
+    check: C4
+    click:
+      name: Pause
+      index: 0
+    expect:
+    - changed: true
+    shot: first-press
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing Barge in responds (The footer counts the call time, the turns and the median answer time, with Paus)
+    check: C4
+    click:
+      name: Barge in
+      index: 0
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: Tab reaches the first control
+    check: C6
+    tabstart: true
+    expect:
+    - focused: true
+  - name: the story still fits at the narrowest supported width
+    check: C7
+    width: 360
+    expect:
+    - alive: true
+    shot: narrow

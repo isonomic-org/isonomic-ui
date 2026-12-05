@@ -1,0 +1,22 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Parity script: base numberinput. The reference has no counterpart, so it is
+# played on our side alone, for its shots, motion, focus and breakpoints.
+# Drafted by scaffold.py --ours-only from our accessibility tree; review before relying on it.
+component: base-numberinput
+reference: null
+steps:
+  - {name: point at Decrement, do: hover, ours: {contains: Decrement, index: 0}}
+  - {name: point at Normal Integer, do: hover, ours: {name: Normal Integer}}
+  - {name: point at Increment, do: hover, ours: {contains: Increment, index: 0}}
+  - {name: point at Disabled, do: hover, ours: {name: Disabled}}
+  - {name: point at Unsized Integer, do: hover, ours: {name: Unsized Integer}}
+  - {name: point at Mask pattern, do: hover, ours: {name: Mask pattern}}
+  - {name: point at Styling, do: hover, ours: {name: Styling}}
+  - {name: press Decrement, do: click, ours: {contains: Decrement, index: 0}}
+  - {name: press Increment, do: click, ours: {contains: Increment, index: 0}}
+  - {name: first Tab stop, do: tabstart}
+  - {name: Tab stop 2, do: key, key: Tab}
+  - {name: Tab stop 3, do: key, key: Tab}
+  - {name: Tab stop 4, do: key, key: Tab}
+  - {name: Tab stop 5, do: key, key: Tab}

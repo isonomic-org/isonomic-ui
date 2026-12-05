@@ -1,0 +1,23 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Parity script: base bubble. The reference has no counterpart, so it is
+# played on our side alone, for its shots, motion, focus and breakpoints.
+# Drafted by scaffold.py --ours-only from our accessibility tree; review before relying on it.
+component: base-bubble
+reference: null
+steps:
+  - {name: "point at \U0001F44D 2", do: hover, ours: {name: "\U0001F44D 2"}}
+  - {name: point at Open report, do: hover, ours: {name: Open report}}
+  - {name: point at Show more, do: hover, ours: {name: Show more}}
+  - {name: 'point at Read today at 4:32 PM', do: hover, ours: {name: 'Read today at 4:32 PM'}}
+  - {name: point at Show error details, do: hover, ours: {name: Show error details}}
+  - {name: "press \U0001F44D 2", do: click, ours: {name: "\U0001F44D 2"}}
+  - {name: press Open report, do: click, ours: {name: Open report}}
+  - {name: press Show more, do: click, ours: {name: Show more}}
+  - {name: 'press Read today at 4:32 PM', do: click, ours: {name: 'Read today at 4:32 PM'}}
+  - {name: press Show error details, do: click, ours: {name: Show error details}}
+  - {name: first Tab stop, do: tabstart}
+  - {name: Tab stop 2, do: key, key: Tab}
+  - {name: Tab stop 3, do: key, key: Tab}
+  - {name: Tab stop 4, do: key, key: Tab}
+  - {name: Tab stop 5, do: key, key: Tab}

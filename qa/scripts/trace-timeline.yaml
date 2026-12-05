@@ -1,0 +1,49 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Trace timeline: drafted by runner/scaffold_script.py from its module docs and the
+# story's live accessibility tree. One step per stated behaviour the story can show.
+# Stated behaviour, from the docs:
+#   - Trace timeline: a run's spans as a folding tree beside bars on a shared time axis, with time, tokens and cost per step.
+#   - The left side is the span tree: each span indented under the one that started it, foldable.
+#   - The right side lines each span up as a bar on one time axis, so overlaps and waits show at a glance; running spans reach the live edge.
+#   - Each row ends with its duration, tokens and cost.
+#   - The selected span's figures and share of the whole show underneath.
+#   - Opt-in extras: a flame graph view (every span a block, stacked by depth, width by time), zooming into one span so the axis spans only its time, with a
+component: trace-timeline
+steps:
+  - name: the story comes to rest after loading
+    check: C8
+    wait: 0.5
+    expect:
+    - alive: true
+    shot: rest
+  - name: 'pressing Timeline responds (Trace timeline: a run''s spans as a folding tree beside bars on a shared time axi)'
+    check: C4
+    click:
+      name: Timeline
+    expect:
+    - changed: true
+    shot: first-press
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: 'pressing Flame graph responds (Opt-in extras: a flame graph view (every span a block, stacked by depth, width b)'
+    check: C4
+    click:
+      name: Flame graph
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: Tab reaches the first control
+    check: C6
+    tabstart: true
+    expect:
+    - focused: true
+  - name: the story still fits at the narrowest supported width
+    check: C7
+    width: 360
+    expect:
+    - alive: true
+    shot: narrow

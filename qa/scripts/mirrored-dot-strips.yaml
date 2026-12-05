@@ -1,0 +1,41 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Mirrored dot strips: drafted by runner/scaffold_script.py from its module docs and the
+# story's live accessibility tree. One step per stated behaviour the story can show.
+# Stated behaviour, from the docs:
+#   - Mirrored dot strips: two series stacked either side of a line, row by row.
+#   - Every row is one round, week or release on the same columns.
+#   - One series stacks its dots above the row's line, the other below it, so where activity clusters and how it shrinks from row to row reads at a glance.
+#   - Columns can be pinned with a label.
+#   - Pointing at a column, or stepping with the arrow keys, lists both counts for every row.
+component: mirrored-dot-strips
+steps:
+  - name: the story comes to rest after loading
+    check: C8
+    wait: 0.5
+    expect:
+    - alive: true
+    shot: rest
+  - name: Tab reaches the first control
+    check: C6
+    tabstart: true
+    expect:
+    - focused: true
+  - name: stepping with the arrow keys (Down)
+    check: C6
+    key: Down
+    expect:
+    - changed: true
+    note: 'did not pass when drafted: nothing on screen changed'
+  - name: stepping with the arrow keys (Up)
+    check: C6
+    key: Up
+    expect:
+    - changed: true
+    note: 'did not pass when drafted: nothing on screen changed'
+  - name: the story still fits at the narrowest supported width
+    check: C7
+    width: 360
+    expect:
+    - alive: true
+    shot: narrow

@@ -1,0 +1,47 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Findings feed: drafted by runner/scaffold_script.py from its module docs and the
+# story's live accessibility tree. One step per stated behaviour the story can show.
+# Stated behaviour, from the docs:
+#   - Findings feed: several workers checking something at once.
+#   - Each worker gets one calm row with what it is doing and how far it is.
+#   - What they find lands in a short feed below, newest first, each with its severity, who found it and where.
+#   - Pointing a worker shows only its finds.
+component: findings-feed
+steps:
+  - name: the story comes to rest after loading
+    check: C8
+    wait: 0.5
+    expect:
+    - alive: true
+    shot: rest
+  - name: pressing Controls, 8 of 20 done, 1 critical, 0 warnings. Sh responds (Pointing a worker shows only its finds)
+    check: C4
+    click:
+      name: Controls, 8 of 20 done, 1 critical, 0 warnings. Show only theirs
+    expect:
+    - changed: true
+    shot: first-press
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing Duplicates, 7 of 16 done, 0 critical, 2 warnings.  responds (Pointing a worker shows only its finds)
+    check: C4
+    click:
+      name: Duplicates, 7 of 16 done, 0 critical, 2 warnings. Show only theirs
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: Tab reaches the first control
+    check: C6
+    tabstart: true
+    expect:
+    - focused: true
+  - name: the story still fits at the narrowest supported width
+    check: C7
+    width: 360
+    expect:
+    - alive: true
+    shot: narrow

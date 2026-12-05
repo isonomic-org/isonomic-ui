@@ -1,0 +1,24 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Parity script: agent issue stack. The reference has no counterpart, so it is
+# played on our side alone, for its shots, motion, focus and breakpoints.
+# Drafted by scaffold.py --ours-only from our accessibility tree; review before relying on it.
+component: agent-issue-stack
+reference: null
+steps:
+  - {name: 'point at 1 of 6: Researcher loops on a', do: hover, ours: {name: '1 of 6: Researcher loops on a rate-limited search'}}
+  - {name: 'point at 6 of 6: Document the new webhook retries', do: hover, ours: {name: '6 of 6: Document the new webhook retries'}}
+  - {name: 'point at 5 of 6: Remove the old onboarding flags', do: hover, ours: {contains: '5 of 6: Remove the old onboarding flags', index: 0}}
+  - {name: 'point at 4 of 6: Add CSV export to the billing', do: hover, ours: {contains: '4 of 6: Add CSV export to the billing page', index: 0}}
+  - {name: point at Previous issue, do: hover, ours: {contains: Previous issue, index: 0}}
+  - {name: point at Next issue, do: hover, ours: {contains: Next issue, index: 0}}
+  - {name: 'point at 3 of 6: Fix sign-up after the auth key', do: hover, ours: {name: '3 of 6: Fix sign-up after the auth key rotation'}}
+  - {name: 'press 1 of 6: Researcher loops on a', do: click, ours: {name: '1 of 6: Researcher loops on a rate-limited search'}}
+  - {name: 'press 6 of 6: Document the new webhook retries', do: click, ours: {name: '6 of 6: Document the new webhook retries'}}
+  # changes data, check the order before enabling: - {name: 'press 5 of 6: Remove the old onboarding flags', do: click, ours: {contains: '5 of 6: Remove the old onboarding flags', index: 0}}
+  - {name: 'press 4 of 6: Add CSV export to the billing', do: click, ours: {contains: '4 of 6: Add CSV export to the billing page', index: 0}}
+  - {name: press Previous issue, do: click, ours: {contains: Previous issue, index: 0}}
+  - {name: press Next issue, do: click, ours: {contains: Next issue, index: 0}}
+  - {name: 'press 3 of 6: Fix sign-up after the auth key', do: click, ours: {name: '3 of 6: Fix sign-up after the auth key rotation'}}
+  - {name: first Tab stop, do: tabstart}
+  - {name: Tab stop 2, do: key, key: Tab}

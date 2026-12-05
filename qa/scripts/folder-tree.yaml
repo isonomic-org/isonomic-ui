@@ -1,0 +1,89 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Folder tree: drafted by runner/scaffold_script.py from its module docs and the
+# story's live accessibility tree. One step per stated behaviour the story can show.
+# Stated behaviour, from the docs:
+#   - Folder tree: nested folders and files that open and close, with guide lines for depth, counts beside folders, and a full keyboard path.
+#   - Up and Down move through what's showing.
+#   - Right opens a folder, or steps into it when it's open; Left closes it, or steps out to its parent.
+#   - Enter opens a file.
+#   - Clicking a folder's chevron opens or closes it, and clicking a row picks it.
+#   - The tree reports what's picked and opened.
+component: folder-tree
+steps:
+  - name: the story comes to rest after loading
+    check: C8
+    wait: 0.5
+    expect:
+    - alive: true
+    shot: rest
+  - name: 'pressing Clients, folder, open responds (Folder tree: nested folders and files that open and close, with guide lines for )'
+    check: C4
+    click:
+      name: Clients, folder, open
+    expect:
+    - changed: true
+    shot: first-press
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: 'pressing Harbor Dental, folder, open responds (Folder tree: nested folders and files that open and close, with guide lines for )'
+    check: C4
+    click:
+      name: Harbor Dental, folder, open
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing Engagement letter.pdf responds
+    check: C4
+    click:
+      name: Engagement letter.pdf
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: 'pressing 2026, folder, closed responds (Folder tree: nested folders and files that open and close, with guide lines for )'
+    check: C4
+    click:
+      name: 2026, folder, closed
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: 'pressing Brightline Cafe, folder, closed responds (Folder tree: nested folders and files that open and close, with guide lines for )'
+    check: C4
+    click:
+      name: Brightline Cafe, folder, closed
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: 'pressing Templates, folder, closed responds (Folder tree: nested folders and files that open and close, with guide lines for )'
+    check: C4
+    click:
+      name: Templates, folder, closed
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: put focus on Clients, folder, open
+    check: C6
+    click:
+      name: Clients, folder, open
+  - name: enter opens a file
+    check: C6
+    key: Return
+    expect:
+    - changed: true
+  - name: the story still fits at the narrowest supported width
+    check: C7
+    width: 360
+    expect:
+    - alive: true
+    shot: narrow

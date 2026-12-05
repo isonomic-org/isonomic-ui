@@ -1,0 +1,80 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Agent loop: drafted by runner/scaffold_script.py from its module docs and the
+# story's live accessibility tree. One step per stated behaviour the story can show.
+# Stated behaviour, from the docs:
+#   - Agent loop: a run of agents working in fixed steps, as a row of cards, with every time the run went back drawn as a counted arc underneath and what ea
+component: agent-loop
+steps:
+  - name: the story comes to rest after loading
+    check: C8
+    wait: 0.5
+    expect:
+    - alive: true
+    shot: rest
+  - name: 'pressing Plan, step 1 of 5, done, Large reasoning, Split th responds (Agent loop: a run of agents working in fixed steps, as a row of cards, with ever)'
+    check: C4
+    click:
+      name: Plan, step 1 of 5, done, Large reasoning, Split the task into 4 changes, 1m 06s, 15K tokens
+    expect:
+    - changed: true
+    shot: first-press
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: 'pressing QA, step 3 of 5, queued, Vision model, 22K tokens responds (Agent loop: a run of agents working in fixed steps, as a row of cards, with ever)'
+    check: C4
+    click:
+      name: QA, step 3 of 5, queued, Vision model, 22K tokens
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: 'pressing Review, step 4 of 5, queued, Large reasoning responds (Agent loop: a run of agents working in fixed steps, as a row of cards, with ever)'
+    check: C4
+    click:
+      name: Review, step 4 of 5, queued, Large reasoning
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: 'pressing Security, step 5 of 5, queued, Dependency and secr responds (Agent loop: a run of agents working in fixed steps, as a row of cards, with ever)'
+    check: C4
+    click:
+      name: Security, step 5 of 5, queued, Dependency and secret scan
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: 'pressing checks failed: QA back to Build, 2 times responds (Agent loop: a run of agents working in fixed steps, as a row of cards, with ever)'
+    check: C4
+    click:
+      name: 'checks failed: QA back to Build, 2 times'
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: 'pressing needs a new plan: Review back to Plan, 0 times responds (Agent loop: a run of agents working in fixed steps, as a row of cards, with ever)'
+    check: C4
+    click:
+      name: 'needs a new plan: Review back to Plan, 0 times'
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: Tab reaches the first control
+    check: C6
+    tabstart: true
+    expect:
+    - focused: true
+  - name: the story still fits at the narrowest supported width
+    check: C7
+    width: 360
+    expect:
+    - alive: true
+    shot: narrow

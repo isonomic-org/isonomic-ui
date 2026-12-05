@@ -1,0 +1,88 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Rate limit scheduler: drafted by runner/scaffold_script.py from its module docs and the
+# story's live accessibility tree. One step per stated behaviour the story can show.
+# Stated behaviour, from the docs:
+#   - Rate limit scheduler: queued calls laid out against the limits they share.
+#   - Each limit is a budget of calls per window, with what's used so far and when the window resets.
+#   - Queued calls spend a budget in priority order; a call that doesn't fit waits for the next window.
+#   - The scheduler shows when each call will go, on a timeline and in a list, and lets the owner pause a limit, reorder the queue or drop a call.
+#   - It works the timing out but never runs anything.
+#   - A limit can instead be a refilling bucket: it holds up to its limit and gains a steady trickle back every second, so a call waits only until enough ha
+#   - A call that was turned away carries a retry countdown, drawn as a draining bar under its name, with Retry now.
+#   - Keyboard: each queued call is a Tab stop.
+#   - Alt with Up or Down moves it, Delete drops it, and R retries a waiting retry now. [RateLimitCard] is the compact card for the same limits: each one a 
+component: rate-limit-scheduler
+steps:
+  - name: the story comes to rest after loading
+    check: C8
+    wait: 0.5
+    expect:
+    - alive: true
+    shot: rest
+  - name: pressing Pause Bank feed responds (The scheduler shows when each call will go, on a timeline and in a list, and let)
+    check: C4
+    click:
+      name: Pause Bank feed
+    expect:
+    - changed: true
+    shot: first-press
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing Pause Ledger responds (The scheduler shows when each call will go, on a timeline and in a list, and let)
+    check: C4
+    click:
+      name: Pause Ledger
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing Pause Mail responds (The scheduler shows when each call will go, on a timeline and in a list, and let)
+    check: C4
+    click:
+      name: Pause Mail
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing Move Post 12 matched lines up responds
+    check: C4
+    click:
+      name: Move Post 12 matched lines up
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing Move Post 12 matched lines down responds (Alt with Up or Down moves it, Delete drops it, and R retries a waiting retry now)
+    check: C4
+    click:
+      name: Move Post 12 matched lines down
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing Drop Post 12 matched lines responds (The scheduler shows when each call will go, on a timeline and in a list, and let)
+    check: C4
+    click:
+      name: Drop Post 12 matched lines
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: Tab reaches the first control
+    check: C6
+    tabstart: true
+    expect:
+    - focused: true
+  - name: the story still fits at the narrowest supported width
+    check: C7
+    width: 360
+    expect:
+    - alive: true
+    shot: narrow

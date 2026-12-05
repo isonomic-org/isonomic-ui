@@ -1,0 +1,25 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Parity script: context usage grid against the reference.
+# Drafted by scaffold.py --ours-only from our accessibility tree; review before relying on it.
+# Redraft with scaffold.py --all --redraft once the reference harness is served.
+component: context-usage-grid
+reference: context-window-meter
+draft: ours-only
+steps:
+  - {name: 'point at Attached files, 36.5k tokens, closed', do: hover, ours: {name: 'Attached files, 36.5k tokens, closed'}}
+  - {name: point at Compact, do: hover, ours: {name: Compact}}
+  - {name: point at Start afresh, do: hover, ours: {name: Start afresh}}
+  - {name: point at Compact context, do: hover, ours: {contains: Compact context, index: 0}}
+  - {name: point at Reset, do: hover, ours: {name: Reset}}
+  - {name: 'press Attached files, 36.5k tokens, closed', do: click, ours: {name: 'Attached files, 36.5k tokens, closed'}}
+  - {name: press Compact, do: click, ours: {name: Compact}}
+  - {name: press Start afresh, do: click, ours: {name: Start afresh}}
+  - {name: press Compact context, do: click, ours: {contains: Compact context, index: 0}}
+  # changes data, check the order before enabling: - {name: press Reset, do: click, ours: {name: Reset}}
+  - {name: first Tab stop, do: tabstart}
+  - {name: Tab stop 2, do: key, key: Tab}
+  - {name: Tab stop 3, do: key, key: Tab}
+  - {name: Tab stop 4, do: key, key: Tab}
+  - {name: Tab stop 5, do: key, key: Tab}
+  - {name: Tab stop 6, do: key, key: Tab}

@@ -1,0 +1,21 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Gradient floor: drafted by runner/scaffold_script.py from its module docs and the
+# story's live accessibility tree. One step per stated behaviour the story can show.
+# Stated behaviour, from the docs:
+#   - Gradient floor: a soft, glowing band of colour along the bottom edge whose crest rises and falls in slow waves, with a lighter wave moving against it.
+#   - The colour runs from the crest down, so it is painted as thin bands that each follow the crest's shape; a few faint bands above the crest stand in for
+component: gradient-floor
+steps:
+  - name: the story comes to rest after loading
+    check: C8
+    wait: 0.5
+    expect:
+    - alive: true
+    shot: rest
+  - name: the story still fits at the narrowest supported width
+    check: C7
+    width: 360
+    expect:
+    - alive: true
+    shot: narrow

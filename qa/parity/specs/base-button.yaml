@@ -1,0 +1,42 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Parity script: base button. The reference has no counterpart, so it is
+# played on our side alone, for its shots, motion, focus and breakpoints.
+# Drafted by scaffold.py --ours-only from our accessibility tree; review before relying on it.
+component: base-button
+reference: null
+steps:
+  - {name: 'point at Size: Medium', do: hover, ours: {name: 'Size: Medium'}}
+  - {name: point at Options, do: hover, ours: {name: Options}}
+  - {name: point at Default, do: hover, ours: {name: Default}}
+  - {name: point at Primary, do: hover, ours: {name: Primary}}
+  - {name: point at Secondary, do: hover, ours: {name: Secondary}}
+  - {name: point at Danger, do: hover, ours: {name: Danger}}
+  - {name: point at Warning, do: hover, ours: {name: Warning}}
+  - {name: point at Success, do: hover, ours: {name: Success}}
+  - {name: point at Info, do: hover, ours: {name: Info}}
+  - {name: point at Ghost, do: hover, ours: {name: Ghost}}
+  - {name: point at Link, do: hover, ours: {contains: Link, index: 0}}
+  - {name: point at Text, do: hover, ours: {name: Text}}
+  - {name: 'press Size: Medium', do: click, ours: {name: 'Size: Medium'}}
+  - {name: press Options, do: click, ours: {name: Options}}
+  - {name: press Default, do: click, ours: {name: Default}}
+  - {name: press Primary, do: click, ours: {name: Primary}}
+  - {name: press Secondary, do: click, ours: {name: Secondary}}
+  - {name: press Danger, do: click, ours: {name: Danger}}
+  - {name: press Warning, do: click, ours: {name: Warning}}
+  - {name: press Success, do: click, ours: {name: Success}}
+  - {name: press Info, do: click, ours: {name: Info}}
+  - {name: press Ghost, do: click, ours: {name: Ghost}}
+  - {name: first Tab stop, do: tabstart}
+  - {name: Tab stop 2, do: key, key: Tab}
+  - {name: Tab stop 3, do: key, key: Tab}
+  - {name: Tab stop 4, do: key, key: Tab}
+  - {name: Tab stop 5, do: key, key: Tab}
+  - {name: Tab stop 6, do: key, key: Tab}
+  - {name: Tab stop 7, do: key, key: Tab}
+  - {name: Tab stop 8, do: key, key: Tab}
+  - {name: Tab stop 9, do: key, key: Tab}
+  - {name: Tab stop 10, do: key, key: Tab}
+  - {name: Tab stop 11, do: key, key: Tab}
+  - {name: Tab stop 12, do: key, key: Tab}

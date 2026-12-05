@@ -1,0 +1,26 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Parity script: prompt template library. The reference has no counterpart, so it is
+# played on our side alone, for its shots, motion, focus and breakpoints.
+# Drafted by scaffold.py --ours-only from our accessibility tree; review before relying on it.
+component: prompt-template-library
+reference: null
+steps:
+  - {name: point at Search templates, do: hover, ours: {name: Search templates}}
+  - {name: point at account, do: hover, ours: {name: account}}
+  - {name: point at amount, do: hover, ours: {name: amount}}
+  - {name: point at from, do: hover, ours: {name: from}}
+  - {name: point at to, do: hover, ours: {name: to}}
+  - {name: point at reader, do: hover, ours: {name: reader}}
+  - {name: point at Copy, do: hover, ours: {name: Copy}}
+  - {name: point at Use prompt, do: hover, ours: {name: Use prompt}}
+  - {name: press Copy, do: click, ours: {name: Copy}}
+  - {name: press Use prompt, do: click, ours: {name: Use prompt}}
+  - {name: first Tab stop, do: tabstart}
+  - {name: Tab stop 2, do: key, key: Tab}
+  - {name: Tab stop 3, do: key, key: Tab}
+  - {name: Tab stop 4, do: key, key: Tab}
+  - {name: Tab stop 5, do: key, key: Tab}
+  - {name: Tab stop 6, do: key, key: Tab}
+  - {name: Tab stop 7, do: key, key: Tab}
+  - {name: Tab stop 8, do: key, key: Tab}

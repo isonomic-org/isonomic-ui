@@ -1,0 +1,104 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Flow builder: drafted by runner/scaffold_script.py from its module docs and the
+# story's live accessibility tree. One step per stated behaviour the story can show.
+# Stated behaviour, from the docs:
+#   - Flow builder: an automation's steps from top to bottom, with branches and a test run.
+#   - The flow starts with its trigger.
+#   - Each step is a card joined to the next by a line with a plus on it, which adds a step there.
+#   - A branch step splits the flow into a Yes and a No lane.
+#   - The selected step can move up or down within its lane or be removed.
+#   - Test runs the flow where it stands: each card shows whether it waits, runs, passed or failed, with a line of output.
+#   - The builder only shows the steps it is given and reports what the person asks for. [insert_step], [remove_step] and [move_step] apply those requests t
+#   - Keyboard: the flow is a Tab stop.
+#   - Up and Down select steps in reading order, Alt with Up or Down moves the selected step, Delete removes it and Enter runs the test.
+component: flow-builder
+steps:
+  - name: the story comes to rest after loading
+    check: C8
+    wait: 0.5
+    expect:
+    - alive: true
+    shot: rest
+  - name: 'pressing Test responds (Flow builder: an automation''s steps from top to bottom, with branches and a test)'
+    check: C4
+    click:
+      name: Test
+    expect:
+    - changed: true
+    shot: first-press
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing When An invoice is 7 days overdue responds
+    check: C4
+    click:
+      name: When An invoice is 7 days overdue
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing If Is it over 1,000? responds
+    check: C4
+    click:
+      name: If Is it over 1,000?
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing Do Ask the account owner to call responds (The builder only shows the steps it is given and reports what the person asks fo)
+    check: C4
+    click:
+      name: Do Ask the account owner to call
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing Wait Wait 5 days responds
+    check: C4
+    click:
+      name: Wait Wait 5 days
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing Do Add a note to the ledger responds
+    check: C4
+    click:
+      name: Do Add a note to the ledger
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: Tab reaches the first control
+    check: C6
+    tabstart: true
+    expect:
+    - focused: true
+  - name: up and Down select steps in reading order (Down)
+    check: C6
+    key: Down
+    expect:
+    - changed: true
+    note: 'did not pass when drafted: nothing on screen changed'
+  - name: up and Down select steps in reading order (Up)
+    check: C6
+    key: Up
+    expect:
+    - changed: true
+  - name: delete removes it and Enter runs the test
+    check: C6
+    key: Return
+    expect:
+    - changed: true
+  - name: the story still fits at the narrowest supported width
+    check: C7
+    width: 360
+    expect:
+    - alive: true
+    shot: narrow

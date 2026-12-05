@@ -1,0 +1,106 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Evaluation case grid: drafted by runner/scaffold_script.py from its module docs and the
+# story's live accessibility tree. One step per stated behaviour the story can show.
+# Stated behaviour, from the docs:
+#   - Evaluation case grid: every case of a test run as one cell, read against a baseline.
+#   - The header carries the pass rate and how far it moved from the baseline.
+#   - In the grid each cell is a case: passed, failed, regressed, improved, or still running.
+#   - The switch above it dims everything outside one outcome.
+#   - Picking a cell, with the pointer or with the arrow keys and Enter, opens what went in, what was expected and what came out.
+#   - The compare view shows metrics as baseline and candidate bars over the list of regressed cases.
+component: evaluation-case-grid
+steps:
+  - name: the story comes to rest after loading
+    check: C8
+    wait: 0.5
+    expect:
+    - alive: true
+    shot: rest
+  - name: pressing All responds
+    check: C4
+    click:
+      name: All
+      index: 0
+    expect:
+    - changed: true
+    shot: first-press
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: 'pressing Failed responds (In the grid each cell is a case: passed, failed, regressed, improved, or still r)'
+    check: C4
+    click:
+      name: Failed
+      index: 0
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: 'pressing Regressed responds (In the grid each cell is a case: passed, failed, regressed, improved, or still r)'
+    check: C4
+    click:
+      name: Regressed
+      index: 0
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: 'pressing Improved responds (In the grid each cell is a case: passed, failed, regressed, improved, or still r)'
+    check: C4
+    click:
+      name: Improved
+      index: 0
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: 'pressing sourdough/halve: Pass responds (The header carries the pass rate and how far it moved from the baseline)'
+    check: C4
+    click:
+      name: 'sourdough/halve: Pass'
+      index: 0
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: 'pressing focaccia/halve: Pass responds (The header carries the pass rate and how far it moved from the baseline)'
+    check: C4
+    click:
+      name: 'focaccia/halve: Pass'
+      index: 0
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: Tab reaches the first control
+    check: C6
+    tabstart: true
+    expect:
+    - focused: true
+  - name: put focus on All
+    check: C6
+    click:
+      name: All
+      index: 0
+  - name: with the pointer or with the arrow keys and Enter (Down)
+    check: C6
+    key: Down
+    expect:
+    - changed: true
+  - name: with the pointer or with the arrow keys and Enter (Up)
+    check: C6
+    key: Up
+    expect:
+    - changed: true
+  - name: the story still fits at the narrowest supported width
+    check: C7
+    width: 360
+    expect:
+    - alive: true
+    shot: narrow

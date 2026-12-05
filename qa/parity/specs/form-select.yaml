@@ -1,0 +1,17 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Parity script: form select. The reference has no counterpart, so it is
+# played on our side alone, for its shots, motion, focus and breakpoints.
+# Drafted by scaffold.py --ours-only from our accessibility tree; review before relying on it.
+component: form-select
+reference: null
+steps:
+  - {name: 'point at Account, required: nothing picked', do: hover, ours: {name: 'Account, required: nothing picked'}}
+  - {name: 'point at Tax rate: Standard 20%', do: hover, ours: {name: 'Tax rate: Standard 20%'}}
+  - {name: point at Save coding, do: hover, ours: {name: Save coding}}
+  - {name: 'press Account, required: nothing picked', do: click, ours: {name: 'Account, required: nothing picked'}}
+  - {name: 'press Tax rate: Standard 20%', do: click, ours: {name: 'Tax rate: Standard 20%'}}
+  - {name: press Save coding, do: click, ours: {name: Save coding}}
+  - {name: first Tab stop, do: tabstart}
+  - {name: Tab stop 2, do: key, key: Tab}
+  - {name: Tab stop 3, do: key, key: Tab}

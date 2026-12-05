@@ -1,0 +1,32 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Parity script: tool reach map. The reference has no counterpart, so it is
+# played on our side alone, for its shots, motion, focus and breakpoints.
+# Drafted by scaffold.py --ours-only from our accessibility tree; review before relying on it.
+component: tool-reach-map
+reference: null
+steps:
+  - {name: 'point at list_unmatched, called 2 times', do: hover, ours: {name: 'list_unmatched, called 2 times'}}
+  - {name: 'point at post_matches, 1 of 2 calls failed', do: hover, ours: {name: 'post_matches, 1 of 2 calls failed'}}
+  - {name: 'point at unlock_period, not allowed', do: hover, ours: {name: 'unlock_period, not allowed'}}
+  - {name: 'point at create_journal, never called', do: hover, ours: {name: 'create_journal, never called'}}
+  - {name: 'point at statement, called 1 times', do: hover, ours: {name: 'statement, called 1 times'}}
+  - {name: 'point at send_payment, not allowed', do: hover, ours: {name: 'send_payment, not allowed'}}
+  - {name: 'point at draft, called 1 times', do: hover, ours: {name: 'draft, called 1 times'}}
+  - {name: 'point at send, never called', do: hover, ours: {name: 'send, never called'}}
+  - {name: 'point at read, called 1 times', do: hover, ours: {name: 'read, called 1 times'}}
+  - {name: 'point at write, 1 of 1 calls failed', do: hover, ours: {name: 'write, 1 of 1 calls failed'}}
+  - {name: 'point at Replay the 1:55 pm call to post_matches', do: hover, ours: {name: 'Replay the 1:55 pm call to post_matches'}}
+  - {name: 'point at Replay the 1:44 pm call to post_matches', do: hover, ours: {name: 'Replay the 1:44 pm call to post_matches'}}
+  - {name: 'press list_unmatched, called 2 times', do: click, ours: {name: 'list_unmatched, called 2 times'}}
+  - {name: 'press post_matches, 1 of 2 calls failed', do: click, ours: {name: 'post_matches, 1 of 2 calls failed'}}
+  - {name: 'press unlock_period, not allowed', do: click, ours: {name: 'unlock_period, not allowed'}}
+  - {name: 'press create_journal, never called', do: click, ours: {name: 'create_journal, never called'}}
+  - {name: 'press statement, called 1 times', do: click, ours: {name: 'statement, called 1 times'}}
+  # changes data, check the order before enabling: - {name: 'press send_payment, not allowed', do: click, ours: {name: 'send_payment, not allowed'}}
+  - {name: 'press draft, called 1 times', do: click, ours: {name: 'draft, called 1 times'}}
+  # changes data, check the order before enabling: - {name: 'press send, never called', do: click, ours: {name: 'send, never called'}}
+  - {name: 'press read, called 1 times', do: click, ours: {name: 'read, called 1 times'}}
+  - {name: 'press write, 1 of 1 calls failed', do: click, ours: {name: 'write, 1 of 1 calls failed'}}
+  - {name: first Tab stop, do: tabstart}
+  - {name: Tab stop 2, do: key, key: Tab}

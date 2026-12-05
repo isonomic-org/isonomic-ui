@@ -1,0 +1,64 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Select-all checklist: drafted by runner/scaffold_script.py from its module docs and the
+# story's live accessibility tree. One step per stated behaviour the story can show.
+# Stated behaviour, from the docs:
+#   - Select-all checklist: the kit's checkboxes under a parent box that's ticked, empty or part-way, with a count.
+#   - The parent shows a dash when some but not all are ticked, and ticking it ticks everything (or clears everything when all are ticked already).
+#   - Each item can carry a note on the right, such as an amount, and items can be locked so they stay as they are.
+component: select-all-checklist
+steps:
+  - name: the story comes to rest after loading
+    check: C8
+    wait: 0.5
+    expect:
+    - alive: true
+    shot: rest
+  - name: pressing Harbour Supply, invoice 2291 responds
+    check: C4
+    click:
+      name: Harbour Supply, invoice 2291
+    expect:
+    - changed: true
+    shot: first-press
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing Northline Fuel, March responds
+    check: C4
+    click:
+      name: Northline Fuel, March
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing Kestrel Print, 400 flyers responds
+    check: C4
+    click:
+      name: Kestrel Print, 400 flyers
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing Bayview Rent, April responds
+    check: C4
+    click:
+      name: Bayview Rent, April
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: Tab reaches the first control
+    check: C6
+    tabstart: true
+    expect:
+    - focused: true
+  - name: the story still fits at the narrowest supported width
+    check: C7
+    width: 360
+    expect:
+    - alive: true
+    shot: narrow

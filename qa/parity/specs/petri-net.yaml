@@ -1,0 +1,32 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Parity script: petri net. The reference has no counterpart, so it is
+# played on our side alone, for its shots, motion, focus and breakpoints.
+# Drafted by scaffold.py --ours-only from our accessibility tree; review before relying on it.
+component: petri-net
+reference: null
+steps:
+  - {name: point at Pause, do: hover, ours: {name: Pause}}
+  - {name: point at Reset, do: hover, ours: {name: Reset}}
+  - {name: 'point at Build API, Backend, Fired', do: hover, ours: {name: 'Build API, Backend, Fired'}}
+  - {name: 'point at Build UI, Frontend, Fired', do: hover, ours: {name: 'Build UI, Frontend, Fired'}}
+  - {name: 'point at Integrate, Tester, Fired', do: hover, ours: {name: 'Integrate, Tester, Fired'}}
+  - {name: 'point at Approve ship, Dana, Working', do: hover, ours: {name: 'Approve ship, Dana, Working'}}
+  - {name: 'point at Write, Writer, Can fire', do: hover, ours: {name: 'Write, Writer, Can fire'}}
+  - {name: 'point at Check, Checker, Can fire', do: hover, ours: {name: 'Check, Checker, Can fire'}}
+  - {name: press Pause, do: click, ours: {name: Pause}}
+  # changes data, check the order before enabling: - {name: press Reset, do: click, ours: {name: Reset}}
+  - {name: 'press Build API, Backend, Fired', do: click, ours: {name: 'Build API, Backend, Fired'}}
+  - {name: 'press Build UI, Frontend, Fired', do: click, ours: {name: 'Build UI, Frontend, Fired'}}
+  - {name: 'press Integrate, Tester, Fired', do: click, ours: {name: 'Integrate, Tester, Fired'}}
+  - {name: 'press Approve ship, Dana, Working', do: click, ours: {name: 'Approve ship, Dana, Working'}}
+  - {name: 'press Write, Writer, Can fire', do: click, ours: {name: 'Write, Writer, Can fire'}}
+  - {name: 'press Check, Checker, Can fire', do: click, ours: {name: 'Check, Checker, Can fire'}}
+  - {name: first Tab stop, do: tabstart}
+  - {name: Tab stop 2, do: key, key: Tab}
+  - {name: Tab stop 3, do: key, key: Tab}
+  - {name: Tab stop 4, do: key, key: Tab}
+  - {name: Tab stop 5, do: key, key: Tab}
+  - {name: Tab stop 6, do: key, key: Tab}
+  - {name: Tab stop 7, do: key, key: Tab}
+  - {name: Tab stop 8, do: key, key: Tab}

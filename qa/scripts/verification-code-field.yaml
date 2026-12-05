@@ -1,0 +1,44 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Verification code field: drafted by runner/scaffold_script.py from its module docs and the
+# story's live accessibility tree. One step per stated behaviour the story can show.
+# Stated behaviour, from the docs:
+#   - Verification code field: boxes for a one-time code, one digit each, that fill as you type or paste and report the code when every box is full.
+#   - Typing a digit fills the next box, Backspace empties the last one, and pasting drops in every digit from the clipboard, ignoring spaces and dashes.
+#   - Boxes can be split into groups, such as 3 and 3.
+#   - While the owner checks the code the boxes lock; a wrong code shows its message and the boxes clear for another go.
+#   - A resend link counts down before it opens.
+component: verification-code-field
+steps:
+  - name: the story comes to rest after loading
+    check: C8
+    wait: 0.5
+    expect:
+    - alive: true
+    shot: rest
+  - name: click into Verification code, 0 of 6 digits
+    check: C4
+    click:
+      name: Verification code, 0 of 6 digits
+  - name: typing into Verification code, 0 of 6 digits shows the text
+    check: C4
+    type: Quarterly
+    expect:
+    - changed: true
+  - name: select and remove what was typed in Verification code, 0 of 6 digits
+    check: C4
+    key:
+    - ctrl+a
+    - BackSpace
+  - name: backspace empties the last one
+    check: C6
+    key: BackSpace
+    expect:
+    - changed: true
+    note: 'did not pass when drafted: nothing on screen changed'
+  - name: the story still fits at the narrowest supported width
+    check: C7
+    width: 360
+    expect:
+    - alive: true
+    shot: narrow

@@ -1,0 +1,36 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Parity script: reasoning summary. The reference has no counterpart, so it is
+# played on our side alone, for its shots, motion, focus and breakpoints.
+# Drafted by scaffold.py --ours-only from our accessibility tree; review before relying on it.
+component: reasoning-summary
+reference: null
+steps:
+  - {name: 'point at Large model, Researching, 4.6s, medium', do: hover, ours: {name: 'Large model, Researching, 4.6s, medium effort'}}
+  - {name: 'point at Fast model, Analyzing, 2.2s, high effort', do: hover, ours: {name: 'Fast model, Analyzing, 2.2s, high effort'}}
+  - {name: 'point at Code model, Solving, 4.2s, max effort', do: hover, ours: {name: 'Code model, Solving, 4.2s, max effort'}}
+  - {name: point at 24 sources, do: hover, ours: {name: 24 sources}}
+  - {name: point at 6 steps, do: hover, ours: {name: 6 steps}}
+  - {name: 'point at Large model, Researching, 3.6s, medium', do: hover, ours: {name: 'Large model, Researching, 3.6s, medium effort'}}
+  - {name: 'point at Code model, Solving, 13s, max effort', do: hover, ours: {name: 'Code model, Solving, 13s, max effort'}}
+  - {name: point at 3 steps, do: hover, ours: {name: 3 steps}}
+  - {name: 'press Large model, Researching, 4.6s, medium', do: click, ours: {name: 'Large model, Researching, 4.6s, medium effort'}}
+  - {name: 'press Fast model, Analyzing, 2.2s, high effort', do: click, ours: {name: 'Fast model, Analyzing, 2.2s, high effort'}}
+  - {name: 'press Code model, Solving, 4.2s, max effort', do: click, ours: {name: 'Code model, Solving, 4.2s, max effort'}}
+  - {name: press 24 sources, do: click, ours: {name: 24 sources}}
+  - {name: press 6 steps, do: click, ours: {name: 6 steps}}
+  - {name: 'press Large model, Researching, 3.6s, medium', do: click, ours: {name: 'Large model, Researching, 3.6s, medium effort'}}
+  - {name: 'press Code model, Solving, 13s, max effort', do: click, ours: {name: 'Code model, Solving, 13s, max effort'}}
+  - {name: press 3 steps, do: click, ours: {name: 3 steps}}
+  - {name: first Tab stop, do: tabstart}
+  - {name: Tab stop 2, do: key, key: Tab}
+  - {name: Tab stop 3, do: key, key: Tab}
+  - {name: Tab stop 4, do: key, key: Tab}
+  - {name: Tab stop 5, do: key, key: Tab}
+  - {name: Tab stop 6, do: key, key: Tab}
+  - {name: Tab stop 7, do: key, key: Tab}
+  - {name: Down moves, do: key, key: Down}
+  - {name: Down again, do: key, key: Down}
+  - {name: Up moves back, do: key, key: Up}
+  - {name: Enter picks, do: key, key: Return}
+  - {name: Escape, do: key, key: Escape}

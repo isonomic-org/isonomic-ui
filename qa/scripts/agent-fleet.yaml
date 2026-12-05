@@ -1,0 +1,75 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Agent fleet: drafted by runner/scaffold_script.py from its module docs and the
+# story's live accessibility tree. One step per stated behaviour the story can show.
+# Stated behaviour, from the docs:
+#   - Agent fleet: several agents side by side, each summing up its sub-agents.
+#   - The bar on top adds up the whole fleet: agents, sub-agents, how many run, how many need you and what it all costs.
+#   - Every main agent is a card with its status, task and a ring that shows how its sub-agents stand.
+#   - Opening one unfolds its sub-agents under it, joined by a line, while the other cards fade back; opening another folds the first one away.
+#   - A sub-agent with tasks, a question for you or an error opens a small window under its card with its tasks and, where it needs you, the answer buttons.
+#   - Keys: Up and Down move between the main agents, Home and End jump to the ends, Enter or Space opens or folds the one with focus, and Escape closes a s
+component: agent-fleet
+steps:
+  - name: the story comes to rest after loading
+    check: C8
+    wait: 0.5
+    expect:
+    - alive: true
+    shot: rest
+  - name: pressing Books lead, Running, 1 needs you responds (A sub-agent with tasks, a question for you or an error opens a small window unde)
+    check: C4
+    click:
+      name: Books lead, Running, 1 needs you
+    expect:
+    - changed: true
+    shot: first-press
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing Support lead, Running, 1/2 running responds
+    check: C4
+    click:
+      name: Support lead, Running, 1/2 running
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: Tab reaches the first control
+    check: C6
+    tabstart: true
+    expect:
+    - focused: true
+    note: 'did not pass when drafted: expected focus on True; focus is on nothing'
+  - name: up and Down move between the main agents (Down)
+    check: C6
+    key: Down
+    expect:
+    - changed: true
+  - name: up and Down move between the main agents (Up)
+    check: C6
+    key: Up
+    expect:
+    - changed: true
+  - name: home and End jump to the ends
+    check: C6
+    key: Home
+    expect:
+    - changed: true
+  - name: enter or Space opens or folds the one with focus
+    check: C6
+    key: Return
+    expect:
+    - changed: true
+  - name: escape closes a sub-agent's window
+    check: C6
+    key: Escape
+    expect:
+    - changed: true
+  - name: the story still fits at the narrowest supported width
+    check: C7
+    width: 360
+    expect:
+    - alive: true
+    shot: narrow

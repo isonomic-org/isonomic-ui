@@ -1,0 +1,48 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Parity script: run status bar against the reference.
+# Drafted by scaffold.py --ours-only from our accessibility tree; review before relying on it.
+# Redraft with scaffold.py --all --redraft once the reference harness is served.
+component: run-status-bar
+reference: agent-status
+draft: ours-only
+steps:
+  - {name: 'point at Done: Reading the planting calendar, 4s', do: hover, ours: {name: 'Done: Reading the planting calendar, 4s'}}
+  - {name: 'point at Done: Matching seeds to beds, 7s', do: hover, ours: {name: 'Done: Matching seeds to beds, 7s'}}
+  - {name: point at Stop agent, do: hover, ours: {name: Stop agent}}
+  - {name: 'point at Done: Checking frost dates, 9s', do: hover, ours: {name: 'Done: Checking frost dates, 9s'}}
+  - {name: point at Steer, do: hover, ours: {name: Steer}}
+  - {name: point at Stop, do: hover, ours: {contains: Stop, index: 0}}
+  - {name: point at Dismiss, do: hover, ours: {contains: Dismiss, index: 0}}
+  - {name: point at Retry, do: hover, ours: {contains: Retry, index: 0}}
+  - {name: point at Resume, do: hover, ours: {name: Resume}}
+  - {name: point at Continue, do: hover, ours: {name: Continue}}
+  - {name: point at Try again, do: hover, ours: {name: Try again}}
+  - {name: point at Message, do: hover, ours: {name: Message}}
+  - {name: 'press Done: Reading the planting calendar, 4s', do: click, ours: {name: 'Done: Reading the planting calendar, 4s'}}
+  - {name: 'press Done: Matching seeds to beds, 7s', do: click, ours: {name: 'Done: Matching seeds to beds, 7s'}}
+  - {name: press Stop agent, do: click, ours: {name: Stop agent}}
+  - {name: 'press Done: Checking frost dates, 9s', do: click, ours: {name: 'Done: Checking frost dates, 9s'}}
+  - {name: press Steer, do: click, ours: {name: Steer}}
+  - {name: press Stop, do: click, ours: {contains: Stop, index: 0}}
+  - {name: press Dismiss, do: click, ours: {contains: Dismiss, index: 0}}
+  - {name: press Retry, do: click, ours: {contains: Retry, index: 0}}
+  - {name: press Resume, do: click, ours: {name: Resume}}
+  - {name: press Continue, do: click, ours: {name: Continue}}
+  - {name: first Tab stop, do: tabstart}
+  - {name: Tab stop 2, do: key, key: Tab}
+  - {name: Tab stop 3, do: key, key: Tab}
+  - {name: Tab stop 4, do: key, key: Tab}
+  - {name: Tab stop 5, do: key, key: Tab}
+  - {name: Tab stop 6, do: key, key: Tab}
+  - {name: Tab stop 7, do: key, key: Tab}
+  - {name: Tab stop 8, do: key, key: Tab}
+  - {name: Tab stop 9, do: key, key: Tab}
+  - {name: Tab stop 10, do: key, key: Tab}
+  - {name: Tab stop 11, do: key, key: Tab}
+  - {name: Tab stop 12, do: key, key: Tab}
+  - {name: Down moves, do: key, key: Down}
+  - {name: Down again, do: key, key: Down}
+  - {name: Up moves back, do: key, key: Up}
+  - {name: Enter picks, do: key, key: Return}
+  - {name: Escape, do: key, key: Escape}

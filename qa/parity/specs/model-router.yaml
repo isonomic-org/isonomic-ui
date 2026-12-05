@@ -1,0 +1,40 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Parity script: model router. The reference has no counterpart, so it is
+# played on our side alone, for its shots, motion, focus and breakpoints.
+# Drafted by scaffold.py --ours-only from our accessibility tree; review before relying on it.
+component: model-router
+reference: null
+steps:
+  - {name: point at Cost, do: hover, ours: {contains: Cost, index: 0}}
+  - {name: point at Balanced, do: hover, ours: {contains: Balanced, index: 0}}
+  - {name: point at Quality, do: hover, ours: {contains: Quality, index: 0}}
+  - {name: 'point at Granite Large, 18% of traffic, p95 2.08', do: hover, ours: {name: 'Granite Large, 18% of traffic, p95 2.08 seconds, $0.0118 per 1K tokens'}}
+  - {name: 'point at Swift 3, 40% of traffic, p95 1.21', do: hover, ours: {name: 'Swift 3, 40% of traffic, p95 1.21 seconds, $0.0042 per 1K tokens'}}
+  - {name: 'point at Pebble Mini, 28% of traffic, p95 0.58', do: hover, ours: {name: 'Pebble Mini, 28% of traffic, p95 0.58 seconds, $0.0006 per 1K tokens'}}
+  - {name: 'point at Ember Fast, 14% of traffic, p95 0.97', do: hover, ours: {name: 'Ember Fast, 14% of traffic, p95 0.97 seconds, $0.0017 per 1K tokens'}}
+  - {name: point at Fallback, do: hover, ours: {contains: Fallback, index: 0}}
+  - {name: 'point at When Granite Large fails, choose model', do: hover, ours: {contains: 'When Granite Large fails, choose model', index: 0}}
+  - {name: 'point at Take over with Swift 3, choose model', do: hover, ours: {contains: 'Take over with Swift 3, choose model', index: 0}}
+  - {name: point at Deploy policy, do: hover, ours: {contains: Deploy policy, index: 0}}
+  - {name: 'point at Granite Large, 5% of traffic, p95 2.08', do: hover, ours: {name: 'Granite Large, 5% of traffic, p95 2.08 seconds, $0.0118 per 1K tokens'}}
+  - {name: press Cost, do: click, ours: {contains: Cost, index: 0}}
+  - {name: press Balanced, do: click, ours: {contains: Balanced, index: 0}}
+  - {name: press Quality, do: click, ours: {contains: Quality, index: 0}}
+  - {name: press Fallback, do: click, ours: {contains: Fallback, index: 0}}
+  - {name: 'press When Granite Large fails, choose model', do: click, ours: {contains: 'When Granite Large fails, choose model', index: 0}}
+  - {name: 'press Take over with Swift 3, choose model', do: click, ours: {contains: 'Take over with Swift 3, choose model', index: 0}}
+  - {name: press Deploy policy, do: click, ours: {contains: Deploy policy, index: 0}}
+  - {name: first Tab stop, do: tabstart}
+  - {name: Tab stop 2, do: key, key: Tab}
+  - {name: Tab stop 3, do: key, key: Tab}
+  - {name: Tab stop 4, do: key, key: Tab}
+  - {name: Tab stop 5, do: key, key: Tab}
+  - {name: Tab stop 6, do: key, key: Tab}
+  - {name: Tab stop 7, do: key, key: Tab}
+  - {name: Tab stop 8, do: key, key: Tab}
+  - {name: Down moves, do: key, key: Down}
+  - {name: Down again, do: key, key: Down}
+  - {name: Up moves back, do: key, key: Up}
+  - {name: Enter picks, do: key, key: Return}
+  - {name: Escape, do: key, key: Escape}

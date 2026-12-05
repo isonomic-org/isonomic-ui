@@ -1,0 +1,101 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Multi-agent dashboard: drafted by runner/scaffold_script.py from its module docs and the
+# story's live accessibility tree. One step per stated behaviour the story can show.
+# Stated behaviour, from the docs:
+#   - Multi-agent dashboard: every assistant at work, as a filterable grid of tiles with totals.
+#   - The strip at the top counts assistants by state and adds up what they've spent.
+#   - Each tile shows one assistant's task, how far along it is and when it last reported, with pause, resume, stop and open buttons.
+#   - Filtering and every action go to the owner; the dashboard changes nothing itself.
+#   - Working tiles pulse a live dot and can show the line the assistant is on.
+#   - As a dock, the dashboard folds to one compact row of pills that leaves room for the rest of the screen; pressing a pill expands that assistant into a 
+#   - Left and Right move between pills, Escape folds the panel away.
+component: multi-agent-dashboard
+steps:
+  - name: the story comes to rest after loading
+    check: C8
+    wait: 0.5
+    expect:
+    - alive: true
+    shot: rest
+  - name: pressing All, 6 responds
+    check: C4
+    click:
+      name: All, 6
+    expect:
+    - changed: true
+    shot: first-press
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing Working, 2 responds (Working tiles pulse a live dot and can show the line the assistant is on)
+    check: C4
+    click:
+      name: Working, 2
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing Waiting, 1 responds
+    check: C4
+    click:
+      name: Waiting, 1
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing Paused, 1 responds
+    check: C4
+    click:
+      name: Paused, 1
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing Failed, 1 responds
+    check: C4
+    click:
+      name: Failed, 1
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing Done, 1 responds
+    check: C4
+    click:
+      name: Done, 1
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: Tab reaches the first control
+    check: C6
+    tabstart: true
+    expect:
+    - focused: true
+  - name: left and Right move between pills (Right)
+    check: C6
+    key: Right
+    expect:
+    - changed: true
+  - name: left and Right move between pills (Left)
+    check: C6
+    key: Left
+    expect:
+    - changed: true
+  - name: escape folds the panel away
+    check: C6
+    key: Escape
+    expect:
+    - changed: true
+  - name: the story still fits at the narrowest supported width
+    check: C7
+    width: 360
+    expect:
+    - alive: true
+    shot: narrow

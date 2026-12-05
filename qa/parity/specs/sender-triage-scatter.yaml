@@ -1,0 +1,16 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Parity script: sender triage scatter against the reference.
+# Drafted by scaffold.py --ours-only from our accessibility tree; review before relying on it.
+# Redraft with scaffold.py --all --redraft once the reference harness is served.
+component: sender-triage-scatter
+reference: inbox-cleanup
+draft: ours-only
+steps:
+  - {name: point at Archive all, do: hover, ours: {name: Archive all}}
+  - {name: point at Unsubscribe, do: hover, ours: {name: Unsubscribe}}
+  - {name: press Archive all, do: click, ours: {name: Archive all}}
+  - {name: press Unsubscribe, do: click, ours: {name: Unsubscribe}}
+  - {name: first Tab stop, do: tabstart}
+  - {name: Tab stop 2, do: key, key: Tab}
+  - {name: Tab stop 3, do: key, key: Tab}

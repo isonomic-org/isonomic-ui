@@ -1,0 +1,13 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Parity script: terminal output against the reference.
+# Drafted by scaffold.py --ours-only from our accessibility tree; review before relying on it.
+# Redraft with scaffold.py --all --redraft once the reference harness is served.
+component: terminal-output
+reference: terminal-output
+draft: ours-only
+steps:
+  - {name: point at Copy, do: hover, ours: {contains: Copy, index: 0}}
+  - {name: press Copy, do: click, ours: {contains: Copy, index: 0}}
+  - {name: first Tab stop, do: tabstart}
+  - {name: Tab stop 2, do: key, key: Tab}

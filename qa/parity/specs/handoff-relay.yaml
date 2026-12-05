@@ -1,0 +1,23 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Parity script: handoff relay. The reference has no counterpart, so it is
+# played on our side alone, for its shots, motion, focus and breakpoints.
+# Drafted by scaffold.py --ours-only from our accessibility tree; review before relying on it.
+component: handoff-relay
+reference: null
+steps:
+  - {name: 'point at VAT return for Q1, from Collector to', do: hover, ours: {name: 'VAT return for Q1, from Collector to Preparer, With Preparer. Press Enter for details'}}
+  - {name: 'point at Payroll journal, from Collector to', do: hover, ours: {name: 'Payroll journal, from Collector to Preparer, Needs a look, 1 lost. Press Enter for details'}}
+  - {name: 'point at Supplier statement match, from', do: hover, ours: {name: 'Supplier statement match, from Collector to Preparer, Looks good. Press Enter for details'}}
+  - {name: 'point at Payroll journal, from Preparer to', do: hover, ours: {name: 'Payroll journal, from Preparer to Checker, Needs a look, 1 lost. Press Enter for details'}}
+  - {name: 'point at Supplier statement match, from Preparer', do: hover, ours: {name: 'Supplier statement match, from Preparer to Checker, Looks good. Press Enter for details'}}
+  - {name: 'press VAT return for Q1, from Collector to', do: click, ours: {name: 'VAT return for Q1, from Collector to Preparer, With Preparer. Press Enter for details'}}
+  # changes data, check the order before enabling: - {name: 'press Payroll journal, from Collector to', do: click, ours: {name: 'Payroll journal, from Collector to Preparer, Needs a look, 1 lost. Press Enter for details'}}
+  - {name: 'press Supplier statement match, from', do: click, ours: {name: 'Supplier statement match, from Collector to Preparer, Looks good. Press Enter for details'}}
+  # changes data, check the order before enabling: - {name: 'press Payroll journal, from Preparer to', do: click, ours: {name: 'Payroll journal, from Preparer to Checker, Needs a look, 1 lost. Press Enter for details'}}
+  - {name: 'press Supplier statement match, from Preparer', do: click, ours: {name: 'Supplier statement match, from Preparer to Checker, Looks good. Press Enter for details'}}
+  - {name: first Tab stop, do: tabstart}
+  - {name: Tab stop 2, do: key, key: Tab}
+  - {name: Tab stop 3, do: key, key: Tab}
+  - {name: Tab stop 4, do: key, key: Tab}
+  - {name: Tab stop 5, do: key, key: Tab}

@@ -1,0 +1,90 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Action button: drafted by runner/scaffold_script.py from its module docs and the
+# story's live accessibility tree. One step per stated behaviour the story can show.
+# Stated behaviour, from the docs:
+#   - Action button: the kit's button with the states an action goes through: working, done, failed, and a second click to confirm.
+#   - Idle, it's a plain button.
+#   - Working, it shows a spinner and its working words, and ignores clicks.
+#   - Done, it shows a tick and the done words for a moment (the owner decides how long).
+#   - Failed, it turns to the danger colour with its failure words and can be clicked to try again.
+#   - A destructive action asks for a second click, saying what will happen.
+#   - It comes in two sizes (small, the default, and medium), four emphases (primary, secondary, ghost and danger) and an icon-only form that keeps its word
+component: action-button
+steps:
+  - name: the story comes to rest after loading
+    check: C8
+    wait: 0.5
+    expect:
+    - alive: true
+    shot: rest
+  - name: pressing Post 201 matches responds
+    check: C4
+    click:
+      name: Post 201 matches
+    expect:
+    - changed: true
+    shot: first-press
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing Void invoice 2240 responds
+    check: C4
+    click:
+      name: Void invoice 2240
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing Publish responds
+    check: C4
+    click:
+      name: Publish
+      index: 0
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing Duplicate responds
+    check: C4
+    click:
+      name: Duplicate
+      index: 0
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing Rename responds
+    check: C4
+    click:
+      name: Rename
+      index: 0
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing Publish responds
+    check: C4
+    click:
+      name: Publish
+      index: 0
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: Tab reaches the first control
+    check: C6
+    tabstart: true
+    expect:
+    - focused: true
+  - name: the story still fits at the narrowest supported width
+    check: C7
+    width: 360
+    expect:
+    - alive: true
+    shot: narrow

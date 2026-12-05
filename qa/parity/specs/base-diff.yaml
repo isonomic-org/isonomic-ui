@@ -1,0 +1,39 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Parity script: base diff. The reference has no counterpart, so it is
+# played on our side alone, for its shots, motion, focus and breakpoints.
+# Drafted by scaffold.py --ours-only from our accessibility tree; review before relying on it.
+component: base-diff
+reference: null
+steps:
+  - {name: point at Unified, do: hover, ours: {name: Unified}}
+  - {name: point at Split, do: hover, ours: {name: Split}}
+  - {name: point at Previous change, do: hover, ours: {name: Previous change}}
+  - {name: point at Next change, do: hover, ours: {name: Next change}}
+  - {name: point at Options, do: hover, ours: {name: Options}}
+  - {name: point at Collapse src/retry.rs, do: hover, ours: {name: Collapse src/retry.rs}}
+  - {name: point at Select Original line 9, do: hover, ours: {name: Select Original line 9}}
+  - {name: point at Select Modified line 9, do: hover, ours: {name: Select Modified line 9}}
+  - {name: point at Add annotation to line 9, do: hover, ours: {name: Add annotation to line 9}}
+  - {name: point at Select Original line 10, do: hover, ours: {name: Select Original line 10}}
+  - {name: point at Select Modified line 10, do: hover, ours: {name: Select Modified line 10}}
+  - {name: point at Add annotation to line 10, do: hover, ours: {name: Add annotation to line 10}}
+  - {name: press Unified, do: click, ours: {name: Unified}}
+  - {name: press Split, do: click, ours: {name: Split}}
+  - {name: press Previous change, do: click, ours: {name: Previous change}}
+  - {name: press Next change, do: click, ours: {name: Next change}}
+  - {name: press Options, do: click, ours: {name: Options}}
+  - {name: press Collapse src/retry.rs, do: click, ours: {name: Collapse src/retry.rs}}
+  - {name: press Select Original line 9, do: click, ours: {name: Select Original line 9}}
+  - {name: press Select Modified line 9, do: click, ours: {name: Select Modified line 9}}
+  - {name: press Add annotation to line 9, do: click, ours: {name: Add annotation to line 9}}
+  - {name: press Select Original line 10, do: click, ours: {name: Select Original line 10}}
+  - {name: first Tab stop, do: tabstart}
+  - {name: Tab stop 2, do: key, key: Tab}
+  - {name: Tab stop 3, do: key, key: Tab}
+  - {name: Tab stop 4, do: key, key: Tab}
+  - {name: Tab stop 5, do: key, key: Tab}
+  - {name: Tab stop 6, do: key, key: Tab}
+  - {name: Tab stop 7, do: key, key: Tab}
+  - {name: Tab stop 8, do: key, key: Tab}
+  - {name: Tab stop 9, do: key, key: Tab}

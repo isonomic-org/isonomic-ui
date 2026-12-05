@@ -1,0 +1,43 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Parity script: tool server list against the reference.
+# Drafted by scaffold.py --ours-only from our accessibility tree; review before relying on it.
+# Redraft with scaffold.py --all --redraft once the reference harness is served.
+component: tool-server-list
+reference: mcp-servers
+draft: ours-only
+steps:
+  - {name: 'point at Stockroom, stdio, Connected, 3/4 tools', do: hover, ours: {name: 'Stockroom, stdio, Connected, 3/4 tools'}}
+  - {name: point at All tools on Stockroom, do: hover, ours: {name: All tools on Stockroom}}
+  - {name: point at count_stock on Stockroom, do: hover, ours: {contains: count_stock on Stockroom, index: 0}}
+  - {name: point at order_flour on Stockroom, do: hover, ours: {contains: order_flour on Stockroom, index: 0}}
+  - {name: point at list_suppliers on Stockroom, do: hover, ours: {contains: list_suppliers on Stockroom, index: 0}}
+  - {name: point at write_off on Stockroom, do: hover, ours: {contains: write_off on Stockroom, index: 0}}
+  - {name: 'point at Till, http, Needs sign-in, 1/2 tools', do: hover, ours: {name: 'Till, http, Needs sign-in, 1/2 tools'}}
+  - {name: point at Sign in, do: hover, ours: {name: Sign in}}
+  - {name: 'point at Oven monitors, http, Error, 2/2 tools', do: hover, ours: {name: 'Oven monitors, http, Error, 2/2 tools'}}
+  - {name: point at Reconnect, do: hover, ours: {name: Reconnect}}
+  - {name: 'point at Staff rota, stdio, Connecting, 1/1 tools', do: hover, ours: {name: 'Staff rota, stdio, Connecting, 1/1 tools'}}
+  - {name: point at Search tools, do: hover, ours: {name: Search tools}}
+  - {name: 'press Stockroom, stdio, Connected, 3/4 tools', do: click, ours: {name: 'Stockroom, stdio, Connected, 3/4 tools'}}
+  - {name: press All tools on Stockroom, do: click, ours: {name: All tools on Stockroom}}
+  - {name: press count_stock on Stockroom, do: click, ours: {contains: count_stock on Stockroom, index: 0}}
+  - {name: press order_flour on Stockroom, do: click, ours: {contains: order_flour on Stockroom, index: 0}}
+  - {name: press list_suppliers on Stockroom, do: click, ours: {contains: list_suppliers on Stockroom, index: 0}}
+  - {name: press write_off on Stockroom, do: click, ours: {contains: write_off on Stockroom, index: 0}}
+  - {name: 'press Till, http, Needs sign-in, 1/2 tools', do: click, ours: {name: 'Till, http, Needs sign-in, 1/2 tools'}}
+  - {name: press Sign in, do: click, ours: {name: Sign in}}
+  - {name: 'press Oven monitors, http, Error, 2/2 tools', do: click, ours: {name: 'Oven monitors, http, Error, 2/2 tools'}}
+  - {name: press Reconnect, do: click, ours: {name: Reconnect}}
+  - {name: first Tab stop, do: tabstart}
+  - {name: Tab stop 2, do: key, key: Tab}
+  - {name: Tab stop 3, do: key, key: Tab}
+  - {name: Tab stop 4, do: key, key: Tab}
+  - {name: Tab stop 5, do: key, key: Tab}
+  - {name: Tab stop 6, do: key, key: Tab}
+  - {name: Tab stop 7, do: key, key: Tab}
+  - {name: Tab stop 8, do: key, key: Tab}
+  - {name: Tab stop 9, do: key, key: Tab}
+  - {name: Tab stop 10, do: key, key: Tab}
+  - {name: Tab stop 11, do: key, key: Tab}
+  - {name: Tab stop 12, do: key, key: Tab}

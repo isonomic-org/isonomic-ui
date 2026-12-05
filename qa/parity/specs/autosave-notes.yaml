@@ -1,0 +1,13 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Parity script: autosave notes. The reference has no counterpart, so it is
+# played on our side alone, for its shots, motion, focus and breakpoints.
+# Drafted by scaffold.py --ours-only from our accessibility tree; review before relying on it.
+component: autosave-notes
+reference: null
+steps:
+  - {name: point at Notes on Harbor Dental, do: hover, ours: {name: Notes on Harbor Dental}}
+  - {name: point at Go offline, do: hover, ours: {name: Go offline}}
+  - {name: press Go offline, do: click, ours: {name: Go offline}}
+  - {name: first Tab stop, do: tabstart}
+  - {name: Tab stop 2, do: key, key: Tab}

@@ -1,0 +1,36 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Parity script: base empty. The reference has no counterpart, so it is
+# played on our side alone, for its shots, motion, focus and breakpoints.
+# Drafted by scaffold.py --ours-only from our accessibility tree; review before relying on it.
+component: base-empty
+reference: null
+steps:
+  - {name: point at Create project, do: hover, ours: {name: Create project}}
+  - {name: point at Import sample, do: hover, ours: {name: Import sample}}
+  - {name: "point at Upload files\u2026", do: hover, ours: {name: "Upload files\u2026"}}
+  - {name: point at Refresh, do: hover, ours: {name: Refresh}}
+  - {name: "point at Leave a message\u2026", do: hover, ours: {name: "Leave a message\u2026"}}
+  - {name: "point at Invite members\u2026", do: hover, ours: {name: "Invite members\u2026"}}
+  - {name: "point at Search projects\u2026", do: hover, ours: {name: "Search projects\u2026"}}
+  - {name: point at Clear, do: hover, ours: {name: Clear}}
+  - {name: point at Clear search, do: hover, ours: {name: Clear search}}
+  - {name: "point at Search pages\u2026", do: hover, ours: {name: "Search pages\u2026"}}
+  - {name: press Create project, do: click, ours: {name: Create project}}
+  - {name: press Import sample, do: click, ours: {name: Import sample}}
+  - {name: "press Upload files\u2026", do: click, ours: {name: "Upload files\u2026"}}
+  - {name: press Refresh, do: click, ours: {name: Refresh}}
+  - {name: "press Leave a message\u2026", do: click, ours: {name: "Leave a message\u2026"}}
+  - {name: "press Invite members\u2026", do: click, ours: {name: "Invite members\u2026"}}
+  # changes data, check the order before enabling: - {name: press Clear, do: click, ours: {name: Clear}}
+  # changes data, check the order before enabling: - {name: press Clear search, do: click, ours: {name: Clear search}}
+  - {name: first Tab stop, do: tabstart}
+  - {name: Tab stop 2, do: key, key: Tab}
+  - {name: Tab stop 3, do: key, key: Tab}
+  - {name: Tab stop 4, do: key, key: Tab}
+  - {name: Tab stop 5, do: key, key: Tab}
+  - {name: Tab stop 6, do: key, key: Tab}
+  - {name: Tab stop 7, do: key, key: Tab}
+  - {name: Tab stop 8, do: key, key: Tab}
+  - {name: Tab stop 9, do: key, key: Tab}
+  - {name: Tab stop 10, do: key, key: Tab}

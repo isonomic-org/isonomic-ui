@@ -1,0 +1,85 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Empty state panel: drafted by runner/scaffold_script.py from its module docs and the
+# story's live accessibility tree. One step per stated behaviour the story can show.
+# Stated behaviour, from the docs:
+#   - Empty state panel: what to show where content would be, told apart by why it's empty, with the next thing to do. "Nothing yet", "nothing matches", "co
+#   - Each can offer a main action and a second one, and a compact form fits inside a list. [EmptyStatePanel::of] fills in plain words for a reason when the
+#   - A failure can carry a detail line (an error code or a reference, in mono) and show its retry as running; it is announced as an alert.
+#   - A bare panel drops the dashed outline to sit inside a card or a table that already has an edge.
+component: empty-state-panel
+steps:
+  - name: the story comes to rest after loading
+    check: C8
+    wait: 0.5
+    expect:
+    - alive: true
+    shot: rest
+  - name: 'pressing Import from a file responds (Empty state panel: what to show where content would be, told apart by why it''s e)'
+    check: C4
+    click:
+      name: Import from a file
+    expect:
+    - changed: true
+    shot: first-press
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing New invoice responds
+    check: C4
+    click:
+      name: New invoice
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing Try again responds
+    check: C4
+    click:
+      name: Try again
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing Ask for access responds
+    check: C4
+    click:
+      name: Ask for access
+      index: 0
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing Ask for access responds
+    check: C4
+    click:
+      name: Ask for access
+      index: 0
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing Retry responds (A failure can carry a detail line (an error code or a reference, in mono) and sh)
+    check: C4
+    click:
+      name: Retry
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: Tab reaches the first control
+    check: C6
+    tabstart: true
+    expect:
+    - focused: true
+  - name: the story still fits at the narrowest supported width
+    check: C7
+    width: 360
+    expect:
+    - alive: true
+    shot: narrow

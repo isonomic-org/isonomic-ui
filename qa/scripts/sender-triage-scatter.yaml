@@ -1,0 +1,70 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Sender triage scatter: drafted by runner/scaffold_script.py from its module docs and the
+# story's live accessibility tree. One step per stated behaviour the story can show.
+# Stated behaviour, from the docs:
+#   - Sender triage scatter: email senders by how much they send and how much of it gets read, with a zone that picks the ones to act on.
+#   - Each dot is a sender: further right sends more, higher up gets opened more.
+#   - A drop zone sits over the plot; senders inside it are selected and counted below, with buttons to act on them all at once.
+#   - Drag the zone to move it, drag a corner to resize it, or drag on empty space to draw a new one.
+#   - From the keyboard, the arrow keys move the zone and Shift with the arrow keys resizes it; Escape puts it back.
+component: sender-triage-scatter
+steps:
+  - name: the story comes to rest after loading
+    check: C8
+    wait: 0.5
+    expect:
+    - alive: true
+    shot: rest
+  - name: pressing Archive all responds
+    check: C4
+    click:
+      name: Archive all
+    expect:
+    - changed: true
+    shot: first-press
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing Unsubscribe responds
+    check: C4
+    click:
+      name: Unsubscribe
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: Tab reaches the first control
+    check: C6
+    tabstart: true
+    expect:
+    - focused: true
+  - name: drag on empty space to draw a new one
+    check: C6
+    key: space
+    expect:
+    - changed: true
+    note: 'did not pass when drafted: nothing on screen changed'
+  - name: the arrow keys move the zone and Shift with the arrow keys resizes it (Down)
+    check: C6
+    key: Down
+    expect:
+    - changed: true
+    note: 'did not pass when drafted: nothing on screen changed'
+  - name: the arrow keys move the zone and Shift with the arrow keys resizes it (Up)
+    check: C6
+    key: Up
+    expect:
+    - changed: true
+  - name: escape puts it back
+    check: C6
+    key: Escape
+    expect:
+    - changed: true
+  - name: the story still fits at the narrowest supported width
+    check: C7
+    width: 360
+    expect:
+    - alive: true
+    shot: narrow

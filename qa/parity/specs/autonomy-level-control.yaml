@@ -1,0 +1,33 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Parity script: autonomy level control. The reference has no counterpart, so it is
+# played on our side alone, for its shots, motion, focus and breakpoints.
+# Drafted by scaffold.py --ours-only from our accessibility tree; review before relying on it.
+component: autonomy-level-control
+reference: null
+steps:
+  - {name: point at Ask every time, do: hover, ours: {name: Ask every time}}
+  - {name: point at Ask when risky, do: hover, ours: {name: Ask when risky}}
+  - {name: point at Run freely, do: hover, ours: {name: Run freely}}
+  - {name: 'point at Stop every time before: Read the ledger', do: hover, ours: {name: 'Stop every time before: Read the ledger and statements'}}
+  - {name: 'point at Stop every time before: Draft reminders', do: hover, ours: {name: 'Stop every time before: Draft reminders'}}
+  - {name: 'point at Stop every time before: Categorise', do: hover, ours: {name: 'Stop every time before: Categorise transactions'}}
+  - {name: 'point at Stop every time before: Send reminders', do: hover, ours: {name: 'Stop every time before: Send reminders to customers'}}
+  - {name: 'point at Stop every time before: Void invoices', do: hover, ours: {name: 'Stop every time before: Void invoices'}}
+  - {name: 'point at Stop every time before: Pay suppliers', do: hover, ours: {name: 'Stop every time before: Pay suppliers'}}
+  - {name: press Ask every time, do: click, ours: {name: Ask every time}}
+  - {name: press Ask when risky, do: click, ours: {name: Ask when risky}}
+  - {name: press Run freely, do: click, ours: {name: Run freely}}
+  - {name: 'press Stop every time before: Read the ledger', do: click, ours: {name: 'Stop every time before: Read the ledger and statements'}}
+  - {name: 'press Stop every time before: Draft reminders', do: click, ours: {name: 'Stop every time before: Draft reminders'}}
+  - {name: 'press Stop every time before: Categorise', do: click, ours: {name: 'Stop every time before: Categorise transactions'}}
+  # changes data, check the order before enabling: - {name: 'press Stop every time before: Send reminders', do: click, ours: {name: 'Stop every time before: Send reminders to customers'}}
+  - {name: 'press Stop every time before: Void invoices', do: click, ours: {name: 'Stop every time before: Void invoices'}}
+  # changes data, check the order before enabling: - {name: 'press Stop every time before: Pay suppliers', do: click, ours: {name: 'Stop every time before: Pay suppliers'}}
+  - {name: first Tab stop, do: tabstart}
+  - {name: Tab stop 2, do: key, key: Tab}
+  - {name: Tab stop 3, do: key, key: Tab}
+  - {name: Tab stop 4, do: key, key: Tab}
+  - {name: Tab stop 5, do: key, key: Tab}
+  - {name: Tab stop 6, do: key, key: Tab}
+  - {name: Tab stop 7, do: key, key: Tab}

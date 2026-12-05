@@ -1,0 +1,43 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Parity script: time slot picker against the reference.
+# Drafted by scaffold.py --ours-only from our accessibility tree; review before relying on it.
+# Redraft with scaffold.py --all --redraft once the reference harness is served.
+component: time-slot-picker
+reference: slot-picker
+draft: ours-only
+steps:
+  - {name: 'point at Review call start: none picked', do: hover, ours: {name: 'Review call start: none picked'}}
+  - {name: 'point at Payroll cut-off: 14:00', do: hover, ours: {name: 'Payroll cut-off: 14:00'}}
+  - {name: 'point at Time zone: London', do: hover, ours: {name: 'Time zone: London'}}
+  - {name: 'point at Monday 17 November, 10 free slots', do: hover, ours: {name: 'Monday 17 November, 10 free slots'}}
+  - {name: 'point at Tuesday 18 November, 12 free slots', do: hover, ours: {name: 'Tuesday 18 November, 12 free slots, showing'}}
+  - {name: 'point at Wednesday 19 November, fully booked', do: hover, ours: {name: 'Wednesday 19 November, fully booked'}}
+  - {name: 'point at Thursday 20 November, 12 free slots', do: hover, ours: {name: 'Thursday 20 November, 12 free slots'}}
+  - {name: 'point at Friday 21 November, 10 free slots', do: hover, ours: {name: 'Friday 21 November, 10 free slots'}}
+  - {name: "point at 9:30 \u2013 10:00 am, free", do: hover, ours: {name: "9:30 \u2013 10:00 am, free"}}
+  - {name: "point at 10:00 \u2013 10:30 am, free", do: hover, ours: {name: "10:00 \u2013 10:30 am, free"}}
+  - {name: "point at 11:00 \u2013 11:30 am, free", do: hover, ours: {name: "11:00 \u2013 11:30 am, free"}}
+  - {name: "point at 11:30 am \u2013 12:00 pm, free", do: hover, ours: {name: "11:30 am \u2013 12:00 pm, free"}}
+  - {name: 'press Review call start: none picked', do: click, ours: {name: 'Review call start: none picked'}}
+  # changes data, check the order before enabling: - {name: 'press Payroll cut-off: 14:00', do: click, ours: {name: 'Payroll cut-off: 14:00'}}
+  - {name: 'press Time zone: London', do: click, ours: {name: 'Time zone: London'}}
+  - {name: 'press Monday 17 November, 10 free slots', do: click, ours: {name: 'Monday 17 November, 10 free slots'}}
+  - {name: 'press Tuesday 18 November, 12 free slots', do: click, ours: {name: 'Tuesday 18 November, 12 free slots, showing'}}
+  - {name: 'press Wednesday 19 November, fully booked', do: click, ours: {name: 'Wednesday 19 November, fully booked'}}
+  - {name: 'press Thursday 20 November, 12 free slots', do: click, ours: {name: 'Thursday 20 November, 12 free slots'}}
+  - {name: 'press Friday 21 November, 10 free slots', do: click, ours: {name: 'Friday 21 November, 10 free slots'}}
+  - {name: "press 9:30 \u2013 10:00 am, free", do: click, ours: {name: "9:30 \u2013 10:00 am, free"}}
+  - {name: "press 10:00 \u2013 10:30 am, free", do: click, ours: {name: "10:00 \u2013 10:30 am, free"}}
+  - {name: first Tab stop, do: tabstart}
+  - {name: Tab stop 2, do: key, key: Tab}
+  - {name: Tab stop 3, do: key, key: Tab}
+  - {name: Tab stop 4, do: key, key: Tab}
+  - {name: Tab stop 5, do: key, key: Tab}
+  - {name: Tab stop 6, do: key, key: Tab}
+  - {name: Tab stop 7, do: key, key: Tab}
+  - {name: Tab stop 8, do: key, key: Tab}
+  - {name: Tab stop 9, do: key, key: Tab}
+  - {name: Tab stop 10, do: key, key: Tab}
+  - {name: Tab stop 11, do: key, key: Tab}
+  - {name: Tab stop 12, do: key, key: Tab}

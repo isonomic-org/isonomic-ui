@@ -1,0 +1,30 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Parity script: grouped setup checklist. The reference has no counterpart, so it is
+# played on our side alone, for its shots, motion, focus and breakpoints.
+# Drafted by scaffold.py --ours-only from our accessibility tree; review before relying on it.
+component: grouped-setup-checklist
+reference: null
+steps:
+  - {name: point at Edit, do: hover, ours: {name: Edit}}
+  - {name: point at Hide the tasks, do: hover, ours: {name: Hide the tasks}}
+  - {name: 'point at Company details, 0 of 3 done', do: hover, ours: {name: 'Company details, 0 of 3 done'}}
+  - {name: point at Enter the legal name, do: hover, ours: {name: Enter the legal name}}
+  - {name: point at Add the tax number, do: hover, ours: {name: Add the tax number}}
+  - {name: point at Pick the financial year, do: hover, ours: {name: Pick the financial year}}
+  - {name: 'point at Bank feeds, 0 of 2 done', do: hover, ours: {name: 'Bank feeds, 0 of 2 done'}}
+  - {name: 'point at Confirm the owner, 1 of 1 done', do: hover, ours: {name: 'Confirm the owner, 1 of 1 done'}}
+  - {name: press Edit, do: click, ours: {name: Edit}}
+  - {name: press Hide the tasks, do: click, ours: {name: Hide the tasks}}
+  - {name: 'press Company details, 0 of 3 done', do: click, ours: {name: 'Company details, 0 of 3 done'}}
+  - {name: press Enter the legal name, do: click, ours: {name: Enter the legal name}}
+  - {name: press Add the tax number, do: click, ours: {name: Add the tax number}}
+  - {name: press Pick the financial year, do: click, ours: {name: Pick the financial year}}
+  - {name: 'press Bank feeds, 0 of 2 done', do: click, ours: {name: 'Bank feeds, 0 of 2 done'}}
+  - {name: 'press Confirm the owner, 1 of 1 done', do: click, ours: {name: 'Confirm the owner, 1 of 1 done'}}
+  - {name: first Tab stop, do: tabstart}
+  - {name: Tab stop 2, do: key, key: Tab}
+  - {name: Tab stop 3, do: key, key: Tab}
+  - {name: Tab stop 4, do: key, key: Tab}
+  - {name: Tab stop 5, do: key, key: Tab}
+  - {name: Tab stop 6, do: key, key: Tab}

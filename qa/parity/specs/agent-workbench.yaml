@@ -1,0 +1,45 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Parity script: agent workbench. The reference has no counterpart, so it is
+# played on our side alone, for its shots, motion, focus and breakpoints.
+# Drafted by scaffold.py --ours-only from our accessibility tree; review before relying on it.
+component: agent-workbench
+reference: null
+steps:
+  - {name: point at Assistant details, do: hover, ours: {contains: Assistant details, index: 0}}
+  - {name: point at Sending Tomas the plan and new time, do: hover, ours: {contains: Sending Tomas the plan and new time, index: 0}}
+  - {name: 'point at Moving the review to Tue 14:00', do: hover, ours: {contains: 'Moving the review to Tue 14:00', index: 0}}
+  - {name: point at Sharing roadmap-plan-v3.pdf with Tomas, do: hover, ours: {contains: Sharing roadmap-plan-v3.pdf with Tomas, index: 0}}
+  - {name: point at roadmap-plan-v3.pdf details, do: hover, ours: {contains: roadmap-plan-v3.pdf details, index: 0}}
+  - {name: point at review-notes.docx details, do: hover, ours: {contains: review-notes.docx details, index: 0}}
+  - {name: point at q3-metrics.csv details, do: hover, ours: {contains: q3-metrics.csv details, index: 0}}
+  - {name: point at Mail details, do: hover, ours: {contains: Mail details, index: 0}}
+  - {name: point at Calendar details, do: hover, ours: {contains: Calendar details, index: 0}}
+  - {name: point at Shared drive details, do: hover, ours: {contains: Shared drive details, index: 0}}
+  - {name: press Assistant details, do: click, ours: {contains: Assistant details, index: 0}}
+  # changes data, check the order before enabling: - {name: press Sending Tomas the plan and new time, do: click, ours: {contains: Sending Tomas the plan and new time, index: 0}}
+  - {name: 'press Moving the review to Tue 14:00', do: click, ours: {contains: 'Moving the review to Tue 14:00', index: 0}}
+  - {name: press Sharing roadmap-plan-v3.pdf with Tomas, do: click, ours: {contains: Sharing roadmap-plan-v3.pdf with Tomas, index: 0}}
+  - {name: press roadmap-plan-v3.pdf details, do: click, ours: {contains: roadmap-plan-v3.pdf details, index: 0}}
+  - {name: press review-notes.docx details, do: click, ours: {contains: review-notes.docx details, index: 0}}
+  - {name: press q3-metrics.csv details, do: click, ours: {contains: q3-metrics.csv details, index: 0}}
+  - {name: press Mail details, do: click, ours: {contains: Mail details, index: 0}}
+  - {name: press Calendar details, do: click, ours: {contains: Calendar details, index: 0}}
+  - {name: press Shared drive details, do: click, ours: {contains: Shared drive details, index: 0}}
+  - {name: first Tab stop, do: tabstart}
+  - {name: Tab stop 2, do: key, key: Tab}
+  - {name: Tab stop 3, do: key, key: Tab}
+  - {name: Tab stop 4, do: key, key: Tab}
+  - {name: Tab stop 5, do: key, key: Tab}
+  - {name: Tab stop 6, do: key, key: Tab}
+  - {name: Tab stop 7, do: key, key: Tab}
+  - {name: Tab stop 8, do: key, key: Tab}
+  - {name: Tab stop 9, do: key, key: Tab}
+  - {name: Tab stop 10, do: key, key: Tab}
+  - {name: Tab stop 11, do: key, key: Tab}
+  - {name: Tab stop 12, do: key, key: Tab}
+  - {name: Down moves, do: key, key: Down}
+  - {name: Down again, do: key, key: Down}
+  - {name: Up moves back, do: key, key: Up}
+  - {name: Enter picks, do: key, key: Return}
+  - {name: Escape, do: key, key: Escape}

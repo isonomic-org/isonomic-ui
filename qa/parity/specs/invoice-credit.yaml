@@ -1,0 +1,47 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Parity script: invoice credit. The reference has no counterpart, so it is
+# played on our side alone, for its shots, motion, focus and breakpoints.
+# Drafted by scaffold.py --ours-only from our accessibility tree; review before relying on it.
+component: invoice-credit
+reference: null
+steps:
+  - {name: point at Invoice, do: hover, ours: {contains: Invoice, index: 0}}
+  - {name: point at Credit note, do: hover, ours: {contains: Credit note, index: 0}}
+  - {name: point at PDF, do: hover, ours: {contains: PDF, index: 0}}
+  - {name: point at Credit invoice, do: hover, ours: {name: Credit invoice}}
+  - {name: point at Pay online, do: hover, ours: {name: Pay online}}
+  - {name: 'point at Team plan, 1 at $2,400.00, $2,400.00', do: hover, ours: {name: 'Team plan, 1 at $2,400.00, $2,400.00'}}
+  - {name: 'point at Added seats, 8 at $35.00, $280.00', do: hover, ours: {name: 'Added seats, 8 at $35.00, $280.00'}}
+  - {name: 'point at Second-year discount, 1 at -$240.00', do: hover, ours: {name: 'Second-year discount, 1 at -$240.00, -$240.00'}}
+  - {name: 'point at Sync jobs (per 100), 3,215 at $0.60', do: hover, ours: {name: 'Sync jobs (per 100), 3,215 at $0.60, $1,929.00'}}
+  - {name: 'point at Storage (GB), 412 at $0.25, $103.00', do: hover, ours: {name: 'Storage (GB), 412 at $0.25, $103.00'}}
+  - {name: 'point at Related invoice QL-3308, show it', do: hover, ours: {name: 'Related invoice QL-3308, show it'}}
+  - {name: point at Team plan, do: hover, ours: {name: Team plan}}
+  - {name: press Invoice, do: click, ours: {contains: Invoice, index: 0}}
+  - {name: press Credit note, do: click, ours: {contains: Credit note, index: 0}}
+  - {name: press PDF, do: click, ours: {contains: PDF, index: 0}}
+  - {name: press Credit invoice, do: click, ours: {name: Credit invoice}}
+  # changes data, check the order before enabling: - {name: press Pay online, do: click, ours: {name: Pay online}}
+  - {name: 'press Related invoice QL-3308, show it', do: click, ours: {name: 'Related invoice QL-3308, show it'}}
+  - {name: press Team plan, do: click, ours: {name: Team plan}}
+  - {name: press Added seats, do: click, ours: {name: Added seats}}
+  - {name: press Second-year discount, do: click, ours: {name: Second-year discount}}
+  - {name: press Sync jobs (per 100), do: click, ours: {name: Sync jobs (per 100)}}
+  - {name: first Tab stop, do: tabstart}
+  - {name: Tab stop 2, do: key, key: Tab}
+  - {name: Tab stop 3, do: key, key: Tab}
+  - {name: Tab stop 4, do: key, key: Tab}
+  - {name: Tab stop 5, do: key, key: Tab}
+  - {name: Tab stop 6, do: key, key: Tab}
+  - {name: Tab stop 7, do: key, key: Tab}
+  - {name: Tab stop 8, do: key, key: Tab}
+  - {name: Tab stop 9, do: key, key: Tab}
+  - {name: Tab stop 10, do: key, key: Tab}
+  - {name: Tab stop 11, do: key, key: Tab}
+  - {name: Tab stop 12, do: key, key: Tab}
+  - {name: Down moves, do: key, key: Down}
+  - {name: Down again, do: key, key: Down}
+  - {name: Up moves back, do: key, key: Up}
+  - {name: Enter picks, do: key, key: Return}
+  - {name: Escape, do: key, key: Escape}

@@ -1,0 +1,14 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Parity script: explained tooltip. The reference has no counterpart, so it is
+# played on our side alone, for its shots, motion, focus and breakpoints.
+# Drafted by scaffold.py --ours-only from our accessibility tree; review before relying on it.
+component: explained-tooltip
+reference: null
+steps:
+  - {name: point at Export, do: hover, ours: {name: Export}}
+  - {name: point at Close November, do: hover, ours: {name: Close November}}
+  - {name: press Export, do: click, ours: {name: Export}}
+  - {name: press Close November, do: click, ours: {name: Close November}}
+  - {name: first Tab stop, do: tabstart}
+  - {name: Tab stop 2, do: key, key: Tab}

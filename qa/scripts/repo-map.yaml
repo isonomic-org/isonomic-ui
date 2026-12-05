@@ -1,0 +1,63 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Repo map: drafted by runner/scaffold_script.py from its module docs and the
+# story's live accessibility tree. One step per stated behaviour the story can show.
+# Stated behaviour, from the docs:
+#   - Repo map: a codebase as a treemap with coding agents working on it.
+#   - Every file is a tile as large as its lines, grouped by folder; each agent sits on the file it is at and tints what it edits.
+component: repo-map
+steps:
+  - name: the story comes to rest after loading
+    check: C8
+    wait: 0.5
+    expect:
+    - alive: true
+    shot: rest
+  - name: pressing Core, 3 files responds
+    check: C4
+    click:
+      name: Core, 3 files
+    expect:
+    - changed: true
+    shot: first-press
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing Tests, 2 files responds
+    check: C4
+    click:
+      name: Tests, 2 files
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing Interface, 2 files responds
+    check: C4
+    click:
+      name: Interface, 2 files
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing Copy, 2 files responds
+    check: C4
+    click:
+      name: Copy, 2 files
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: Tab reaches the first control
+    check: C6
+    tabstart: true
+    expect:
+    - focused: true
+  - name: the story still fits at the narrowest supported width
+    check: C7
+    width: 360
+    expect:
+    - alive: true
+    shot: narrow

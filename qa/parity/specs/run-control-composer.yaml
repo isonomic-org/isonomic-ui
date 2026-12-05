@@ -1,0 +1,20 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Parity script: run control composer. The reference has no counterpart, so it is
+# played on our side alone, for its shots, motion, focus and breakpoints.
+# Drafted by scaffold.py --ours-only from our accessibility tree; review before relying on it.
+component: run-control-composer
+reference: null
+steps:
+  - {name: point at Pause, do: hover, ours: {name: Pause}}
+  - {name: point at Stop, do: hover, ours: {name: Stop}}
+  - {name: point at Note for the run, do: hover, ours: {name: Note for the run}}
+  - {name: point at Queue, do: hover, ours: {name: Queue}}
+  - {name: point at Steer now, do: hover, ours: {name: Steer now}}
+  - {name: press Pause, do: click, ours: {name: Pause}}
+  - {name: press Stop, do: click, ours: {name: Stop}}
+  - {name: press Queue, do: click, ours: {name: Queue}}
+  - {name: press Steer now, do: click, ours: {name: Steer now}}
+  - {name: first Tab stop, do: tabstart}
+  - {name: Tab stop 2, do: key, key: Tab}
+  - {name: Tab stop 3, do: key, key: Tab}

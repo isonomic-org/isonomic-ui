@@ -1,0 +1,25 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Parity script: base radio. The reference has no counterpart, so it is
+# played on our side alone, for its shots, motion, focus and breakpoints.
+# Drafted by scaffold.py --ours-only from our accessibility tree; review before relying on it.
+component: base-radio
+reference: null
+steps:
+  - {name: 'point at Size: Medium', do: hover, ours: {name: 'Size: Medium'}}
+  - {name: point at Standard delivery, do: hover, ours: {name: Standard delivery}}
+  - {name: point at Express delivery, do: hover, ours: {name: Express delivery}}
+  - {name: point at Store pickup, do: hover, ours: {name: Store pickup}}
+  - {name: point at Monthly, do: hover, ours: {name: Monthly}}
+  - {name: point at Yearly, do: hover, ours: {name: Yearly}}
+  - {name: point at Lifetime, do: hover, ours: {name: Lifetime}}
+  - {name: 'press Size: Medium', do: click, ours: {name: 'Size: Medium'}}
+  - {name: press Standard delivery, do: click, ours: {name: Standard delivery}}
+  - {name: press Express delivery, do: click, ours: {name: Express delivery}}
+  - {name: press Store pickup, do: click, ours: {name: Store pickup}}
+  - {name: press Monthly, do: click, ours: {name: Monthly}}
+  - {name: press Yearly, do: click, ours: {name: Yearly}}
+  - {name: press Lifetime, do: click, ours: {name: Lifetime}}
+  - {name: first Tab stop, do: tabstart}
+  - {name: Tab stop 2, do: key, key: Tab}
+  - {name: Tab stop 3, do: key, key: Tab}

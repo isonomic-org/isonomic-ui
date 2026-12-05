@@ -1,0 +1,28 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Parity script: edit timeline. The reference has no counterpart, so it is
+# played on our side alone, for its shots, motion, focus and breakpoints.
+# Drafted by scaffold.py --ours-only from our accessibility tree; review before relying on it.
+component: edit-timeline
+reference: null
+steps:
+  - {name: 'point at Reconciler at 0:12: Add the', do: hover, ours: {name: 'Reconciler at 0:12: Add the card-matching rule, +18 -0'}}
+  - {name: 'point at Maya at 1:06: Widen the date window to', do: hover, ours: {name: 'Maya at 1:06: Widen the date window to 3 days, +2 -2'}}
+  - {name: 'point at Coordinator at 3:10: Note the', do: hover, ours: {name: 'Coordinator at 3:10: Note the locked-period exception, +5 -0'}}
+  - {name: 'point at Reconciler at 0:40: Mark 61 bank lines', do: hover, ours: {name: 'Reconciler at 0:40: Mark 61 bank lines matched, +61 -61'}}
+  - {name: 'point at Card matcher at 1:35: Mark 201 card', do: hover, ours: {name: 'Card matcher at 1:35: Mark 201 card lines matched, +201 -201'}}
+  - {name: 'point at Card matcher at 2:30: Undo 3 matches on', do: hover, ours: {name: 'Card matcher at 2:30: Undo 3 matches on refunds, +3 -3'}}
+  - {name: 'point at Coordinator at 2:00: Draft the close', do: hover, ours: {name: 'Coordinator at 2:00: Draft the close note, +24 -0'}}
+  - {name: 'point at Maya at 2:52: Tighten the summary, +6', do: hover, ours: {name: 'Maya at 2:52: Tighten the summary, +6 -11'}}
+  - {name: point at Replay edits, do: hover, ours: {name: Replay edits}}
+  - {name: 'point at Playhead at 3:10 of 3:10', do: hover, ours: {name: 'Playhead at 3:10 of 3:10'}}
+  - {name: 'press Reconciler at 0:12: Add the', do: click, ours: {name: 'Reconciler at 0:12: Add the card-matching rule, +18 -0'}}
+  - {name: 'press Maya at 1:06: Widen the date window to', do: click, ours: {name: 'Maya at 1:06: Widen the date window to 3 days, +2 -2'}}
+  - {name: 'press Coordinator at 3:10: Note the', do: click, ours: {name: 'Coordinator at 3:10: Note the locked-period exception, +5 -0'}}
+  - {name: 'press Reconciler at 0:40: Mark 61 bank lines', do: click, ours: {name: 'Reconciler at 0:40: Mark 61 bank lines matched, +61 -61'}}
+  - {name: 'press Card matcher at 1:35: Mark 201 card', do: click, ours: {name: 'Card matcher at 1:35: Mark 201 card lines matched, +201 -201'}}
+  - {name: 'press Card matcher at 2:30: Undo 3 matches on', do: click, ours: {name: 'Card matcher at 2:30: Undo 3 matches on refunds, +3 -3'}}
+  - {name: 'press Coordinator at 2:00: Draft the close', do: click, ours: {name: 'Coordinator at 2:00: Draft the close note, +24 -0'}}
+  - {name: 'press Maya at 2:52: Tighten the summary, +6', do: click, ours: {name: 'Maya at 2:52: Tighten the summary, +6 -11'}}
+  - {name: press Replay edits, do: click, ours: {name: Replay edits}}
+  - {name: first Tab stop, do: tabstart}

@@ -1,0 +1,49 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Chat thread: drafted by runner/scaffold_script.py from its module docs and the
+# story's live accessibility tree. One step per stated behaviour the story can show.
+# Stated behaviour, from the docs:
+#   - Chat thread: the turns of a conversation, read from the top down.
+#   - Turns from the same side within five minutes share one name and avatar.
+#   - A pill marks each new day, and another marks where the unread turns begin.
+#   - The thread follows the newest turn until the reader scrolls up; then a button offers the way back and counts what arrived meanwhile.
+#   - A turn that is still being written ends in a pulsing bar.
+#   - The time of a turn shows beside its name under the pointer.
+component: chat-thread
+steps:
+  - name: the story comes to rest after loading
+    check: C8
+    wait: 0.5
+    expect:
+    - alive: true
+    shot: rest
+  - name: pressing Scroll to the start responds
+    check: C4
+    click:
+      name: Scroll to the start
+    expect:
+    - changed: true
+    shot: first-press
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing A turn arrives responds (The thread follows the newest turn until the reader scrolls up; then a button of)
+    check: C4
+    click:
+      name: A turn arrives
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: Tab reaches the first control
+    check: C6
+    tabstart: true
+    expect:
+    - focused: true
+  - name: the story still fits at the narrowest supported width
+    check: C7
+    width: 360
+    expect:
+    - alive: true
+    shot: narrow

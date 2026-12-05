@@ -1,0 +1,43 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Parity script: file dropzone against the reference.
+# Drafted by scaffold.py --ours-only from our accessibility tree; review before relying on it.
+# Redraft with scaffold.py --all --redraft once the reference harness is served.
+component: file-dropzone
+reference: drop-zone
+draft: ours-only
+steps:
+  - {name: "point at Choose files. PDF, PNG, CSV and more \xB7", do: hover, ours: {name: "Choose files. PDF, PNG, CSV and more \xB7 up to 25 MB each"}}
+  - {name: point at Remove Year-end-accounts.pdf, do: hover, ours: {name: Remove Year-end-accounts.pdf}}
+  - {name: point at Remove Receipt-scan.png, do: hover, ours: {name: Remove Receipt-scan.png}}
+  - {name: point at Retry Ledger-export.xlsx, do: hover, ours: {name: Retry Ledger-export.xlsx}}
+  - {name: point at Remove Ledger-export.xlsx, do: hover, ours: {name: Remove Ledger-export.xlsx}}
+  - {name: point at Remove Walkthrough.mov, do: hover, ours: {name: Remove Walkthrough.mov}}
+  - {name: point at Clear, do: hover, ours: {contains: Clear, index: 0}}
+  - {name: "point at Choose files. Images, PDF \xB7 up to 10 MB", do: hover, ours: {name: "Choose files. Images, PDF \xB7 up to 10 MB each \xB7 at most 3 files"}}
+  - {name: point at Remove Receipt-0412.jpg, do: hover, ours: {contains: Remove Receipt-0412.jpg, index: 0}}
+  - {name: point at Remove Mileage-log.pdf, do: hover, ours: {name: Remove Mileage-log.pdf}}
+  - {name: point at Remove Notes.docx, do: hover, ours: {name: Remove Notes.docx}}
+  - {name: point at Remove Blank-scan.pdf, do: hover, ours: {name: Remove Blank-scan.pdf}}
+  - {name: "press Choose files. PDF, PNG, CSV and more \xB7", do: click, ours: {name: "Choose files. PDF, PNG, CSV and more \xB7 up to 25 MB each"}}
+  # changes data, check the order before enabling: - {name: press Remove Year-end-accounts.pdf, do: click, ours: {name: Remove Year-end-accounts.pdf}}
+  # changes data, check the order before enabling: - {name: press Remove Receipt-scan.png, do: click, ours: {name: Remove Receipt-scan.png}}
+  - {name: press Retry Ledger-export.xlsx, do: click, ours: {name: Retry Ledger-export.xlsx}}
+  # changes data, check the order before enabling: - {name: press Remove Ledger-export.xlsx, do: click, ours: {name: Remove Ledger-export.xlsx}}
+  # changes data, check the order before enabling: - {name: press Remove Walkthrough.mov, do: click, ours: {name: Remove Walkthrough.mov}}
+  # changes data, check the order before enabling: - {name: press Clear, do: click, ours: {contains: Clear, index: 0}}
+  - {name: "press Choose files. Images, PDF \xB7 up to 10 MB", do: click, ours: {name: "Choose files. Images, PDF \xB7 up to 10 MB each \xB7 at most 3 files"}}
+  # changes data, check the order before enabling: - {name: press Remove Receipt-0412.jpg, do: click, ours: {contains: Remove Receipt-0412.jpg, index: 0}}
+  # changes data, check the order before enabling: - {name: press Remove Mileage-log.pdf, do: click, ours: {name: Remove Mileage-log.pdf}}
+  - {name: first Tab stop, do: tabstart}
+  - {name: Tab stop 2, do: key, key: Tab}
+  - {name: Tab stop 3, do: key, key: Tab}
+  - {name: Tab stop 4, do: key, key: Tab}
+  - {name: Tab stop 5, do: key, key: Tab}
+  - {name: Tab stop 6, do: key, key: Tab}
+  - {name: Tab stop 7, do: key, key: Tab}
+  - {name: Tab stop 8, do: key, key: Tab}
+  - {name: Tab stop 9, do: key, key: Tab}
+  - {name: Tab stop 10, do: key, key: Tab}
+  - {name: Tab stop 11, do: key, key: Tab}
+  - {name: Tab stop 12, do: key, key: Tab}

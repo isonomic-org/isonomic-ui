@@ -1,0 +1,17 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Parity script: recommendation card. The reference has no counterpart, so it is
+# played on our side alone, for its shots, motion, focus and breakpoints.
+# Drafted by scaffold.py --ours-only from our accessibility tree; review before relying on it.
+component: recommendation-card
+reference: null
+steps:
+  - {name: point at Backup schedule, do: hover, ours: {name: Backup schedule}}
+  - {name: point at Alternatives, do: hover, ours: {name: Alternatives}}
+  - {name: point at Accept nightly backup, do: hover, ours: {name: Accept nightly backup}}
+  - {name: press Backup schedule, do: click, ours: {name: Backup schedule}}
+  - {name: press Alternatives, do: click, ours: {name: Alternatives}}
+  - {name: press Accept nightly backup, do: click, ours: {name: Accept nightly backup}}
+  - {name: first Tab stop, do: tabstart}
+  - {name: Tab stop 2, do: key, key: Tab}
+  - {name: Tab stop 3, do: key, key: Tab}

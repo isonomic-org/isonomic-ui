@@ -1,0 +1,48 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Parity script: artifact panel against the reference.
+# Drafted by scaffold.py --ours-only from our accessibility tree; review before relying on it.
+# Redraft with scaffold.py --all --redraft once the reference harness is served.
+component: artifact-panel
+reference: artifact-panel
+draft: ours-only
+steps:
+  - {name: point at Older version, do: hover, ours: {contains: Older version, index: 0}}
+  - {name: point at Newer version, do: hover, ours: {contains: Newer version, index: 0}}
+  - {name: point at Preview, do: hover, ours: {contains: Preview, index: 0}}
+  - {name: point at Source, do: hover, ours: {contains: Source, index: 0}}
+  - {name: point at Copy source of v3, do: hover, ours: {name: Copy source of v3}}
+  - {name: point at Download picnic-plan.md, do: hover, ours: {name: Download picnic-plan.md}}
+  - {name: point at Close Picnic plan, do: hover, ours: {name: Close Picnic plan}}
+  - {name: point at Copy source of v1, do: hover, ours: {name: Copy source of v1}}
+  - {name: point at Back to latest, do: hover, ours: {name: Back to latest}}
+  - {name: point at Copy source of v2, do: hover, ours: {name: Copy source of v2}}
+  - {name: point at Open v2, do: hover, ours: {name: Open v2}}
+  - {name: "point at v3 \xB7 Added the museum day \xB7 Today", do: hover, ours: {name: "v3 \xB7 Added the museum day \xB7 Today, current"}}
+  - {name: press Older version, do: click, ours: {contains: Older version, index: 0}}
+  - {name: press Newer version, do: click, ours: {contains: Newer version, index: 0}}
+  - {name: press Preview, do: click, ours: {contains: Preview, index: 0}}
+  - {name: press Source, do: click, ours: {contains: Source, index: 0}}
+  - {name: press Copy source of v3, do: click, ours: {name: Copy source of v3}}
+  - {name: press Download picnic-plan.md, do: click, ours: {name: Download picnic-plan.md}}
+  - {name: press Close Picnic plan, do: click, ours: {name: Close Picnic plan}}
+  - {name: press Copy source of v1, do: click, ours: {name: Copy source of v1}}
+  - {name: press Back to latest, do: click, ours: {name: Back to latest}}
+  - {name: press Copy source of v2, do: click, ours: {name: Copy source of v2}}
+  - {name: first Tab stop, do: tabstart}
+  - {name: Tab stop 2, do: key, key: Tab}
+  - {name: Tab stop 3, do: key, key: Tab}
+  - {name: Tab stop 4, do: key, key: Tab}
+  - {name: Tab stop 5, do: key, key: Tab}
+  - {name: Tab stop 6, do: key, key: Tab}
+  - {name: Tab stop 7, do: key, key: Tab}
+  - {name: Tab stop 8, do: key, key: Tab}
+  - {name: Tab stop 9, do: key, key: Tab}
+  - {name: Tab stop 10, do: key, key: Tab}
+  - {name: Tab stop 11, do: key, key: Tab}
+  - {name: Tab stop 12, do: key, key: Tab}
+  - {name: Down moves, do: key, key: Down}
+  - {name: Down again, do: key, key: Down}
+  - {name: Up moves back, do: key, key: Up}
+  - {name: Enter picks, do: key, key: Return}
+  - {name: Escape, do: key, key: Escape}

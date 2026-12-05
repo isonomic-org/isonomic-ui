@@ -1,0 +1,122 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Decision table: drafted by runner/scaffold_script.py from its module docs and the
+# story's live accessibility tree. One step per stated behaviour the story can show.
+# Stated behaviour, from the docs:
+#   - Decision table: an agent deciding by a table of rules, with the request on top and the rules checked one by one until a rule matches.
+#   - The head names the decision, its version and the hit policy.
+#   - The request shows who asked, where from, and a chip per input value.
+#   - Each rule is a row of conditions written the usual way for such tables ("-", "< 50", "[50..500]", "\"Gold\", \"Platinum\"", "not(\"Basic\")") and, pas
+#   - While checking, each cell of the rule ticks or crosses until one fails and the rule fades back; a rule that matches is tinted and its outputs stand ou
+#   - With the First policy checking stops at the first match; the others check every rule.
+#   - The rules are one tab stop: Up and Down move, Home and End jump, Enter or Space opens the rule's card with every condition against the request's value
+#   - Earlier requests sit as faces in the foot.
+component: decision-table
+steps:
+  - name: the story comes to rest after loading
+    check: C8
+    wait: 0.5
+    expect:
+    - alive: true
+    shot: rest
+  - name: 'pressing Rule 1, did not match responds (Decision table: an agent deciding by a table of rules, with the request on top a)'
+    check: C4
+    click:
+      name: Rule 1, did not match
+      index: 0
+    expect:
+    - changed: true
+    shot: first-press
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: 'pressing Rule 2, matched responds (Decision table: an agent deciding by a table of rules, with the request on top a)'
+    check: C4
+    click:
+      name: Rule 2, matched
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: 'pressing Rule 3 responds (Decision table: an agent deciding by a table of rules, with the request on top a)'
+    check: C4
+    click:
+      name: Rule 3
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: 'pressing Rule 4 responds (Decision table: an agent deciding by a table of rules, with the request on top a)'
+    check: C4
+    click:
+      name: Rule 4
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: 'pressing Rule 5 responds (Decision table: an agent deciding by a table of rules, with the request on top a)'
+    check: C4
+    click:
+      name: Rule 5
+      index: 0
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: 'pressing Rule 6 responds (Decision table: an agent deciding by a table of rules, with the request on top a)'
+    check: C4
+    click:
+      name: Rule 6
+      index: 0
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: Tab reaches the first control
+    check: C6
+    tabstart: true
+    expect:
+    - focused: true
+  - name: put focus on Rule 1, did not match
+    check: C6
+    click:
+      name: Rule 1, did not match
+      index: 0
+  - name: up and Down move (Down)
+    check: C6
+    key: Down
+    expect:
+    - changed: true
+  - name: up and Down move (Up)
+    check: C6
+    key: Up
+    expect:
+    - changed: true
+  - name: home and End jump
+    check: C6
+    key: Home
+    expect:
+    - changed: true
+    note: 'did not pass when drafted: nothing on screen changed'
+  - name: enter or Space opens the rule's card with every condition against the request's value
+    check: C6
+    key: Return
+    expect:
+    - changed: true
+  - name: escape closes it
+    check: C6
+    key: Escape
+    expect:
+    - changed: true
+    note: 'did not pass when drafted: nothing on screen changed'
+  - name: the story still fits at the narrowest supported width
+    check: C7
+    width: 360
+    expect:
+    - alive: true
+    shot: narrow

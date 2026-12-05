@@ -1,0 +1,33 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Project summary card: drafted by runner/scaffold_script.py from its module docs and the
+# story's live accessibility tree. One step per stated behaviour the story can show.
+# Stated behaviour, from the docs:
+#   - Project summary card: a project at a glance, opening for quick edits to its status, people and subtasks.
+#   - Closed, the card shows the project's name, its status, who's on it, when it's due and how many subtasks are done.
+#   - Open, the status becomes a menu, each person can be taken off, and subtasks can be ticked.
+#   - Every edit goes to the owner, which passes the project back.
+component: project-summary-card
+steps:
+  - name: the story comes to rest after loading
+    check: C8
+    wait: 0.5
+    expect:
+    - alive: true
+    shot: rest
+  - name: 'pressing March close, At risk, 2 of 5 subtasks done responds (Project summary card: a project at a glance, opening for quick edits to its stat)'
+    check: C4
+    click:
+      name: March close, At risk, 2 of 5 subtasks done
+    expect:
+    - changed: true
+    shot: first-press
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: the story still fits at the narrowest supported width
+    check: C7
+    width: 360
+    expect:
+    - alive: true
+    shot: narrow

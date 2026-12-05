@@ -1,0 +1,25 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Parity script: assignment board. The reference has no counterpart, so it is
+# played on our side alone, for its shots, motion, focus and breakpoints.
+# Drafted by scaffold.py --ours-only from our accessibility tree; review before relying on it.
+component: assignment-board
+reference: null
+steps:
+  - {name: 'point at Review the March accrual for rent, 2 pt', do: hover, ours: {name: 'Review the March accrual for rent, 2 pt'}}
+  - {name: point at Chase the missing Harbour Supply, do: hover, ours: {name: 'Chase the missing Harbour Supply receipt, 1 pt'}}
+  - {name: 'point at Match 214 card payouts, 5 pt', do: hover, ours: {name: 'Match 214 card payouts, 5 pt'}}
+  - {name: 'point at Flag duplicate fuel charges, 2 pt, Low', do: hover, ours: {name: 'Flag duplicate fuel charges, 2 pt, Low'}}
+  - {name: 'point at Schedule Friday''s supplier run, 3 pt', do: hover, ours: {name: 'Schedule Friday''s supplier run, 3 pt, Urgent'}}
+  - {name: point at Approve the write-off for invoice 2240, do: hover, ours: {name: 'Approve the write-off for invoice 2240, 2 pt, Urgent, waiting on the customer''s reply'}}
+  - {name: 'point at Sign off the payroll journal, 2 pt', do: hover, ours: {name: 'Sign off the payroll journal, 2 pt'}}
+  - {name: 'point at Update the fixed asset register, 3 pt', do: hover, ours: {name: 'Update the fixed asset register, 3 pt'}}
+  - {name: 'press Review the March accrual for rent, 2 pt', do: click, ours: {name: 'Review the March accrual for rent, 2 pt'}}
+  - {name: press Chase the missing Harbour Supply, do: click, ours: {name: 'Chase the missing Harbour Supply receipt, 1 pt'}}
+  # changes data, check the order before enabling: - {name: 'press Match 214 card payouts, 5 pt', do: click, ours: {name: 'Match 214 card payouts, 5 pt'}}
+  - {name: 'press Flag duplicate fuel charges, 2 pt, Low', do: click, ours: {name: 'Flag duplicate fuel charges, 2 pt, Low'}}
+  - {name: 'press Schedule Friday''s supplier run, 3 pt', do: click, ours: {name: 'Schedule Friday''s supplier run, 3 pt, Urgent'}}
+  - {name: press Approve the write-off for invoice 2240, do: click, ours: {name: 'Approve the write-off for invoice 2240, 2 pt, Urgent, waiting on the customer''s reply'}}
+  # changes data, check the order before enabling: - {name: 'press Sign off the payroll journal, 2 pt', do: click, ours: {name: 'Sign off the payroll journal, 2 pt'}}
+  - {name: 'press Update the fixed asset register, 3 pt', do: click, ours: {name: 'Update the fixed asset register, 3 pt'}}
+  - {name: first Tab stop, do: tabstart}

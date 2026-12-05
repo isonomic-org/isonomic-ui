@@ -1,0 +1,47 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Parity script: sourced answer against the reference.
+# Drafted by scaffold.py --ours-only from our accessibility tree; review before relying on it.
+# Redraft with scaffold.py --all --redraft once the reference harness is served.
+component: sourced-answer
+reference: source-list
+draft: ours-only
+steps:
+  - {name: 'point at Source 1: March ledger', do: hover, ours: {contains: 'Source 1: March ledger', index: 0}}
+  - {name: 'point at Source 2: Carrier contract', do: hover, ours: {contains: 'Source 2: Carrier contract', index: 0}}
+  - {name: 'point at Source 3: Order export', do: hover, ours: {contains: 'Source 3: Order export', index: 0}}
+  - {name: point at Close the passage, do: hover, ours: {name: Close the passage}}
+  - {name: point at Open source, do: hover, ours: {name: Open source}}
+  - {name: point at Copy quote, do: hover, ours: {name: Copy quote}}
+  - {name: point at Follow up, do: hover, ours: {name: Follow up}}
+  - {name: 'point at All sources, shown', do: hover, ours: {name: 'All sources, shown'}}
+  - {name: "point at Source 1: March ledger, books.example \xB7", do: hover, ours: {name: "Source 1: March ledger, books.example \xB7 Apr 2, 2026, cited in 1 sentence"}}
+  - {name: 'point at Source 2: Carrier contract', do: hover, ours: {name: "Source 2: Carrier contract, contracts.example \xB7 Feb 20, 2026, cited in 2 sentences"}}
+  - {name: 'point at Source 3: Order export, shop.example', do: hover, ours: {name: 'Source 3: Order export, shop.example, cited in 1 sentence'}}
+  - {name: 'press Source 1: March ledger', do: click, ours: {contains: 'Source 1: March ledger', index: 0}}
+  - {name: 'press Source 2: Carrier contract', do: click, ours: {contains: 'Source 2: Carrier contract', index: 0}}
+  - {name: 'press Source 3: Order export', do: click, ours: {contains: 'Source 3: Order export', index: 0}}
+  - {name: press Close the passage, do: click, ours: {name: Close the passage}}
+  - {name: press Open source, do: click, ours: {name: Open source}}
+  - {name: press Copy quote, do: click, ours: {name: Copy quote}}
+  - {name: press Follow up, do: click, ours: {name: Follow up}}
+  - {name: 'press All sources, shown', do: click, ours: {name: 'All sources, shown'}}
+  - {name: "press Source 1: March ledger, books.example \xB7", do: click, ours: {name: "Source 1: March ledger, books.example \xB7 Apr 2, 2026, cited in 1 sentence"}}
+  - {name: 'press Source 2: Carrier contract', do: click, ours: {name: "Source 2: Carrier contract, contracts.example \xB7 Feb 20, 2026, cited in 2 sentences"}}
+  - {name: first Tab stop, do: tabstart}
+  - {name: Tab stop 2, do: key, key: Tab}
+  - {name: Tab stop 3, do: key, key: Tab}
+  - {name: Tab stop 4, do: key, key: Tab}
+  - {name: Tab stop 5, do: key, key: Tab}
+  - {name: Tab stop 6, do: key, key: Tab}
+  - {name: Tab stop 7, do: key, key: Tab}
+  - {name: Tab stop 8, do: key, key: Tab}
+  - {name: Tab stop 9, do: key, key: Tab}
+  - {name: Tab stop 10, do: key, key: Tab}
+  - {name: Tab stop 11, do: key, key: Tab}
+  - {name: Tab stop 12, do: key, key: Tab}
+  - {name: Down moves, do: key, key: Down}
+  - {name: Down again, do: key, key: Down}
+  - {name: Up moves back, do: key, key: Up}
+  - {name: Enter picks, do: key, key: Return}
+  - {name: Escape, do: key, key: Escape}

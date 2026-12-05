@@ -1,0 +1,32 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Parity script: command palette. The reference has no counterpart, so it is
+# played on our side alone, for its shots, motion, focus and breakpoints.
+# Drafted by scaffold.py --ours-only from our accessibility tree; review before relying on it.
+component: command-palette
+reference: null
+steps:
+  - {name: point at Type a command, do: hover, ours: {name: Type a command}}
+  - {name: point at Reconcile an account, do: hover, ours: {contains: Reconcile an account, index: 0}}
+  - {name: point at Send payment reminders, do: hover, ours: {contains: Send payment reminders, index: 0}}
+  - {name: point at New invoice, do: hover, ours: {name: New invoice}}
+  - {name: point at Void an invoice, do: hover, ours: {name: Void an invoice}}
+  - {name: point at Import a statement, do: hover, ours: {name: Import a statement}}
+  - {name: 'point at Post matched lines, unavailable: March', do: hover, ours: {name: 'Post matched lines, unavailable: March is locked'}}
+  - {name: point at Unlock a period, do: hover, ours: {name: Unlock a period}}
+  - {name: point at New journal entry, do: hover, ours: {name: New journal entry}}
+  - {name: point at Open profit and loss, do: hover, ours: {name: Open profit and loss}}
+  - {name: point at Draft the close note, do: hover, ours: {name: Draft the close note}}
+  - {name: point at Search chats, do: hover, ours: {name: Search chats}}
+  - {name: press Reconcile an account, do: click, ours: {contains: Reconcile an account, index: 0}}
+  # changes data, check the order before enabling: - {name: press Send payment reminders, do: click, ours: {contains: Send payment reminders, index: 0}}
+  - {name: press New invoice, do: click, ours: {name: New invoice}}
+  - {name: press Void an invoice, do: click, ours: {name: Void an invoice}}
+  - {name: press Import a statement, do: click, ours: {name: Import a statement}}
+  - {name: 'press Post matched lines, unavailable: March', do: click, ours: {name: 'Post matched lines, unavailable: March is locked'}}
+  - {name: press Unlock a period, do: click, ours: {name: Unlock a period}}
+  - {name: press New journal entry, do: click, ours: {name: New journal entry}}
+  - {name: press Open profit and loss, do: click, ours: {name: Open profit and loss}}
+  - {name: press Draft the close note, do: click, ours: {name: Draft the close note}}
+  - {name: first Tab stop, do: tabstart}
+  - {name: Tab stop 2, do: key, key: Tab}

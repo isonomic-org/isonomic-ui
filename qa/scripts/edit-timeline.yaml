@@ -1,0 +1,83 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Edit timeline: drafted by runner/scaffold_script.py from its module docs and the
+# story's live accessibility tree. One step per stated behaviour the story can show.
+# Stated behaviour, from the docs:
+#   - Edit timeline: each change to each file on a time axis, to watch live or replay.
+#   - Every file gets a lane, and every edit is a mark on it, sized by how many lines it touched and coloured by who made it.
+#   - A playhead sweeps across; edits past it are faded, so replaying shows the work build up.
+#   - Below, a scrubber, play and pause, and the edit at the playhead or the one selected, with its lines added and removed.
+component: edit-timeline
+steps:
+  - name: the story comes to rest after loading
+    check: C8
+    wait: 0.5
+    expect:
+    - alive: true
+    shot: rest
+  - name: 'pressing Reconciler at 0:12: Add the card-matching rule, +1 responds'
+    check: C4
+    click:
+      name: 'Reconciler at 0:12: Add the card-matching rule, +18 -0'
+    expect:
+    - changed: true
+    shot: first-press
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: 'pressing Maya at 1:06: Widen the date window to 3 days, +2  responds'
+    check: C4
+    click:
+      name: 'Maya at 1:06: Widen the date window to 3 days, +2 -2'
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: 'pressing Coordinator at 3:10: Note the locked-period except responds'
+    check: C4
+    click:
+      name: 'Coordinator at 3:10: Note the locked-period exception, +5 -0'
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: 'pressing Reconciler at 0:40: Mark 61 bank lines matched, +6 responds (Every file gets a lane, and every edit is a mark on it, sized by how many lines )'
+    check: C4
+    click:
+      name: 'Reconciler at 0:40: Mark 61 bank lines matched, +61 -61'
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: 'pressing Card matcher at 1:35: Mark 201 card lines matched, responds (Every file gets a lane, and every edit is a mark on it, sized by how many lines )'
+    check: C4
+    click:
+      name: 'Card matcher at 1:35: Mark 201 card lines matched, +201 -201'
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: 'pressing Card matcher at 2:30: Undo 3 matches on refunds, + responds'
+    check: C4
+    click:
+      name: 'Card matcher at 2:30: Undo 3 matches on refunds, +3 -3'
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: Tab reaches the first control
+    check: C6
+    tabstart: true
+    expect:
+    - focused: true
+  - name: the story still fits at the narrowest supported width
+    check: C7
+    width: 360
+    expect:
+    - alive: true
+    shot: narrow

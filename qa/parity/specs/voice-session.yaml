@@ -1,0 +1,17 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Parity script: voice session against the reference.
+# Drafted by scaffold.py --ours-only from our accessibility tree; review before relying on it.
+# Redraft with scaffold.py --all --redraft once the reference harness is served.
+component: voice-session
+reference: voice-session
+draft: ours-only
+steps:
+  - {name: point at Mute, do: hover, ours: {contains: Mute, index: 0}}
+  - {name: point at End, do: hover, ours: {contains: End, index: 0}}
+  - {name: press Mute, do: click, ours: {contains: Mute, index: 0}}
+  - {name: press End, do: click, ours: {contains: End, index: 0}}
+  - {name: first Tab stop, do: tabstart}
+  - {name: Tab stop 2, do: key, key: Tab}
+  - {name: Tab stop 3, do: key, key: Tab}
+  - {name: Tab stop 4, do: key, key: Tab}

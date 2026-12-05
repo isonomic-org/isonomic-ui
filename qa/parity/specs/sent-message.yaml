@@ -1,0 +1,28 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Parity script: sent message against the reference.
+# Drafted by scaffold.py --ours-only from our accessibility tree; review before relying on it.
+# Redraft with scaffold.py --all --redraft once the reference harness is served.
+component: sent-message
+reference: user-message
+draft: ours-only
+steps:
+  - {name: point at Edit message, do: hover, ours: {contains: Edit message, index: 0}}
+  - {name: point at Copy message, do: hover, ours: {contains: Copy message, index: 0}}
+  - {name: point at Retry, do: hover, ours: {name: Retry}}
+  - {name: press Edit message, do: click, ours: {contains: Edit message, index: 0}}
+  - {name: press Copy message, do: click, ours: {contains: Copy message, index: 0}}
+  - {name: press Retry, do: click, ours: {name: Retry}}
+  - {name: first Tab stop, do: tabstart}
+  - {name: Tab stop 2, do: key, key: Tab}
+  - {name: Tab stop 3, do: key, key: Tab}
+  - {name: Tab stop 4, do: key, key: Tab}
+  - {name: Tab stop 5, do: key, key: Tab}
+  - {name: Tab stop 6, do: key, key: Tab}
+  - {name: Tab stop 7, do: key, key: Tab}
+  - {name: Tab stop 8, do: key, key: Tab}
+  - {name: Down moves, do: key, key: Down}
+  - {name: Down again, do: key, key: Down}
+  - {name: Up moves back, do: key, key: Up}
+  - {name: Enter picks, do: key, key: Return}
+  - {name: Escape, do: key, key: Escape}

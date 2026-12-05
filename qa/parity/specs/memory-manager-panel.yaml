@@ -1,0 +1,48 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Parity script: memory manager panel against the reference.
+# Drafted by scaffold.py --ours-only from our accessibility tree; review before relying on it.
+# Redraft with scaffold.py --all --redraft once the reference harness is served.
+component: memory-manager-panel
+reference: memory-panel
+draft: ours-only
+steps:
+  - {name: point at Search what's remembered, do: hover, ours: {name: Search what's remembered}}
+  - {name: point at All 7, do: hover, ours: {name: All 7}}
+  - {name: point at Business 3, do: hover, ours: {name: Business 3}}
+  - {name: point at Team 3, do: hover, ours: {name: Team 3}}
+  - {name: point at Clients 1, do: hover, ours: {name: Clients 1}}
+  - {name: 'point at Suppliers are paid on Fridays, from the', do: hover, ours: {name: 'Suppliers are paid on Fridays, from the operating account., for Business, pinned'}}
+  - {name: 'point at Edit: Suppliers are paid on Fridays', do: hover, ours: {name: 'Edit: Suppliers are paid on Fridays, from the operating account.'}}
+  - {name: 'point at Pause: Suppliers are paid on Fridays', do: hover, ours: {name: 'Pause: Suppliers are paid on Fridays, from the operating account.'}}
+  - {name: 'point at Forget: Suppliers are paid on Fridays', do: hover, ours: {name: 'Forget: Suppliers are paid on Fridays, from the operating account.'}}
+  - {name: point at Fuel receipts go under Vehicle costs, do: hover, ours: {name: 'Fuel receipts go under Vehicle costs, not Office supplies., for Business'}}
+  - {name: 'point at Edit: Fuel receipts go under Vehicle', do: hover, ours: {name: 'Edit: Fuel receipts go under Vehicle costs, not Office supplies.'}}
+  - {name: 'point at Pause: Fuel receipts go under Vehicle', do: hover, ours: {name: 'Pause: Fuel receipts go under Vehicle costs, not Office supplies.'}}
+  - {name: press All 7, do: click, ours: {name: All 7}}
+  - {name: press Business 3, do: click, ours: {name: Business 3}}
+  - {name: press Team 3, do: click, ours: {name: Team 3}}
+  - {name: press Clients 1, do: click, ours: {name: Clients 1}}
+  - {name: 'press Suppliers are paid on Fridays, from the', do: click, ours: {name: 'Suppliers are paid on Fridays, from the operating account., for Business, pinned'}}
+  - {name: 'press Edit: Suppliers are paid on Fridays', do: click, ours: {name: 'Edit: Suppliers are paid on Fridays, from the operating account.'}}
+  - {name: 'press Pause: Suppliers are paid on Fridays', do: click, ours: {name: 'Pause: Suppliers are paid on Fridays, from the operating account.'}}
+  - {name: 'press Forget: Suppliers are paid on Fridays', do: click, ours: {name: 'Forget: Suppliers are paid on Fridays, from the operating account.'}}
+  - {name: press Fuel receipts go under Vehicle costs, do: click, ours: {name: 'Fuel receipts go under Vehicle costs, not Office supplies., for Business'}}
+  - {name: 'press Edit: Fuel receipts go under Vehicle', do: click, ours: {name: 'Edit: Fuel receipts go under Vehicle costs, not Office supplies.'}}
+  - {name: first Tab stop, do: tabstart}
+  - {name: Tab stop 2, do: key, key: Tab}
+  - {name: Tab stop 3, do: key, key: Tab}
+  - {name: Tab stop 4, do: key, key: Tab}
+  - {name: Tab stop 5, do: key, key: Tab}
+  - {name: Tab stop 6, do: key, key: Tab}
+  - {name: Tab stop 7, do: key, key: Tab}
+  - {name: Tab stop 8, do: key, key: Tab}
+  - {name: Tab stop 9, do: key, key: Tab}
+  - {name: Tab stop 10, do: key, key: Tab}
+  - {name: Tab stop 11, do: key, key: Tab}
+  - {name: Tab stop 12, do: key, key: Tab}
+  - {name: Down moves, do: key, key: Down}
+  - {name: Down again, do: key, key: Down}
+  - {name: Up moves back, do: key, key: Up}
+  - {name: Enter picks, do: key, key: Return}
+  - {name: Escape, do: key, key: Escape}

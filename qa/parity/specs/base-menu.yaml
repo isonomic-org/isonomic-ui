@@ -1,0 +1,21 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Parity script: base menu against the reference.
+# Drafted by scaffold.py --ours-only from our accessibility tree; review before relying on it.
+# Redraft with scaffold.py --all --redraft once the reference harness is served.
+component: base-menu
+reference: action-menu
+draft: ours-only
+steps:
+  - {name: point at Edit, do: hover, ours: {name: Edit}}
+  - {name: point at Document, do: hover, ours: {name: Document}}
+  - {name: point at Scrollable Menu (100 items), do: hover, ours: {name: Scrollable Menu (100 items)}}
+  - {name: point at Scrollable Menu (5 items), do: hover, ours: {name: Scrollable Menu (5 items)}}
+  - {name: press Edit, do: click, ours: {name: Edit}}
+  - {name: press Document, do: click, ours: {name: Document}}
+  - {name: press Scrollable Menu (100 items), do: click, ours: {name: Scrollable Menu (100 items)}}
+  - {name: press Scrollable Menu (5 items), do: click, ours: {name: Scrollable Menu (5 items)}}
+  - {name: first Tab stop, do: tabstart}
+  - {name: Tab stop 2, do: key, key: Tab}
+  - {name: Tab stop 3, do: key, key: Tab}
+  - {name: Tab stop 4, do: key, key: Tab}

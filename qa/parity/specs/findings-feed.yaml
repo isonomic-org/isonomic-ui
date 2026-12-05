@@ -1,0 +1,29 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Parity script: findings feed. The reference has no counterpart, so it is
+# played on our side alone, for its shots, motion, focus and breakpoints.
+# Drafted by scaffold.py --ours-only from our accessibility tree; review before relying on it.
+component: findings-feed
+reference: null
+steps:
+  - {name: 'point at Controls, 7 of 20 done, 1 critical, 0', do: hover, ours: {name: 'Controls, 7 of 20 done, 1 critical, 0 warnings. Show only theirs'}}
+  - {name: 'point at Duplicates, 6 of 16 done, 0 critical, 1', do: hover, ours: {name: 'Duplicates, 6 of 16 done, 0 critical, 1 warnings. Show only theirs'}}
+  - {name: 'point at Dates, 3 of 12 done, 0 critical, 0', do: hover, ours: {name: 'Dates, 3 of 12 done, 0 critical, 0 warnings. Show only theirs'}}
+  - {name: 'point at Rates, 5 of 10 done, 0 critical, 0', do: hover, ours: {name: 'Rates, 5 of 10 done, 0 critical, 0 warnings. Show only theirs'}}
+  - {name: 'point at warning: Same invoice paid twice, by', do: hover, ours: {name: 'warning: Same invoice paid twice, by Duplicates in ap-2026-03.csv:88, 7s'}}
+  - {name: 'point at critical: Payment split to stay under a', do: hover, ours: {name: 'critical: Payment split to stay under a limit, by Controls in ap-2026-03.csv:311, 10s'}}
+  - {name: 'point at note: Old rate used for one conversion', do: hover, ours: {name: 'note: Old rate used for one conversion, by Rates in fx-rates.csv:3, 52s'}}
+  - {name: 'press Controls, 7 of 20 done, 1 critical, 0', do: click, ours: {name: 'Controls, 7 of 20 done, 1 critical, 0 warnings. Show only theirs'}}
+  - {name: 'press Duplicates, 6 of 16 done, 0 critical, 1', do: click, ours: {name: 'Duplicates, 6 of 16 done, 0 critical, 1 warnings. Show only theirs'}}
+  - {name: 'press Dates, 3 of 12 done, 0 critical, 0', do: click, ours: {name: 'Dates, 3 of 12 done, 0 critical, 0 warnings. Show only theirs'}}
+  - {name: 'press Rates, 5 of 10 done, 0 critical, 0', do: click, ours: {name: 'Rates, 5 of 10 done, 0 critical, 0 warnings. Show only theirs'}}
+  - {name: 'press warning: Same invoice paid twice, by', do: click, ours: {name: 'warning: Same invoice paid twice, by Duplicates in ap-2026-03.csv:88, 7s'}}
+  # changes data, check the order before enabling: - {name: 'press critical: Payment split to stay under a', do: click, ours: {name: 'critical: Payment split to stay under a limit, by Controls in ap-2026-03.csv:311, 10s'}}
+  - {name: 'press note: Old rate used for one conversion', do: click, ours: {name: 'note: Old rate used for one conversion, by Rates in fx-rates.csv:3, 52s'}}
+  - {name: first Tab stop, do: tabstart}
+  - {name: Tab stop 2, do: key, key: Tab}
+  - {name: Tab stop 3, do: key, key: Tab}
+  - {name: Tab stop 4, do: key, key: Tab}
+  - {name: Tab stop 5, do: key, key: Tab}
+  - {name: Tab stop 6, do: key, key: Tab}
+  - {name: Tab stop 7, do: key, key: Tab}

@@ -1,0 +1,17 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Parity script: chat thread against the reference.
+# Drafted by scaffold.py --ours-only from our accessibility tree; review before relying on it.
+# Redraft with scaffold.py --all --redraft once the reference harness is served.
+component: chat-thread
+reference: chat-thread
+draft: ours-only
+steps:
+  - {name: point at Scroll to the start, do: hover, ours: {name: Scroll to the start}}
+  - {name: point at A turn arrives, do: hover, ours: {name: A turn arrives}}
+  - {name: press Scroll to the start, do: click, ours: {name: Scroll to the start}}
+  - {name: press A turn arrives, do: click, ours: {name: A turn arrives}}
+  - {name: first Tab stop, do: tabstart}
+  - {name: Tab stop 2, do: key, key: Tab}
+  - {name: Tab stop 3, do: key, key: Tab}
+  - {name: Tab stop 4, do: key, key: Tab}

@@ -1,0 +1,22 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Fading scroll area: drafted by runner/scaffold_script.py from its module docs and the
+# story's live accessibility tree. One step per stated behaviour the story can show.
+# Stated behaviour, from the docs:
+#   - Fading scroll area: a box that scrolls its content and fades the edge where more is hidden, with a button back to the top after a long scroll.
+#   - The top edge fades once anything is scrolled away above, and the bottom edge fades while more waits below, so it's clear the box scrolls before anyone
+#   - Past two screens down, a "Back to top" button appears.
+component: fading-scroll-area
+steps:
+  - name: the story comes to rest after loading
+    check: C8
+    wait: 0.5
+    expect:
+    - alive: true
+    shot: rest
+  - name: the story still fits at the narrowest supported width
+    check: C7
+    width: 360
+    expect:
+    - alive: true
+    shot: narrow

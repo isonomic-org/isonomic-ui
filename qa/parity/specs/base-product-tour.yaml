@@ -1,0 +1,20 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Parity script: base product tour. The reference has no counterpart, so it is
+# played on our side alone, for its shots, motion, focus and breakpoints.
+# Drafted by scaffold.py --ours-only from our accessibility tree; review before relying on it.
+component: base-product-tour
+reference: null
+steps:
+  - {name: point at Search, do: hover, ours: {name: Search}}
+  - {name: point at New chat, do: hover, ours: {name: New chat}}
+  - {name: point at Settings, do: hover, ours: {name: Settings}}
+  - {name: point at Start the tour, do: hover, ours: {name: Start the tour}}
+  - {name: press Search, do: click, ours: {name: Search}}
+  - {name: press New chat, do: click, ours: {name: New chat}}
+  - {name: press Settings, do: click, ours: {name: Settings}}
+  - {name: press Start the tour, do: click, ours: {name: Start the tour}}
+  - {name: first Tab stop, do: tabstart}
+  - {name: Tab stop 2, do: key, key: Tab}
+  - {name: Tab stop 3, do: key, key: Tab}
+  - {name: Tab stop 4, do: key, key: Tab}

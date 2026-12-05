@@ -1,0 +1,18 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Parity script: model picker against the reference.
+# Drafted by scaffold.py --ours-only from our accessibility tree; review before relying on it.
+# Redraft with scaffold.py --all --redraft once the reference harness is served.
+component: model-picker
+reference: model-picker
+draft: ours-only
+steps:
+  - {name: 'point at Model: Tally', do: hover, ours: {name: 'Model: Tally'}}
+  - {name: 'point at Model: Medium', do: hover, ours: {name: 'Model: Medium'}}
+  - {name: 'point at Model: Ledger Deep', do: hover, ours: {name: 'Model: Ledger Deep'}}
+  - {name: 'press Model: Tally', do: click, ours: {name: 'Model: Tally'}}
+  - {name: 'press Model: Medium', do: click, ours: {name: 'Model: Medium'}}
+  - {name: 'press Model: Ledger Deep', do: click, ours: {name: 'Model: Ledger Deep'}}
+  - {name: first Tab stop, do: tabstart}
+  - {name: Tab stop 2, do: key, key: Tab}
+  - {name: Tab stop 3, do: key, key: Tab}

@@ -1,0 +1,41 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Dot histogram: drafted by runner/scaffold_script.py from its module docs and the
+# story's live accessibility tree. One step per stated behaviour the story can show.
+# Stated behaviour, from the docs:
+#   - Dot histogram: a spread of samples where every dot is a share of them.
+#   - Samples fall into columns; each column stacks its dots outward from the middle, so the shape reads like a violin.
+#   - The median is a solid line.
+#   - With a limit, a dashed line marks it and the columns at or past it take the danger colour.
+#   - Pointing at a column, or stepping with the arrow keys, shows its range, count and share.
+component: dot-histogram
+steps:
+  - name: the story comes to rest after loading
+    check: C8
+    wait: 0.5
+    expect:
+    - alive: true
+    shot: rest
+  - name: Tab reaches the first control
+    check: C6
+    tabstart: true
+    expect:
+    - focused: true
+  - name: stepping with the arrow keys (Down)
+    check: C6
+    key: Down
+    expect:
+    - changed: true
+    note: 'did not pass when drafted: nothing on screen changed'
+  - name: stepping with the arrow keys (Up)
+    check: C6
+    key: Up
+    expect:
+    - changed: true
+    note: 'did not pass when drafted: nothing on screen changed'
+  - name: the story still fits at the narrowest supported width
+    check: C7
+    width: 360
+    expect:
+    - alive: true
+    shot: narrow

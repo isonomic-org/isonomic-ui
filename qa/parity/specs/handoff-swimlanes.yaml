@@ -1,0 +1,42 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Parity script: handoff swimlanes. The reference has no counterpart, so it is
+# played on our side alone, for its shots, motion, focus and breakpoints.
+# Drafted by scaffold.py --ours-only from our accessibility tree; review before relying on it.
+component: handoff-swimlanes
+reference: null
+steps:
+  - {name: 'point at You lane, Owner', do: hover, ours: {contains: 'You lane, Owner', index: 0}}
+  - {name: 'point at Lead lane, Splits the work', do: hover, ours: {contains: 'Lead lane, Splits the work', index: 0}}
+  - {name: 'point at Coder lane, Writes code', do: hover, ours: {contains: 'Coder lane, Writes code', index: 0}}
+  - {name: 'point at Reviewer lane, Reads the diff', do: hover, ours: {contains: 'Reviewer lane, Reads the diff', index: 0}}
+  - {name: 'point at Deploy lane, Ships builds', do: hover, ours: {contains: 'Deploy lane, Ships builds', index: 0}}
+  - {name: 'point at Fix billing, start, You, Queued', do: hover, ours: {contains: 'Fix billing, start, You, Queued', index: 0}}
+  - {name: 'point at Split into tasks, Lead, Done', do: hover, ours: {contains: 'Split into tasks, Lead, Done', index: 0}}
+  - {name: 'point at Write notes, Lead, Running', do: hover, ours: {name: 'Write notes, Lead, Running'}}
+  - {name: 'point at Fix invoice rounding, Coder, Done', do: hover, ours: {contains: 'Fix invoice rounding, Coder, Done', index: 0}}
+  - {name: 'point at Add tests, Coder, Failed', do: hover, ours: {contains: 'Add tests, Coder, Failed', index: 0}}
+  - {name: 'point at Fix the edge case, Coder, Done', do: hover, ours: {contains: 'Fix the edge case, Coder, Done', index: 0}}
+  - {name: 'point at Review diff, Reviewer, Done', do: hover, ours: {contains: 'Review diff, Reviewer, Done', index: 0}}
+  - {name: 'press You lane, Owner', do: click, ours: {contains: 'You lane, Owner', index: 0}}
+  - {name: 'press Lead lane, Splits the work', do: click, ours: {contains: 'Lead lane, Splits the work', index: 0}}
+  - {name: 'press Coder lane, Writes code', do: click, ours: {contains: 'Coder lane, Writes code', index: 0}}
+  - {name: 'press Reviewer lane, Reads the diff', do: click, ours: {contains: 'Reviewer lane, Reads the diff', index: 0}}
+  - {name: 'press Deploy lane, Ships builds', do: click, ours: {contains: 'Deploy lane, Ships builds', index: 0}}
+  - {name: 'press Fix billing, start, You, Queued', do: click, ours: {contains: 'Fix billing, start, You, Queued', index: 0}}
+  - {name: 'press Split into tasks, Lead, Done', do: click, ours: {contains: 'Split into tasks, Lead, Done', index: 0}}
+  - {name: 'press Write notes, Lead, Running', do: click, ours: {name: 'Write notes, Lead, Running'}}
+  - {name: 'press Fix invoice rounding, Coder, Done', do: click, ours: {contains: 'Fix invoice rounding, Coder, Done', index: 0}}
+  - {name: 'press Add tests, Coder, Failed', do: click, ours: {contains: 'Add tests, Coder, Failed', index: 0}}
+  - {name: first Tab stop, do: tabstart}
+  - {name: Tab stop 2, do: key, key: Tab}
+  - {name: Tab stop 3, do: key, key: Tab}
+  - {name: Tab stop 4, do: key, key: Tab}
+  - {name: Tab stop 5, do: key, key: Tab}
+  - {name: Tab stop 6, do: key, key: Tab}
+  - {name: Tab stop 7, do: key, key: Tab}
+  - {name: Tab stop 8, do: key, key: Tab}
+  - {name: Tab stop 9, do: key, key: Tab}
+  - {name: Tab stop 10, do: key, key: Tab}
+  - {name: Tab stop 11, do: key, key: Tab}
+  - {name: Tab stop 12, do: key, key: Tab}

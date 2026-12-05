@@ -1,0 +1,49 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Fit field: drafted by runner/scaffold_script.py from its module docs and the
+# story's live accessibility tree. One step per stated behaviour the story can show.
+# Stated behaviour, from the docs:
+#   - Fit field: candidates placed round a centre by how well they fit.
+#   - The field is a disc cut into one sector per category.
+#   - Each candidate sits in its category's sector, nearer the middle the higher its overall score, so the best fits gather at the centre.
+#   - Dashed rings mark the score thresholds (such as strong and possible).
+#   - Pick a candidate on the field, in the ranked list, or step through them best first with the arrow keys, to read how each criterion adds up to the scor
+component: fit-field
+steps:
+  - name: the story comes to rest after loading
+    check: C8
+    wait: 0.5
+    expect:
+    - alive: true
+    shot: rest
+  - name: pressing Jade Mensah, Operations, score 92 responds (Each candidate sits in its category's sector, nearer the middle the higher its o)
+    check: C4
+    click:
+      name: Jade Mensah, Operations, score 92
+    expect:
+    - changed: true
+    shot: first-press
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: Tab reaches the first control
+    check: C6
+    tabstart: true
+    expect:
+    - focused: true
+  - name: step through them best first with the arrow keys (Down)
+    check: C6
+    key: Down
+    expect:
+    - changed: true
+  - name: step through them best first with the arrow keys (Up)
+    check: C6
+    key: Up
+    expect:
+    - changed: true
+  - name: the story still fits at the narrowest supported width
+    check: C7
+    width: 360
+    expect:
+    - alive: true
+    shot: narrow

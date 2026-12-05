@@ -1,0 +1,13 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Parity script: search picker. The reference has no counterpart, so it is
+# played on our side alone, for its shots, motion, focus and breakpoints.
+# Drafted by scaffold.py --ours-only from our accessibility tree; review before relying on it.
+component: search-picker
+reference: null
+steps:
+  - {name: point at Type to search, do: hover, ours: {contains: Type to search, index: 0}}
+  - {name: point at Remove Fuel, do: hover, ours: {name: Remove Fuel}}
+  # changes data, check the order before enabling: - {name: press Remove Fuel, do: click, ours: {name: Remove Fuel}}
+  - {name: first Tab stop, do: tabstart}
+  - {name: Tab stop 2, do: key, key: Tab}

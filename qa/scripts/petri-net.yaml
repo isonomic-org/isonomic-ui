@@ -1,0 +1,81 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Petri net: drafted by runner/scaffold_script.py from its module docs and the
+# story's live accessibility tree. One step per stated behaviour the story can show.
+# Stated behaviour, from the docs:
+#   - Petri net: agents working in parallel and waiting on each other.
+#   - Tokens sit in places, a step fires only when every one of its inputs holds a token, and a person's step waits for approval.
+component: petri-net
+steps:
+  - name: the story comes to rest after loading
+    check: C8
+    wait: 0.5
+    expect:
+    - alive: true
+    shot: rest
+  - name: pressing Pause responds
+    check: C4
+    click:
+      name: Pause
+    expect:
+    - changed: true
+    shot: first-press
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: 'pressing Build API, Backend, Working responds (Petri net: agents working in parallel and waiting on each other)'
+    check: C4
+    click:
+      name: Build API, Backend, Working
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: 'pressing Build UI, Frontend, Working responds (Petri net: agents working in parallel and waiting on each other)'
+    check: C4
+    click:
+      name: Build UI, Frontend, Working
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: 'pressing Integrate, Tester, Waiting for inputs responds (Petri net: agents working in parallel and waiting on each other)'
+    check: C4
+    click:
+      name: Integrate, Tester, Waiting for inputs
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: 'pressing Approve ship, Dana, Waiting for inputs responds (Petri net: agents working in parallel and waiting on each other)'
+    check: C4
+    click:
+      name: Approve ship, Dana, Waiting for inputs
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing Write, Writer, Can fire responds
+    check: C4
+    click:
+      name: Write, Writer, Can fire
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: Tab reaches the first control
+    check: C6
+    tabstart: true
+    expect:
+    - focused: true
+  - name: the story still fits at the narrowest supported width
+    check: C7
+    width: 360
+    expect:
+    - alive: true
+    shot: narrow

@@ -1,0 +1,18 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Parity script: base breadcrumb. The reference has no counterpart, so it is
+# played on our side alone, for its shots, motion, focus and breakpoints.
+# Drafted by scaffold.py --ours-only from our accessibility tree; review before relying on it.
+component: base-breadcrumb
+reference: null
+steps:
+  - {name: point at Home, do: hover, ours: {contains: Home, index: 0}}
+  - {name: point at Documents, do: hover, ours: {contains: Documents, index: 0}}
+  - {name: 'point at Projects, current page', do: hover, ours: {name: 'Projects, current page'}}
+  - {name: point at Projects, do: hover, ours: {name: Projects}}
+  - {name: 'point at Current, current page', do: hover, ours: {name: 'Current, current page'}}
+  - {name: press Home, do: click, ours: {contains: Home, index: 0}}
+  - {name: press Documents, do: click, ours: {contains: Documents, index: 0}}
+  - {name: 'press Projects, current page', do: click, ours: {name: 'Projects, current page'}}
+  - {name: press Projects, do: click, ours: {name: Projects}}
+  - {name: 'press Current, current page', do: click, ours: {name: 'Current, current page'}}

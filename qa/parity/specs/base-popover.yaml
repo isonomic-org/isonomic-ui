@@ -1,0 +1,43 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Parity script: base popover against the reference.
+# Drafted by scaffold.py --ours-only from our accessibility tree; review before relying on it.
+# Redraft with scaffold.py --all --redraft once the reference harness is served.
+component: base-popover
+reference: popover-panel
+draft: ours-only
+steps:
+  - {name: point at Popover, do: hover, ours: {name: Popover}}
+  - {name: point at Default Open, do: hover, ours: {name: Default Open}}
+  - {name: point at Popup Form, do: hover, ours: {name: Popup Form}}
+  - {name: point at Popup List, do: hover, ours: {name: Popup List}}
+  - {name: point at Right Click Popover, do: hover, ours: {name: Right Click Popover}}
+  - {name: point at Style Popover, do: hover, ours: {name: Style Popover}}
+  - {name: point at Async Menu, do: hover, ours: {name: Async Menu}}
+  - {name: point at Arrow, do: hover, ours: {name: Arrow}}
+  - {name: point at TopLeft, do: hover, ours: {name: TopLeft}}
+  - {name: point at TopCenter, do: hover, ours: {name: TopCenter}}
+  - {name: point at TopRight, do: hover, ours: {name: TopRight}}
+  - {name: point at LeftCenter, do: hover, ours: {name: LeftCenter}}
+  - {name: press Popover, do: click, ours: {name: Popover}}
+  - {name: press Default Open, do: click, ours: {name: Default Open}}
+  - {name: press Popup Form, do: click, ours: {name: Popup Form}}
+  - {name: press Popup List, do: click, ours: {name: Popup List}}
+  - {name: press Right Click Popover, do: click, ours: {name: Right Click Popover}}
+  - {name: press Style Popover, do: click, ours: {name: Style Popover}}
+  - {name: press Async Menu, do: click, ours: {name: Async Menu}}
+  - {name: press Arrow, do: click, ours: {name: Arrow}}
+  - {name: press TopLeft, do: click, ours: {name: TopLeft}}
+  - {name: press TopCenter, do: click, ours: {name: TopCenter}}
+  - {name: first Tab stop, do: tabstart}
+  - {name: Tab stop 2, do: key, key: Tab}
+  - {name: Tab stop 3, do: key, key: Tab}
+  - {name: Tab stop 4, do: key, key: Tab}
+  - {name: Tab stop 5, do: key, key: Tab}
+  - {name: Tab stop 6, do: key, key: Tab}
+  - {name: Tab stop 7, do: key, key: Tab}
+  - {name: Tab stop 8, do: key, key: Tab}
+  - {name: Tab stop 9, do: key, key: Tab}
+  - {name: Tab stop 10, do: key, key: Tab}
+  - {name: Tab stop 11, do: key, key: Tab}
+  - {name: Tab stop 12, do: key, key: Tab}

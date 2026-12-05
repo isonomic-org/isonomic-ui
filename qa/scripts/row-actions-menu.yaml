@@ -1,0 +1,28 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Row actions menu: drafted by runner/scaffold_script.py from its module docs and the
+# story's live accessibility tree. One step per stated behaviour the story can show.
+# Stated behaviour, from the docs:
+#   - Row actions menu: one list of actions for a row, opened by right-click on the row or from its "more" button.
+#   - The kit's context menu opens on right-click only, which leaves keyboard and touch users without it.
+#   - Here the same actions also sit behind a visible "more" button at the row's end.
+#   - Actions come in sections; an action that can't run says why in its label; destructive ones are grouped last.
+component: row-actions-menu
+steps:
+  - name: the story comes to rest after loading
+    check: C8
+    wait: 0.5
+    expect:
+    - alive: true
+    shot: rest
+  - name: Tab reaches the first control
+    check: C6
+    tabstart: true
+    expect:
+    - focused: true
+  - name: the story still fits at the narrowest supported width
+    check: C7
+    width: 360
+    expect:
+    - alive: true
+    shot: narrow

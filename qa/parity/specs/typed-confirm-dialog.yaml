@@ -1,0 +1,15 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Parity script: typed confirm dialog. The reference has no counterpart, so it is
+# played on our side alone, for its shots, motion, focus and breakpoints.
+# Drafted by scaffold.py --ours-only from our accessibility tree; review before relying on it.
+component: typed-confirm-dialog
+reference: null
+steps:
+  - {name: point at Type INV-2240, do: hover, ours: {name: Type INV-2240}}
+  - {name: point at Cancel, do: hover, ours: {name: Cancel}}
+  - {name: point at Void invoice, do: hover, ours: {name: Void invoice}}
+  - {name: press Cancel, do: click, ours: {name: Cancel}}
+  - {name: press Void invoice, do: click, ours: {name: Void invoice}}
+  - {name: first Tab stop, do: tabstart}
+  - {name: Tab stop 2, do: key, key: Tab}

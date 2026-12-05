@@ -1,0 +1,33 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Labelled divider: drafted by runner/scaffold_script.py from its module docs and the
+# story's live accessibility tree. One step per stated behaviour the story can show.
+# Stated behaviour, from the docs:
+#   - Labelled divider: a rule that splits a list or feed into named runs, such as days in an activity feed, with an optional action at the end.
+#   - The label sits at the start or in the middle of the rule.
+#   - Day headings come from day_heading, which says "Today", "Yesterday" or "Tomorrow" when it can and falls back to the date you pass.
+#   - A vertical divider with no label splits items in a row.
+component: labelled-divider
+steps:
+  - name: the story comes to rest after loading
+    check: C8
+    wait: 0.5
+    expect:
+    - alive: true
+    shot: rest
+  - name: pressing Mark all read responds
+    check: C4
+    click:
+      name: Mark all read
+    expect:
+    - changed: true
+    shot: first-press
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: the story still fits at the narrowest supported width
+    check: C7
+    width: 360
+    expect:
+    - alive: true
+    shot: narrow

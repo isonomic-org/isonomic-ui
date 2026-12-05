@@ -1,0 +1,42 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Parity script: base sidebar. The reference has no counterpart, so it is
+# played on our side alone, for its shots, motion, focus and breakpoints.
+# Drafted by scaffold.py --ours-only from our accessibility tree; review before relying on it.
+component: base-sidebar
+reference: null
+steps:
+  - {name: point at Playground, do: hover, ours: {name: Playground}}
+  - {name: point at Toggle Playground submenu, do: hover, ours: {name: Toggle Playground submenu}}
+  - {name: point at History, do: hover, ours: {name: History}}
+  - {name: point at Show in sidebar, do: hover, ours: {name: Show in sidebar}}
+  - {name: point at Starred, do: hover, ours: {name: Starred}}
+  - {name: point at Settings, do: hover, ours: {contains: Settings, index: 0}}
+  - {name: point at Models, do: hover, ours: {name: Models}}
+  - {name: point at Toggle Models submenu, do: hover, ours: {name: Toggle Models submenu}}
+  - {name: point at Documentation, do: hover, ours: {name: Documentation}}
+  - {name: point at Toggle Documentation submenu, do: hover, ours: {name: Toggle Documentation submenu}}
+  - {name: point at Toggle Settings submenu, do: hover, ours: {name: Toggle Settings submenu}}
+  - {name: point at Design Engineering, do: hover, ours: {name: Design Engineering}}
+  - {name: press Playground, do: click, ours: {name: Playground}}
+  - {name: press Toggle Playground submenu, do: click, ours: {name: Toggle Playground submenu}}
+  - {name: press History, do: click, ours: {name: History}}
+  - {name: press Show in sidebar, do: click, ours: {name: Show in sidebar}}
+  - {name: press Starred, do: click, ours: {name: Starred}}
+  - {name: press Settings, do: click, ours: {contains: Settings, index: 0}}
+  - {name: press Models, do: click, ours: {name: Models}}
+  - {name: press Toggle Models submenu, do: click, ours: {name: Toggle Models submenu}}
+  - {name: press Documentation, do: click, ours: {name: Documentation}}
+  - {name: press Toggle Documentation submenu, do: click, ours: {name: Toggle Documentation submenu}}
+  - {name: first Tab stop, do: tabstart}
+  - {name: Tab stop 2, do: key, key: Tab}
+  - {name: Tab stop 3, do: key, key: Tab}
+  - {name: Tab stop 4, do: key, key: Tab}
+  - {name: Tab stop 5, do: key, key: Tab}
+  - {name: Tab stop 6, do: key, key: Tab}
+  - {name: Tab stop 7, do: key, key: Tab}
+  - {name: Tab stop 8, do: key, key: Tab}
+  - {name: Tab stop 9, do: key, key: Tab}
+  - {name: Tab stop 10, do: key, key: Tab}
+  - {name: Tab stop 11, do: key, key: Tab}
+  - {name: Tab stop 12, do: key, key: Tab}

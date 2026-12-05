@@ -1,0 +1,100 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Agent issue stack: drafted by runner/scaffold_script.py from its module docs and the
+# story's live accessibility tree. One step per stated behaviour the story can show.
+# Stated behaviour, from the docs:
+#   - Agent issue stack: what your agents are on right now, one issue at a time.
+#   - Each issue is a card: a tinted tile, the pull request or branch it lives on, how long ago it moved, its title and a two-line note, and a foot with its
+#   - Two looks: - **Stack**: the cards behind peek out above the front one.
+#   - Moving on slides the front card down and away, and the next one comes forward. - **Cycle**: the open card sits between two slim strips, the issue befo
+#   - Moving on morphs the strip below into the open card.
+#   - The issues move on by themselves every few seconds.
+#   - Hovering, keyboard focus or reduced motion holds them still.
+#   - Keys: Left/Up and Right/Down move to the previous and next issue, Home and End jump to the first and last.
+component: agent-issue-stack
+steps:
+  - name: the story comes to rest after loading
+    check: C8
+    wait: 0.5
+    expect:
+    - alive: true
+    shot: rest
+  - name: 'pressing 3 of 6: Fix sign-up after the auth key rotation responds (Moving on slides the front card down and away, and the next one comes forward. -)'
+    check: C4
+    click:
+      name: '3 of 6: Fix sign-up after the auth key rotation'
+    expect:
+    - changed: true
+    shot: first-press
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: 'pressing 2 of 6: Round invoice totals once, not per line responds (Each issue is a card: a tinted tile, the pull request or branch it lives on, how)'
+    check: C4
+    click:
+      name: '2 of 6: Round invoice totals once, not per line'
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: 'pressing 1 of 6: Researcher loops on a rate-limited search responds'
+    check: C4
+    click:
+      name: '1 of 6: Researcher loops on a rate-limited search'
+      index: 0
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: 'pressing 6 of 6: Document the new webhook retries responds'
+    check: C4
+    click:
+      name: '6 of 6: Document the new webhook retries'
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: 'pressing Previous issue responds (Agent issue stack: what your agents are on right now, one issue at a time)'
+    check: C4
+    click:
+      name: Previous issue
+      index: 0
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: 'pressing Next issue responds (Agent issue stack: what your agents are on right now, one issue at a time)'
+    check: C4
+    click:
+      name: Next issue
+      index: 0
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: Tab reaches the first control
+    check: C6
+    tabstart: true
+    expect:
+    - focused: true
+  - name: left/Up and Right/Down move to the previous and next issue
+    check: C6
+    key: Down
+    expect:
+    - changed: true
+  - name: home and End jump to the first and last
+    check: C6
+    key: Home
+    expect:
+    - changed: true
+  - name: the story still fits at the narrowest supported width
+    check: C7
+    width: 360
+    expect:
+    - alive: true
+    shot: narrow

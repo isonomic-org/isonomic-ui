@@ -1,0 +1,12 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Parity script: task cell grid. The reference has no counterpart, so it is
+# played on our side alone, for its shots, motion, focus and breakpoints.
+# Drafted by scaffold.py --ours-only from our accessibility tree; review before relying on it.
+component: task-cell-grid
+reference: null
+steps:
+  - {name: point at Retry 2 failed, do: hover, ours: {name: Retry 2 failed}}
+  - {name: press Retry 2 failed, do: click, ours: {name: Retry 2 failed}}
+  - {name: first Tab stop, do: tabstart}
+  - {name: Tab stop 2, do: key, key: Tab}

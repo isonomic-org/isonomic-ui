@@ -1,0 +1,32 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Parity script: amount stepper. The reference has no counterpart, so it is
+# played on our side alone, for its shots, motion, focus and breakpoints.
+# Drafted by scaffold.py --ours-only from our accessibility tree; review before relying on it.
+component: amount-stepper
+reference: null
+steps:
+  - {name: point at Decrease Hours, do: hover, ours: {name: Decrease Hours}}
+  - {name: point at Hours, do: hover, ours: {name: Hours}}
+  - {name: point at Increase Hours, do: hover, ours: {name: Increase Hours}}
+  - {name: point at Decrease Hourly rate, do: hover, ours: {name: Decrease Hourly rate}}
+  - {name: point at Hourly rate, do: hover, ours: {name: Hourly rate}}
+  - {name: point at Increase Hourly rate, do: hover, ours: {name: Increase Hourly rate}}
+  - {name: point at Decrease Seats, do: hover, ours: {name: Decrease Seats}}
+  - {name: point at Seats, do: hover, ours: {name: Seats}}
+  - {name: point at Increase Seats, do: hover, ours: {name: Increase Seats}}
+  - {name: press Decrease Hours, do: click, ours: {name: Decrease Hours}}
+  - {name: press Increase Hours, do: click, ours: {name: Increase Hours}}
+  - {name: press Decrease Hourly rate, do: click, ours: {name: Decrease Hourly rate}}
+  - {name: press Increase Hourly rate, do: click, ours: {name: Increase Hourly rate}}
+  - {name: press Decrease Seats, do: click, ours: {name: Decrease Seats}}
+  - {name: press Increase Seats, do: click, ours: {name: Increase Seats}}
+  - {name: first Tab stop, do: tabstart}
+  - {name: Tab stop 2, do: key, key: Tab}
+  - {name: Tab stop 3, do: key, key: Tab}
+  - {name: Tab stop 4, do: key, key: Tab}
+  - {name: Tab stop 5, do: key, key: Tab}
+  - {name: Tab stop 6, do: key, key: Tab}
+  - {name: Tab stop 7, do: key, key: Tab}
+  - {name: Tab stop 8, do: key, key: Tab}
+  - {name: Tab stop 9, do: key, key: Tab}

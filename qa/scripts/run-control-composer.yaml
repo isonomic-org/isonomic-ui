@@ -1,0 +1,67 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Run control composer: drafted by runner/scaffold_script.py from its module docs and the
+# story's live accessibility tree. One step per stated behaviour the story can show.
+# Stated behaviour, from the docs:
+#   - Run control composer: the message field for a running assistant, with stop, pause, resume, retry, steer and a queue.
+#   - While a run is going, a message can either wait for the next step (Enter queues it) or cut in now ("Steer now").
+#   - Queued messages sit above the field as chips that can be taken back.
+#   - A status line says what the run is doing, and its buttons change with it: pause and stop while it runs, resume while paused, retry after a failure.
+#   - The composer holds only the text being written; everything else comes from its owner.
+component: run-control-composer
+steps:
+  - name: the story comes to rest after loading
+    check: C8
+    wait: 0.5
+    expect:
+    - alive: true
+    shot: rest
+  - name: 'pressing Pause responds (Run control composer: the message field for a running assistant, with stop, paus)'
+    check: C4
+    click:
+      name: Pause
+    expect:
+    - changed: true
+    shot: first-press
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: 'pressing Stop responds (Run control composer: the message field for a running assistant, with stop, paus)'
+    check: C4
+    click:
+      name: Stop
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: click into Note for the run
+    check: C4
+    click:
+      name: Note for the run
+  - name: typing into Note for the run shows the text
+    check: C4
+    type: Quarterly
+    expect:
+    - changed: true
+  - name: select and remove what was typed in Note for the run
+    check: C4
+    key:
+    - ctrl+a
+    - BackSpace
+  - name: Tab reaches the first control
+    check: C6
+    tabstart: true
+    expect:
+    - focused: true
+  - name: a message can either wait for the next step (Enter queues it) or cut in now ("Steer now")
+    check: C6
+    key: Return
+    expect:
+    - changed: true
+  - name: the story still fits at the narrowest supported width
+    check: C7
+    width: 360
+    expect:
+    - alive: true
+    shot: narrow

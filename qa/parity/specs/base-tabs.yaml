@@ -1,0 +1,48 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Parity script: base tabs against the reference.
+# Drafted by scaffold.py --ours-only from our accessibility tree; review before relying on it.
+# Redraft with scaffold.py --all --redraft once the reference harness is served.
+component: base-tabs
+reference: tab-panels
+draft: ours-only
+steps:
+  - {name: 'point at Size: Medium', do: hover, ours: {name: 'Size: Medium'}}
+  - {name: 'point at Max width: Unlimited', do: hover, ours: {name: 'Max width: Unlimited'}}
+  - {name: point at Options, do: hover, ours: {name: Options}}
+  - {name: point at Account, do: hover, ours: {contains: Account, index: 0}}
+  - {name: point at Profile, do: hover, ours: {contains: Profile, index: 0}}
+  - {name: point at Documents, do: hover, ours: {contains: Documents, index: 0}}
+  - {name: point at Mail, do: hover, ours: {contains: Mail, index: 0}}
+  - {name: point at Appearance, do: hover, ours: {contains: Appearance, index: 0}}
+  - {name: point at Settings, do: hover, ours: {contains: Settings, index: 0}}
+  - {name: point at About, do: hover, ours: {contains: About, index: 0}}
+  - {name: point at License, do: hover, ours: {contains: License, index: 0}}
+  - {name: point at Documents & Files, do: hover, ours: {contains: Documents & Files, index: 0}}
+  - {name: 'press Size: Medium', do: click, ours: {name: 'Size: Medium'}}
+  - {name: 'press Max width: Unlimited', do: click, ours: {name: 'Max width: Unlimited'}}
+  - {name: press Options, do: click, ours: {name: Options}}
+  - {name: press Account, do: click, ours: {contains: Account, index: 0}}
+  - {name: press Profile, do: click, ours: {contains: Profile, index: 0}}
+  - {name: press Documents, do: click, ours: {contains: Documents, index: 0}}
+  - {name: press Mail, do: click, ours: {contains: Mail, index: 0}}
+  - {name: press Appearance, do: click, ours: {contains: Appearance, index: 0}}
+  - {name: press Settings, do: click, ours: {contains: Settings, index: 0}}
+  - {name: press About, do: click, ours: {contains: About, index: 0}}
+  - {name: first Tab stop, do: tabstart}
+  - {name: Tab stop 2, do: key, key: Tab}
+  - {name: Tab stop 3, do: key, key: Tab}
+  - {name: Tab stop 4, do: key, key: Tab}
+  - {name: Tab stop 5, do: key, key: Tab}
+  - {name: Tab stop 6, do: key, key: Tab}
+  - {name: Tab stop 7, do: key, key: Tab}
+  - {name: Tab stop 8, do: key, key: Tab}
+  - {name: Tab stop 9, do: key, key: Tab}
+  - {name: Tab stop 10, do: key, key: Tab}
+  - {name: Tab stop 11, do: key, key: Tab}
+  - {name: Tab stop 12, do: key, key: Tab}
+  - {name: Down moves, do: key, key: Down}
+  - {name: Down again, do: key, key: Down}
+  - {name: Up moves back, do: key, key: Up}
+  - {name: Enter picks, do: key, key: Return}
+  - {name: Escape, do: key, key: Escape}

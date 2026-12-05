@@ -1,0 +1,24 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Parity script: approval card. The reference has no counterpart, so it is
+# played on our side alone, for its shots, motion, focus and breakpoints.
+# Drafted by scaffold.py --ours-only from our accessibility tree; review before relying on it.
+component: approval-card
+reference: null
+steps:
+  - {name: point at Always allow this action, do: hover, ours: {name: Always allow this action}}
+  - {name: point at Deny, do: hover, ours: {contains: Deny, index: 0}}
+  - {name: point at Approve, do: hover, ours: {name: Approve}}
+  - {name: point at Void it, do: hover, ours: {name: Void it}}
+  - {name: point at Ask both again, do: hover, ours: {name: Ask both again}}
+  - {name: press Always allow this action, do: click, ours: {name: Always allow this action}}
+  - {name: press Deny, do: click, ours: {contains: Deny, index: 0}}
+  - {name: press Approve, do: click, ours: {name: Approve}}
+  - {name: press Void it, do: click, ours: {name: Void it}}
+  - {name: press Ask both again, do: click, ours: {name: Ask both again}}
+  - {name: first Tab stop, do: tabstart}
+  - {name: Tab stop 2, do: key, key: Tab}
+  - {name: Tab stop 3, do: key, key: Tab}
+  - {name: Tab stop 4, do: key, key: Tab}
+  - {name: Tab stop 5, do: key, key: Tab}
+  - {name: Tab stop 6, do: key, key: Tab}

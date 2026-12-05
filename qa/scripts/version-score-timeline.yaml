@@ -1,0 +1,42 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Version score timeline: drafted by runner/scaffold_script.py from its module docs and the
+# story's live accessibility tree. One step per stated behaviour the story can show.
+# Stated behaviour, from the docs:
+#   - Version score timeline: each shipped version at the evaluation score it shipped with, laid out over time.
+#   - A step line holds each score until the next version ships.
+#   - A drop past the tolerance is a regression: its dot and the drop take the danger colour.
+#   - A version that restored an earlier one is a rollback: a hollow ring, with a dashed arc back to the version it brought back.
+#   - An optional target is a dashed line across the plot.
+#   - Pointing at a version, or stepping with the arrow keys, reads its score, its change from the version before and its note underneath; with nothing pick
+component: version-score-timeline
+steps:
+  - name: the story comes to rest after loading
+    check: C8
+    wait: 0.5
+    expect:
+    - alive: true
+    shot: rest
+  - name: Tab reaches the first control
+    check: C6
+    tabstart: true
+    expect:
+    - focused: true
+  - name: stepping with the arrow keys (Down)
+    check: C6
+    key: Down
+    expect:
+    - changed: true
+    note: 'did not pass when drafted: nothing on screen changed'
+  - name: stepping with the arrow keys (Up)
+    check: C6
+    key: Up
+    expect:
+    - changed: true
+    note: 'did not pass when drafted: nothing on screen changed'
+  - name: the story still fits at the narrowest supported width
+    check: C7
+    width: 360
+    expect:
+    - alive: true
+    shot: narrow

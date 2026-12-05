@@ -1,0 +1,25 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Parity script: renewal clock against the reference.
+# Drafted by scaffold.py --ours-only from our accessibility tree; review before relying on it.
+# Redraft with scaffold.py --all --redraft once the reference harness is served.
+component: renewal-clock
+reference: renewal-rings
+draft: ours-only
+steps:
+  - {name: 'point at Office lease: renews 15 Dec 2026, in 17', do: hover, ours: {name: 'Office lease: renews 15 Dec 2026, in 17 days; notice deadline 16 Oct 2026 has passed'}}
+  - {name: 'point at Studio insurance: renews 20 Jan 2027', do: hover, ours: {name: 'Studio insurance: renews 20 Jan 2027, in 53 days; give notice by 21 Dec 2026, 23 days left'}}
+  - {name: 'point at Phone plan: renews 1 Apr 2027, in 124', do: hover, ours: {name: 'Phone plan: renews 1 Apr 2027, in 124 days; give notice by 15 Feb 2027, 79 days left'}}
+  - {name: 'point at Cleaning service: renews 1 Jul 2027, in', do: hover, ours: {name: 'Cleaning service: renews 1 Jul 2027, in 215 days; give notice by 1 Jun 2027, 185 days left'}}
+  - {name: 'point at Archive storage: renews 10 Oct 2027, in', do: hover, ours: {name: 'Archive storage: renews 10 Oct 2027, in 316 days; give notice by 12 Jul 2027, 226 days left'}}
+  - {name: 'press Office lease: renews 15 Dec 2026, in 17', do: click, ours: {name: 'Office lease: renews 15 Dec 2026, in 17 days; notice deadline 16 Oct 2026 has passed'}}
+  - {name: 'press Studio insurance: renews 20 Jan 2027', do: click, ours: {name: 'Studio insurance: renews 20 Jan 2027, in 53 days; give notice by 21 Dec 2026, 23 days left'}}
+  - {name: 'press Phone plan: renews 1 Apr 2027, in 124', do: click, ours: {name: 'Phone plan: renews 1 Apr 2027, in 124 days; give notice by 15 Feb 2027, 79 days left'}}
+  - {name: 'press Cleaning service: renews 1 Jul 2027, in', do: click, ours: {name: 'Cleaning service: renews 1 Jul 2027, in 215 days; give notice by 1 Jun 2027, 185 days left'}}
+  - {name: 'press Archive storage: renews 10 Oct 2027, in', do: click, ours: {name: 'Archive storage: renews 10 Oct 2027, in 316 days; give notice by 12 Jul 2027, 226 days left'}}
+  - {name: first Tab stop, do: tabstart}
+  - {name: Tab stop 2, do: key, key: Tab}
+  - {name: Tab stop 3, do: key, key: Tab}
+  - {name: Tab stop 4, do: key, key: Tab}
+  - {name: Tab stop 5, do: key, key: Tab}
+  - {name: Tab stop 6, do: key, key: Tab}

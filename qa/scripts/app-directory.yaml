@@ -1,0 +1,123 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# App directory: drafted by runner/scaffold_script.py from its module docs and the
+# story's live accessibility tree. One step per stated behaviour the story can show.
+# Stated behaviour, from the docs:
+#   - App directory: a page to browse the apps a workspace can connect, by category, and connect or disconnect each one.
+#   - The head names the page and counts what is connected.
+#   - A search field and a filter (all, connected, not connected) sit over the categories, which run as a row on a narrow page and as a side list with count
+#   - Apps show as cards in a grid: a tile, the name with a check when the maker is verified, who makes it, two lines on what it does, and the connect butto
+#   - Connect turns into a quiet "Connecting" while the owner works, then "Connected"; pointing at or focusing a connected button turns it into Disconnect.
+#   - A short list (the essentials) ends with a card that leads to every app.
+#   - This is the full browsing page.
+#   - To pick one service inside a flow, use the integration picker instead.
+component: app-directory
+steps:
+  - name: the story comes to rest after loading
+    check: C8
+    wait: 0.5
+    expect:
+    - alive: true
+    shot: rest
+  - name: pressing Learn more responds
+    check: C4
+    click:
+      name: Learn more
+      index: 0
+    expect:
+    - changed: true
+    shot: first-press
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: 'pressing Essentials, 8 apps responds (App directory: a page to browse the apps a workspace can connect, by category, a)'
+    check: C4
+    click:
+      name: Essentials, 8 apps
+      index: 0
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: 'pressing All apps, 11 apps responds (App directory: a page to browse the apps a workspace can connect, by category, a)'
+    check: C4
+    click:
+      name: All apps, 11 apps
+      index: 0
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: 'pressing Analytics, 1 apps responds (App directory: a page to browse the apps a workspace can connect, by category, a)'
+    check: C4
+    click:
+      name: Analytics, 1 apps
+      index: 0
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: 'pressing Automation, 1 apps responds (App directory: a page to browse the apps a workspace can connect, by category, a)'
+    check: C4
+    click:
+      name: Automation, 1 apps
+      index: 0
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: 'pressing Billing, 1 apps responds (App directory: a page to browse the apps a workspace can connect, by category, a)'
+    check: C4
+    click:
+      name: Billing, 1 apps
+      index: 0
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: click into Search apps
+    check: C4
+    click:
+      name: Search apps
+      index: 0
+  - name: typing into Search apps shows the text
+    check: C4
+    type: Quarterly
+    expect:
+    - changed: true
+  - name: select and remove what was typed in Search apps
+    check: C4
+    key:
+    - ctrl+a
+    - BackSpace
+  - name: click into Search apps
+    check: C4
+    click:
+      name: Search apps
+      index: 0
+  - name: typing into Search apps shows the text
+    check: C4
+    type: Quarterly
+    expect:
+    - changed: true
+  - name: select and remove what was typed in Search apps
+    check: C4
+    key:
+    - ctrl+a
+    - BackSpace
+  - name: Tab reaches the first control
+    check: C6
+    tabstart: true
+    expect:
+    - focused: true
+  - name: the story still fits at the narrowest supported width
+    check: C7
+    width: 360
+    expect:
+    - alive: true
+    shot: narrow

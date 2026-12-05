@@ -1,0 +1,11 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Parity script: run schedule board. The reference has no counterpart, so it is
+# played on our side alone, for its shots, motion, focus and breakpoints.
+# Drafted by scaffold.py --ours-only from our accessibility tree; review before relying on it.
+component: run-schedule-board
+reference: null
+steps:
+  - {name: point at Place for me, do: hover, ours: {name: Place for me}}
+  - {name: press Place for me, do: click, ours: {name: Place for me}}
+  - {name: first Tab stop, do: tabstart}

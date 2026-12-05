@@ -1,0 +1,39 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Parity script: commit trail. The reference has no counterpart, so it is
+# played on our side alone, for its shots, motion, focus and breakpoints.
+# Drafted by scaffold.py --ours-only from our accessibility tree; review before relying on it.
+component: commit-trail
+reference: null
+steps:
+  - {name: 'point at Branch main, switch branch', do: hover, ours: {name: 'Branch main, switch branch'}}
+  - {name: 'point at Scale servings in recipe.rs, by Sous', do: hover, ours: {name: 'Scale servings in recipe.rs, by Sous, feature, now ago'}}
+  - {name: 'point at Retry image uploads in upload.rs, by', do: hover, ours: {name: 'Retry image uploads in upload.rs, by Noor Haddad with Sous, fix, 12m ago, open'}}
+  - {name: point at Copy hash 8f2c1a0, do: hover, ours: {name: Copy hash 8f2c1a0}}
+  - {name: 'point at Bump version in Cargo.toml, by Teo', do: hover, ours: {contains: 'Bump version in Cargo.toml, by Teo Varga, release, 40m ago', index: 0}}
+  - {name: 'point at Merge shopping-list into main, by Teo', do: hover, ours: {name: 'Merge shopping-list into main, by Teo Varga, merge, 1h ago, 3 commits folded'}}
+  - {name: 'point at Speed up search over tags, by Ama', do: hover, ours: {contains: 'Speed up search over tags, by Ama Boateng, speed, 5h ago', index: 0}}
+  - {name: 'point at Document the import format, by Ama', do: hover, ours: {contains: 'Document the import format, by Ama Boateng, docs, 1d ago', index: 0}}
+  - {name: 'point at Retry image uploads in upload.rs, by', do: hover, ours: {name: 'Retry image uploads in upload.rs, by Noor Haddad with Sous, fix, 12m ago'}}
+  - {name: 'point at Merge shopping-list into main, by Teo', do: hover, ours: {name: 'Merge shopping-list into main, by Teo Varga, merge, 1h ago, 3 commits shown'}}
+  - {name: 'point at Group items by aisle, by Sous, 1h ago', do: hover, ours: {name: 'Group items by aisle, by Sous, 1h ago'}}
+  - {name: 'point at Share a list by link in share.rs, by', do: hover, ours: {name: 'Share a list by link in share.rs, by Noor Haddad, 2h ago'}}
+  - {name: 'press Branch main, switch branch', do: click, ours: {name: 'Branch main, switch branch'}}
+  - {name: 'press Scale servings in recipe.rs, by Sous', do: click, ours: {name: 'Scale servings in recipe.rs, by Sous, feature, now ago'}}
+  - {name: 'press Retry image uploads in upload.rs, by', do: click, ours: {name: 'Retry image uploads in upload.rs, by Noor Haddad with Sous, fix, 12m ago, open'}}
+  - {name: press Copy hash 8f2c1a0, do: click, ours: {name: Copy hash 8f2c1a0}}
+  - {name: 'press Bump version in Cargo.toml, by Teo', do: click, ours: {contains: 'Bump version in Cargo.toml, by Teo Varga, release, 40m ago', index: 0}}
+  - {name: 'press Merge shopping-list into main, by Teo', do: click, ours: {name: 'Merge shopping-list into main, by Teo Varga, merge, 1h ago, 3 commits folded'}}
+  - {name: 'press Speed up search over tags, by Ama', do: click, ours: {contains: 'Speed up search over tags, by Ama Boateng, speed, 5h ago', index: 0}}
+  - {name: 'press Document the import format, by Ama', do: click, ours: {contains: 'Document the import format, by Ama Boateng, docs, 1d ago', index: 0}}
+  - {name: 'press Retry image uploads in upload.rs, by', do: click, ours: {name: 'Retry image uploads in upload.rs, by Noor Haddad with Sous, fix, 12m ago'}}
+  - {name: 'press Merge shopping-list into main, by Teo', do: click, ours: {name: 'Merge shopping-list into main, by Teo Varga, merge, 1h ago, 3 commits shown'}}
+  - {name: first Tab stop, do: tabstart}
+  - {name: Tab stop 2, do: key, key: Tab}
+  - {name: Tab stop 3, do: key, key: Tab}
+  - {name: Tab stop 4, do: key, key: Tab}
+  - {name: Down moves, do: key, key: Down}
+  - {name: Down again, do: key, key: Down}
+  - {name: Up moves back, do: key, key: Up}
+  - {name: Enter picks, do: key, key: Return}
+  - {name: Escape, do: key, key: Escape}

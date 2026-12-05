@@ -1,0 +1,83 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Period picker: drafted by runner/scaffold_script.py from its module docs and the
+# story's live accessibility tree. One step per stated behaviour the story can show.
+# Stated behaviour, from the docs:
+#   - Period picker: pick a span of days on two months side by side, or take one of the reporting periods people use most.
+#   - The first click picks the start, the second the end; until then the span follows the pointer.
+#   - Presets cover the periods bookkeeping runs on: this month, last month, this quarter, last quarter, year to date and the last 30 days.
+#   - The span's length is counted underneath.
+component: period-picker
+steps:
+  - name: the story comes to rest after loading
+    check: C8
+    wait: 0.5
+    expect:
+    - alive: true
+    shot: rest
+  - name: 'pressing This month responds (Presets cover the periods bookkeeping runs on: this month, last month, this quar)'
+    check: C4
+    click:
+      name: This month
+    expect:
+    - changed: true
+    shot: first-press
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: 'pressing Last month responds (Presets cover the periods bookkeeping runs on: this month, last month, this quar)'
+    check: C4
+    click:
+      name: Last month
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: 'pressing This quarter responds (Presets cover the periods bookkeeping runs on: this month, last month, this quar)'
+    check: C4
+    click:
+      name: This quarter
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: 'pressing Last quarter responds (Presets cover the periods bookkeeping runs on: this month, last month, this quar)'
+    check: C4
+    click:
+      name: Last quarter
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: 'pressing Year to date responds (Presets cover the periods bookkeeping runs on: this month, last month, this quar)'
+    check: C4
+    click:
+      name: Year to date
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: 'pressing Last 30 days responds (Period picker: pick a span of days on two months side by side, or take one of th)'
+    check: C4
+    click:
+      name: Last 30 days
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: Tab reaches the first control
+    check: C6
+    tabstart: true
+    expect:
+    - focused: true
+  - name: the story still fits at the narrowest supported width
+    check: C7
+    width: 360
+    expect:
+    - alive: true
+    shot: narrow

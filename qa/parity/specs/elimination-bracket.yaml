@@ -1,0 +1,23 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Parity script: elimination bracket. The reference has no counterpart, so it is
+# played on our side alone, for its shots, motion, focus and breakpoints.
+# Drafted by scaffold.py --ours-only from our accessibility tree; review before relying on it.
+component: elimination-bracket
+reference: null
+steps:
+  - {name: 'point at Quarterfinal: Flat fee against Daily', do: hover, ours: {name: 'Quarterfinal: Flat fee against Daily interest, Flat fee won'}}
+  - {name: 'point at Quarterfinal: Tiered fee against No', do: hover, ours: {name: 'Quarterfinal: Tiered fee against No fee, Tiered fee won'}}
+  - {name: 'point at Quarterfinal: Grace then fee against', do: hover, ours: {name: 'Quarterfinal: Grace then fee against Early discount, Grace then fee won'}}
+  - {name: 'point at Quarterfinal: Monthly charge against', do: hover, ours: {name: 'Quarterfinal: Monthly charge against Hold the account, Hold the account won'}}
+  - {name: 'point at Semifinal: Flat fee against Tiered fee', do: hover, ours: {name: 'Semifinal: Flat fee against Tiered fee, Tiered fee won'}}
+  - {name: 'point at Semifinal: Grace then fee against Hold', do: hover, ours: {name: 'Semifinal: Grace then fee against Hold the account, being judged'}}
+  - {name: 'point at Final: Tiered fee against waiting', do: hover, ours: {name: 'Final: Tiered fee against waiting'}}
+  - {name: 'press Quarterfinal: Flat fee against Daily', do: click, ours: {name: 'Quarterfinal: Flat fee against Daily interest, Flat fee won'}}
+  - {name: 'press Quarterfinal: Tiered fee against No', do: click, ours: {name: 'Quarterfinal: Tiered fee against No fee, Tiered fee won'}}
+  - {name: 'press Quarterfinal: Grace then fee against', do: click, ours: {name: 'Quarterfinal: Grace then fee against Early discount, Grace then fee won'}}
+  - {name: 'press Quarterfinal: Monthly charge against', do: click, ours: {name: 'Quarterfinal: Monthly charge against Hold the account, Hold the account won'}}
+  - {name: 'press Semifinal: Flat fee against Tiered fee', do: click, ours: {name: 'Semifinal: Flat fee against Tiered fee, Tiered fee won'}}
+  - {name: 'press Semifinal: Grace then fee against Hold', do: click, ours: {name: 'Semifinal: Grace then fee against Hold the account, being judged'}}
+  - {name: 'press Final: Tiered fee against waiting', do: click, ours: {name: 'Final: Tiered fee against waiting'}}
+  - {name: first Tab stop, do: tabstart}

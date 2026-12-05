@@ -1,0 +1,122 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Agent org chart: drafted by runner/scaffold_script.py from its module docs and the
+# story's live accessibility tree. One step per stated behaviour the story can show.
+# Stated behaviour, from the docs:
+#   - Agent org chart: people and AI agents in one chart.
+#   - People own agents, reporting lines run between them, and an agent that needs a decision escalates up the lines to the person who owns it.
+#   - Each card shows who or what it is, what it works with and how it stands; a person's card sums up whom they lead or which agents they own.
+#   - An open escalation lights the line from the agent to its person in amber, marks the agent as waiting and puts the request in the person's card.
+#   - Opening a card shows its details; with a request in it, Reply and Approve.
+#   - Wide enough, the chart is a tree from the top down; [AgentOrgChart::list] lays the same cards out as an indented list.
+#   - Keys (one Tab stop): Up goes to whom the card reports to and Down to the first one under it, Left and Right move along the same level, Home and End ju
+component: agent-org-chart
+steps:
+  - name: the story comes to rest after loading
+    check: C8
+    wait: 0.5
+    expect:
+    - alive: true
+    shot: rest
+  - name: 'pressing Lena Okafor, Head of operations, Leads 2 people responds (Agent org chart: people and AI agents in one chart)'
+    check: C4
+    click:
+      name: Lena Okafor, Head of operations, Leads 2 people
+      index: 0
+    expect:
+    - changed: true
+    shot: first-press
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: 'pressing Noah Brandt, Support lead, Owns 2 agents, Refunds  responds (Agent org chart: people and AI agents in one chart)'
+    check: C4
+    click:
+      name: 'Noah Brandt, Support lead, Owns 2 agents, Refunds asks: Approve a 240.00 refund? It is over my 200.00 limit.'
+      index: 0
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: 'pressing Mara Lindqvist, Engineering lead, Owns 3 agents responds (Agent org chart: people and AI agents in one chart)'
+    check: C4
+    click:
+      name: Mara Lindqvist, Engineering lead, Owns 3 agents
+      index: 0
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: 'pressing Triage, agent, Fast model, working, uses Tickets,  responds (Agent org chart: people and AI agents in one chart)'
+    check: C4
+    click:
+      name: Triage, agent, Fast model, working, uses Tickets, Email, Search
+      index: 0
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: 'pressing Code review, agent, Careful model, working, uses C responds (Agent org chart: people and AI agents in one chart)'
+    check: C4
+    click:
+      name: Code review, agent, Careful model, working, uses Code, Terminal
+      index: 0
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: 'pressing Test runner, agent, Fast model, idle, uses Termina responds (Agent org chart: people and AI agents in one chart)'
+    check: C4
+    click:
+      name: Test runner, agent, Fast model, idle, uses Terminal, Tests, Code, Tools
+      index: 0
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: Tab reaches the first control
+    check: C6
+    tabstart: true
+    expect:
+    - focused: true
+  - name: put focus on Lena Okafor, Head of operations, Leads 2 people
+    check: C6
+    click:
+      name: Lena Okafor, Head of operations, Leads 2 people
+      index: 0
+  - name: up goes to whom the card reports to and Down to the first one under it
+    check: C6
+    key: Down
+    expect:
+    - changed: true
+  - name: left and Right move along the same level (Right)
+    check: C6
+    key: Right
+    expect:
+    - changed: true
+  - name: left and Right move along the same level (Left)
+    check: C6
+    key: Left
+    expect:
+    - changed: true
+  - name: home and End jump to the top and the last card
+    check: C6
+    key: Home
+    expect:
+    - changed: true
+  - name: enter or Space opens the details and Escape closes them
+    check: C6
+    key: Return
+    expect:
+    - changed: true
+  - name: the story still fits at the narrowest supported width
+    check: C7
+    width: 360
+    expect:
+    - alive: true
+    shot: narrow

@@ -1,0 +1,85 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Fault tree: drafted by runner/scaffold_script.py from its module docs and the
+# story's live accessibility tree. One step per stated behaviour the story can show.
+# Stated behaviour, from the docs:
+#   - Fault tree: the possible causes of a failure, joined by and/or gates, each with a verdict and its evidence.
+#   - The failure sits at the top.
+#   - Under it, causes branch down through gates: an "any of" gate fails if one cause holds, an "all of" gate only if they all do.
+#   - Each cause carries a verdict (confirmed, ruled out, or still open) and the evidence behind it.
+#   - The tree works out which branches still explain the failure and fades the ones ruled out, so the search narrows as evidence comes in.
+#   - Folding and verdicts go to the owner.
+component: fault-tree
+steps:
+  - name: the story comes to rest after loading
+    check: C8
+    wait: 0.5
+    expect:
+    - alive: true
+    shot: rest
+  - name: 'pressing Confirm: The March period is locked responds'
+    check: C4
+    click:
+      name: 'Confirm: The March period is locked'
+    expect:
+    - changed: true
+    shot: first-press
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: 'pressing Rule out: The March period is locked responds'
+    check: C4
+    click:
+      name: 'Rule out: The March period is locked'
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: 'pressing Reopen: The March period is locked responds'
+    check: C4
+    click:
+      name: 'Reopen: The March period is locked'
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: 'pressing Confirm: The ledger connection expired responds'
+    check: C4
+    click:
+      name: 'Confirm: The ledger connection expired'
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: 'pressing Rule out: The ledger connection expired responds'
+    check: C4
+    click:
+      name: 'Rule out: The ledger connection expired'
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: 'pressing Reopen: The ledger connection expired responds'
+    check: C4
+    click:
+      name: 'Reopen: The ledger connection expired'
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: Tab reaches the first control
+    check: C6
+    tabstart: true
+    expect:
+    - focused: true
+  - name: the story still fits at the narrowest supported width
+    check: C7
+    width: 360
+    expect:
+    - alive: true
+    shot: narrow

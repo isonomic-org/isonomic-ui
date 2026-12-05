@@ -1,0 +1,40 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Run schedule board: drafted by runner/scaffold_script.py from its module docs and the
+# story's live accessibility tree. One step per stated behaviour the story can show.
+# Stated behaviour, from the docs:
+#   - Run schedule board: a week of hour slots where limited assistant sessions are placed by dragging, or by an auto mode.
+#   - Days run across, hours down.
+#   - A scheduled session is a block in its slot; a session still to place waits in the tray above.
+#   - Dragging a session onto a slot schedules it there; dragging it back to the tray unschedules it.
+#   - Each day has a cap on hours of sessions, and a day past its cap turns red in its header.
+#   - The auto switch asks the owner to place everything.
+component: run-schedule-board
+steps:
+  - name: the story comes to rest after loading
+    check: C8
+    wait: 0.5
+    expect:
+    - alive: true
+    shot: rest
+  - name: pressing Place for me responds (A scheduled session is a block in its slot; a session still to place waits in th)
+    check: C4
+    click:
+      name: Place for me
+    expect:
+    - changed: true
+    shot: first-press
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: Tab reaches the first control
+    check: C6
+    tabstart: true
+    expect:
+    - focused: true
+  - name: the story still fits at the narrowest supported width
+    check: C7
+    width: 360
+    expect:
+    - alive: true
+    shot: narrow

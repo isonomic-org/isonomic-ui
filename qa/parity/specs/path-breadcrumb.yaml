@@ -1,0 +1,25 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Parity script: path breadcrumb. The reference has no counterpart, so it is
+# played on our side alone, for its shots, motion, focus and breakpoints.
+# Drafted by scaffold.py --ours-only from our accessibility tree; review before relying on it.
+component: path-breadcrumb
+reference: null
+steps:
+  - {name: point at Bookkeeping, do: hover, ours: {name: Bookkeeping}}
+  - {name: point at 4 more places, do: hover, ours: {name: 4 more places}}
+  - {name: point at Receipts, do: hover, ours: {name: Receipts}}
+  - {name: 'point at Fuel, current', do: hover, ours: {name: 'Fuel, current'}}
+  - {name: point at Copy the path, do: hover, ours: {contains: Copy the path, index: 0}}
+  - {name: point at Reports, do: hover, ours: {name: Reports}}
+  - {name: 'point at Profit and loss, current', do: hover, ours: {name: 'Profit and loss, current'}}
+  - {name: press Bookkeeping, do: click, ours: {name: Bookkeeping}}
+  - {name: press 4 more places, do: click, ours: {name: 4 more places}}
+  - {name: press Receipts, do: click, ours: {name: Receipts}}
+  - {name: 'press Fuel, current', do: click, ours: {name: 'Fuel, current'}}
+  - {name: press Copy the path, do: click, ours: {contains: Copy the path, index: 0}}
+  - {name: press Reports, do: click, ours: {name: Reports}}
+  - {name: 'press Profit and loss, current', do: click, ours: {name: 'Profit and loss, current'}}
+  - {name: first Tab stop, do: tabstart}
+  - {name: Tab stop 2, do: key, key: Tab}
+  - {name: Tab stop 3, do: key, key: Tab}

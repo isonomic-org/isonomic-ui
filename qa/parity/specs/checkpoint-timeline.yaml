@@ -1,0 +1,27 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Parity script: checkpoint timeline against the reference.
+# Drafted by scaffold.py --ours-only from our accessibility tree; review before relying on it.
+# Redraft with scaffold.py --all --redraft once the reference harness is served.
+component: checkpoint-timeline
+reference: checkpoint-timeline
+draft: ours-only
+steps:
+  - {name: 'point at Read the reporting brief, turn 1, at', do: hover, ours: {contains: 'Read the reporting brief, turn 1, at 0:09', index: 0}}
+  - {name: 'point at Pulled the trial balance, turn 2, 2', do: hover, ours: {contains: 'Pulled the trial balance, turn 2, 2 files, at 0:31', index: 0}}
+  - {name: 'point at Mapped accounts to report lines, turn', do: hover, ours: {contains: 'Mapped accounts to report lines, turn 3, 1 file, at 0:58', index: 0}}
+  - {name: 'point at Drafted the profit and loss, turn 4, 3', do: hover, ours: {contains: 'Drafted the profit and loss, turn 4, 3 files, at 1:35', index: 0}}
+  - {name: 'point at Balance check failed by 412.00, failed', do: hover, ours: {contains: 'Balance check failed by 412.00, failed, turn 5, at 2:01, current', index: 0}}
+  - {name: "point at Scrub through checkpoints, Turn 5 \xB7 5", do: hover, ours: {name: "Scrub through checkpoints, Turn 5 \xB7 5 of 5, Balance check failed by 412.00"}}
+  - {name: 'press Read the reporting brief, turn 1, at', do: click, ours: {contains: 'Read the reporting brief, turn 1, at 0:09', index: 0}}
+  - {name: 'press Pulled the trial balance, turn 2, 2', do: click, ours: {contains: 'Pulled the trial balance, turn 2, 2 files, at 0:31', index: 0}}
+  - {name: 'press Mapped accounts to report lines, turn', do: click, ours: {contains: 'Mapped accounts to report lines, turn 3, 1 file, at 0:58', index: 0}}
+  - {name: 'press Drafted the profit and loss, turn 4, 3', do: click, ours: {contains: 'Drafted the profit and loss, turn 4, 3 files, at 1:35', index: 0}}
+  - {name: 'press Balance check failed by 412.00, failed', do: click, ours: {contains: 'Balance check failed by 412.00, failed, turn 5, at 2:01, current', index: 0}}
+  - {name: first Tab stop, do: tabstart}
+  - {name: Tab stop 2, do: key, key: Tab}
+  - {name: Down moves, do: key, key: Down}
+  - {name: Down again, do: key, key: Down}
+  - {name: Up moves back, do: key, key: Up}
+  - {name: Enter picks, do: key, key: Return}
+  - {name: Escape, do: key, key: Escape}

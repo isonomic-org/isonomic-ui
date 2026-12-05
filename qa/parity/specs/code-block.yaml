@@ -1,0 +1,23 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Parity script: code block against the reference.
+# Drafted by scaffold.py --ours-only from our accessibility tree; review before relying on it.
+# Redraft with scaffold.py --all --redraft once the reference harness is served.
+component: code-block
+reference: code-block
+draft: ours-only
+steps:
+  - {name: point at Copy code, do: hover, ours: {contains: Copy code, index: 0}}
+  - {name: 'point at Wrap long lines, on', do: hover, ours: {name: 'Wrap long lines, on'}}
+  - {name: 'point at Wrap long lines, off', do: hover, ours: {name: 'Wrap long lines, off'}}
+  - {name: 'point at Show all 27 lines, 19 more', do: hover, ours: {name: 'Show all 27 lines, 19 more'}}
+  - {name: press Copy code, do: click, ours: {contains: Copy code, index: 0}}
+  - {name: 'press Wrap long lines, on', do: click, ours: {name: 'Wrap long lines, on'}}
+  - {name: 'press Wrap long lines, off', do: click, ours: {name: 'Wrap long lines, off'}}
+  - {name: 'press Show all 27 lines, 19 more', do: click, ours: {name: 'Show all 27 lines, 19 more'}}
+  - {name: first Tab stop, do: tabstart}
+  - {name: Tab stop 2, do: key, key: Tab}
+  - {name: Tab stop 3, do: key, key: Tab}
+  - {name: Tab stop 4, do: key, key: Tab}
+  - {name: Tab stop 5, do: key, key: Tab}
+  - {name: Tab stop 6, do: key, key: Tab}

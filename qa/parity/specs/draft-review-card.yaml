@@ -1,0 +1,32 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Parity script: draft review card. The reference has no counterpart, so it is
+# played on our side alone, for its shots, motion, focus and breakpoints.
+# Drafted by scaffold.py --ours-only from our accessibility tree; review before relying on it.
+component: draft-review-card
+reference: null
+steps:
+  - {name: 'point at To Dana Whitlock, dana@harbour.example', do: hover, ours: {name: 'To Dana Whitlock, dana@harbour.example'}}
+  - {name: point at Remove Invoice-2291.pdf, do: hover, ours: {name: Remove Invoice-2291.pdf}}
+  - {name: point at Warm, do: hover, ours: {name: Warm}}
+  - {name: point at Brief, do: hover, ours: {name: Brief}}
+  - {name: point at Formal, do: hover, ours: {name: Formal}}
+  - {name: point at Edit message, do: hover, ours: {name: Edit message}}
+  - {name: point at Discard, do: hover, ours: {name: Discard}}
+  - {name: point at Send, do: hover, ours: {name: Send}}
+  - {name: 'press To Dana Whitlock, dana@harbour.example', do: click, ours: {name: 'To Dana Whitlock, dana@harbour.example'}}
+  # changes data, check the order before enabling: - {name: press Remove Invoice-2291.pdf, do: click, ours: {name: Remove Invoice-2291.pdf}}
+  - {name: press Warm, do: click, ours: {name: Warm}}
+  - {name: press Brief, do: click, ours: {name: Brief}}
+  - {name: press Formal, do: click, ours: {name: Formal}}
+  - {name: press Edit message, do: click, ours: {name: Edit message}}
+  # changes data, check the order before enabling: - {name: press Discard, do: click, ours: {name: Discard}}
+  # changes data, check the order before enabling: - {name: press Send, do: click, ours: {name: Send}}
+  - {name: first Tab stop, do: tabstart}
+  - {name: Tab stop 2, do: key, key: Tab}
+  - {name: Tab stop 3, do: key, key: Tab}
+  - {name: Tab stop 4, do: key, key: Tab}
+  - {name: Tab stop 5, do: key, key: Tab}
+  - {name: Tab stop 6, do: key, key: Tab}
+  - {name: Tab stop 7, do: key, key: Tab}
+  - {name: Tab stop 8, do: key, key: Tab}

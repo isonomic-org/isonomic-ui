@@ -1,0 +1,22 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Parity script: repo map. The reference has no counterpart, so it is
+# played on our side alone, for its shots, motion, focus and breakpoints.
+# Drafted by scaffold.py --ours-only from our accessibility tree; review before relying on it.
+component: repo-map
+reference: null
+steps:
+  - {name: 'point at Core, 3 files', do: hover, ours: {name: 'Core, 3 files'}}
+  - {name: 'point at Tests, 2 files', do: hover, ours: {name: 'Tests, 2 files'}}
+  - {name: 'point at Interface, 2 files', do: hover, ours: {name: 'Interface, 2 files'}}
+  - {name: 'point at Copy, 2 files', do: hover, ours: {name: 'Copy, 2 files'}}
+  - {name: 'press Core, 3 files', do: click, ours: {name: 'Core, 3 files'}}
+  - {name: 'press Tests, 2 files', do: click, ours: {name: 'Tests, 2 files'}}
+  - {name: 'press Interface, 2 files', do: click, ours: {name: 'Interface, 2 files'}}
+  - {name: 'press Copy, 2 files', do: click, ours: {name: 'Copy, 2 files'}}
+  - {name: first Tab stop, do: tabstart}
+  - {name: Tab stop 2, do: key, key: Tab}
+  - {name: Tab stop 3, do: key, key: Tab}
+  - {name: Tab stop 4, do: key, key: Tab}
+  - {name: Tab stop 5, do: key, key: Tab}
+  - {name: Tab stop 6, do: key, key: Tab}

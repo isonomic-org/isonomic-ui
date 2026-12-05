@@ -1,0 +1,43 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Live cursors overlay: drafted by runner/scaffold_script.py from its module docs and the
+# story's live accessibility tree. One step per stated behaviour the story can show.
+# Stated behaviour, from the docs:
+#   - Live cursors overlay: who else is in a shared document, where their cursors are, what they've selected and what they suggest.
+#   - The document is laid out word by word.
+#   - Each collaborator, person or assistant, has a colour: their selection is tinted in it, their cursor is a bar of it with their name on a flag, and thei
+#   - A list at the side names everyone present and every open suggestion, with accept and reject buttons.
+component: live-cursors-overlay
+steps:
+  - name: the story comes to rest after loading
+    check: C8
+    wait: 0.5
+    expect:
+    - alive: true
+    shot: rest
+  - name: pressing Reject responds (A list at the side names everyone present and every open suggestion, with accept)
+    check: C4
+    click:
+      name: Reject
+      index: 0
+    expect:
+    - changed: true
+    shot: first-press
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing Accept responds (A list at the side names everyone present and every open suggestion, with accept)
+    check: C4
+    click:
+      name: Accept
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: the story still fits at the narrowest supported width
+    check: C7
+    width: 360
+    expect:
+    - alive: true
+    shot: narrow

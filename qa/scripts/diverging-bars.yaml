@@ -1,0 +1,97 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Diverging bars: drafted by runner/scaffold_script.py from its module docs and the
+# story's live accessibility tree. One step per stated behaviour the story can show.
+# Stated behaviour, from the docs:
+#   - Diverging bars: stacked columns, with one series hanging below zero.
+#   - Series stack upward as separate rounded segments.
+#   - One more series can hang under the zero line on its own, smaller scale, so a small count that matters stays readable next to a big one.
+#   - Each series can be switched off from the legend.
+#   - Pointing at a column, or stepping with the arrow keys, lists its values.
+component: diverging-bars
+steps:
+  - name: the story comes to rest after loading
+    check: C8
+    wait: 0.5
+    expect:
+    - alive: true
+    shot: rest
+  - name: pressing Wheat, shown responds
+    check: C4
+    click:
+      name: Wheat, shown
+    expect:
+    - changed: true
+    shot: first-press
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing Rye, shown responds
+    check: C4
+    click:
+      name: Rye, shown
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing Rolls, shown responds
+    check: C4
+    click:
+      name: Rolls, shown
+    expect:
+    - changed: true
+    note: 'did not pass when drafted: nothing on screen changed'
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing Unsold, shown responds
+    check: C4
+    click:
+      name: Unsold, shown
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing Other month responds
+    check: C4
+    click:
+      name: Other month
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing Deck oven, shown responds
+    check: C4
+    click:
+      name: Deck oven, shown
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: Tab reaches the first control
+    check: C6
+    tabstart: true
+    expect:
+    - focused: true
+  - name: stepping with the arrow keys (Down)
+    check: C6
+    key: Down
+    expect:
+    - changed: true
+    note: 'did not pass when drafted: nothing on screen changed'
+  - name: stepping with the arrow keys (Up)
+    check: C6
+    key: Up
+    expect:
+    - changed: true
+    note: 'did not pass when drafted: nothing on screen changed'
+  - name: the story still fits at the narrowest supported width
+    check: C7
+    width: 360
+    expect:
+    - alive: true
+    shot: narrow

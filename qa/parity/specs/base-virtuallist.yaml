@@ -1,0 +1,26 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Parity script: base virtuallist. The reference has no counterpart, so it is
+# played on our side alone, for its shots, motion, focus and breakpoints.
+# Drafted by scaffold.py --ours-only from our accessibility tree; review before relying on it.
+component: base-virtuallist
+reference: null
+steps:
+  - {name: 'point at Dataset: Standard', do: hover, ours: {name: 'Dataset: Standard'}}
+  - {name: 'point at Axis: Both', do: hover, ours: {name: 'Axis: Both'}}
+  - {name: point at Top, do: hover, ours: {name: Top}}
+  - {name: point at Row 50, do: hover, ours: {name: Row 50}}
+  - {name: point at Center 25, do: hover, ours: {name: Center 25}}
+  - {name: point at Bottom, do: hover, ours: {name: Bottom}}
+  - {name: 'press Dataset: Standard', do: click, ours: {name: 'Dataset: Standard'}}
+  - {name: 'press Axis: Both', do: click, ours: {name: 'Axis: Both'}}
+  - {name: press Top, do: click, ours: {name: Top}}
+  - {name: press Row 50, do: click, ours: {name: Row 50}}
+  - {name: press Center 25, do: click, ours: {name: Center 25}}
+  - {name: press Bottom, do: click, ours: {name: Bottom}}
+  - {name: first Tab stop, do: tabstart}
+  - {name: Tab stop 2, do: key, key: Tab}
+  - {name: Tab stop 3, do: key, key: Tab}
+  - {name: Tab stop 4, do: key, key: Tab}
+  - {name: Tab stop 5, do: key, key: Tab}
+  - {name: Tab stop 6, do: key, key: Tab}

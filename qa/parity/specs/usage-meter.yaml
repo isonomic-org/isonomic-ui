@@ -1,0 +1,28 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Parity script: usage meter against the reference.
+# Drafted by scaffold.py --ours-only from our accessibility tree; review before relying on it.
+# Redraft with scaffold.py --all --redraft once the reference harness is served.
+component: usage-meter
+reference: usage-summary
+draft: ours-only
+steps:
+  - {name: point at Show the week before, do: hover, ours: {name: Show the week before}}
+  - {name: point at See plans, do: hover, ours: {name: See plans}}
+  - {name: point at Tokens, do: hover, ours: {name: Tokens}}
+  - {name: point at Cost, do: hover, ours: {name: Cost}}
+  - {name: press Show the week before, do: click, ours: {name: Show the week before}}
+  - {name: press See plans, do: click, ours: {name: See plans}}
+  - {name: press Tokens, do: click, ours: {name: Tokens}}
+  - {name: press Cost, do: click, ours: {name: Cost}}
+  - {name: first Tab stop, do: tabstart}
+  - {name: Tab stop 2, do: key, key: Tab}
+  - {name: Tab stop 3, do: key, key: Tab}
+  - {name: Tab stop 4, do: key, key: Tab}
+  - {name: Tab stop 5, do: key, key: Tab}
+  - {name: Tab stop 6, do: key, key: Tab}
+  - {name: Down moves, do: key, key: Down}
+  - {name: Down again, do: key, key: Down}
+  - {name: Up moves back, do: key, key: Up}
+  - {name: Enter picks, do: key, key: Return}
+  - {name: Escape, do: key, key: Escape}

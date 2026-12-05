@@ -1,0 +1,36 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Parity script: base tree. The reference has no counterpart, so it is
+# played on our side alone, for its shots, motion, focus and breakpoints.
+# Drafted by scaffold.py --ours-only from our accessibility tree; review before relying on it.
+component: base-tree
+reference: null
+steps:
+  - {name: point at Select Item, do: hover, ours: {name: Select Item}}
+  - {name: point at ci, do: hover, ours: {name: ci}}
+  - {name: point at gallery, do: hover, ours: {name: gallery}}
+  - {name: point at parity, do: hover, ours: {name: parity}}
+  - {name: point at report, do: hover, ours: {name: report}}
+  - {name: point at review, do: hover, ours: {name: review}}
+  - {name: point at runner, do: hover, ours: {name: runner}}
+  - {name: point at scripts, do: hover, ours: {name: scripts}}
+  - {name: point at .gitignore, do: hover, ours: {name: .gitignore}}
+  - {name: point at Cargo.lock, do: hover, ours: {name: Cargo.lock}}
+  - {name: point at Cargo.toml, do: hover, ours: {name: Cargo.toml}}
+  - {name: point at README.md, do: hover, ours: {name: README.md}}
+  - {name: press Select Item, do: click, ours: {name: Select Item}}
+  - {name: press ci, do: click, ours: {name: ci}}
+  - {name: press gallery, do: click, ours: {name: gallery}}
+  - {name: press parity, do: click, ours: {name: parity}}
+  - {name: press report, do: click, ours: {name: report}}
+  - {name: press review, do: click, ours: {name: review}}
+  - {name: press runner, do: click, ours: {name: runner}}
+  - {name: press scripts, do: click, ours: {name: scripts}}
+  - {name: press .gitignore, do: click, ours: {name: .gitignore}}
+  - {name: press Cargo.lock, do: click, ours: {name: Cargo.lock}}
+  - {name: first Tab stop, do: tabstart}
+  - {name: Down moves, do: key, key: Down}
+  - {name: Down again, do: key, key: Down}
+  - {name: Up moves back, do: key, key: Up}
+  - {name: Enter picks, do: key, key: Return}
+  - {name: Escape, do: key, key: Escape}

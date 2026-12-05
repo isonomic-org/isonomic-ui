@@ -1,0 +1,28 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Parity script: empty state panel against the reference.
+# Drafted by scaffold.py --ours-only from our accessibility tree; review before relying on it.
+# Redraft with scaffold.py --all --redraft once the reference harness is served.
+component: empty-state-panel
+reference: empty-state
+draft: ours-only
+steps:
+  - {name: point at Import from a file, do: hover, ours: {name: Import from a file}}
+  - {name: point at New invoice, do: hover, ours: {name: New invoice}}
+  - {name: point at Try again, do: hover, ours: {name: Try again}}
+  - {name: point at Ask for access, do: hover, ours: {contains: Ask for access, index: 0}}
+  - {name: point at Clear filters, do: hover, ours: {name: Clear filters}}
+  - {name: point at Retry, do: hover, ours: {name: Retry}}
+  - {name: press Import from a file, do: click, ours: {name: Import from a file}}
+  - {name: press New invoice, do: click, ours: {name: New invoice}}
+  - {name: press Try again, do: click, ours: {name: Try again}}
+  - {name: press Ask for access, do: click, ours: {contains: Ask for access, index: 0}}
+  # changes data, check the order before enabling: - {name: press Clear filters, do: click, ours: {name: Clear filters}}
+  - {name: press Retry, do: click, ours: {name: Retry}}
+  - {name: first Tab stop, do: tabstart}
+  - {name: Tab stop 2, do: key, key: Tab}
+  - {name: Tab stop 3, do: key, key: Tab}
+  - {name: Tab stop 4, do: key, key: Tab}
+  - {name: Tab stop 5, do: key, key: Tab}
+  - {name: Tab stop 6, do: key, key: Tab}
+  - {name: Tab stop 7, do: key, key: Tab}

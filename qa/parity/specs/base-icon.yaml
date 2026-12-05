@@ -1,0 +1,23 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Parity script: base icon. The reference has no counterpart, so it is
+# played on our side alone, for its shots, motion, focus and breakpoints.
+# Drafted by scaffold.py --ours-only from our accessibility tree; review before relying on it.
+component: base-icon
+reference: null
+steps:
+  - {name: point at Search, do: hover, ours: {name: Search}}
+  - {name: point at Searching, do: hover, ours: {name: Searching}}
+  - {name: point at Actions, do: hover, ours: {name: Actions}}
+  - {name: point at 10, do: hover, ours: {name: '10'}}
+  - {name: press Search, do: click, ours: {name: Search}}
+  - {name: press Searching, do: click, ours: {name: Searching}}
+  - {name: press Actions, do: click, ours: {name: Actions}}
+  - {name: press 10, do: click, ours: {name: '10'}}
+  - {name: first Tab stop, do: tabstart}
+  - {name: Tab stop 2, do: key, key: Tab}
+  - {name: Tab stop 3, do: key, key: Tab}
+  - {name: Tab stop 4, do: key, key: Tab}
+  - {name: Tab stop 5, do: key, key: Tab}
+  - {name: Tab stop 6, do: key, key: Tab}
+  - {name: Tab stop 7, do: key, key: Tab}

@@ -1,0 +1,71 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Toast queue: drafted by runner/scaffold_script.py from its module docs and the
+# story's live accessibility tree. One step per stated behaviour the story can show.
+# Stated behaviour, from the docs:
+#   - Toast queue: short notices that stack in a corner, leave on their own after a while, wait while the pointer rests on them, and can carry one action su
+#   - The newest notice sits nearest the edge.
+#   - Only a few show at once; the rest wait behind a "+2 more" line and move up as others leave.
+#   - Each notice has a tone, a title, an optional line and an optional action; errors stay until closed.
+#   - The queue reports actions and dismissals.
+#   - A stacked queue folds the older notices behind the newest one, showing only their edges, and opens them out while the pointer is over it.
+#   - While the pointer rests on the queue no notice leaves.
+#   - A notice can be swiped sideways to close it: dragged past a third of its width it goes, short of that it springs back.
+#   - A notice can carry a second, quieter action.
+component: toast-queue
+steps:
+  - name: the story comes to rest after loading
+    check: C8
+    wait: 0.5
+    expect:
+    - alive: true
+    shot: rest
+  - name: pressing Archive an invoice responds
+    check: C4
+    click:
+      name: Archive an invoice
+    expect:
+    - changed: true
+    shot: first-press
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing Export the ledger responds
+    check: C4
+    click:
+      name: Export the ledger
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing Fail a sync responds
+    check: C4
+    click:
+      name: Fail a sync
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing Close notice responds (The newest notice sits nearest the edge)
+    check: C4
+    click:
+      name: Close notice
+      index: 0
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: Tab reaches the first control
+    check: C6
+    tabstart: true
+    expect:
+    - focused: true
+  - name: the story still fits at the narrowest supported width
+    check: C7
+    width: 360
+    expect:
+    - alive: true
+    shot: narrow

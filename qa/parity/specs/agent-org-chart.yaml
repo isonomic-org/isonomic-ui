@@ -1,0 +1,31 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Parity script: agent org chart. The reference has no counterpart, so it is
+# played on our side alone, for its shots, motion, focus and breakpoints.
+# Drafted by scaffold.py --ours-only from our accessibility tree; review before relying on it.
+component: agent-org-chart
+reference: null
+steps:
+  - {name: 'point at Lena Okafor, Head of operations, Leads', do: hover, ours: {contains: 'Lena Okafor, Head of operations, Leads 2 people', index: 0}}
+  - {name: 'point at Noah Brandt, Support lead, Owns 2', do: hover, ours: {contains: 'Noah Brandt, Support lead, Owns 2 agents, Refunds asks: Approve a 240.00 refund? It is over my 200.00 limit.', index: 0}}
+  - {name: 'point at Mara Lindqvist, Engineering lead, Owns', do: hover, ours: {contains: 'Mara Lindqvist, Engineering lead, Owns 3 agents', index: 0}}
+  - {name: 'point at Triage, agent, Fast model, working', do: hover, ours: {contains: 'Triage, agent, Fast model, working, uses Tickets, Email, Search', index: 0}}
+  - {name: 'point at Refunds, agent, Careful model, waiting', do: hover, ours: {contains: 'Refunds, agent, Careful model, waiting, uses Payments, Tickets', index: 0}}
+  - {name: 'point at Code review, agent, Careful model', do: hover, ours: {contains: 'Code review, agent, Careful model, working, uses Code, Terminal', index: 0}}
+  - {name: 'point at Test runner, agent, Fast model, idle', do: hover, ours: {contains: 'Test runner, agent, Fast model, idle, uses Terminal, Tests, Code, Tools', index: 0}}
+  - {name: 'point at Docs writer, agent, Fast model', do: hover, ours: {contains: 'Docs writer, agent, Fast model, working, uses Documents', index: 0}}
+  - {name: 'press Lena Okafor, Head of operations, Leads', do: click, ours: {contains: 'Lena Okafor, Head of operations, Leads 2 people', index: 0}}
+  - {name: 'press Noah Brandt, Support lead, Owns 2', do: click, ours: {contains: 'Noah Brandt, Support lead, Owns 2 agents, Refunds asks: Approve a 240.00 refund? It is over my 200.00 limit.', index: 0}}
+  - {name: 'press Mara Lindqvist, Engineering lead, Owns', do: click, ours: {contains: 'Mara Lindqvist, Engineering lead, Owns 3 agents', index: 0}}
+  - {name: 'press Triage, agent, Fast model, working', do: click, ours: {contains: 'Triage, agent, Fast model, working, uses Tickets, Email, Search', index: 0}}
+  # changes data, check the order before enabling: - {name: 'press Refunds, agent, Careful model, waiting', do: click, ours: {contains: 'Refunds, agent, Careful model, waiting, uses Payments, Tickets', index: 0}}
+  - {name: 'press Code review, agent, Careful model', do: click, ours: {contains: 'Code review, agent, Careful model, working, uses Code, Terminal', index: 0}}
+  - {name: 'press Test runner, agent, Fast model, idle', do: click, ours: {contains: 'Test runner, agent, Fast model, idle, uses Terminal, Tests, Code, Tools', index: 0}}
+  - {name: 'press Docs writer, agent, Fast model', do: click, ours: {contains: 'Docs writer, agent, Fast model, working, uses Documents', index: 0}}
+  - {name: first Tab stop, do: tabstart}
+  - {name: Tab stop 2, do: key, key: Tab}
+  - {name: Down moves, do: key, key: Down}
+  - {name: Down again, do: key, key: Down}
+  - {name: Up moves back, do: key, key: Up}
+  - {name: Enter picks, do: key, key: Return}
+  - {name: Escape, do: key, key: Escape}

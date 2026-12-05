@@ -66,6 +66,9 @@ KEYS = [
 ]
 
 
+KEY_NAMES = {"Down": "Down", "Up": "Up", "Right": "Right", "Left": "Left"}
+
+
 def docs(slug: str) -> list[str]:
     """The component's stated behaviour: the sentences of its module docs."""
     path = Q.component_file(slug)
@@ -103,8 +106,11 @@ def key_steps(sentences: list[str]) -> list[tuple[str, str]]:
                     for k in keys:
                         if k not in seen:
                             seen.add(k)
-                            name = clause.strip().rstrip(".").strip()
-                            out.append((k, (name[:1].lower() + name[1:])[:90] or f"{k} responds"))
+                            name = re.sub(r"^(and|or|then)\s+", "", clause.strip().rstrip(".").strip(), flags=re.I)
+                            name = (name[:1].lower() + name[1:])[:90] or "responds"
+                            if len(keys) > 1:
+                                name += f" ({KEY_NAMES.get(k, k)})"
+                            out.append((k, name))
                     break
     return out[:MAX_KEYS]
 

@@ -1,0 +1,52 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Status badge: drafted by runner/scaffold_script.py from its module docs and the
+# story's live accessibility tree. One step per stated behaviour the story can show.
+# Stated behaviour, from the docs:
+#   - Status badge: a labelled pill in a tone, with an optional live dot, a capped count and a remove button.
+#   - The kit's badge marks a count or dot on something else; this one stands on its own as a word: "Running", "Needs review", "Paid".
+#   - A live dot pulses while something is in progress.
+#   - A count is capped ("99+"), and a removable badge has a named close button, for filters and tags.
+#   - Each of the five tones (neutral, info, success, warning, danger) can lead with a still dot or an icon: its own icon from [tone_icon], or any other.
+component: status-badge
+steps:
+  - name: the story comes to rest after loading
+    check: C8
+    wait: 0.5
+    expect:
+    - alive: true
+    shot: rest
+  - name: 'pressing Remove Overdue responds (Status badge: a labelled pill in a tone, with an optional live dot, a capped cou)'
+    check: C4
+    click:
+      name: Remove Overdue
+    expect:
+    - changed: true
+    shot: first-press
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: 'pressing Remove Over $1,000 responds (Status badge: a labelled pill in a tone, with an optional live dot, a capped cou)'
+    check: C4
+    click:
+      name: Remove Over $1,000
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: 'pressing Remove Northwind Dental responds (Status badge: a labelled pill in a tone, with an optional live dot, a capped cou)'
+    check: C4
+    click:
+      name: Remove Northwind Dental
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: the story still fits at the narrowest supported width
+    check: C7
+    width: 360
+    expect:
+    - alive: true
+    shot: narrow

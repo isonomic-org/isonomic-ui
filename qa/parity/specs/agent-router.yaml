@@ -1,0 +1,24 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Parity script: agent router. The reference has no counterpart, so it is
+# played on our side alone, for its shots, motion, focus and breakpoints.
+# Drafted by scaffold.py --ours-only from our accessibility tree; review before relying on it.
+component: agent-router
+reference: null
+steps:
+  - {name: point at Data request under the privacy law, do: hover, ours: {contains: 'Data request under the privacy law, from Hana: Routing', index: 0}}
+  - {name: 'point at Billing, 1 in queue', do: hover, ours: {contains: 'Billing, 1 in queue', index: 0}}
+  - {name: 'point at Charged twice in March, from', do: hover, ours: {contains: 'Charged twice in March, from devi@lantern.dev: Routed, to Billing, 94% sure', index: 0}}
+  - {name: 'point at Tech support, 1 in queue', do: hover, ours: {contains: 'Tech support, 1 in queue', index: 0}}
+  - {name: 'point at Site down after DNS change, from Marco', do: hover, ours: {contains: 'Site down after DNS change, from Marco: Routed, to Tech support, 91% sure', index: 0}}
+  - {name: 'point at Sales, 1 in queue', do: hover, ours: {contains: 'Sales, 1 in queue', index: 0}}
+  - {name: 'point at Quote for 40 servers, from Okafor &', do: hover, ours: {contains: 'Quote for 40 servers, from Okafor & Daughters: Routed, to Sales, 86% sure', index: 0}}
+  - {name: press Data request under the privacy law, do: click, ours: {contains: 'Data request under the privacy law, from Hana: Routing', index: 0}}
+  - {name: 'press Billing, 1 in queue', do: click, ours: {contains: 'Billing, 1 in queue', index: 0}}
+  - {name: 'press Charged twice in March, from', do: click, ours: {contains: 'Charged twice in March, from devi@lantern.dev: Routed, to Billing, 94% sure', index: 0}}
+  - {name: 'press Tech support, 1 in queue', do: click, ours: {contains: 'Tech support, 1 in queue', index: 0}}
+  - {name: 'press Site down after DNS change, from Marco', do: click, ours: {contains: 'Site down after DNS change, from Marco: Routed, to Tech support, 91% sure', index: 0}}
+  - {name: 'press Sales, 1 in queue', do: click, ours: {contains: 'Sales, 1 in queue', index: 0}}
+  - {name: 'press Quote for 40 servers, from Okafor &', do: click, ours: {contains: 'Quote for 40 servers, from Okafor & Daughters: Routed, to Sales, 86% sure', index: 0}}
+  - {name: first Tab stop, do: tabstart}
+  - {name: Tab stop 2, do: key, key: Tab}

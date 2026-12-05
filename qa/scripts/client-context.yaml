@@ -1,0 +1,121 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Client context: drafted by runner/scaffold_script.py from its module docs and the
+# story's live accessibility tree. One step per stated behaviour the story can show.
+# Stated behaviour, from the docs:
+#   - Client context: one client's workspace, with live numbers and the shared context a team keeps for them.
+#   - The head names the client with its mark and legal line, says when the numbers last synced (pressing it syncs again) and offers a client switch.
+#   - Four figure cards follow, each with a small trend line; pressing one picks it and dims the rest.
+#   - Under them a card holds four tabs: - Context: a search, a kind filter, a composer for goals, requests and decisions (@ names a report, written as @[Re
+#   - The component owns no data: it shows what it is given, keeps the timeline it is handed, and tells its owner what was added, removed or switched.
+component: client-context
+steps:
+  - name: the story comes to rest after loading
+    check: C8
+    wait: 0.5
+    expect:
+    - alive: true
+    shot: rest
+  - name: pressing Synced 4 min ago, sync now responds (The head names the client with its mark and legal line, says when the numbers la)
+    check: C4
+    click:
+      name: Synced 4 min ago, sync now
+      index: 0
+    expect:
+    - changed: true
+    shot: first-press
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing Revenue, $1.84M, +7.6% against last month responds (The head names the client with its mark and legal line, says when the numbers la)
+    check: C4
+    click:
+      name: Revenue, $1.84M, +7.6% against last month
+      index: 0
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing Fuel spend, $412k, −5.9% against last month responds (The head names the client with its mark and legal line, says when the numbers la)
+    check: C4
+    click:
+      name: Fuel spend, $412k, −5.9% against last month
+      index: 0
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing Cash on hand, $2.3M, +0.0% against last month responds (The head names the client with its mark and legal line, says when the numbers la)
+    check: C4
+    click:
+      name: Cash on hand, $2.3M, +0.0% against last month
+      index: 0
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: pressing Late invoices, $96k, +35.2% against last month responds (The head names the client with its mark and legal line, says when the numbers la)
+    check: C4
+    click:
+      name: Late invoices, $96k, +35.2% against last month
+      index: 0
+    expect:
+    - changed: true
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: 'pressing Context responds (Client context: one client''s workspace, with live numbers and the shared context)'
+    check: C4
+    click:
+      name: Context
+      index: 0
+    expect:
+    - changed: true
+    note: 'did not pass when drafted: nothing on screen changed'
+  - name: Escape closes anything the press opened
+    check: C4
+    key: Escape
+  - name: click into Search
+    check: C4
+    click:
+      name: Search
+      index: 0
+  - name: typing into Search shows the text
+    check: C4
+    type: Quarterly
+    expect:
+    - changed: true
+  - name: select and remove what was typed in Search
+    check: C4
+    key:
+    - ctrl+a
+    - BackSpace
+  - name: click into New context
+    check: C4
+    click:
+      name: New context
+      index: 0
+  - name: typing into New context shows the text
+    check: C4
+    type: Quarterly
+    expect:
+    - changed: true
+  - name: select and remove what was typed in New context
+    check: C4
+    key:
+    - ctrl+a
+    - BackSpace
+  - name: Tab reaches the first control
+    check: C6
+    tabstart: true
+    expect:
+    - focused: true
+  - name: the story still fits at the narrowest supported width
+    check: C7
+    width: 360
+    expect:
+    - alive: true
+    shot: narrow
