@@ -113,6 +113,7 @@ def row(slug: str, refs: dict, parity: Path | None, qa: Path | None) -> dict:
             "fails": sum(1 for v in statuses.values() if v == "fail"),
             "warns": sum(1 for v in statuses.values() if v == "warn"),
             "steps_failed": sum(1 for s in (res or {}).get("steps", []) if not s.get("pass")),
+            "missing": {k: c5.get(k) or [] for k in ("no_cursor", "no_hover", "no_pressed")},
             "notes": {c: (checks.get(c) or {}).get("note", "") for c in ("C5", "C7") if checks.get(c)}}
 
 
@@ -171,6 +172,19 @@ def render(rows: list[dict], note: str) -> str:
         gaps = f"{g['no_cursor']} / {g['no_hover']} / {g['no_pressed']}" if g else "-"
         lines.append(f"| {i} | {r['slug']} | {r['reference'] or '-'} | {r['spec_steps']} | {r['script_steps']} | "
                      f"{score} | {qa} | {r['steps_failed'] if r['qa'] else '-'} | {gaps} |")
+    lacking = [r for r in sorted(rows, key=worst_first) if r["qa"] and any(r["missing"].values())]
+    if lacking:
+        lines += ["", "## Controls missing a cursor, hover or pressed state", "",
+                  "From C5: every interactive element needs a pointer cursor and a visible hover and pressed",
+                  "state. Up to six controls are named per gap.", "",
+                  "| Component | Arrow cursor | No hover state | No pressed state |", "| --- | --- | --- | --- |"]
+        for r in lacking:
+            cells = []
+            for k in ("no_cursor", "no_hover", "no_pressed"):
+                names = list(dict.fromkeys(r["missing"][k]))
+                cell = ", ".join(n.replace("|", "/") for n in names[:6])
+                cells.append(cell + (f" and {len(names) - 6} more" if len(names) > 6 else "") or "-")
+            lines.append(f"| {r['slug']} | " + " | ".join(cells) + " |")
     return "\n".join(lines) + "\n"
 
 

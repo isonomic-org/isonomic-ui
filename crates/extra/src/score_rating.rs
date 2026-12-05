@@ -12,7 +12,7 @@ use std::rc::Rc;
 
 use isonomic_ui::component::TextRole as _;
 use isonomic_ui::component::{
-    ActiveTheme as _, Icon, IconName, Sizable as _, StyledExt as _, h_flex,
+    ActiveTheme as _, Icon, IconName, Sizable as _, StyledExt as _, h_flex, press_fills,
 };
 use isonomic_ui::{
     App, ElementId, InteractiveElement as _, IntoElement, KeyDownEvent, ParentElement as _,
@@ -182,6 +182,8 @@ impl RenderOnce for ScoreRating {
         let score = snap_score(self.score, self.max, self.half_steps);
         let size = if self.large { px(24.) } else { px(16.) };
         let interactive = self.on_change.is_some();
+        // A wash over the star under the pointer, darker while it is held.
+        let (hover_wash, held_wash) = press_fills(theme.transparent, cx);
 
         let stars = (0..usize::from(self.max)).map(|ix| {
             let fill = star_fill(score, ix);
@@ -204,7 +206,9 @@ impl RenderOnce for ScoreRating {
                     .when(left, |this| this.left_0())
                     .when(!left, |this| this.right_0())
                     .cursor_pointer()
-                    .hover(|this| this.opacity(0.85))
+                    .rounded(px(3.))
+                    .hover(move |this| this.bg(hover_wash))
+                    .active(move |this| this.bg(held_wash))
                     .role(Role::RadioButton)
                     .aria_label(format!("Rate {}", spoken_score(value, self.max)))
                     .on_click(move |_, window, cx| {

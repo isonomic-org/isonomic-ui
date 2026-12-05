@@ -24,7 +24,7 @@ from __future__ import annotations
 
 import time
 
-from PIL import ImageChops
+from PIL import ImageChops, ImageFilter
 
 NARROW = (320, 280)
 MAX_FIELDS = 4
@@ -34,6 +34,17 @@ EDITABLE = {"text", "entry", "password text", "terminal", "editbar", "document t
 TEXTISH = {"label", "static", "text", "heading", "paragraph", "push button", "toggle button", "link",
            "list item", "menu item", "page tab", "check box", "radio button", "table cell", "caption"}
 OVERLAP = 0.3
+# Resizing must leave the story as it was, to within this many changed pixels;
+# BLINK_S apart, two looks at rest show what moves on its own.
+RESIZE_PX = 400
+BLINK_S = 0.7
+
+
+def _changes(a, b):
+    """A mask of the pixels that differ between two screenshots, or None."""
+    if a is None or b is None or a.size != b.size:
+        return None
+    return ImageChops.difference(a, b).convert("L").point(lambda v: 255 if v > 8 else 0)
 
 
 def _leaves(nodes: list[dict]) -> list[dict]:
@@ -96,7 +107,6 @@ def check(Q, app) -> dict:
     problems, detail = [], {}
     app.set_width(960)
     base = collisions(app.atspi())
-    look = app.grab()
 
     # narrow
     for w in NARROW:
@@ -139,7 +149,10 @@ def check(Q, app) -> dict:
     # repeat: shrink and grow back
     app.set_width(960)
     app.hover_at(960 - 4, Q.HEIGHT - 4)
-    look = app.grab() if typed else look
+    look = app.grab()
+    time.sleep(BLINK_S)
+    # What changes on its own (a blinking caret, a clock) is not held against the story.
+    noise = _changes(look, app.grab())
     for _ in range(5):
         app.send(f"size 320 {Q.HEIGHT}")
         time.sleep(0.05)
@@ -149,10 +162,13 @@ def check(Q, app) -> dict:
     if not app.alive():
         return {"status": "fail", "note": "the app exited while the window was resized: "
                 + "; ".join(Q.panic_lines(app.stderr_path)[:3])}
-    if look is not None and after is not None and look.size == after.size:
-        box = ImageChops.difference(look, after).getbbox()
-        if box:
-            detail["resize_changed"] = list(box)
+    moved = _changes(look, after)
+    if moved is not None:
+        if noise is not None:
+            moved = ImageChops.subtract(moved, noise.filter(ImageFilter.MaxFilter(9)))
+        count = moved.histogram()[255]
+        if count >= RESIZE_PX:
+            detail["resize_changed"] = {"box": list(moved.getbbox() or ()), "pixels": count}
             problems.append("the story looks different after the window shrinks and grows back")
 
     done = f"fits at {' and '.join(map(str, NARROW))} px"

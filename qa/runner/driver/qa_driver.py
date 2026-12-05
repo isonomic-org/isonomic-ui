@@ -1101,6 +1101,29 @@ def play_script(app: App, script: dict, result: dict, out: Path, only_step: int 
         result["checks"][c] = {**(prev or {}), "status": status, "note": note}
 
 
+AUTOMATIC = {"C5": lambda: pointer_states.check, "C7": lambda: stress.check}
+
+
+def rerun_checks(slug: str, out_root: Path, checks: list[str]) -> dict:
+    """Run some automatic checks again, each in a fresh window, and merge them
+    into the story's results.json. C5 loses its scripted part, which only a
+    full run plays."""
+    out = out_root / slug
+    path = out / "results.json"
+    result = json.loads(path.read_text()) if path.exists() else {"slug": slug, "checks": {}, "steps": []}
+    out.mkdir(parents=True, exist_ok=True)
+    me = sys.modules[__name__]
+    for c in checks:
+        if c not in AUTOMATIC:
+            raise ValueError(f"{c} cannot be rerun on its own (only {', '.join(AUTOMATIC)})")
+        app = App(slug, "light", 960, out)
+        try:
+            result["checks"][c] = AUTOMATIC[c]()(me, app)
+        finally:
+            app.close()
+    return finish(result, out)
+
+
 def a11y_summary(tree: list[dict], atspi: list[dict]) -> dict:
     actionable = [n for n in tree if set(n.get("on_action") or []) - {"Focus"}]
     unnamed = [n for n in actionable if not n.get("label") and not content_name(tree, n)]
@@ -1128,6 +1151,8 @@ def main():
     r.add_argument("--out", default=str(QA / "out"))
     r.add_argument("--themes", default=",".join(THEMES))
     r.add_argument("--widths", default=",".join(map(str, WIDTHS)))
+    r.add_argument("--only", help="rerun only these automatic checks (C5,C7) and merge them into the "
+                   "story's existing results.json")
     sub.add_parser("list")
     args = ap.parse_args()
 
@@ -1150,7 +1175,11 @@ def main():
         log(f"== {slug}")
         t0 = time.time()
         try:
-            res = run_component(slug, out, args.step, args.themes.split(","), [int(w) for w in args.widths.split(",")])
+            if args.only:
+                res = rerun_checks(slug, out, args.only.split(","))
+            else:
+                res = run_component(slug, out, args.step, args.themes.split(","),
+                                    [int(w) for w in args.widths.split(",")])
         except Exception as err:  # noqa: BLE001 (one broken story must not stop the rest)
             log(f"   driver error: {type(err).__name__}: {err}")
             res = {"checks": {"driver": {"status": "fail", "detail": f"{type(err).__name__}: {err}"}}}
