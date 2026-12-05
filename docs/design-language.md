@@ -192,8 +192,10 @@ Stacking order, top first: modal, overlays, toasts, page.
 - `crates/ui/tests/cursor_rule.rs` checks the sources. A press handler on a
   plain element in a function with no cursor fails it, and so does a pointing
   hand with no hover or press state. Exceptions on purpose, such as a press that
-  only stops propagation, are listed with a count in
-  `crates/ui/tests/cursor_rule_baseline.txt`. That count only goes down.
+  only stops propagation, are listed with a count and the reason in
+  `crates/ui/tests/cursor_rule_baseline.txt`; an entry with no reason fails.
+  Entries marked `open:` are known gaps waiting on a design call. That count
+  only goes down.
 
 ## States
 

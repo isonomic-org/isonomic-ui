@@ -1,0 +1,18 @@
+# Table: the static table pieces (head, body, footer cells). Nothing in it can
+# be pressed, so it sets no cursor and shows no hover or press state. The
+# cells are found through the accessibility tree: a step that finds nothing
+# means the table's pieces carry no table, row or cell role.
+component: base-table
+steps:
+  - name: a body cell keeps the arrow
+    check: C12
+    hover: {contains: "INV001"}
+    expect: [{cursor: arrow}]
+  - name: a header cell keeps the arrow
+    check: C12
+    hover: {contains: "Invoice"}
+    expect: [{cursor: arrow}]
+  - name: a status tag inside a cell keeps the arrow
+    check: C12
+    hover: {contains: "Paid"}
+    expect: [{cursor: arrow}]

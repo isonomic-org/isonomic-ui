@@ -1,0 +1,328 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+"""C12 Interaction states: hover, pressed, cursor, focus, disabled and keyboard
+for every interactive part of a story, on every platform the driver runs on.
+
+qa_driver.py calls `run` for every story after C6, in a fresh window at 960 px
+in the light theme. Nothing here needs a script: the parts come from the
+accessibility tree, so a new story is covered the day it lands.
+
+For each part on screen (buttons, links, checkboxes, switches, radios, tabs,
+menu items, fields, sliders, and the rows, cells and headers of tables and
+data grids, a few of each kind), it
+
+- reads the cursor over the part (cursor_probe.py) against the cursor over an
+  empty spot, which is the arrow;
+- hovers it and compares the part's pixels with its rest look;
+- presses it without releasing, compares again, then leaves before letting go
+  so the press never becomes a click;
+- for a part the platform reports as disabled, expects none of that: no hover,
+  no press, the arrow, and no Tab stop.
+
+Then it walks the Tab stops and activates each one from the keyboard (Enter,
+Space, typing or an arrow, by role) and expects the screen to answer.
+
+The verdicts follow docs/design-language.md (Cursor, Focus, States). They are
+warnings, like C2, C3, C6 and C9: each is a lead to confirm on the saved strip
+before a defect is filed. Results go to results.json under "interaction".
+"""
+from __future__ import annotations
+
+import os
+from pathlib import Path
+
+FACETS = ("hover", "pressed", "cursor", "focus", "disabled", "keyboard")
+ACTION = {"push button", "button", "toggle button", "link", "menu item", "menuitem", "page tab", "tab",
+          "summary", "split button", "menu button", "disclosure triangle"}
+CHOICE = {"check box", "checkbox", "radio button", "radio", "switch", "check menu item", "radio menu item",
+          "option", "list item", "listitem", "tree item", "treeitem"}
+TEXT = {"entry", "text", "textbox", "password text", "searchbox", "textarea", "input", "editbar",
+        "text input", "multiline text input"}
+INPUT = {"combo box", "combobox", "slider", "spin button", "spinbutton", "scroll bar", "color chooser",
+         "date editor", "dial"}
+# The pieces of tables and data grids: one sampled per kind is enough to cover the piece.
+GRID = {"table cell", "cell", "grid cell", "column header", "row header", "table column header",
+        "table row header", "table row", "row"}
+MAX_PARTS = int(os.environ.get("QA_INTERACTION_PARTS", "24"))
+PER_ROLE = {"grid": 3, "choice": 6, "action": 12, "text": 4, "input": 4}
+MAX_KEYS = int(os.environ.get("QA_INTERACTION_KEYS", "12"))
+# A part "changed" when more than this share of its pixels moved by more than NOTICEABLE (0-255).
+NOTICEABLE = 6
+CHANGED_FRAC = 0.01
+ORDER = {"n/a": 0, "info": 1, "pass": 2, "warn": 3, "fail": 4}
+
+
+def kind_of(role: str) -> str | None:
+    r = (role or "").lower()
+    for name, roles in (("action", ACTION), ("choice", CHOICE), ("text", TEXT), ("input", INPUT), ("grid", GRID)):
+        if r in roles:
+            return name
+    return None
+
+
+def disabled(n: dict) -> bool:
+    states = n.get("states") or []
+    return bool(states) and "enabled" not in states and "sensitive" not in states
+
+
+def pick_parts(nodes: list[dict], width: int, height: int) -> list[dict]:
+    """Interactive parts inside the window, a few of each role, top to bottom."""
+    seen, per, out = set(), {}, []
+    for n in sorted(nodes, key=lambda n: (n.get("y", 0), n.get("x", 0))):
+        k = kind_of(n.get("role", ""))
+        if k is None:
+            continue
+        x, y, w, h = n.get("x", 0), n.get("y", 0), n.get("w", 0), n.get("h", 0)
+        if w < 4 or h < 4 or x < 0 or y < 0 or x + w > width + 1 or y + h > height:
+            continue
+        box = (x, y, w, h)
+        if box in seen:
+            continue
+        role = (k, n.get("role"), disabled(n))
+        if per.get(role, 0) >= PER_ROLE.get(k, 4):
+            continue
+        seen.add(box)
+        per[role] = per.get(role, 0) + 1
+        out.append({**n, "kind": k, "disabled": disabled(n)})
+    return out[:MAX_PARTS]
+
+
+def crop(img, p: dict, scale: float, pad: int = 2):
+    if img is None:
+        return None
+    x0, y0 = max(int(p["x"]) - pad, 0), max(int(p["y"]) - pad, 0)
+    x1, y1 = min(int(p["x"] + p["w"]) + pad, img.width), min(int(p["y"] + p["h"]) + pad, img.height)
+    return img.crop((x0, y0, x1, y1)) if x1 > x0 and y1 > y0 else None
+
+
+def moved(a, b) -> float:
+    """Share of pixels that differ noticeably between two crops of the same box."""
+    from PIL import ImageChops
+    if a is None or b is None or a.size != b.size:
+        return 0.0
+    d = ImageChops.difference(a, b).convert("L").point(lambda v: 255 if v > NOTICEABLE else 0)
+    return d.histogram()[255] / max(1, a.width * a.height)
+
+
+def screen_changed(a, b) -> bool:
+    from PIL import ImageChops
+    return a is not None and b is not None and ImageChops.difference(a, b).getbbox() is not None
+
+
+def centre(p: dict, scale: float) -> tuple[int, int]:
+    return round((p["x"] + p["w"] / 2) / scale), round((p["y"] + p["h"] / 2) / scale)
+
+
+def cursor_is(cur: str, rest: str, want: str) -> str:
+    """pass, warn or info for a cursor reading.
+
+    Readings the probe cannot name ("other:...") are judged against the cursor
+    over an empty spot: the same fingerprint is the arrow, a different one is
+    "not the arrow", which passes for any `want` but the arrow.
+    """
+    if cur == "unknown" or rest == "unknown" and cur.startswith("other:"):
+        return "info"
+    shown = "arrow" if cur == rest else cur
+    if shown.startswith("other:"):
+        return "warn" if want == "arrow" else "pass"
+    return "pass" if shown == want or want == "not_arrow" and shown != "arrow" else "warn"
+
+
+def judge_part(p: dict, cur: str, rest_cursor: str, hover: float, press: float, press_from_hover: float) -> dict:
+    """Facet verdicts for one part: {"hover": (status, note), ...}.
+
+    `hover` and `press` are how far the part moved from its rest look,
+    `press_from_hover` how far the press moved it from the hover look.
+    """
+    k, name = p["kind"], (p.get("name") or p.get("role") or "")[:40]
+    v: dict[str, tuple[str, str]] = {}
+    hovered, pressed = hover > CHANGED_FRAC, press > CHANGED_FRAC
+    shown = "arrow" if cur == rest_cursor else cur
+    if p["disabled"]:
+        bad = [s for s, b in (("answers the hover", hovered), ("answers a press", pressed)) if b]
+        c = cursor_is(cur, rest_cursor, "arrow")
+        if c == "warn":
+            bad.append(f"shows {shown}, not the arrow")
+        v["disabled"] = ("warn" if bad else "pass", f"disabled {name!r} " + ", ".join(bad) if bad else "")
+        return v
+    want = {"action": "pointing_hand", "choice": "pointing_hand", "text": "ibeam", "input": "not_arrow"}.get(k)
+    if want:
+        c = cursor_is(cur, rest_cursor, want)
+        v["cursor"] = (c, f"{name!r} shows {shown}, not {want.replace('_', ' ')}" if c == "warn" else "")
+    else:
+        v["cursor"] = ("info", "")
+    if k in ("action", "choice", "text"):
+        v["hover"] = ("pass", "") if hovered else ("warn", f"no hover state on {name!r}")
+        distinct = press_from_hover > CHANGED_FRAC if hovered else pressed
+        v["pressed"] = ("pass", "") if distinct else ("warn", f"no pressed state on {name!r}")
+        if not hovered and not pressed and shown == "arrow" and k != "text":
+            v["disabled"] = ("warn", f"{name!r} looks disabled (no hover, no press, the arrow) "
+                                     "but is not reported disabled")
+    else:
+        selectable = bool(p.get("actions")) or "selectable" in (p.get("states") or [])
+        if k == "grid" and selectable and not hovered:
+            v["hover"] = ("warn", f"selectable {p.get('role')} {name!r} has no hover state")
+        else:
+            v["hover"] = ("pass" if hovered else "info", "")
+        v["pressed"] = ("pass" if pressed else "info", "")
+    return v
+
+
+ACTIVATE = (("checkbox", "space"), ("check box", "space"), ("switch", "space"), ("radio", "space"),
+            ("toggle", "space"), ("slider", "Right"), ("spin", "Up"), ("textinput", "type"),
+            ("text input", "type"), ("textbox", "type"), ("entry", "type"), ("searchbox", "type"),
+            ("combobox", "Down"), ("combo box", "Down"), ("button", "Return"), ("link", "Return"),
+            ("menuitem", "Return"), ("menu item", "Return"), ("tab", "Return"), ("treeitem", "Return"),
+            ("tree item", "Return"), ("listitem", "Return"), ("list item", "Return"), ("option", "Return"),
+            ("row", "Return"), ("cell", "Return"), ("header", "Return"))
+
+
+def activation_key(role: str) -> str | None:
+    r = (role or "").lower()
+    return next((k for name, k in ACTIVATE if name in r), None)
+
+
+def worst(*s: str) -> str:
+    return max(s, key=lambda v: ORDER.get(v, 0)) if s else "n/a"
+
+
+def keyboard(app, focused, stops: int) -> list[dict]:
+    """Activate each Tab stop from the keyboard, from a fresh walk each time."""
+    rows = []
+    for i in range(min(stops, MAX_KEYS)):
+        app.key("Escape")
+        app.send("blur")
+        app.send("tabstart")
+        for _ in range(i):
+            app.key("Tab", settle=False)
+        app.settle()
+        f = focused(app)
+        if not f:
+            continue
+        key = activation_key(f.get("role", ""))
+        name = (f.get("label") or f.get("element_id") or f.get("role") or "")[:40]
+        if key is None:
+            rows.append({"n": i + 1, "name": name, "role": f.get("role"), "status": "info", "note": "no activation key"})
+            continue
+        before = app.grab()
+        if key == "type":
+            app.type("a")
+        else:
+            app.key(key)
+        after = app.grab()
+        ok = screen_changed(before, after)
+        what = "typing" if key == "type" else key
+        rows.append({"n": i + 1, "name": name, "role": f.get("role"), "key": what, "status": "pass" if ok else "warn",
+                     "note": "" if ok else f"{what} on {name!r} changes nothing on screen"})
+        if key == "type":
+            app.key("BackSpace")
+        if not app.alive():
+            break
+    return rows
+
+
+def save_strip(crops: list, dest: Path) -> str | None:
+    from PIL import Image
+    crops = [c for c in crops if c is not None]
+    if not crops:
+        return None
+    w, h = sum(c.width for c in crops) + 4 * len(crops), max(c.height for c in crops)
+    sheet = Image.new("RGB", (w, h), (255, 0, 255))
+    x = 0
+    for c in crops:
+        sheet.paste(c, (x, 0))
+        x += c.width + 4
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    sheet.save(dest)
+    return dest.name
+
+
+def run(open_app, focused, kb: dict, out: Path, width: int, height: int) -> dict:
+    """C12 for one story. `open_app()` opens a fresh window; `kb` is C6's walk."""
+    holder = {"app": open_app()}
+    try:
+        return _run(holder, open_app, focused, kb, out, width, height)
+    finally:
+        holder["app"].close()
+
+
+def _run(holder, open_app, focused, kb, out, width, height):
+    app = holder["app"]
+    scale = getattr(app, "scale", 1.0) or 1.0
+    park = (width - 4, height - 4)
+    rest_cursor = app.cursor_at(*park)
+    parts = pick_parts(app.atspi(), round(width * scale), round(height * scale))
+    baseline = app.grab()
+    rows, restarts = [], 0
+    for i, p in enumerate(parts):
+        x, y = centre(p, scale)
+        rest = crop(app.grab(), p, scale)
+        cur = app.cursor_at(x, y)
+        hover = crop(app.grab(), p, scale)
+        app.send(f"down {x} {y}")
+        app.settle()
+        press = crop(app.grab(), p, scale)
+        app.send(f"move {park[0]} {park[1]}")
+        app.send(f"up {park[0]} {park[1]}")
+        app.hover_at(*park)
+        h, pr = moved(rest, hover), moved(rest, press)
+        verdicts = judge_part(p, cur, rest_cursor, h, pr, moved(hover, press))
+        row = {"name": (p.get("name") or "")[:60], "role": p.get("role"), "kind": p["kind"],
+               "disabled": p["disabled"], "cursor": cur, "hover_change": round(h, 3), "press_change": round(pr, 3),
+               "facets": {f: {"status": s, "note": n} for f, (s, n) in verdicts.items()},
+               "strip": save_strip([rest, hover, press], out / "shots" / f"c12-part-{i:02d}.png")}
+        rows.append(row)
+        # A press that opened something or changed a value leaves the story changed: undo it.
+        if screen_changed(baseline, app.grab()):
+            app.key("Escape")
+            app.hover_at(*park)
+            if screen_changed(baseline, app.grab()) and restarts < 6:
+                app.close()
+                app = holder["app"] = open_app()
+                app.hover_at(*park)
+                restarts += 1
+        if not app.alive():
+            break
+    exited = not app.alive()
+    stops = (kb or {}).get("tab_stops", 0) or 0
+    keys = keyboard(app, focused, stops) if stops and not exited else []
+    res = summarise(rows, keys, kb or {}, parts)
+    res["restarts"] = restarts
+    if exited or not app.alive():
+        # Hovering or pressing a part must never bring the story down.
+        res["status"] = "fail"
+        res["note"] = "the story exited during the interaction check (see gallery.log); " + res["note"]
+    return res
+
+
+def summarise(rows: list[dict], keys: list[dict], kb: dict, parts: list[dict]) -> dict:
+    facets: dict[str, dict] = {}
+    for f in ("hover", "pressed", "cursor", "disabled"):
+        items = [(r["facets"][f]["status"], r["facets"][f]["note"]) for r in rows if f in r["facets"]]
+        st = worst(*(s for s, _ in items)) if items else "n/a"
+        warns = [n for s, n in items if s == "warn"]
+        note = "; ".join(warns[:4]) + (f" (+{len(warns) - 4} more)" if len(warns) > 4 else "")
+        if not note:
+            empty = "no disabled parts in this story" if f == "disabled" else "no interactive parts on screen"
+            note = f"{len(items)} part(s) checked" if items else empty
+        facets[f] = {"status": st, "note": note}
+    # Focus: C6's walk, plus no disabled part may take a Tab stop.
+    reached = set(kb.get("reached_labels") or [])
+    in_tab = [r["name"] for r in rows if r["disabled"] and r["name"] and r["name"] in reached]
+    stops = kb.get("tab_stops", 0) or 0
+    fst = "n/a" if not stops else ("warn" if kb.get("no_visible_change") or in_tab else "pass")
+    fnote = "; ".join(x for x in [
+        ("no visible focus on " + ", ".join(map(str, kb["no_visible_change"][:4]))) if kb.get("no_visible_change") else "",
+        ("disabled part(s) take a Tab stop: " + ", ".join(in_tab[:4])) if in_tab else ""] if x)
+    facets["focus"] = {"status": fst, "note": fnote or (f"focus visible on all {stops} stop(s)" if stops else
+                                                        "no tab stops in this story")}
+    kst = worst(*(k["status"] for k in keys)) if keys else "n/a"
+    kwarn = [k["note"] for k in keys if k["status"] == "warn"]
+    facets["keyboard"] = {"status": kst, "note": "; ".join(kwarn[:4]) or (
+        f"{len(keys)} stop(s) answer the keyboard" if keys else "no tab stops to activate")}
+    overall = worst(*(v["status"] for v in facets.values()))
+    status = overall if overall in ("warn", "fail") else ("pass" if overall == "pass" else "info")
+    notes = [f"{f}: {facets[f]['note']}" for f in FACETS if facets[f]["status"] == "warn"]
+    return {"status": status, "facets": facets, "parts": rows, "keyboard": keys, "checked_parts": len(parts),
+            "note": "; ".join(notes) or f"{len(parts)} part(s) and {len(keys)} tab stop(s): every state answers"}

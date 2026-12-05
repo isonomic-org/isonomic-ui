@@ -187,6 +187,9 @@ impl RenderOnce for ImageGrid {
                             .when_some(on_click, |this, on_click| {
                                 this.tab_index(0)
                                     .pressable(true)
+                                    // The image covers any fill, so the tile dims instead.
+                                    .hover(|style| style.opacity(0.9))
+                                    .active(|style| style.opacity(0.8))
                                     .focus_visible(move |style| style.border_2().border_color(ring))
                                     .on_click(move |_, window, cx| on_click(&ix, window, cx))
                             })

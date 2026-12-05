@@ -22,7 +22,7 @@ use isonomic_ui::assets::IconName as AssetIcon;
 use isonomic_ui::base::{MotionReveal, Presence, PressableExt as _, transition};
 use isonomic_ui::component::TextRole as _;
 use isonomic_ui::component::{
-    ActiveTheme as _, Icon, Sizable as _, StyledExt as _, h_flex, look, v_flex,
+    ActiveTheme as _, Icon, PressTintExt as _, Sizable as _, StyledExt as _, h_flex, look, v_flex,
 };
 use isonomic_ui::{
     AnyElement, App, ClickEvent, Context, ElementId, EventEmitter, FocusHandle, Focusable, Hsla,
@@ -810,17 +810,19 @@ impl AgentFleet {
             .opacity(entered)
             .ml(px(-8. * (1. - entered)))
             .when(clickable, |this| {
-                this.pressable(true).on_click(move |_, _, cx| {
-                    let id = id.clone();
-                    _ = entity.update(cx, |this, cx| {
-                        this.popped = if this.popped.as_ref() == Some(&id) {
-                            None
-                        } else {
-                            Some(id)
-                        };
-                        cx.notify();
-                    });
-                })
+                this.pressable(true)
+                    .press_tint_on(cx.theme().background, cx)
+                    .on_click(move |_, _, cx| {
+                        let id = id.clone();
+                        _ = entity.update(cx, |this, cx| {
+                            this.popped = if this.popped.as_ref() == Some(&id) {
+                                None
+                            } else {
+                                Some(id)
+                            };
+                            cx.notify();
+                        });
+                    })
             })
             .child(
                 div()
