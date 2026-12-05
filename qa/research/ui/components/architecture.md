@@ -13,7 +13,7 @@ repository.
 | `features.tsv` | One row per component: interactions, states, keyboard path, motion, edge cases, the cursor audit and the QA plan. |
 | `references.md` | The reference original of each component, by harness name and kind. |
 | `architecture.md` | This page: how the library is built, and how the inventory and the QA fit it. |
-| `../gen_features.py` | Writes `features.tsv` and `references.md` from the sources; `--check` reports drift. |
+| `../gen_features.py`, `../category_overrides.tsv` | Writes `features.tsv` and `references.md` from the sources; `--check` reports drift. |
 | `../ui-parity-harness/` | The public shell of the reference harness that `component-qa.yml` serves. |
 
 ## How the library is layered

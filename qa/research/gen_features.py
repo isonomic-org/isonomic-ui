@@ -11,10 +11,11 @@ interactions, states, keyboard paths and motion, the edge cases to test, the
 cursor, hover and pressed audit, and a QA plan. `--check` fails if the file
 on disk differs from what the sources give, so the inventory cannot drift.
 
-Category notes and edge cases come from the tables below; everything else is
-read from the code: the story's title and description, the component's
-sources in the component, base and extra crates, the QA scripts, the parity
-specs and references, and the cursor rule's baseline.
+Categories and edge cases come from the tables below and from
+category_overrides.tsv; everything else is read from the code: the story's
+title and description, the component's sources in the component, base and
+extra crates, the QA scripts, the parity specs and references, and the
+cursor rule's baseline.
 """
 from __future__ import annotations
 
@@ -83,87 +84,9 @@ CATEGORIES = [
     ("Decoration and motion", r"gradient|tilt|crossfade|wordmark|rolling-number|fading|marker"),
     ("Foundations", r"."),
 ]
-OVERRIDES = {
-    "base-introduction": "Gallery pages", "base-theme-colors": "Gallery pages", "base-typography": "Foundations",
-    "base-icon": "Foundations", "base-label": "Foundations", "base-kbd": "Foundations",
-    "shortcut-keys": "Foundations", "base-button": "Inputs and forms", "action-button": "Inputs and forms",
-    "labelled-icon-button": "Inputs and forms", "toggle-button-set": "Inputs and forms",
-    "segmented-switcher": "Inputs and forms", "base-avatar": "Foundations", "identity-avatar": "Foundations",
-    "base-tag": "Foundations", "status-badge": "Overlays and feedback", "card": "Data display and collections",
-    "base-progress": "Overlays and feedback", "progress-ring": "Overlays and feedback",
-    "base-timeline": "Data display and collections", "base-markdown": "Foundations",
-    "base-clipboard": "Inputs and forms", "base-product-tour": "Overlays and feedback",
-    "base-message": "Conversation and messages", "base-attachment": "Conversation and messages",
-    "base-chart": "Charts and data visualisation", "chart-card": "Charts and data visualisation",
-    "tick-gauge": "Charts and data visualisation", "score-rating": "Inputs and forms",
-    "repo-map": "Data display and collections", "context-usage-grid": "Settings, usage and billing",
-    "context-treemap": "Settings, usage and billing", "model-picker": "Conversation and messages",
-    "row-actions-menu": "Navigation and layout", "profile-menu": "Navigation and layout",
-    "filter-menu": "Inputs and forms", "path-breadcrumb": "Navigation and layout",
-    "page-navigator": "Navigation and layout", "split-view": "Navigation and layout",
-    "fading-scroll-area": "Navigation and layout", "grid-background": "Decoration and motion",
-    "gradient-floor": "Decoration and motion", "base-rolling-number": "Decoration and motion",
-    "result-carousel": "Data display and collections", "data-tree-viewer": "Data display and collections",
-    "stat-grid": "Charts and data visualisation", "explained-tooltip": "Overlays and feedback",
-    "quick-edit-popover": "Overlays and feedback", "notice-stack": "Overlays and feedback",
-    "toast-queue": "Overlays and feedback", "run-window": "Agents and orchestration",
-    "base-sidebar": "Navigation and layout", "base-statusbar": "Navigation and layout",
-    "run-status-bar": "Agents and orchestration", "base-inspector": "Navigation and layout",
-    "client-context": "Settings, usage and billing", "base-descriptionlist": "Data display and collections",
-    "base-formatted-values": "Foundations", "base-meter": "Charts and data visualisation",
-    "negotiation-range-card": "Inputs and forms", "period-picker": "Inputs and forms",
-    "due-date-picker": "Inputs and forms", "time-slot-picker": "Inputs and forms",
-    "writing-assistant-card": "Conversation and messages", "autosave-notes": "Inputs and forms",
-    "fit-field": "Inputs and forms", "tag-input": "Inputs and forms", "base-speech": "Conversation and messages",
-    "voice-call-monitor": "Conversation and messages", "artifact-panel": "Conversation and messages",
-    "recommendation-card": "Conversation and messages", "quick-decision-list": "Inputs and forms",
-    "decision-table": "Data display and collections", "sortable-table": "Data display and collections",
-    "integration-settings-card": "Settings, usage and billing", "setting-toggle-row": "Settings, usage and billing",
-    "base-settings": "Settings, usage and billing", "prompt-template-library": "Conversation and messages",
-    "search-picker": "Inputs and forms", "described-dropdown": "Inputs and forms",
-    "form-select": "Inputs and forms", "form-card": "Inputs and forms", "step-form-wizard": "Inputs and forms",
-    "select-all-checklist": "Inputs and forms", "base-loading-overlay": "Overlays and feedback",
-    "loading-placeholder": "Overlays and feedback", "empty-state-panel": "Overlays and feedback",
-    "thinking-indicator": "Conversation and messages", "phase-loader": "Planning and progress",
-    "base-image-grid": "Data display and collections", "base-image": "Data display and collections",
-    "media-list-row": "Data display and collections", "labelled-divider": "Navigation and layout",
-    "tool-reach-map": "Tools, approvals and safety", "tool-fanout-graph": "Observability and evaluation",
-    "agent-network-graph": "Agents and orchestration", "agent-metro-map": "Agents and orchestration",
-    "agent-org-chart": "Agents and orchestration", "agent-hierarchy-cards": "Agents and orchestration",
-    "elimination-bracket": "Observability and evaluation", "reach-rings": "Charts and data visualisation",
-    "renewal-clock": "Settings, usage and billing", "merge-conflict-matrix": "Tools, approvals and safety",
-    "hourly-delivery-heatmap": "Observability and evaluation", "sender-triage-scatter": "Charts and data visualisation",
-    "guardrail-funnel": "Tools, approvals and safety", "task-cell-grid": "Agents and orchestration",
-    "attempt-comparison-list": "Observability and evaluation", "variant-comparison-card": "Observability and evaluation",
-    "planned-vs-actual-timeline": "Planning and progress", "checkpoint-timeline": "Planning and progress",
-    "edit-timeline": "Observability and evaluation", "version-score-timeline": "Observability and evaluation",
-    "event-log-brush": "Observability and evaluation", "trace-timeline": "Observability and evaluation",
-    "agent-timeline-lanes": "Agents and orchestration",
-    "billing-phase-editor": "Settings, usage and billing", "invoice-credit": "Settings, usage and billing",
-    "cost-breakdown-waterfall": "Settings, usage and billing", "base-colorpicker": "Inputs and forms",
-    "contrast-color-picker": "Inputs and forms", "base-tree": "Data display and collections",
-    "folder-tree": "Data display and collections", "option-tree": "Inputs and forms",
-    "base-command": "Navigation and layout", "command-palette": "Navigation and layout",
-    "base-datepicker": "Inputs and forms", "base-calendar": "Inputs and forms",
-    "base-nativemenu": "Navigation and layout", "base-dropdownbutton": "Inputs and forms",
-    "base-hovercard": "Overlays and feedback", "base-shimmer": "Overlays and feedback",
-    "text-reveal": "Decoration and motion", "gradient-text": "Decoration and motion",
-    "live-cursors-overlay": "Decoration and motion", "base-virtuallist": "Data display and collections",
-    "base-resizable": "Navigation and layout", "base-groupbox": "Navigation and layout",
-    "base-gridlayout": "Navigation and layout", "base-layout-direction": "Navigation and layout",
-    "base-aspect-ratio": "Navigation and layout", "base-scrollbar": "Navigation and layout",
-    "base-dock": "Navigation and layout", "base-carousel": "Data display and collections",
-    "base-questionnaire": "Inputs and forms", "base-stepper": "Planning and progress",
-    "amount-stepper": "Inputs and forms", "base-diff": "Tools, approvals and safety",
-    "inline-diff-review": "Tools, approvals and safety", "base-editor": "Inputs and forms",
-    "pricing-plans": "Settings, usage and billing", "rate-limit-scheduler": "Settings, usage and billing",
-    "usage-meter": "Settings, usage and billing", "fallback-route-view": "Navigation and layout",
-    "permission-prompt": "Tools, approvals and safety", "tilt-card": "Decoration and motion",
-    "base-marker": "Foundations", "wordmark": "Foundations", "base-appbar": "Navigation and layout",
-    "base-toolbar": "Navigation and layout", "base-tooltip": "Overlays and feedback",
-    "base-alertdialog": "Overlays and feedback", "base-messagescroller": "Conversation and messages",
-    "base-datatable": "Data display and collections", "base-input-group": "Inputs and forms",
-}
+OVERRIDES_FILE = Path(__file__).resolve().parent / "category_overrides.tsv"
+OVERRIDES = dict(line.split("\t", 1) for line in OVERRIDES_FILE.read_text().splitlines()
+                 if line and not line.startswith("#"))
 
 # What every story in a category must also be tested against.
 EDGES = {
@@ -465,9 +388,9 @@ def build_references(text: str) -> str:
     for cat in sorted({r[1] for r in rows}):
         group = [r for r in rows if r[1] == cat]
         out.append(f"## {cat} ({len(group)})\n\nOriginal: {REF_KIND[cat]}.\n\n")
-        out.append("| Component | Title | Harness reference | Status |\n| --- | --- | --- | --- |\n")
+        out.append("| Component | Harness reference | Status |\n| --- | --- | --- |\n")
         for r in group:
-            out.append(f"| `{r[0]}` | {r[3]} | `{r[7]}` | {r[8]} |\n")
+            out.append(f"| `{r[0]}` | `{r[7]}` | {r[8]} |\n")
         out.append("\n")
     return "".join(out).rstrip("\n") + "\n"
 

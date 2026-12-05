@@ -1,0 +1,168 @@
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Category of the stories the rules in gen_features.py would file wrongly.
+action-button	Inputs and forms
+agent-hierarchy-cards	Agents and orchestration
+agent-metro-map	Agents and orchestration
+agent-network-graph	Agents and orchestration
+agent-org-chart	Agents and orchestration
+agent-timeline-lanes	Agents and orchestration
+amount-stepper	Inputs and forms
+artifact-panel	Conversation and messages
+attempt-comparison-list	Observability and evaluation
+autosave-notes	Inputs and forms
+base-alertdialog	Overlays and feedback
+base-appbar	Navigation and layout
+base-aspect-ratio	Navigation and layout
+base-attachment	Conversation and messages
+base-avatar	Foundations
+base-button	Inputs and forms
+base-calendar	Inputs and forms
+base-carousel	Data display and collections
+base-chart	Charts and data visualisation
+base-clipboard	Inputs and forms
+base-colorpicker	Inputs and forms
+base-command	Navigation and layout
+base-datatable	Data display and collections
+base-datepicker	Inputs and forms
+base-descriptionlist	Data display and collections
+base-diff	Tools, approvals and safety
+base-dock	Navigation and layout
+base-dropdownbutton	Inputs and forms
+base-editor	Inputs and forms
+base-formatted-values	Foundations
+base-gridlayout	Navigation and layout
+base-groupbox	Navigation and layout
+base-hovercard	Overlays and feedback
+base-icon	Foundations
+base-image	Data display and collections
+base-image-grid	Data display and collections
+base-input-group	Inputs and forms
+base-inspector	Navigation and layout
+base-introduction	Gallery pages
+base-kbd	Foundations
+base-label	Foundations
+base-layout-direction	Navigation and layout
+base-loading-overlay	Overlays and feedback
+base-markdown	Foundations
+base-marker	Foundations
+base-message	Conversation and messages
+base-messagescroller	Conversation and messages
+base-meter	Charts and data visualisation
+base-nativemenu	Navigation and layout
+base-product-tour	Overlays and feedback
+base-progress	Overlays and feedback
+base-questionnaire	Inputs and forms
+base-resizable	Navigation and layout
+base-rolling-number	Decoration and motion
+base-scrollbar	Navigation and layout
+base-settings	Settings, usage and billing
+base-shimmer	Overlays and feedback
+base-sidebar	Navigation and layout
+base-speech	Conversation and messages
+base-statusbar	Navigation and layout
+base-stepper	Planning and progress
+base-tag	Foundations
+base-theme-colors	Gallery pages
+base-timeline	Data display and collections
+base-toolbar	Navigation and layout
+base-tooltip	Overlays and feedback
+base-tree	Data display and collections
+base-typography	Foundations
+base-virtuallist	Data display and collections
+billing-phase-editor	Settings, usage and billing
+card	Data display and collections
+chart-card	Charts and data visualisation
+checkpoint-timeline	Planning and progress
+client-context	Settings, usage and billing
+command-palette	Navigation and layout
+context-treemap	Settings, usage and billing
+context-usage-grid	Settings, usage and billing
+contrast-color-picker	Inputs and forms
+cost-breakdown-waterfall	Settings, usage and billing
+data-tree-viewer	Data display and collections
+decision-table	Data display and collections
+described-dropdown	Inputs and forms
+due-date-picker	Inputs and forms
+edit-timeline	Observability and evaluation
+elimination-bracket	Observability and evaluation
+empty-state-panel	Overlays and feedback
+event-log-brush	Observability and evaluation
+explained-tooltip	Overlays and feedback
+fading-scroll-area	Navigation and layout
+fallback-route-view	Navigation and layout
+filter-menu	Inputs and forms
+fit-field	Inputs and forms
+folder-tree	Data display and collections
+form-card	Inputs and forms
+form-select	Inputs and forms
+gradient-floor	Decoration and motion
+gradient-text	Decoration and motion
+grid-background	Decoration and motion
+guardrail-funnel	Tools, approvals and safety
+hourly-delivery-heatmap	Observability and evaluation
+identity-avatar	Foundations
+inline-diff-review	Tools, approvals and safety
+integration-settings-card	Settings, usage and billing
+invoice-credit	Settings, usage and billing
+labelled-divider	Navigation and layout
+labelled-icon-button	Inputs and forms
+live-cursors-overlay	Decoration and motion
+loading-placeholder	Overlays and feedback
+media-list-row	Data display and collections
+merge-conflict-matrix	Tools, approvals and safety
+model-picker	Conversation and messages
+negotiation-range-card	Inputs and forms
+notice-stack	Overlays and feedback
+option-tree	Inputs and forms
+page-navigator	Navigation and layout
+path-breadcrumb	Navigation and layout
+period-picker	Inputs and forms
+permission-prompt	Tools, approvals and safety
+phase-loader	Planning and progress
+planned-vs-actual-timeline	Planning and progress
+pricing-plans	Settings, usage and billing
+profile-menu	Navigation and layout
+progress-ring	Overlays and feedback
+prompt-template-library	Conversation and messages
+quick-decision-list	Inputs and forms
+quick-edit-popover	Overlays and feedback
+rate-limit-scheduler	Settings, usage and billing
+reach-rings	Charts and data visualisation
+recommendation-card	Conversation and messages
+renewal-clock	Settings, usage and billing
+repo-map	Data display and collections
+result-carousel	Data display and collections
+row-actions-menu	Navigation and layout
+run-status-bar	Agents and orchestration
+run-window	Agents and orchestration
+score-rating	Inputs and forms
+search-picker	Inputs and forms
+segmented-switcher	Inputs and forms
+select-all-checklist	Inputs and forms
+sender-triage-scatter	Charts and data visualisation
+setting-toggle-row	Settings, usage and billing
+shortcut-keys	Foundations
+sortable-table	Data display and collections
+split-view	Navigation and layout
+stat-grid	Charts and data visualisation
+status-badge	Overlays and feedback
+step-form-wizard	Inputs and forms
+tag-input	Inputs and forms
+task-cell-grid	Agents and orchestration
+text-reveal	Decoration and motion
+thinking-indicator	Conversation and messages
+tick-gauge	Charts and data visualisation
+tilt-card	Decoration and motion
+time-slot-picker	Inputs and forms
+toast-queue	Overlays and feedback
+toggle-button-set	Inputs and forms
+tool-fanout-graph	Observability and evaluation
+tool-reach-map	Tools, approvals and safety
+trace-timeline	Observability and evaluation
+usage-meter	Settings, usage and billing
+variant-comparison-card	Observability and evaluation
+version-score-timeline	Observability and evaluation
+voice-call-monitor	Conversation and messages
+wordmark	Foundations
+writing-assistant-card	Conversation and messages
