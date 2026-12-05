@@ -5,7 +5,7 @@
 
   plan.py changed < paths                     slugs whose component, story, script or spec changed
   plan.py shard --index I --of N              keep every N-th slug read from stdin, starting at I
-  plan.py parity                              slugs on stdin that have a parity spec
+  plan.py parity                              slugs on stdin whose parity spec has a reference
 
 `changed` prints one line, the slugs separated by spaces, or nothing when no
 component changed. Shared code (the base crate, assets, the QA harness) is
@@ -45,6 +45,14 @@ def slugs_for(paths: list[str]) -> list[str]:
     return out
 
 
+def has_reference(spec: Path) -> bool:
+    """A spec the reference can be played for. `reference: null` marks one with
+    no counterpart, played on our side alone and only by hand."""
+    if not spec.exists():
+        return False
+    return not re.search(r"^reference:\s*(null|~)?\s*$", spec.read_text(), re.M)
+
+
 def changed(paths: list[str]) -> str:
     slugs = slugs_for(paths)
     if len(slugs) > PR_LIMIT:
@@ -70,7 +78,7 @@ def main() -> int:
     if a.cmd == "shard":
         print(" ".join(slugs[a.index::a.of]))
     else:
-        print(" ".join(x for x in slugs if (SPECS / f"{x}.yaml").exists()))
+        print(" ".join(x for x in slugs if has_reference(SPECS / f"{x}.yaml")))
     return 0
 
 

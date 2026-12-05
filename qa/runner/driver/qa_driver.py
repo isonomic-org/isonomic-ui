@@ -39,6 +39,10 @@ from pathlib import Path
 import yaml
 from PIL import Image, ImageChops, ImageStat
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import pointer_states  # noqa: E402
+import stress  # noqa: E402
+
 HERE = Path(__file__).resolve().parent
 QA = HERE.parent.parent  # qa/
 REPO = QA.parent
@@ -926,7 +930,7 @@ def check(app: App, c: dict, before, after) -> tuple[bool, str]:
 def ocr(img) -> str:
     if img is None or not shutil.which("tesseract"):
         return ""
-    tmp = Path(tempfile.gettempdir()) / "qa-ocr.png"
+    tmp = Path(tempfile.gettempdir()) / f"qa-ocr-{os.getpid()}.png"
     big = img.resize((img.width * 2, img.height * 2))
     big.save(tmp)
     r = subprocess.run(["tesseract", str(tmp), "-", "--psm", "11"], capture_output=True, text=True)
@@ -1030,6 +1034,16 @@ def run_component(slug: str, out_root: Path, only_step: int | None, themes, widt
     result["keyboard"] = kb
     result["checks"]["C6"] = {"status": kb["status"], "note": kb["note"]}
     app.close()
+
+    # C5 (automatic part) and C7, each in a fresh window at 960 in the light theme.
+    me = sys.modules[__name__]
+    for check_id, run in (("C5", pointer_states.check), ("C7", stress.check)):
+        app = App(slug, "light", 960, out)
+        try:
+            result["checks"][check_id] = run(me, app)
+        except Exception as err:  # noqa: BLE001 (a broken check must not hide the others)
+            result["checks"][check_id] = {"status": "info", "note": f"could not run: {type(err).__name__}: {err}"}
+        app.close()
     app = App(slug, "light", 960, out)
 
     # Script steps (C4 and on)

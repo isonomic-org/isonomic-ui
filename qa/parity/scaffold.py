@@ -17,6 +17,13 @@ clear) are kept but commented out.
 
 Without --write the draft is printed; with it, specs/<slug>.yaml is written
 unless it already exists.
+
+--ours-only drafts from our tree alone, for when the reference harness is not
+served or the reference has no counterpart. With --all it covers every gallery
+story without a spec: one listed in references.yaml keeps its reference and is
+marked `draft: ours-only`, so `--all --redraft` replaces it with a two-sided
+draft once the harness is up; any other gets `reference: null`, and parity.py
+plays it on our side alone.
 """
 from __future__ import annotations
 
@@ -155,13 +162,70 @@ def draft(slug: str, spec: dict) -> tuple[list[dict], list[str]]:
     return steps, notes
 
 
+# Our AT-SPI roles that take a press, and those that hold a list the arrows move in.
+OURS_CLICK = {"push button", "toggle button", "check box", "radio button", "page tab", "menu item", "link",
+              "list item", "tree item", "combo box", "check menu item", "radio menu item"}
+OURS_POINT = OURS_CLICK | {"text", "entry", "slider", "spin button", "table cell", "table row"}
+OURS_LISTS = {"list box", "list", "menu", "menu bar", "table", "tree", "tree table", "page tab list"}
+
+
+def draft_ours(slug: str, spec: dict) -> tuple[list[dict], list[str]]:
+    """Steps from our tree alone: point at each part, press what presses, walk Tab."""
+    out = Path(tempfile.gettempdir()) / f"scaffold-{slug}"
+    out.mkdir(parents=True, exist_ok=True)
+    app = Q.App(spec.get("story", slug), "light", 960, out)
+    try:
+        if not app.wid:
+            raise RuntimeError("no window appeared")
+        app.set_theme("light")
+        time.sleep(float(spec.get("load_wait_ms", 600)) / 1000)
+        nodes = [n for n in app.atspi() if n.get("w") and n.get("h") and 0 <= n.get("y", -1) < Q.HEIGHT]
+        tree = app.tree()
+    finally:
+        app.close()
+    stops = (tree[0].get("frame", {}) if tree else {}).get("tab_stop_count", 0) or 0
+    named = [n for n in nodes if n.get("name")]
+    point = [n for n in named if n.get("role") in OURS_POINT or {a.lower() for a in n.get("actions") or []} & {"click"}]
+    seen, parts = set(), []
+    for n in point:
+        if n["name"] not in seen:
+            seen.add(n["name"])
+            parts.append(n)
+    steps = [{"name": f"point at {short(n['name'])}", "do": "hover", "ours": ours_target(n, named)}
+             for n in parts[:MAX_POINT]]
+    for n in [n for n in parts if n.get("role") in OURS_CLICK or "click" in {a.lower() for a in n.get("actions") or []}][:MAX_CLICK]:
+        step = {"name": f"press {short(n['name'])}", "do": "click", "ours": ours_target(n, named)}
+        if any(w in n["name"].lower() for w in RISKY):
+            step["_risky"] = True
+        steps.append(step)
+    if stops:
+        steps.append({"name": "first Tab stop", "do": "tabstart"})
+        for i in range(2, min(stops, MAX_TABS) + 1):
+            steps.append({"name": f"Tab stop {i}", "do": "key", "key": "Tab"})
+    if any(n.get("role") in OURS_LISTS for n in nodes):
+        for k, label in (("Down", "Down moves"), ("Down", "Down again"), ("Up", "Up moves back"),
+                         ("Return", "Enter picks"), ("Escape", "Escape")):
+            steps.append({"name": label, "do": "key", "key": k})
+    return steps, []
+
+
 def render(slug: str, spec: dict, steps: list[dict], notes: list[str]) -> str:
-    lines = ["# Copyright 2026 Anud Inc.", "# SPDX-License-Identifier: GPL-3.0-or-later",
-             f"# Parity script: {slug.replace('-', ' ')} against the reference.",
-             "# Drafted by scaffold.py from both accessibility trees; review before relying on it."]
+    ours_only = spec.get("draft") == "ours-only" or spec.get("reference", slug) is None
+    lines = ["# Copyright 2026 Anud Inc.", "# SPDX-License-Identifier: GPL-3.0-or-later"]
+    if spec.get("reference", slug) is None:
+        lines += [f"# Parity script: {slug.replace('-', ' ')}. The reference has no counterpart, so it is",
+                  "# played on our side alone, for its shots, motion, focus and breakpoints."]
+    else:
+        lines.append(f"# Parity script: {slug.replace('-', ' ')} against the reference.")
+    if ours_only:
+        lines.append("# Drafted by scaffold.py --ours-only from our accessibility tree; review before relying on it.")
+        if spec.get("reference", slug) is not None:
+            lines.append("# Redraft with scaffold.py --all --redraft once the reference harness is served.")
+    else:
+        lines.append("# Drafted by scaffold.py from both accessibility trees; review before relying on it.")
     lines += [f"# note: {n}" for n in notes]
     head = {"component": slug, "reference": spec.get("reference", slug)}
-    for k in ("variant", "story", "ref_root"):
+    for k in ("variant", "story", "ref_root", "draft"):
         if spec.get(k):
             head[k] = spec[k]
     lines += yaml.safe_dump(head, sort_keys=False).rstrip().splitlines()
@@ -182,19 +246,29 @@ def main():
     ap.add_argument("--variant", help="the reference demo's variant, by the name its docs give it")
     ap.add_argument("--story", help="the gallery story to show ours, if not the slug (e.g. parity/<name>)")
     ap.add_argument("--write", action="store_true")
+    ap.add_argument("--ours-only", action="store_true", help="draft from our tree alone (no harness needed)")
+    ap.add_argument("--redraft", action="store_true", help="with --all, also replace drafts marked ours-only")
     a = ap.parse_args()
     Q.ensure_display()
     Q.ensure_a11y()
     os.environ["DISPLAY"] = Q.DISPLAY
     if a.all:
         refs = yaml.safe_load((P.HERE / "references.yaml").read_text())
-        todo = [(slug, ref) for slug, ref in refs.items() if not (P.SPECS / f"{slug}.yaml").exists()]
+        if a.ours_only:
+            pairs = [(slug, refs.get(slug)) for slug in Q.story_slugs()]
+        else:
+            pairs = list(refs.items())
+        todo = [(slug, ref) for slug, ref in pairs if not (P.SPECS / f"{slug}.yaml").exists()
+                or (a.redraft and not a.ours_only and is_ours_draft(P.SPECS / f"{slug}.yaml"))]
         Q.log(f"drafting {len(todo)} specs")
         for slug, ref in todo:
+            spec = {"reference": ref}
+            if a.ours_only and ref:
+                spec["draft"] = "ours-only"
             try:
-                one(slug, {"reference": ref}, True)
+                one(slug, spec, True, a.ours_only, overwrite=a.redraft and not a.ours_only)
             except Exception as e:  # noqa: BLE001
-                Q.log(f"{slug}: could not draft ({str(e).splitlines()[0][:160]})")
+                Q.log(f"{slug}: could not draft ({str(e).splitlines()[0][:160] if str(e) else type(e).__name__})")
         return
     if not a.slug:
         ap.error("give a slug or --all")
@@ -202,14 +276,23 @@ def main():
     for k in ("ref_root", "variant", "story"):
         if getattr(a, k):
             spec[k] = getattr(a, k)
-    one(a.slug, spec, a.write)
+    if a.ours_only:
+        spec["draft"] = "ours-only"
+    one(a.slug, spec, a.write, a.ours_only)
 
 
-def one(slug: str, spec: dict, write: bool):
-    steps, notes = draft(slug, spec)
+def is_ours_draft(path: Path) -> bool:
+    try:
+        return (yaml.safe_load(path.read_text()) or {}).get("draft") == "ours-only"
+    except (OSError, yaml.YAMLError):
+        return False
+
+
+def one(slug: str, spec: dict, write: bool, ours_only: bool = False, overwrite: bool = False):
+    steps, notes = draft_ours(slug, spec) if ours_only else draft(slug, spec)
     text = render(slug, spec, steps, notes)
     dest = P.SPECS / f"{slug}.yaml"
-    if write and not dest.exists():
+    if write and (overwrite or not dest.exists()):
         dest.write_text(text)
         Q.log(f"wrote {dest.name} ({len(steps)} steps, {len(notes)} notes)")
     else:

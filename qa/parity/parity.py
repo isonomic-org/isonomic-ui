@@ -584,7 +584,11 @@ def compare(slug: str, spec: dict, ref: dict, ours: dict) -> dict:
             pass
         rm, om = r.get("motion"), o.get("motion")
         checks = None
-        if r.get("shot") and o.get("shot"):
+        if step["do"] in TARGETED and not (step.get("ref") or step.get("target")):
+            # A draft from our side alone has no reference target yet: the step
+            # is shown, but not judged, until the spec is redrafted.
+            r = dict(r, note="no reference target in this draft")
+        elif r.get("shot") and o.get("shot"):
             try:
                 checks = D.judge_step(r["shot"], o["shot"], r.get("box"), o.get("box"), SCALE, rm, om,
                                       ref_texts=r.get("texts"))
@@ -621,10 +625,44 @@ def compare(slug: str, spec: dict, ref: dict, ours: dict) -> dict:
             "extra_words": sorted(our_words - ref_words)[:40],
             "vs": diff,
         })
+    rest = None
+    ri, oi = ref.get("initial") or {}, ours.get("initial") or {}
+    if ri.get("shot") and oi.get("shot"):
+        # The look at rest, before any step: the one comparison every spec has.
+        try:
+            rest = D.judge_step(ri["shot"], oi["shot"], ri.get("box"), oi.get("box"), SCALE, None, None,
+                                ref_texts=ri.get("texts"))
+            heat = rest["pixels"].pop("heatmap", None)
+            if heat is not None:
+                hp = Path(oi["shot"]).with_name("00-heat.png")
+                heat.save(hp)
+                rest["pixels"]["heatmap"] = str(hp)
+        except Exception as e:  # noqa: BLE001
+            rest = {"status": "fail", "error": str(e)[:200]}
     return {"slug": slug, "theme": ref["theme"], "width": ref["width"], "scale": SCALE, "steps": steps,
-            "initial": {"ref_box": ref["initial"]["box"], "ours_box": ours["initial"]["box"],
+            "initial": {"checks": rest, "ref_box": ref["initial"]["box"], "ours_box": ours["initial"]["box"],
                         "ref_aria": ref["initial"].get("aria"), "ours_a11y": ours["initial"].get("a11y"),
                         "ref_texts": ref["initial"].get("texts")}}
+
+
+# Steps that act on one part, so need a target on each side.
+TARGETED = {"click", "dblclick", "press", "release", "scroll", "hover"}
+
+
+def has_reference(spec: dict) -> bool:
+    """Whether a spec names a reference. `reference: null` marks a component the
+    reference has no counterpart for; its spec is played on our side alone."""
+    return "reference" not in spec or bool(spec["reference"])
+
+
+def ours_only(slug: str, spec: dict, ours: dict) -> dict:
+    """compare.json for a spec with no reference: our steps, with nothing judged."""
+    steps = [{"checks": None, "n": i + 1, "name": step["name"], "do": step["do"], "ref_ok": None,
+              "ours_ok": o.get("ok"), "ref_note": "no reference", "ours_note": o.get("note"),
+              "ours_box": o.get("box"), "ours_motion": o.get("motion"), "ours_focus": o.get("focus")}
+             for i, (step, o) in enumerate(zip(spec["steps"], ours["steps"]))]
+    return {"slug": slug, "theme": ours["theme"], "width": ours["width"], "scale": SCALE, "reference": None,
+            "steps": steps, "initial": {"ours_box": ours["initial"]["box"], "ours_a11y": ours["initial"].get("a11y")}}
 
 
 def side_by_side(a: Image.Image, b: Image.Image, dest: Path) -> str:
@@ -750,9 +788,13 @@ def main():
             spec = yaml.safe_load((SPECS / f"{slug}.yaml").read_text())
             widths = list(range(a.lo, a.hi + 1, a.step))
             Q.log(f"== {slug}: width sweep {a.lo}-{a.hi} by {a.step}")
-            ref = asyncio.run(sweep_reference(slug, spec, widths))
             ours = sweep_ours(slug, spec, widths)
-            res = {"slug": slug, "ref": ref, "ours": ours, "layout": D.layout(ref, ours)}
+            if has_reference(spec):
+                ref = asyncio.run(sweep_reference(slug, spec, widths))
+                lay = D.layout(ref, ours)
+            else:
+                ref, lay = [], {"status": "info", "ref": None, "ours": D.breakpoints(ours)}
+            res = {"slug": slug, "ref": ref, "ours": ours, "layout": lay}
             dest = Path(a.out) / slug
             dest.mkdir(parents=True, exist_ok=True)
             (dest / "sweep.json").write_text(json.dumps(res, indent=1, default=str))
@@ -770,6 +812,15 @@ def main():
                 base = Path(a.out) / slug / tag
                 if base.exists():
                     shutil.rmtree(base)
+                if not has_reference(spec):
+                    # No reference to hold ours against: record our side alone, so
+                    # its shots, motion and focus still go into the report.
+                    Q.log(f"== {slug} {tag}: ours only (no reference)")
+                    ours = run_ours(slug, spec, theme, width, base / "ours")
+                    cmp = ours_only(slug, spec, ours)
+                    (base / "ours.json").write_text(json.dumps(ours, indent=1, default=str))
+                    (base / "compare.json").write_text(json.dumps(cmp, indent=1, default=str))
+                    continue
                 Q.log(f"== {slug} {tag}: reference")
                 ref = asyncio.run(run_reference(slug, spec, theme, width, base / "ref"))
                 Q.log(f"== {slug} {tag}: ours")
