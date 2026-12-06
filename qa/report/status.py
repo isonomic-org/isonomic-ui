@@ -4,7 +4,7 @@
 
 """Write the status table for a QA run, as Markdown.
 
-  status.py --run qa/out [--issues qa/review/issues.json] [--only slug,slug] > status.md
+  status.py --run qa/out [--issues issues.json] [--only slug,slug] > status.md
 
 One row per tested story: its verdict, each check's mark, and the open QA
 issues filed against it. `--only` keeps the listed slugs, in that order, and
@@ -20,7 +20,7 @@ from pathlib import Path
 import yaml
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from build_report import CHECKS, verdict  # noqa: E402
+from build_report import CHECKS, review_notes, verdict  # noqa: E402
 
 MARK = {"pass": "✅", "warn": "⚠️", "fail": "❌"}
 
@@ -34,8 +34,8 @@ def main():
     run = Path(a.run)
     issues = json.loads(Path(a.issues).read_text()) if a.issues and Path(a.issues).exists() else []
     results = {p.parent.name: json.loads(p.read_text()) for p in sorted(run.glob("*/results.json"))}
-    # A finding reviewed and accepted in review/notes.yaml (`known`) counts as a pass.
-    notes = yaml.safe_load((Path(__file__).resolve().parent.parent / "review/notes.yaml").read_text()) or {}
+    # A finding reviewed and accepted in the review notes (`known`) counts as a pass.
+    notes = review_notes()
     for slug, res in results.items():
         for n in notes.get(slug, []) or []:
             chk = res["checks"].get(n["check"])

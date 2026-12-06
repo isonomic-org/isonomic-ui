@@ -31,7 +31,7 @@ fi
 echo "stories: $want"
 
 cargo run -q -p qa-runner -- run $want --out "$out/qa" || true
-"${PYTHON:-python3}" -X utf8 -I report/status.py --run "$out/qa" --issues review/issues.json > "$out/qa/status.md" || true
+"${PYTHON:-python3}" -X utf8 -I report/status.py --run "$out/qa" --issues "${QA_REVIEW:-review}/issues.json" > "$out/qa/status.md" || true
 
 if [ "${QA_PARITY:-0}" = 1 ]; then
   pairs=$(echo $want | "${PYTHON:-python3}" -X utf8 -I ci/plan.py parity)

@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Pick what the component QA workflow tests.
 
-  plan.py changed < paths                     slugs whose component, story, script or spec changed
+  plan.py changed < paths                     slugs whose component, story or script changed
   plan.py shard --index I --of N              keep every N-th slug read from stdin, starting at I
   plan.py parity                              slugs on stdin that have a parity spec
 
@@ -14,12 +14,13 @@ left to the nightly run, so a pull request only pays for what it touched.
 from __future__ import annotations
 
 import argparse
+import os
 import re
 import sys
 from pathlib import Path
 
 QA = Path(__file__).resolve().parent.parent
-SPECS = QA / "parity/specs"
+SPECS = Path(os.environ.get("PARITY_SPECS") or QA / "parity/specs")
 # A pull request that touches more than this many components is left to the nightly run.
 PR_LIMIT = 24
 
@@ -28,7 +29,6 @@ RULES = [
     (re.compile(r"^crates/gallery/src/stories/extra/([a-z0-9_]+)\.rs$"), lambda m: m[1].replace("_", "-")),
     (re.compile(r"^crates/component/src/([a-z0-9_]+)\.rs$"), lambda m: "base-" + m[1].replace("_", "-")),
     (re.compile(r"^qa/scripts/([a-z0-9-]+)\.yaml$"), lambda m: m[1]),
-    (re.compile(r"^qa/parity/specs/([a-z0-9-]+)\.yaml$"), lambda m: m[1]),
 ]
 IGNORE = {"mod", "lib"}
 

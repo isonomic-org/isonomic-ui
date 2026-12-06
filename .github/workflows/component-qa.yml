@@ -41,7 +41,9 @@
 # the PARITY_REF_TOKEN secret, served on the machine for the job, and deleted
 # when the job ends. Without it, or with a token that cannot read it, the
 # parity checks are skipped, not failed.
-# Set-up and what is still missing: qa/ci/README.md.
+# The parity specs and the review notes are kept with the harness, not here:
+# PARITY_SPECS and QA_REVIEW name their folders in that checkout. Without them
+# no story has a parity check and no finding counts as reviewed.
 name: Component QA
 
 on:
@@ -66,7 +68,6 @@ on:
       - "crates/extra/src/**"
       - "crates/gallery/src/stories/**"
       - "qa/scripts/**"
-      - "qa/parity/specs/**"
       - "qa/runner/driver/interaction.py"
       - "qa/coverage.*"
       - "qa/report/coverage.py"
@@ -86,6 +87,8 @@ env:
   QA_STORE_REGION: ${{ vars.QA_STORE_REGION || 'us-east-1' }}
   QA_STORE_ROLE: ${{ vars.QA_STORE_ROLE }}
   PARITY_REF_URL: http://127.0.0.1:5173
+  PARITY_SPECS: ${{ github.workspace }}/.parity-ref/ui-parity-harness/specs
+  QA_REVIEW: ${{ github.workspace }}/.parity-ref/ui-parity-harness/review
 
 jobs:
   plan:

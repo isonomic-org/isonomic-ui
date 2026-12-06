@@ -11,7 +11,7 @@ tested at), queue.json (the component queue) and oracle.json (each
 component's stated behaviour). Without it the page is built from the results
 alone.
 
-Reads qa/out/<slug>/results.json, qa/review/notes.yaml, qa/out/issues.json and
+Reads qa/out/<slug>/results.json, the review notes (QA_REVIEW), qa/out/issues.json and
 qa/out/history.json, and writes index.html with every image beside it under img/.
 """
 from __future__ import annotations
@@ -20,6 +20,7 @@ import argparse
 import hashlib
 import html
 import json
+import os
 import shutil
 import time
 from pathlib import Path
@@ -79,6 +80,13 @@ def verdict(checks: dict, issues: list[dict]) -> str:
     return "Pass"
 
 
+def review_notes() -> dict:
+    """Findings from reviewing screenshots, by slug. They are kept outside this
+    repository: QA_REVIEW names their folder (default qa/review, which git ignores)."""
+    path = Path(os.environ.get("QA_REVIEW") or QA / "review") / "notes.yaml"
+    return (yaml.safe_load(path.read_text()) or {}) if path.exists() else {}
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--run", default=str(QA / "out"))
@@ -102,7 +110,7 @@ def main():
     tested = meta_file("tested.json", {})
     queue = meta_file("queue.json", [])
     oracle = meta_file("oracle.json", {})
-    notes = yaml.safe_load((QA / "review/notes.yaml").read_text()) or {}
+    notes = review_notes()
     issues_path = run / "issues.json"
     issues = json.loads(issues_path.read_text()) if issues_path.exists() else []
     hist_path = run / "history.json"

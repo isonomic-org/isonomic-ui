@@ -22,7 +22,7 @@ The inventory is read from the sources, so it needs no build and no screen:
 A component is covered when a story shows it. Every story gets C1 to C12 on
 every machine of the Component QA workflow, C12 being the interaction states
 (hover, pressed, cursor, focus, disabled, keyboard), so a covered component
-has all of them; its own script (qa/scripts) and parity spec (qa/parity/specs)
+has all of them; its own script (qa/scripts) and parity spec (PARITY_SPECS)
 add the stated behaviour and the side-by-side checks. Modules that draw
 nothing (theme, history, sizing and the like) are listed under `exempt:` in
 qa/coverage.yaml with the reason, and are not counted.
@@ -31,6 +31,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 import sys
 from pathlib import Path
@@ -44,6 +45,8 @@ EXTRA = REPO / "crates/extra/src"
 STORIES = REPO / "crates/gallery/src/stories"
 GALLERY_RS = REPO / "crates/gallery/src/gallery.rs"
 CONFIG = QA / "coverage.yaml"
+# Parity specs are kept outside this repository; without them the report leaves parity out.
+SPECS = Path(os.environ.get("PARITY_SPECS") or QA / "parity/specs")
 FACETS = ("hover", "pressed", "cursor", "focus", "disabled", "keyboard")
 CHECKS = ["C1", "C2", "C3", "C4", "C5", "C6", "C8", "C9", "C10", "C12"]
 MARK = {"pass": "✅", "warn": "⚠️", "fail": "❌", "info": "ℹ️", "n/a": "–", None: "·"}
@@ -110,7 +113,7 @@ def load_config() -> dict:
 
 
 def specs_for(slug: str) -> list[str]:
-    specs = QA / "parity/specs"
+    specs = SPECS
     return sorted(p.stem for p in specs.glob("*.yaml") if p.stem == slug or p.stem.startswith(slug + "-"))
 
 
@@ -226,8 +229,9 @@ def report(rows: list[dict], results: dict) -> str:
         f"- Components and pieces: {len(counted)} ({len(rows) - len(counted)} modules exempt: they draw nothing)",
         f"- Covered by a story, so by C1 to C12: **{len(covered)} of {len(counted)} ({pct:.0f}%)**",
         f"- With their own script (C4, C5): {scripted}",
-        f"- With a parity spec: {parity}",
     ]
+    if SPECS.is_dir():
+        lines.append(f"- With a parity spec: {parity}")
     if results:
         lines.append(f"- Results from: {', '.join(sorted(results))}")
     if results:
@@ -235,8 +239,9 @@ def report(rows: list[dict], results: dict) -> str:
                   "· not run on any machine.", ""]
         lines += table_with_results(counted, results)
     else:
-        lines += ["", "Tests: C1–C12 run on the story in every Component QA run; S, its own script;",
-                  "P, a parity spec. The run's own copy of this report, with each check's and each C12",
+        lines += ["", "Tests: C1–C12 run on the story in every Component QA run; S, its own script"
+                  + ("; P, a parity spec." if SPECS.is_dir() else "."),
+                  "The run's own copy of this report, with each check's and each C12",
                   "facet's verdict on every machine, is `coverage.md` in the run's summary.", ""]
         lines += static_tables(counted)
     exempt = [r for r in rows if r["kind"] == "exempt"]

@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 //! The category of every gallery panel, for the filter beside the sidebar's
-//! search box. The categories are the twenty of `docs/COMPONENT-CATALOG.md`,
-//! and [`PANEL_CATEGORIES`] is the one table that places each panel.
+//! search box. The twenty categories are the [`Category`] enum below, and
+//! [`PANEL_CATEGORIES`] is the one table that places each panel.
 
 /// A category of the component catalog.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
