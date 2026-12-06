@@ -32,6 +32,15 @@ Render every story to `crates/gallery/target/screenshots/` in light and dark:
 cargo test -p isonomic-ui-gallery --features test-support --test screenshots
 ```
 
+Show documentation under each story's demo by naming a directory of Markdown
+files, one `<panel>.md` per panel (`otp_input.md` for the OTP input story):
+
+```sh
+ISONOMIC_COMPONENT_DOCS_DIR=path/to/docs cargo run
+```
+
+A panel without a file shows its demo alone.
+
 ## Design
 
 See [docs/design-language.md](docs/design-language.md) and

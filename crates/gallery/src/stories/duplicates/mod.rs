@@ -80,7 +80,7 @@ pub(crate) fn panels(window: &mut Window, cx: &mut App) -> Vec<Entity<StoryConta
             let page: AnyView = DuplicateSetPage::view(set, cx).into();
             cx.new(|cx| {
                 let mut container = StoryContainer::new(window, cx)
-                    .story(page, set.klass)
+                    .story(page, set.klass, cx)
                     .on_active(on_active);
                 container.name = set.title.into();
                 container.description = description(set).into();
