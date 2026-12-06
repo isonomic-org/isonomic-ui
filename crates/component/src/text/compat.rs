@@ -209,7 +209,7 @@ impl TextView {
         self.inner = self.inner.scrollable(value);
         self
     }
-    /// Fades streamed text in the way Claude reveals a reply: the words a `set_text` or
+    /// Fades streamed text in as an assistant reveals a reply: the words a `set_text` or
     /// `push_str` adds start transparent and light up one after another, each reaching full
     /// color over 280 ms. A chunk far larger than one keystroke burst -- a backfill, a replay --
     /// fades as a whole instead, since nobody typed it. Text that replaces rather than extends

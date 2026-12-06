@@ -16,7 +16,7 @@ pointer or keyboard.
 | `gallery/` | `qa-gallery`, a bare window that shows one story of the component gallery (`--story "Model picker"`). It uses the gallery's own story list, so new stories show up without editing anything here. Over stdin it takes `theme`, `size`, `a11y`, `focus`, `ping`, `frames` and `tabstart`, plus pointer and keyboard input (`move`, `down`, `up`, `click`, `drag`, `scroll`, `key`, `type`) sent through the window's own event dispatch and `window` for its bounds and scale. That is how the runners drive it. |
 | `runner/` | `qa-runner`, the command that runs the checks. The Rust binary builds the gallery and hands over to `runner/driver/qa_driver.py`. |
 | `runner/driver/code_health.py` | C11 for the components of `crates/extra`: clippy with `-D warnings`, the unit tests and `rustfmt --edition 2024 --check`, attributed to each component file. |
-| `runner/retest.py` | Retests every open QA issue in the list it is given (`--issues`). |
+| `runner/retest.py` | Retests every open QA issue in the list it is given (`--issues`), and fails when there is no list. |
 | `runner/probe/atspi_probe.py` | Reads the gallery's accessibility tree through the desktop accessibility bus (roles, names, on-screen bounds, actions). |
 | `runner/probe/uia_probe.py` | The same on Windows, through UI Automation, with the same node fields and role names; it also gives the window's client area for capture. `test_uia_probe.py` checks it against fake elements on any platform. |
 | `runner/probe/ax_probe.py` | The same on macOS, through the system accessibility API, with the same node fields and role names. It also finds the gallery's window for screen capture. `test_ax_probe.py` checks it against a fake API on any platform. |
@@ -26,7 +26,8 @@ pointer or keyboard.
 | `scripts/<slug>.yaml` | One script per component: a step for each stated behaviour in its pull request, with the expected result. |
 | `report/` | `build_report.py` builds the QA report page, `status.py` the status table and `ci_comment.py` a pull request comment. `visual_diff.py` compares screenshots with the baselines. `build_report.py --origins <file>` adds design-source labels from a file kept outside the repository. |
 | `parity/` | `parity.py` plays one script (`specs/<slug>.yaml`) against the reference and against our story, recording screenshots, motion timing, focus and text on both sides; `diff.py` judges each step (size, per-part size and place, pixels in CIEDE2000 with antialiased edges and text masked, colours, text, motion and easing, layout breakpoints) against the thresholds at its top; `report.py` builds the side-by-side page. `parity.py sweep` steps the width on both sides to find layout breakpoints. `states.py` hovers and presses every interactive part on both sides and walks Tab, comparing each state and the tab order. `scaffold.py` drafts a spec from both accessibility trees. The specs are not in this repository: `PARITY_SPECS` names their folder (default `parity/specs`, which git ignores). `--scale 2` runs both sides at 2x; by default every width in 360, 768, 1024, 1440 and 1920 is checked. The reference harness is not in this repository: set `PARITY_REF_URL` to where it is served. |
-| `review/` | Not in this repository, and ignored by git when present. `QA_REVIEW` names the folder if it is elsewhere. The reports read two optional files from it: `notes.yaml`, findings from reviewing the screenshots, and `issues.json`, the issue list the retest uses. |
+| `review/` | Not in this repository, and ignored by git when present. `QA_REVIEW` names the folder if it is elsewhere. `report/review.py` reads `notes.yaml` from it, findings from reviewing the screenshots, and the status table and the retest read `issues.json`, the open QA issues. The reports work without the notes; the retest fails without the issue list. |
+| `ci/` | What the workflows run: `plan.py` picks the stories, `run.sh` runs one shard, `runners.py` lists the machines, `store.sh` keeps the results, `reference.sh` starts the reference harness and finds the specs and review files. `test_runners.py` and `test_outside_files.py` test them, the second with and without the files kept outside this repository. |
 | `baselines.toml` | Which baseline screenshots are approved. |
 
 ## Script steps
@@ -127,8 +128,12 @@ project's own cloud Mac runners, never on GitHub's macOS machines.
 
 `.github/workflows/component-qa.yml` is the scheduled one: every story
 nightly on the CI machines, by hand, and on pull requests for the components
-they change. It stores results in a private bucket and fetches the reference
-harness, the parity specs and the review notes from a private repository.
+they change. It stores results in a results bucket. The reference harness,
+the parity specs and the review files are not in this repository: the
+workflows check them out from where the `PARITY_REF_REPO`, `PARITY_REF_PATH`
+and `PARITY_REF_TOKEN` secrets say, and `ci/reference.sh` lists what that
+folder must hold. Without the secrets the parity checks are skipped with a
+warning; a checkout that lacks the specs or the review files fails the job.
 
 ## macOS
 

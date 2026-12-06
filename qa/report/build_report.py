@@ -20,13 +20,15 @@ import argparse
 import hashlib
 import html
 import json
-import os
 import shutil
+import sys
 import time
 from pathlib import Path
 
-import yaml
 from PIL import Image, ImageChops
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from review import review_notes  # noqa: E402
 
 QA = Path(__file__).resolve().parent.parent
 CHECKS = ["C1", "C2", "C3", "C4", "C5", "C6", "C7", "C8", "C9", "C10", "C11", "C12"]
@@ -78,13 +80,6 @@ def verdict(checks: dict, issues: list[dict]) -> str:
     if open_issues or any(v.get("status") in ("warn", "fail") for v in checks.values()):
         return "Pass with polish"
     return "Pass"
-
-
-def review_notes() -> dict:
-    """Findings from reviewing screenshots, by slug. They are kept outside this
-    repository: QA_REVIEW names their folder (default qa/review, which git ignores)."""
-    path = Path(os.environ.get("QA_REVIEW") or QA / "review") / "notes.yaml"
-    return (yaml.safe_load(path.read_text()) or {}) if path.exists() else {}
 
 
 def main():

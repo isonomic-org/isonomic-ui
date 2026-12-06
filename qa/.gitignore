@@ -1,7 +1,7 @@
 /target
 /out*/
 __pycache__/
-# Kept outside this repository; a local copy is never committed.
+# Read from outside this repository; a local copy is never committed.
 /parity/specs/
 /parity/references.yaml
 /review/

@@ -31,9 +31,14 @@ def main():
     ap.add_argument("--sha", default="")
     a = ap.parse_args()
     if not Path(a.issues).exists():
-        print(f"no issue list at {a.issues}: nothing to retest")
-        return 0
+        # The list is kept outside this repository. A run that could not read
+        # it has tested nothing, so it must not pass.
+        print(f"::error::no issue list at {a.issues}: nothing was retested", file=sys.stderr)
+        return 2
     issues = [i for i in json.loads(Path(a.issues).read_text()) if i.get("state", "open") == "open"]
+    if not issues:
+        print("the issue list has no open issue: nothing to retest")
+        return 0
     slugs = sorted({i["slug"] for i in issues})
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
@@ -60,7 +65,8 @@ def main():
     (out / "retest.json").write_text(json.dumps(verdicts, indent=1))
     for v in verdicts:
         print(f"#{v['number']:>4} {v['result']:10} {v['title']}")
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())
