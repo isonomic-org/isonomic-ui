@@ -3,7 +3,9 @@
 
 //! The category of every gallery panel, for the filter beside the sidebar's
 //! search box. The categories are the twenty of `docs/COMPONENT-CATALOG.md`,
-//! and [`PANEL_CATEGORIES`] is the one table that places each panel.
+//! and [`PANEL_CATEGORIES`] is the one table that places each panel. One more
+//! entry, [`Category::DuplicateSets`], lists the pages that each show one row
+//! of `docs/review/duplicates-for-approval.md`.
 
 /// A category of the component catalog.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -48,10 +50,13 @@ pub(crate) enum Category {
     BoardsQueues,
     /// Onboarding, integrations and billing.
     OnboardingIntegrationsBilling,
+    /// Not a catalog category: the pages that show the members of one
+    /// duplicate set side by side. Their table is `stories::duplicates`.
+    DuplicateSets,
 }
 
 impl Category {
-    /// Every category, in catalog order.
+    /// Every catalog category, in catalog order.
     pub(crate) const ALL: [Category; 20] = [
         Category::ButtonsActions,
         Category::TextEntry,
@@ -98,12 +103,16 @@ impl Category {
             Category::UsageCostCodeMaps => "Usage, cost and code maps",
             Category::BoardsQueues => "Boards and queues",
             Category::OnboardingIntegrationsBilling => "Onboarding, integrations and billing",
+            Category::DuplicateSets => "Duplicate sets",
         }
     }
 
     /// The category of the panel whose story type is `klass`
     /// (`OtpInputStory` is the panel `otp_input`).
     pub(crate) fn of_story(klass: &str) -> Option<Category> {
+        if crate::stories::duplicates::is_page(klass) {
+            return Some(Category::DuplicateSets);
+        }
         let key = panel_key(klass);
         PANEL_CATEGORIES
             .iter()
@@ -578,6 +587,10 @@ mod tests {
             Some(Category::AgentMapsFlowDiagrams)
         );
         assert_eq!(Category::of_story("MissingStory"), None);
+        assert_eq!(
+            Category::of_story("DuplicatesK1Story"),
+            Some(Category::DuplicateSets)
+        );
     }
 
     #[test]
@@ -612,7 +625,9 @@ mod tests {
         let listed: HashSet<_> = PANEL_CATEGORIES.iter().map(|(c, _)| *c).collect();
         assert_eq!(listed.len(), PANEL_CATEGORIES.len());
         assert_eq!(listed.len(), Category::ALL.len());
-        let labels: HashSet<_> = Category::ALL.iter().map(|c| c.label()).collect();
+        let mut labels: HashSet<_> = Category::ALL.iter().map(|c| c.label()).collect();
         assert_eq!(labels.len(), Category::ALL.len());
+        assert!(!Category::ALL.contains(&Category::DuplicateSets));
+        assert!(labels.insert(Category::DuplicateSets.label()));
     }
 }

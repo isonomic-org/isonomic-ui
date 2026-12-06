@@ -776,10 +776,11 @@ impl StoryState {
             "FormStory" => story!(FormStory),
             "NotificationStory" => story!(NotificationStory),
             "ThemeColorsStory" => story!(ThemeColorsStory),
-            // Any other name belongs to a story of `isonomic-ui-extra` or to
-            // a screen.
+            // Any other name belongs to a story of `isonomic-ui-extra`, to a
+            // screen or to a duplicate-set page.
             klass => stories::extra::story_for(klass, window, cx)
                 .or_else(|| stories::screens::story_for(klass, window, cx))
+                .or_else(|| stories::duplicates::story_for(klass, window, cx))
                 .unwrap_or_else(|| unreachable!("Invalid story klass: {}", klass)),
         }
     }

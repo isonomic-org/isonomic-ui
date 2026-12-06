@@ -24,7 +24,8 @@ fn component_command(name: impl Into<SharedString>) -> CommandEntry {
     CommandItem::new().label(name).into()
 }
 
-/// The filter's options: "All", then the catalog's categories in its order.
+/// The filter's options: "All", the catalog's categories in its order, then
+/// the duplicate sets.
 type CategoryOptions = SearchableVec<SelectOption<Option<Category>>>;
 
 fn category_options() -> CategoryOptions {
@@ -32,6 +33,7 @@ fn category_options() -> CategoryOptions {
     options.extend(
         Category::ALL
             .into_iter()
+            .chain([Category::DuplicateSets])
             .map(|category| SelectOption::new(Some(category), category.label())),
     );
     SearchableVec::new(options)
@@ -227,6 +229,9 @@ impl Gallery {
         // And last the screens, each a whole window built from those parts.
         let screens = crate::stories::screens::panels(window, cx);
         stories[0].1.extend(screens);
+        // After them one page per duplicate set, its members side by side.
+        let duplicates = crate::stories::duplicates::panels(window, cx);
+        stories[0].1.extend(duplicates);
 
         let categories = stories
             .iter()
@@ -413,7 +418,15 @@ impl Render for Gallery {
             };
 
         let current_story = story_name.clone();
-        let total_components: usize = self.stories.iter().map(|(_, items)| items.len()).sum();
+        // A duplicate-set page shows components that are already counted.
+        let total_components = self
+            .stories
+            .iter()
+            .flat_map(|(_, items)| items)
+            .filter(|story| {
+                self.categories.get(&story.entity_id()) != Some(&Category::DuplicateSets)
+            })
+            .count();
 
         if self.embedded {
             return div()
@@ -650,8 +663,8 @@ mod tests {
     }
 
     #[test]
-    fn the_filter_offers_all_and_the_twenty_categories() {
-        assert_eq!(category_options().items_count(0), 21);
+    fn the_filter_offers_all_the_twenty_categories_and_the_duplicate_sets() {
+        assert_eq!(category_options().items_count(0), 22);
     }
 
     #[test]
@@ -745,6 +758,18 @@ mod window_tests {
             in_category, 8,
             "five kit and three extra date and time panels"
         );
+
+        // The duplicate sets have their own entry: one page per row of the list.
+        select.update(cx, |_, cx| {
+            cx.emit(SelectEvent::Confirm(Some(Some(Category::DuplicateSets))))
+        });
+        cx.run_until_parked();
+        assert_eq!(visible(&gallery, cx), 66, "one page per duplicate set");
+        select.update(cx, |_, cx| {
+            cx.emit(SelectEvent::Confirm(Some(Some(Category::DateTime))))
+        });
+        cx.run_until_parked();
+        assert_eq!(visible(&gallery, cx), in_category);
 
         // The search text narrows inside the category.
         gallery.update_in(cx, |gallery, window, cx| {
