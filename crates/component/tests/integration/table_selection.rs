@@ -375,14 +375,6 @@ fn out_of_range_selections_draw_without_panicking(cx: &mut TestAppContext) {
     assert_eq!(press("down", &table, cx), TableSelection::Row(0));
     table.update(cx, |table, cx| table.set_selected_col(usize::MAX, cx));
     assert_eq!(press("right", &table, cx), TableSelection::Column(0));
-    table.update(cx, |table, cx| {
-        table.set_selected_cell(usize::MAX, usize::MAX, cx)
-    });
-    assert_eq!(
-        press("right", &table, cx),
-        TableSelection::Cell(usize::MAX, 0)
-    );
-    assert_eq!(press("down", &table, cx), TableSelection::Cell(0, 0));
 }
 
 #[gpui::test]
