@@ -308,6 +308,7 @@ pub fn init(cx: &mut App) {
         let view = cx.new(|cx| {
             let (title, description, closable, zoomable, story, on_active) =
                 story_state.to_story(window, cx);
+            let duplicate_set = stories::duplicates::is_page(&story_state.story_klass);
             let mut container = StoryContainer::new(window, cx)
                 .story(story, story_state.story_klass)
                 .on_active(on_active);
@@ -325,6 +326,9 @@ pub fn init(cx: &mut App) {
             container.description = description.into();
             container.closable = closable;
             container.zoomable = zoomable;
+            if duplicate_set {
+                container.paddings = px(stories::duplicates::PADDINGS);
+            }
             container
         });
         panel_handle(view)
@@ -776,10 +780,11 @@ impl StoryState {
             "FormStory" => story!(FormStory),
             "NotificationStory" => story!(NotificationStory),
             "ThemeColorsStory" => story!(ThemeColorsStory),
-            // Any other name belongs to a story of `isonomic-ui-extra` or to
-            // a screen.
+            // Any other name belongs to a story of `isonomic-ui-extra`, to a
+            // screen or to a duplicate-set page.
             klass => stories::extra::story_for(klass, window, cx)
                 .or_else(|| stories::screens::story_for(klass, window, cx))
+                .or_else(|| stories::duplicates::story_for(klass, window, cx))
                 .unwrap_or_else(|| unreachable!("Invalid story klass: {}", klass)),
         }
     }

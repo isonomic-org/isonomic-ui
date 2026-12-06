@@ -366,7 +366,10 @@ fn main() {
                 let _ = out.flush();
                 std::process::exit(0);
             }
-            if args.story.is_some() && !names.iter().any(|name| name.eq_ignore_ascii_case(&story)) {
+            // `--list` leaves the duplicate-set pages out, since the runs
+            // already cover their members; `--story` still opens one.
+            let pages = gallery.read(cx).page_names(cx);
+            if args.story.is_some() && !pages.iter().any(|name| name.eq_ignore_ascii_case(&story)) {
                 eprintln!("qa-gallery: no story named {story}");
                 std::process::exit(3);
             }
