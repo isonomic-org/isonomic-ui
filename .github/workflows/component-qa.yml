@@ -271,7 +271,7 @@ jobs:
           if-no-files-found: ignore
       - name: Remove the reference harness
         if: always()
-        run: qa/ci/reference.sh clean .parity-ref
+        run: qa/ci/reference.sh clean ".parity-ref/$PARITY_REF_PATH" .parity-ref
 
   windows:
     name: Windows shard ${{ matrix.shard }}
@@ -360,7 +360,7 @@ jobs:
           if-no-files-found: ignore
       - name: Remove the reference harness
         if: always()
-        run: qa/ci/reference.sh clean .parity-ref
+        run: qa/ci/reference.sh clean ".parity-ref/$PARITY_REF_PATH" .parity-ref
 
   machines:
     name: ${{ matrix.machine.name }}
@@ -447,7 +447,7 @@ jobs:
       - name: Remove the reference harness and this run's output
         if: always()
         run: |
-          qa/ci/reference.sh clean .parity-ref
+          qa/ci/reference.sh clean ".parity-ref/$PARITY_REF_PATH" .parity-ref
           rm -rf qa/out-ci
 
   report:

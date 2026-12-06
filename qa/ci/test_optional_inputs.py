@@ -254,28 +254,109 @@ class Store(unittest.TestCase):
             self.assertIn("::warning::QA_STORE_BUCKET is not set", done.stdout)
             self.assertNotIn("stored", done.stdout.replace("not stored", ""))
 
+    def store(self, d: str, tool_script: str, **more):
+        """store.sh with a stand-in for the storage command line on the path."""
+        tool = Path(d) / "bin/aws"
+        tool.parent.mkdir(exist_ok=True)
+        tool.write_text(tool_script)
+        tool.chmod(0o755)
+        env = {k: v for k, v in os.environ.items()
+               if not k.startswith(("QA_STORE_", "AWS_", "ACTIONS_ID_TOKEN_"))}
+        env.update(QA_STORE_BUCKET="the-bucket-name", PATH=f"{tool.parent}{os.pathsep}{env['PATH']}", **more)
+        return subprocess.run(["bash", str(CI / "store.sh"), d, "runs/x"], env=env,
+                              stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+
     def test_the_log_names_the_folder_and_never_the_bucket(self):
         with tempfile.TemporaryDirectory() as d:
-            # A stand-in for the storage command line that accepts every call.
-            tool = Path(d) / "bin/aws"
-            tool.parent.mkdir()
-            tool.write_text("#!/bin/sh\nexit 0\n")
-            tool.chmod(0o755)
-            env = {k: v for k, v in os.environ.items() if not k.startswith("QA_STORE_")}
-            env.update(QA_STORE_BUCKET="the-bucket-name", PATH=f"{tool.parent}{os.pathsep}{env['PATH']}")
-            env.pop("ACTIONS_ID_TOKEN_REQUEST_URL", None)
-            done = subprocess.run(["bash", str(CI / "store.sh"), d, "runs/x"], env=env,
-                                  stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+            done = self.store(d, "#!/bin/sh\nexit 0\n")
             self.assertEqual(done.returncode, 0, done.stdout)
-            self.assertIn("stored under runs/x/", done.stdout)
+            self.assertEqual(done.stdout.strip(), "stored under runs/x/")
+
+    def test_the_named_region_is_handed_to_the_tool_and_none_is_made_up(self):
+        said = '#!/bin/sh\n[ "$1" = sts ] && echo "region=${AWS_REGION:-none}" > "$SAID"\nexit 0\n'
+        with tempfile.TemporaryDirectory() as d:
+            seen = Path(d) / "seen"
+            self.store(d, said, SAID=str(seen), QA_STORE_REGION="eu-north-1")
+            self.assertEqual(seen.read_text().strip(), "region=eu-north-1")
+            self.store(d, said, SAID=str(seen))
+            self.assertEqual(seen.read_text().strip(), "region=none")
+
+    def test_without_a_region_the_warning_says_so_and_the_run_goes_on(self):
+        # What the tool prints when neither the variable nor the machine names a region.
+        tool = ('#!/bin/sh\n[ -n "${AWS_REGION:-}" ] && exit 0\n'
+                'echo "aws: [ERROR]: You must specify a region. You can also configure your region" >&2\nexit 253\n')
+        with tempfile.TemporaryDirectory() as d:
+            done = self.store(d, tool)
+            self.assertEqual(done.returncode, 0, done.stdout)
+            self.assertEqual(done.stdout.strip(), "::warning::no identity for the results bucket "
+                             "(no region is set: set QA_STORE_REGION); results were not stored")
+            done = self.store(d, tool, QA_STORE_REGION="eu-north-1")
+            self.assertEqual(done.stdout.strip(), "stored under runs/x/")
+
+    def test_a_role_that_cannot_be_assumed_is_named_by_its_error_code_only(self):
+        tool = ('#!/bin/sh\necho "aws: [ERROR]: An error occurred (AccessDenied) when calling the '
+                'AssumeRoleWithWebIdentity operation: Not authorized to perform sts:AssumeRoleWithWebIdentity '
+                'on arn:aws:iam::123456789012:role/the-role-name" >&2\nexit 254\n')
+        with tempfile.TemporaryDirectory() as d:
+            done = self.store(d, tool, QA_STORE_REGION="eu-north-1")
+            self.assertEqual(done.returncode, 0, done.stdout)
+            self.assertEqual(done.stdout.strip(), "::warning::no identity for the results bucket (the service "
+                             "answered AccessDenied to AssumeRoleWithWebIdentity); results were not stored")
+
+    def test_missing_credentials_and_an_unknown_failure_each_have_their_cause(self):
+        with tempfile.TemporaryDirectory() as d:
+            done = self.store(d, '#!/bin/sh\necho "Unable to locate credentials. You can configure" >&2\nexit 253\n')
+            self.assertEqual(done.returncode, 0, done.stdout)
+            self.assertIn("(the machine has no credentials and no role was assumed: set QA_STORE_ROLE)", done.stdout)
+            done = self.store(d, '#!/bin/sh\necho "broken: s3://the-bucket-name account 123456789012" >&2\nexit 1\n')
+            self.assertEqual(done.returncode, 0, done.stdout)
+            self.assertIn("(the storage tool gave no cause that can be shown here)", done.stdout)
             self.assertNotIn("the-bucket-name", done.stdout)
-            # A copy that fails says so, still without the bucket.
-            tool.write_text('#!/bin/sh\n[ "$1" = s3 ] && { echo "failed: $*" >&2; exit 1; }\nexit 0\n')
-            done = subprocess.run(["bash", str(CI / "store.sh"), d, "runs/x"], env=env,
-                                  stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
-            self.assertEqual(done.returncode, 1)
-            self.assertIn("::error::the results could not be copied to runs/x/", done.stdout)
-            self.assertNotIn("the-bucket-name", done.stdout)
+            self.assertNotIn("123456789012", done.stdout)
+
+    def test_a_copy_that_fails_is_an_error_with_its_cause_and_without_the_bucket(self):
+        denied = ('#!/bin/sh\n[ "$1" = s3 ] || exit 0\n'
+                  'echo "upload failed: $4/a to $5a An error occurred (AccessDenied) when calling the PutObject '
+                  'operation: User: arn:aws:sts::123456789012:assumed-role/the-role-name/qa is not authorized" >&2\n'
+                  'exit 1\n')
+        unreachable = ('#!/bin/sh\n[ "$1" = s3 ] || exit 0\n'
+                       'echo "upload failed: Could not connect to the endpoint URL: '
+                       '\\"https://the-bucket-name.s3.nowhere-1.amazonaws.com/runs/x/a\\"" >&2\nexit 1\n')
+        with tempfile.TemporaryDirectory() as d:
+            for tool, cause in ((denied, "the service answered AccessDenied to PutObject"),
+                                (unreachable, "the service did not answer: check QA_STORE_REGION")):
+                done = self.store(d, tool)
+                self.assertEqual(done.returncode, 1, done.stdout)
+                self.assertEqual(done.stdout.strip(), f"::error::the results could not be copied to runs/x/ ({cause})")
+
+
+class ReferenceClean(unittest.TestCase):
+    def test_the_server_in_a_folder_of_the_checkout_is_stopped_and_the_checkout_deleted(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d) / "checkout"
+            harness = root / "inner/harness"
+            harness.mkdir(parents=True)
+            server = subprocess.Popen(["sleep", "60"])
+            try:
+                (harness / ".serve.pid").write_text(f"{server.pid}\n")
+                done = subprocess.run(["bash", str(CI / "reference.sh"), "clean", str(harness), str(root)],
+                                      capture_output=True, text=True)
+                self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+                self.assertIsNotNone(server.wait(timeout=10))
+                self.assertFalse(root.exists())
+            finally:
+                server.kill()
+
+    def test_without_a_folder_the_checkout_dir_itself_is_deleted(self):
+        with tempfile.TemporaryDirectory() as d:
+            for root in (Path(d) / "checkout", Path(d) / "absent"):
+                if root.name == "checkout":
+                    (root / "specs").mkdir(parents=True)
+                done = subprocess.run(["bash", str(CI / "reference.sh"), "clean", str(root)],
+                                      capture_output=True, text=True)
+                self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+                self.assertFalse(root.exists())
+            self.assertTrue(Path(d).exists())
 
 
 if __name__ == "__main__":

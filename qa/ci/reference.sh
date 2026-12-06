@@ -7,7 +7,8 @@
 #
 #   reference.sh start <checkout dir>   set it up and serve it on PARITY_REF_URL
 #   reference.sh files <checkout dir>   point the QA tools at its specs and notes
-#   reference.sh clean <checkout dir>   stop it and delete every file of it
+#   reference.sh clean <checkout dir> [<folder>]
+#                                       stop it and delete every file of it
 #
 # The workflow checks it out into <checkout dir>, which may hold:
 #
@@ -16,6 +17,10 @@
 #   specs/<slug>.yaml  the parity specs
 #   review/notes.yaml  findings already looked at
 #   review/issues.json the open QA issues, for the status table and the retest
+#
+# `clean` stops the server `start` left running in <checkout dir>, then deletes
+# <folder>, or <checkout dir> when no folder is given. The workflow names the
+# folder it checked out into, since <checkout dir> may be a folder inside it.
 #
 # The harness's output goes to a log inside its own folder, never to the job
 # log. `start` writes `harness=ready` or `harness=missing` to GITHUB_OUTPUT.
@@ -90,7 +95,7 @@ case $cmd in
     if command -v powershell.exe >/dev/null; then
       powershell.exe -NoProfile -Command "Get-NetTCPConnection -LocalPort $port -State Listen -ErrorAction SilentlyContinue | ForEach-Object { Stop-Process -Id \$_.OwningProcess -Force -ErrorAction SilentlyContinue }" >/dev/null 2>&1
     fi
-    rm -rf "$dir"
+    rm -rf "${3:-$dir}"
     ;;
 esac
 exit 0
