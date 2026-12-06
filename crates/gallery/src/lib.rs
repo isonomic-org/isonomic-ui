@@ -26,6 +26,7 @@ use serde::{Deserialize, Serialize};
 use std::{cell::Cell, rc::Rc};
 
 mod app_menus;
+mod categories;
 mod embedded_themes;
 mod gallery;
 mod stories;
