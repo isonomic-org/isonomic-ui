@@ -1,35 +1,34 @@
 // Copyright 2026 Anud Inc.
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! This repository is public, so it holds the library, its tests and the
-//! documents a user of the library needs, and nothing else.
+//! This repository holds the library, its tests and the documents a user of
+//! the library needs, and nothing else.
 //!
 //! The check reads the files git tracks. `docs/` may hold only the documents
-//! listed in [`DOCS`]: a new public document is added there on purpose. The
-//! folders in [`ELSEWHERE`] may hold no tracked file at all, and the files in
-//! [`ELSEWHERE_FILES`] are not tracked: the QA tools read them from outside
-//! this repository (see `qa/README.md`).
+//! listed in [`DOCS`]: a new document is added there on purpose. The folders
+//! in [`INPUT_FOLDERS`] and the files in [`INPUT_FILES`] are optional inputs
+//! of the QA tools (see `qa/README.md`) and are never tracked.
 //!
 //! The documents at the root may only point at documents that are listed, so
 //! a rule or a readme never sends a reader to a file the check forbids.
 
 use std::{fs, path::Path, process::Command};
 
-/// The public documents.
+/// The documents `docs/` holds.
 const DOCS: &[&str] = &["docs/brand.md", "docs/design-language.md"];
 
-/// Folders whose content is kept outside this repository.
-const ELSEWHERE: &[&str] = &["qa/review", "qa/parity/specs"];
+/// Folders of optional QA inputs: no file in them is tracked.
+const INPUT_FOLDERS: &[&str] = &["qa/review", "qa/parity/specs"];
 
-/// Single files kept outside this repository.
-const ELSEWHERE_FILES: &[&str] = &["qa/parity/references.yaml"];
+/// Single optional QA input files that are not tracked.
+const INPUT_FILES: &[&str] = &["qa/parity/references.yaml"];
 
-fn is_kept_elsewhere(path: &str) -> bool {
-    let in_folder = ELSEWHERE
+fn is_untracked_kind(path: &str) -> bool {
+    let in_folder = INPUT_FOLDERS
         .iter()
         .any(|folder| path.starts_with(&format!("{folder}/")));
     let stray_doc = path.starts_with("docs/") && !DOCS.contains(&path);
-    in_folder || stray_doc || ELSEWHERE_FILES.contains(&path)
+    in_folder || stray_doc || INPUT_FILES.contains(&path)
 }
 
 /// Every `docs/...` path a text names, in order.
@@ -47,7 +46,7 @@ fn docs_named(text: &str) -> Vec<&str> {
 }
 
 #[test]
-fn only_public_files_are_tracked() {
+fn no_unlisted_document_or_qa_input_is_tracked() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
     let listed = Command::new("git")
         .arg("-C")
@@ -62,11 +61,11 @@ fn only_public_files_are_tracked() {
     let files = String::from_utf8_lossy(&listed.stdout);
     let found: Vec<&str> = files
         .lines()
-        .filter(|path| is_kept_elsewhere(path))
+        .filter(|path| is_untracked_kind(path))
         .collect();
     assert!(
         found.is_empty(),
-        "these files belong outside this public repository:\n{}",
+        "these files may not be tracked:\n{}",
         found.join("\n")
     );
 }
@@ -117,7 +116,7 @@ fn documents_are_found_in_a_text() {
 }
 
 #[test]
-fn the_rule_tells_what_is_kept_elsewhere() {
+fn the_rule_tells_what_may_be_tracked() {
     for path in [
         "docs/review/notes.md",
         "docs/catalog.md",
@@ -128,7 +127,7 @@ fn the_rule_tells_what_is_kept_elsewhere() {
         "qa/parity/specs/card.yaml",
         "qa/parity/references.yaml",
     ] {
-        assert!(is_kept_elsewhere(path), "{path} should not be tracked");
+        assert!(is_untracked_kind(path), "{path} should not be tracked");
     }
     for path in [
         "docs/brand.md",
@@ -140,6 +139,6 @@ fn the_rule_tells_what_is_kept_elsewhere() {
         "qa/report/review.py",
         "README.md",
     ] {
-        assert!(!is_kept_elsewhere(path), "{path} should be tracked");
+        assert!(!is_untracked_kind(path), "{path} should be tracked");
     }
 }

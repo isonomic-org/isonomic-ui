@@ -45,7 +45,7 @@ EXTRA = REPO / "crates/extra/src"
 STORIES = REPO / "crates/gallery/src/stories"
 GALLERY_RS = REPO / "crates/gallery/src/gallery.rs"
 CONFIG = QA / "coverage.yaml"
-# Parity specs are kept outside this repository; without them the report leaves parity out.
+# Parity specs are an optional input; without them the report leaves parity out.
 SPECS = Path(os.environ.get("PARITY_SPECS") or QA / "parity/specs")
 FACETS = ("hover", "pressed", "cursor", "focus", "disabled", "keyboard")
 CHECKS = ["C1", "C2", "C3", "C4", "C5", "C6", "C8", "C9", "C10", "C12"]

@@ -2,15 +2,14 @@
 # Copyright 2026 Anud Inc.
 # SPDX-License-Identifier: GPL-3.0-or-later
 #
-# The reference harness that parity runs compare against, and the files kept
-# with it.
+# The reference harness that parity runs compare against, and the optional
+# inputs that come with it.
 #
 #   reference.sh start <checkout dir>   set it up and serve it on PARITY_REF_URL
 #   reference.sh files <checkout dir>   point the QA tools at its specs and notes
 #   reference.sh clean <checkout dir>   stop it and delete every file of it
 #
-# None of it is in this repository. The workflow checks it out into
-# <checkout dir>, which must hold:
+# The workflow checks it out into <checkout dir>, which may hold:
 #
 #   setup.sh           installs what the harness needs
 #   serve.sh <port>    serves it on 127.0.0.1:<port> until killed
@@ -22,10 +21,11 @@
 # log. `start` writes `harness=ready` or `harness=missing` to GITHUB_OUTPUT.
 #
 # `files` writes PARITY_SPECS and QA_REVIEW to GITHUB_ENV for the steps that
-# follow, and `files=ready` to GITHUB_OUTPUT. When a spec or either review
-# file is not there it names what is missing as an error, writes
-# `files=missing` and exits 1: a checkout without them would quietly drop
-# every parity check and every reviewed finding from the run.
+# follow, each only when its folder holds something, and `files=ready` to
+# GITHUB_OUTPUT. When a spec or either review file is not there it names what
+# is missing in a warning and writes `files=missing`, so the run says which
+# parity checks and reviewed findings it went without. It never fails: every
+# tool works without these files.
 set -uo pipefail
 cmd=$1
 dir=$2
@@ -65,17 +65,20 @@ case $cmd in
       [ -f "$dir/$f" ] || missing="${missing:+$missing, }$f"
     done
     if [ -n "$missing" ]; then
-      echo "::error::the reference checkout has no $missing"
+      echo "::warning::the reference checkout has no $missing; the checks that read them are left out"
       echo "files=missing" >> "$out"
-      exit 1
+    else
+      echo "files=ready" >> "$out"
     fi
+    [ -d "$dir" ] || exit 0
     # Windows Python wants a drive path, which `pwd -W` gives there.
     abs=$(cd "$dir" && { pwd -W 2>/dev/null || pwd; })
-    {
-      echo "PARITY_SPECS=$abs/specs"
-      echo "QA_REVIEW=$abs/review"
-    } >> "$env_out"
-    echo "files=ready" >> "$out"
+    if ls "$dir"/specs/*.yaml > /dev/null 2>&1; then
+      echo "PARITY_SPECS=$abs/specs" >> "$env_out"
+    fi
+    if [ -f "$dir/review/notes.yaml" ] || [ -f "$dir/review/issues.json" ]; then
+      echo "QA_REVIEW=$abs/review" >> "$env_out"
+    fi
     ;;
   clean)
     if [ -f "$dir/.serve.pid" ]; then

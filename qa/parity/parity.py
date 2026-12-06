@@ -16,9 +16,9 @@ Per step and per side it records:
     delay, easing) from document.getAnimations()
   * the visible text, which element has focus, and the accessible names and roles
 
-The reference is served by a harness kept outside the repository; point PARITY_REF_URL
+The reference is served by a harness; point PARITY_REF_URL
 at it (default http://127.0.0.1:5173). PARITY_BROWSER may name a browser binary.
-Specs are kept outside this repository: PARITY_SPECS names their folder
+Specs are an optional input: PARITY_SPECS names their folder
 (default qa/parity/specs, which git ignores), one <slug>.yaml each.
 """
 from __future__ import annotations

@@ -4,7 +4,7 @@
 
 """The review notes the reports read: findings from looking at screenshots.
 
-They are kept outside this repository. QA_REVIEW names their folder; without
+They are an optional input. QA_REVIEW names their folder; without
 it the folder is qa/review, which git ignores. With no notes the reports are
 built from the results alone.
 """

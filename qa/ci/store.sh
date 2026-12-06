@@ -2,7 +2,7 @@
 # Copyright 2026 Anud Inc.
 # SPDX-License-Identifier: GPL-3.0-or-later
 #
-# Copy one QA output folder to the private results bucket.
+# Copy one QA output folder to the results bucket.
 #
 #   store.sh <folder> <key prefix>
 #
@@ -42,9 +42,14 @@ if [ -n "${QA_STORE_ROLE:-}" ] && [ -n "${ACTIONS_ID_TOKEN_REQUEST_URL:-}" ]; th
   export AWS_ROLE_ARN=$QA_STORE_ROLE AWS_WEB_IDENTITY_TOKEN_FILE=$token_file
   export AWS_ROLE_SESSION_NAME="qa-${GITHUB_RUN_ID:-local}"
 fi
-if ! err=$(aws sts get-caller-identity 2>&1 >/dev/null); then
-  echo "::warning::no credentials for the results bucket; results were not stored: $(echo "$err" | tail -n 1)"
+# The storage tool's own messages name the bucket and the account, so none of
+# them reach the job log: only the folder is named there.
+if ! aws sts get-caller-identity >/dev/null 2>&1; then
+  echo "::warning::no credentials for the results bucket; results were not stored"
   exit 0
 fi
-aws s3 cp --recursive --only-show-errors "$dir" "s3://$bucket/$prefix/"
-echo "stored s3://$bucket/$prefix/"
+if ! aws s3 cp --recursive --only-show-errors "$dir" "s3://$bucket/$prefix/" >/dev/null 2>&1; then
+  echo "::error::the results could not be copied to $prefix/"
+  exit 1
+fi
+echo "stored under $prefix/"

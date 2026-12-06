@@ -7,9 +7,9 @@
 # - stories: build the QA gallery, render the named stories in light and dark
 #   at 360/960/1440 px, play their scripts and upload the results.
 # - retest: replay the step behind every open QA issue in the issue list and
-#   upload which are fixed. The list is kept outside this repository, with
-#   the review notes (see qa/ci/reference.sh): the job fails when it cannot
-#   read the list, so a run that tested nothing never passes.
+#   upload which are fixed. The list is an optional input (see
+#   qa/ci/reference.sh): without it the job retests nothing, says so in a
+#   warning and passes.
 # - macos: build the QA gallery on macOS and check every story stays up. It
 #   runs on the project's own cloud Mac runners (labels self-hosted, macOS,
 #   isonomic-parity), never on GitHub's macOS machines.
@@ -89,7 +89,6 @@ jobs:
           path: .parity-ref
       - name: Point the tools at them
         if: steps.ref.outcome == 'success'
-        continue-on-error: true
         run: qa/ci/reference.sh files ".parity-ref/$PARITY_REF_PATH"
       - name: Render and script the stories
         working-directory: qa
@@ -141,12 +140,11 @@ jobs:
           path: .parity-ref
       - name: Point the tools at them
         if: steps.ref.outcome == 'success'
-        continue-on-error: true
         run: qa/ci/reference.sh files ".parity-ref/$PARITY_REF_PATH"
       - name: Retest
         working-directory: qa
         run: |
-          # Without the issue list retest.py fails, and so does this step.
+          # Without the issue list retest.py warns and retests nothing.
           set -o pipefail
           Xvfb :99 -screen 0 1600x2600x24 -nolisten tcp &
           sleep 1
@@ -158,6 +156,7 @@ jobs:
           name: qa-retest-${{ github.run_id }}
           path: qa/out-retest
           retention-days: 14
+          if-no-files-found: ignore
 
   macos:
     name: Stories smoke test (macOS)

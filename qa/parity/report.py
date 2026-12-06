@@ -122,8 +122,8 @@ def chip(lab) -> str:
     return f"<span class=origin>{lab.get('icon', '')}<span>{html.escape(lab['text'])}</span></span>"
 
 
-def build(out_dir: Path, origins: dict | None = None) -> Path:
-    labels = (origins or {}).get("labels", {})
+def build(out_dir: Path, groups: dict | None = None) -> Path:
+    labels = (groups or {}).get("labels", {})
     ref_lab, ours_lab = labels.get("extra"), labels.get("base")
     runs = sorted(out_dir.glob("*/*/compare.json"))
     comps: dict[str, list] = {}
@@ -337,7 +337,7 @@ def box(b):
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", default=str(HERE.parent / "out-parity"))
-    ap.add_argument("--origins", default="", help="JSON file outside the repo naming design sources (see report/build_report.py)")
+    ap.add_argument("--labels", default="", help="JSON file of group labels (see report/build_report.py)")
     a = ap.parse_args()
-    d = build(Path(a.out), json.loads(Path(a.origins).read_text()) if a.origins else None)
+    d = build(Path(a.out), json.loads(Path(a.labels).read_text()) if a.labels else None)
     print(d, f"{d.stat().st_size / 1e6:.1f} MB")

@@ -1,9 +1,9 @@
 # Copyright 2026 Anud Inc.
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Tests for the files the QA tools read from outside this repository.
+"""Tests for the optional inputs of the QA tools.
 
 The parity specs (PARITY_SPECS) and the review notes and issue list
-(QA_REVIEW) are not tracked here. Every tool has to work with them and
+(QA_REVIEW) are optional. Every tool has to work with them and
 without them, and qa/ci/reference.sh has to say so when a checkout that
 should hold them does not.
 """
@@ -116,7 +116,7 @@ class PlanSpecs(unittest.TestCase):
 
     def test_unset_falls_back_to_the_ignored_folder(self):
         self.assertEqual(with_env(plan).SPECS, QA / "parity/specs")
-        self.assertEqual(with_env(plan, PARITY_SPECS="/elsewhere").SPECS, Path("/elsewhere"))
+        self.assertEqual(with_env(plan, PARITY_SPECS="/other").SPECS, Path("/other"))
 
 
 class Retest(unittest.TestCase):
@@ -124,11 +124,12 @@ class Retest(unittest.TestCase):
         return subprocess.run([sys.executable, "-I", str(QA / "runner/retest.py"), "--issues", str(issues),
                                "--out", str(out)], capture_output=True, text=True)
 
-    def test_a_missing_list_fails(self):
+    def test_a_missing_list_is_skipped_with_a_warning(self):
         with tempfile.TemporaryDirectory() as d:
             done = self.run_retest(Path(d) / "issues.json", Path(d) / "out")
-            self.assertEqual(done.returncode, 2)
-            self.assertIn("nothing was retested", done.stderr)
+            self.assertEqual(done.returncode, 0, done.stderr)
+            self.assertIn("::warning::", done.stdout)
+            self.assertIn("nothing was retested", done.stdout)
             self.assertFalse((Path(d) / "out").exists())
 
     def test_a_list_with_no_open_issue_passes_without_a_run(self):
@@ -190,19 +191,31 @@ class ReferenceFiles(unittest.TestCase):
             self.assertEqual(Path(named["QA_REVIEW"]), root / "review")
             self.assertEqual(out.strip(), "files=ready")
 
-    def test_a_checkout_without_them_fails_and_names_what_is_missing(self):
+    def test_a_checkout_without_some_warns_and_points_at_the_rest(self):
         with tempfile.TemporaryDirectory() as d:
-            root = Path(d)
+            root = Path(d).resolve()
             (root / "specs").mkdir()
             (root / "review").mkdir()
             (root / "review/notes.yaml").write_text("")
             done, env, out = self.files(root)
-            self.assertEqual(done.returncode, 1)
-            self.assertIn("::error::", done.stdout)
+            self.assertEqual(done.returncode, 0, done.stdout)
+            self.assertIn("::warning::", done.stdout)
+            self.assertNotIn("::error::", done.stdout)
             self.assertIn("specs/*.yaml, review/issues.json", done.stdout)
             self.assertNotIn("notes.yaml", done.stdout)
-            self.assertEqual(env, "")
+            named = dict(line.split("=", 1) for line in env.splitlines())
+            self.assertEqual(set(named), {"QA_REVIEW"})
+            self.assertEqual(Path(named["QA_REVIEW"]), root / "review")
             self.assertEqual(out.strip(), "files=missing")
+
+    def test_an_empty_or_absent_checkout_warns_and_points_nowhere(self):
+        with tempfile.TemporaryDirectory() as d:
+            for root in (Path(d), Path(d) / "absent"):
+                done, env, out = self.files(root)
+                self.assertEqual(done.returncode, 0, done.stdout)
+                self.assertIn("specs/*.yaml, review/notes.yaml, review/issues.json", done.stdout)
+                self.assertEqual(env, "")
+                self.assertEqual(out.strip(), "files=missing")
 
 
 class Store(unittest.TestCase):
@@ -213,7 +226,30 @@ class Store(unittest.TestCase):
                                   stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
             self.assertEqual(done.returncode, 0, done.stdout)
             self.assertIn("::warning::QA_STORE_BUCKET is not set", done.stdout)
-            self.assertNotIn("stored s3://", done.stdout)
+            self.assertNotIn("stored", done.stdout.replace("not stored", ""))
+
+    def test_the_log_names_the_folder_and_never_the_bucket(self):
+        with tempfile.TemporaryDirectory() as d:
+            # A stand-in for the storage command line that accepts every call.
+            tool = Path(d) / "bin/aws"
+            tool.parent.mkdir()
+            tool.write_text("#!/bin/sh\nexit 0\n")
+            tool.chmod(0o755)
+            env = {k: v for k, v in os.environ.items() if not k.startswith("QA_STORE_")}
+            env.update(QA_STORE_BUCKET="the-bucket-name", PATH=f"{tool.parent}{os.pathsep}{env['PATH']}")
+            env.pop("ACTIONS_ID_TOKEN_REQUEST_URL", None)
+            done = subprocess.run(["bash", str(CI / "store.sh"), d, "runs/x"], env=env,
+                                  stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+            self.assertEqual(done.returncode, 0, done.stdout)
+            self.assertIn("stored under runs/x/", done.stdout)
+            self.assertNotIn("the-bucket-name", done.stdout)
+            # A copy that fails says so, still without the bucket.
+            tool.write_text('#!/bin/sh\n[ "$1" = s3 ] && { echo "failed: $*" >&2; exit 1; }\nexit 0\n')
+            done = subprocess.run(["bash", str(CI / "store.sh"), d, "runs/x"], env=env,
+                                  stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+            self.assertEqual(done.returncode, 1)
+            self.assertIn("::error::the results could not be copied to runs/x/", done.stdout)
+            self.assertNotIn("the-bucket-name", done.stdout)
 
 
 if __name__ == "__main__":

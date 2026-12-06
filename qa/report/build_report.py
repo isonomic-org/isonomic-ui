@@ -88,9 +88,9 @@ def main():
     ap.add_argument("--meta", default="")
     ap.add_argument("--dest", default=str(QA / "out/report"))
     ap.add_argument("--label", default="")
-    ap.add_argument("--origins", default="", help="JSON file outside the repo that names where each component's design "
-                    "comes from: {labels: {group: {text, icon}}, slugs: {slug: group}}. Groups are 'base' for base-* stories "
-                    "and 'extra' for the rest unless slugs overrides them. Without it, no origin labels are shown.")
+    ap.add_argument("--labels", default="", help="JSON file of group labels shown beside each component's "
+                    "name: {labels: {group: {text, icon}}, slugs: {slug: group}}. Groups are 'base' for base-* stories "
+                    "and 'extra' for the rest unless slugs overrides them. Without it, no group labels are shown.")
     args = ap.parse_args()
     run, dest = Path(args.run), Path(args.dest)
     meta = Path(args.meta) if args.meta else run / "meta"
@@ -177,10 +177,10 @@ def main():
         c["name"] = next((q["name"] for q in queue if q["slug"] in (c["branch"], c["slug"])),
                          c["slug"].replace("-", " ").capitalize())
 
-    origins = json.loads(Path(args.origins).read_text()) if args.origins else {"labels": {}, "slugs": {}}
+    groups = json.loads(Path(args.labels).read_text()) if args.labels else {"labels": {}, "slugs": {}}
     for c in components:
-        group = origins.get("slugs", {}).get(c["slug"]) or ("base" if c["slug"].startswith("base-") else "extra")
-        lab = origins.get("labels", {}).get(group)
+        group = groups.get("slugs", {}).get(c["slug"]) or ("base" if c["slug"].startswith("base-") else "extra")
+        lab = groups.get("labels", {}).get(group)
         c["origin"] = {"text": lab["text"], "icon": lab.get("icon", "")} if lab else None
 
     counts = {v: sum(1 for c in components if c["verdict"] == v)
@@ -312,8 +312,8 @@ ul.plain { margin: 0; padding-left: 18px; display: grid; gap: 4px; }
 const DATA = /*DATA*/null;
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c]));
 const vclass = v => "v-" + v.replace(/ /g, "-");
-// Where the component's design comes from; icon is trusted SVG from the --origins file.
-const origin = c => c.origin ? ` <span class="origin" title="Design source: ${esc(c.origin.text)}">${c.origin.icon}<span>${esc(c.origin.text)}</span></span>` : "";
+// The component's group label; icon is trusted SVG from the --labels file.
+const origin = c => c.origin ? ` <span class="origin" title="${esc(c.origin.text)}">${c.origin.icon}<span>${esc(c.origin.text)}</span></span>` : "";
 const R = DATA.repo;
 function dots(c) {
   return `<div class="dots" aria-label="checks">` + DATA.checks.map(k => {
