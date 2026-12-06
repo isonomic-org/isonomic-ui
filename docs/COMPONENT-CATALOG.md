@@ -2,8 +2,12 @@
 
 Every component in this repository, grouped, with the ones that overlap and
 which to keep. Written on 6 December 2026 from `main` at `3cd4728` and
-checked again against `main` at `07898bc`. The list for approval that follows
+checked again against `main` at `07898bc`. The duplicates list that follows
 from it is [review/duplicates-for-approval.md](review/duplicates-for-approval.md).
+It was decided there that nothing is deleted and no component code is merged:
+"which to keep" below is a record of the proposal, and the gallery shows each
+duplicate set on one page, listed by the "Duplicate sets" entry of its
+category filter.
 
 - **Kit** is `isonomic-ui-component` (`crates/component`): the styled
   components. Names are the public types, except two families with no type of
