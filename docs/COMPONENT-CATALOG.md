@@ -22,7 +22,11 @@ category filter.
 
 The gallery (`crates/gallery`) shows 95 kit panels (the Welcome panel and 94
 story panels; 94 at `3cd4728`, before the title bar story was added), one
-story per extra component (199) and 7 whole screens, in one flat list.
+story per extra component (199) and 7 whole screens, in one flat list. After
+them the same list has 66 duplicate-set pages, one per row of section 1 of
+[the duplicates list](review/duplicates-for-approval.md), each showing its
+row's members side by side. They add no component, are not counted below, and
+are left out of the story list the QA runs and the screenshot tests walk.
 
 ## Counts
 

@@ -308,6 +308,7 @@ pub fn init(cx: &mut App) {
         let view = cx.new(|cx| {
             let (title, description, closable, zoomable, story, on_active) =
                 story_state.to_story(window, cx);
+            let duplicate_set = stories::duplicates::is_page(&story_state.story_klass);
             let mut container = StoryContainer::new(window, cx)
                 .story(story, story_state.story_klass)
                 .on_active(on_active);
@@ -325,6 +326,9 @@ pub fn init(cx: &mut App) {
             container.description = description.into();
             container.closable = closable;
             container.zoomable = zoomable;
+            if duplicate_set {
+                container.paddings = px(stories::duplicates::PADDINGS);
+            }
             container
         });
         panel_handle(view)

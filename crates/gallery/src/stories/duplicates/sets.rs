@@ -21,11 +21,35 @@ pub(crate) enum Kind {
     Extra,
 }
 
+/// The gallery story that draws a member.
+#[derive(Clone, Copy)]
+pub(crate) struct MemberStory {
+    pub(crate) title: fn() -> &'static str,
+    /// The story's type name, which says which component it shows. Only
+    /// the tests read it, to check the story against the member's source.
+    #[cfg_attr(not(test), allow(dead_code))]
+    pub(crate) klass: fn() -> &'static str,
+    pub(crate) build: fn(&mut Window, &mut App) -> AnyView,
+    /// The story's own `on_active`, which the page passes on.
+    pub(crate) on_active: fn(AnyView, bool, &mut Window, &mut App),
+}
+
+impl MemberStory {
+    const fn of<S: Story + 'static>() -> Self {
+        Self {
+            title: S::title,
+            klass: S::klass,
+            build: story_view::<S>,
+            on_active: S::on_active_any,
+        }
+    }
+}
+
 /// What draws a member on the page.
 #[derive(Clone, Copy)]
 pub(crate) enum Shown {
-    /// The member's gallery story: its title, and how to build its view.
-    Story(fn() -> &'static str, fn(&mut Window, &mut App) -> AnyView),
+    /// The member's gallery story.
+    Story(MemberStory),
     /// A member with no story of its own, drawn here.
     Sample(fn(&App) -> AnyElement),
 }
@@ -61,7 +85,7 @@ macro_rules! kit {
             name: $name,
             crate_kind: Kind::Kit,
             source: $source,
-            shown_by: Shown::Story(<$story as Story>::title, story_view::<$story>),
+            shown_by: Shown::Story(MemberStory::of::<$story>()),
         }
     };
 }
@@ -72,7 +96,7 @@ macro_rules! extra {
             name: $name,
             crate_kind: Kind::Extra,
             source: $source,
-            shown_by: Shown::Story(<$story as Story>::title, story_view::<$story>),
+            shown_by: Shown::Story(MemberStory::of::<$story>()),
         }
     };
 }
@@ -1231,7 +1255,8 @@ pub(crate) fn set_for(klass: &str) -> Option<&'static DuplicateSet> {
 
 #[cfg(test)]
 mod tests {
-    use super::{Kind, SETS, set_for};
+    use super::{Kind, SETS, Shown, set_for};
+    use crate::categories::panel_key;
     use std::collections::HashSet;
     use std::path::Path;
 
@@ -1259,25 +1284,154 @@ mod tests {
         assert_eq!(paged, listed);
     }
 
+    /// The sources a members cell names, from the repository root: its kit
+    /// and extra paths, the extra modules it names in brackets (E3), and the
+    /// sources of a row it names by number (E4 names E1). A `base/` path is
+    /// what a kit member sits on, not a member.
+    fn listed_sources(cell: &str, rows: &[(&str, &str)]) -> Vec<String> {
+        let mut sources = Vec::new();
+        for (ix, part) in cell.split('`').enumerate() {
+            if ix % 2 == 1 {
+                if let Some(path) = part.strip_prefix("extra/") {
+                    sources.push(format!("crates/extra/src/{path}"));
+                } else if let Some(path) = part.strip_prefix("component/") {
+                    sources.push(format!("crates/component/src/{path}"));
+                }
+                continue;
+            }
+            let words = part
+                .split(|ch: char| !(ch.is_ascii_alphanumeric() || "_()".contains(ch)))
+                .filter(|word| !word.is_empty());
+            for word in words {
+                let module = word
+                    .strip_prefix('(')
+                    .and_then(|word| word.strip_suffix(')'))
+                    .filter(|module| module.bytes().all(|b| b.is_ascii_lowercase() || b == b'_'));
+                if let Some(module) = module {
+                    sources.push(format!("crates/extra/src/{module}.rs"));
+                } else if let Some((_, other)) = rows.iter().find(|(id, _)| *id == word) {
+                    sources.extend(listed_sources(other, rows));
+                }
+            }
+        }
+        sources
+    }
+
+    /// Whether a member's source is what the list names: the same file or
+    /// folder (a module is `x.rs` with or without its folder `x/`), or a
+    /// file inside a folder the list names.
+    fn is_listed_as(source: &str, listed: &str) -> bool {
+        let bare = |path: &str| {
+            path.trim_end_matches(".rs")
+                .trim_end_matches('/')
+                .to_string()
+        };
+        bare(source) == bare(listed) || (listed.ends_with('/') && source.starts_with(listed))
+    }
+
     #[test]
-    fn every_extra_member_is_in_its_row_of_the_list() {
-        for (id, members) in rows() {
-            let set = SETS.iter().find(|set| set.id == id).expect("a page");
+    fn the_list_reads_into_sources() {
+        let rows = [
+            ("E1", "`extra/a.rs` [7]; `extra/b/`"),
+            ("E4", "`extra/c.rs` [1,313] against E1"),
+        ];
+        assert_eq!(
+            listed_sources(
+                "`component/x/y.rs` Y on `base/y.rs`; `z` in `extra/c.rs`",
+                &rows
+            ),
+            ["crates/component/src/x/y.rs", "crates/extra/src/c.rs"]
+        );
+        assert_eq!(
+            listed_sources("Types: `One` (a_b), `Two` (c)", &rows),
+            ["crates/extra/src/a_b.rs", "crates/extra/src/c.rs"]
+        );
+        assert_eq!(
+            listed_sources(rows[1].1, &rows),
+            [
+                "crates/extra/src/c.rs",
+                "crates/extra/src/a.rs",
+                "crates/extra/src/b/"
+            ]
+        );
+        assert!(is_listed_as("crates/extra/src/b.rs", "crates/extra/src/b/"));
+        assert!(is_listed_as(
+            "crates/extra/src/b/c.rs",
+            "crates/extra/src/b/"
+        ));
+        assert!(!is_listed_as(
+            "crates/extra/src/bc.rs",
+            "crates/extra/src/b/"
+        ));
+        assert!(!is_listed_as(
+            "crates/extra/src/b/c.rs",
+            "crates/extra/src/b.rs"
+        ));
+    }
+
+    /// Both ways, kit and extra alike: a page shows nothing its row does not
+    /// name, and leaves out nothing its row names.
+    #[test]
+    fn every_page_shows_exactly_the_members_its_row_names() {
+        let rows = rows();
+        for (id, cell) in &rows {
+            let set = SETS.iter().find(|set| set.id == *id).expect("a page");
             assert!(set.members.len() >= 2, "{id} shows at least two members");
+            let listed = listed_sources(cell, &rows);
+            assert!(listed.len() >= 2, "{id}: the row names {listed:?}");
             for member in set.members {
-                let Some(module) = member
-                    .source
-                    .strip_prefix("crates/extra/src/")
-                    .map(|path| path.trim_end_matches(".rs").trim_end_matches('/'))
-                else {
+                assert!(
+                    listed
+                        .iter()
+                        .any(|listed| is_listed_as(member.source, listed)),
+                    "{id}: the page shows {}, which the row does not name",
+                    member.source
+                );
+            }
+            for listed in &listed {
+                assert!(
+                    set.members
+                        .iter()
+                        .any(|member| is_listed_as(member.source, listed)),
+                    "{id}: the row names {listed}, which the page does not show"
+                );
+            }
+        }
+    }
+
+    /// A member is drawn by the story of its own component: an extra member
+    /// by the story named after its module, a kit member by a kit story.
+    #[test]
+    fn every_member_is_drawn_by_a_story_of_its_own_crate() {
+        let stories = Path::new(env!("CARGO_MANIFEST_DIR")).join("src/stories");
+        for set in SETS {
+            for member in set.members {
+                let Shown::Story(story) = member.shown_by else {
+                    assert_eq!((set.id, member.name), ("K28", "shell"));
                     continue;
                 };
-                // E4 names the two members of E1 by that row's number.
-                let through_e1 = id == "E4" && module != "permission_prompt";
-                assert!(
-                    members.contains(module) || through_e1,
-                    "{id}: {module} is not in the row's members"
-                );
+                let key = panel_key((story.klass)());
+                match member.crate_kind {
+                    Kind::Extra => {
+                        let module = Path::new(member.source)
+                            .file_stem()
+                            .and_then(|stem| stem.to_str())
+                            .expect("a module name");
+                        assert_eq!(key, module, "{}: {}", set.id, member.name);
+                        assert!(
+                            member.name.ends_with(module),
+                            "{}: {} is named after {module}",
+                            set.id,
+                            member.name
+                        );
+                    }
+                    Kind::Kit => assert!(
+                        stories.join(format!("{key}_story.rs")).exists(),
+                        "{}: {} is not drawn by a kit story",
+                        set.id,
+                        member.name
+                    ),
+                }
             }
         }
     }

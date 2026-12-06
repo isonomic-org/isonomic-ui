@@ -327,13 +327,30 @@ impl Gallery {
             .collect()
     }
 
-    /// The name of every story, in gallery order.
+    /// The name of every story, in gallery order: the list the QA runs and
+    /// the screenshot tests walk. The duplicate-set pages are left out,
+    /// because each only shows stories this list already has.
     pub fn story_names(&self, cx: &App) -> Vec<SharedString> {
+        self.stories
+            .iter()
+            .flat_map(|(_, stories)| stories)
+            .filter(|story| !self.is_duplicate_set(story))
+            .map(|story| story.read(cx).name.clone())
+            .collect()
+    }
+
+    /// The name of every page the sidebar lists, in its order: the stories,
+    /// then the duplicate-set pages. Any of them can be shown by name.
+    pub fn page_names(&self, cx: &App) -> Vec<SharedString> {
         self.stories
             .iter()
             .flat_map(|(_, stories)| stories)
             .map(|story| story.read(cx).name.clone())
             .collect()
+    }
+
+    fn is_duplicate_set(&self, story: &Entity<StoryContainer>) -> bool {
+        self.categories.get(&story.entity_id()) == Some(&Category::DuplicateSets)
     }
 
     /// Shows the story called `name`; returns whether the gallery has one.
@@ -423,9 +440,7 @@ impl Render for Gallery {
             .stories
             .iter()
             .flat_map(|(_, items)| items)
-            .filter(|story| {
-                self.categories.get(&story.entity_id()) != Some(&Category::DuplicateSets)
-            })
+            .filter(|story| !self.is_duplicate_set(story))
             .count();
 
         if self.embedded {
@@ -739,8 +754,23 @@ mod window_tests {
         });
         let (gallery, cx) = cx.add_window_view(|window, cx| Gallery::new(None, window, cx));
 
-        let total = gallery.read_with(cx, |gallery, cx| gallery.story_names(cx).len());
+        let total = gallery.read_with(cx, |gallery, cx| gallery.page_names(cx).len());
         assert_eq!(visible(&gallery, cx), total);
+
+        // The QA list is the stories alone: a duplicate-set page shows
+        // stories that are already on it.
+        let (stories, pages) = gallery.read_with(cx, |gallery, cx| {
+            (gallery.story_names(cx), gallery.page_names(cx))
+        });
+        assert_eq!(stories.len() + 66, total);
+        assert!(stories.iter().all(|name| !name.starts_with("Duplicates ")));
+        assert_eq!(pages[..stories.len()], stories[..], "the pages come last");
+        assert!(
+            pages[stories.len()..]
+                .iter()
+                .all(|name| name.starts_with("Duplicates "))
+        );
+
         assert_eq!(
             gallery.read_with(cx, |gallery, _| gallery.categories.len()),
             total,

@@ -123,7 +123,7 @@ impl Category {
 
 /// The table key of a story type: its name without `Story`, in snake case,
 /// which is also the story's file name for the extra components and screens.
-fn panel_key(klass: &str) -> String {
+pub(crate) fn panel_key(klass: &str) -> String {
     let name = klass.strip_suffix("Story").unwrap_or(klass);
     let mut key = String::with_capacity(name.len() + 4);
     for ch in name.chars() {

@@ -14,8 +14,10 @@ render side by side, each under its component name. The pages are named after
 the rows ("Duplicates K1: progress ring" for row K1) and are listed by the
 "Duplicate sets" entry of the category filter beside the sidebar search. Every
 member also keeps its own page. The table that places the members is
-`crates/gallery/src/stories/duplicates/sets.rs`; a test there fails when a row
-of this list has no page.
+`crates/gallery/src/stories/duplicates/sets.rs`; tests there fail when a row
+of this list has no page, or when a page shows a member its row does not name
+or leaves out one it names. The pages are not in the story list the QA runs
+walk, since every member's own story is already tested there.
 
 The "Proposed merge" and "Risk" columns record what was proposed and what a
 merge would have touched. They are kept for the record and are not a plan.
