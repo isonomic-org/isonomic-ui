@@ -205,5 +205,16 @@ class ReferenceFiles(unittest.TestCase):
             self.assertEqual(out.strip(), "files=missing")
 
 
+class Store(unittest.TestCase):
+    def test_without_a_bucket_nothing_is_stored_and_the_run_goes_on(self):
+        with tempfile.TemporaryDirectory() as d:
+            env = {k: v for k, v in os.environ.items() if not k.startswith("QA_STORE_")}
+            done = subprocess.run(["bash", str(CI / "store.sh"), d, "runs/x"], env=env,
+                                  stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+            self.assertEqual(done.returncode, 0, done.stdout)
+            self.assertIn("::warning::QA_STORE_BUCKET is not set", done.stdout)
+            self.assertNotIn("stored s3://", done.stdout)
+
+
 if __name__ == "__main__":
     unittest.main()

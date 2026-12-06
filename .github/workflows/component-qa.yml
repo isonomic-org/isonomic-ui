@@ -32,7 +32,9 @@
 #
 # Where results go
 # - Every job copies its output to the private results bucket (qa/ci/store.sh),
-#   under runs/<date>/<run>/<machine>/. The bucket deletes runs after 90 days.
+#   under runs/<date>/<run>/<machine>/. The variables QA_STORE_BUCKET,
+#   QA_STORE_REGION and QA_STORE_ROLE say which bucket; without a bucket the
+#   results are not stored, with a warning.
 # - Our own screenshots and status tables are also kept as a run artifact for
 #   7 days. Parity output holds reference screenshots, so it only goes to the
 #   private bucket.
@@ -85,8 +87,8 @@ concurrency:
 
 env:
   CARGO_TERM_COLOR: always
-  QA_STORE_BUCKET: ${{ vars.QA_STORE_BUCKET || 'isonomic-ui-parity' }}
-  QA_STORE_REGION: ${{ vars.QA_STORE_REGION || 'us-east-1' }}
+  QA_STORE_BUCKET: ${{ vars.QA_STORE_BUCKET }}
+  QA_STORE_REGION: ${{ vars.QA_STORE_REGION }}
   QA_STORE_ROLE: ${{ vars.QA_STORE_ROLE }}
   PARITY_REF_URL: http://127.0.0.1:5173
 
@@ -503,7 +505,7 @@ jobs:
           {
             echo "# Component QA, run $GITHUB_RUN_ID"
             echo
-            echo "Full results: s3://$QA_STORE_BUCKET/${{ needs.plan.outputs.prefix }}/"
+            echo "Full results: ${{ needs.plan.outputs.prefix }}/ in the results bucket"
             for d in all/*/; do
               [ -f "$d/status.md" ] || continue
               echo

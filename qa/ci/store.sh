@@ -6,6 +6,9 @@
 #
 #   store.sh <folder> <key prefix>
 #
+# QA_STORE_BUCKET names the bucket and QA_STORE_REGION its region. Without a
+# bucket it warns and exits 0.
+#
 # Credentials, in order: the role in QA_STORE_ROLE, assumed with this job's
 # own identity token (no stored keys); otherwise whatever the machine already
 # has, such as a CI Mac's instance role. With neither, it warns and exits 0,
@@ -13,8 +16,15 @@
 set -euo pipefail
 dir=$1
 prefix=$2
-bucket=${QA_STORE_BUCKET:-isonomic-ui-parity}
-export AWS_REGION=${QA_STORE_REGION:-us-east-1}
+bucket=${QA_STORE_BUCKET:-}
+if [ -n "${QA_STORE_REGION:-}" ]; then
+  export AWS_REGION=$QA_STORE_REGION
+fi
+
+if [ -z "$bucket" ]; then
+  echo "::warning::QA_STORE_BUCKET is not set; results were not stored"
+  exit 0
+fi
 
 if [ ! -d "$dir" ]; then
   echo "::warning::$dir does not exist: an earlier step failed before any results were written"

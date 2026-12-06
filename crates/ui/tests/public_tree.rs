@@ -18,16 +18,16 @@ use std::{fs, path::Path, process::Command};
 /// The public documents.
 const DOCS: &[&str] = &["docs/brand.md", "docs/design-language.md"];
 
-/// Folders, at any depth, whose content is kept outside this repository.
-const ELSEWHERE: &[&str] = &["review", "parity/specs"];
+/// Folders whose content is kept outside this repository.
+const ELSEWHERE: &[&str] = &["qa/review", "qa/parity/specs"];
 
 /// Single files kept outside this repository.
 const ELSEWHERE_FILES: &[&str] = &["qa/parity/references.yaml"];
 
 fn is_kept_elsewhere(path: &str) -> bool {
-    let in_folder = ELSEWHERE.iter().any(|folder| {
-        path.starts_with(&format!("{folder}/")) || path.contains(&format!("/{folder}/"))
-    });
+    let in_folder = ELSEWHERE
+        .iter()
+        .any(|folder| path.starts_with(&format!("{folder}/")));
     let stray_doc = path.starts_with("docs/") && !DOCS.contains(&path);
     in_folder || stray_doc || ELSEWHERE_FILES.contains(&path)
 }
@@ -134,6 +134,7 @@ fn the_rule_tells_what_is_kept_elsewhere() {
         "docs/brand.md",
         "docs/design-language.md",
         "crates/component/src/diff/review_tests.rs",
+        "crates/component/src/review/mod.rs",
         "crates/gallery/src/stories/duplicates/sets.rs",
         "qa/parity/parity.py",
         "qa/report/review.py",

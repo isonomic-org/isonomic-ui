@@ -17,10 +17,9 @@ import json
 import sys
 from pathlib import Path
 
-import yaml
-
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from build_report import CHECKS, review_notes, verdict  # noqa: E402
+from build_report import CHECKS, verdict  # noqa: E402
+from review import review_notes  # noqa: E402
 
 MARK = {"pass": "✅", "warn": "⚠️", "fail": "❌"}
 
