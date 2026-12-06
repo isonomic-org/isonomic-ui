@@ -16,9 +16,10 @@ Per step and per side it records:
     delay, easing) from document.getAnimations()
   * the visible text, which element has focus, and the accessible names and roles
 
-The reference is served by a harness kept outside the repository; point PARITY_REF_URL
+The reference is served by a harness; point PARITY_REF_URL
 at it (default http://127.0.0.1:5173). PARITY_BROWSER may name a browser binary.
-Specs live in qa/parity/specs/<slug>.yaml.
+Specs are an optional input: PARITY_SPECS names their folder
+(default qa/parity/specs, which git ignores), one <slug>.yaml each.
 """
 from __future__ import annotations
 
@@ -43,7 +44,7 @@ import qa_driver as Q  # noqa: E402
 import diff as D  # noqa: E402
 
 REF_URL = os.environ.get("PARITY_REF_URL", "http://127.0.0.1:5173")
-SPECS = HERE / "specs"
+SPECS = Path(os.environ.get("PARITY_SPECS") or HERE / "specs")
 REC_H = 900  # recorded height; stories sit at the top of the window
 SETTLE_MS = 1600  # how long to watch for motion after each action
 # Device pixels per CSS / logical pixel on both sides (--scale). Screenshots and

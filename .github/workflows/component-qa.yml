@@ -31,17 +31,26 @@
 #   facet's verdict on every machine.
 #
 # Where results go
-# - Every job copies its output to the private results bucket (qa/ci/store.sh),
-#   under runs/<date>/<run>/<machine>/. The bucket deletes runs after 90 days.
+# - Every job copies its output to the results bucket (qa/ci/store.sh),
+#   under runs/<date>/<run>/<machine>/. The variables QA_STORE_BUCKET,
+#   QA_STORE_REGION and QA_STORE_ROLE say which bucket; without a bucket the
+#   results are not stored, with a warning.
 # - Our own screenshots and status tables are also kept as a run artifact for
 #   7 days. Parity output holds reference screenshots, so it only goes to the
-#   private bucket.
+#   bucket.
 #
-# The reference harness lives in a private repository and is checked out with
-# the PARITY_REF_TOKEN secret, served on the machine for the job, and deleted
-# when the job ends. Without it, or with a token that cannot read it, the
-# parity checks are skipped, not failed.
-# Set-up and what is still missing: qa/ci/README.md.
+# The reference harness, the parity specs and the review notes are optional
+# inputs. The secrets PARITY_REF_REPO (owner/name), PARITY_REF_PATH (the
+# folder inside it; empty for its root) and PARITY_REF_TOKEN say where they are
+# checked out from; qa/ci/reference.sh lists what the folder may hold. The
+# harness is served on the machine for the job and deleted when the job ends.
+# - Without the secrets, or with a token that cannot read the checkout, the
+#   parity checks are skipped with a warning, not failed.
+# - A manual run with parity off still checks the folder out, for the review
+#   notes and the issue list; only the harness is not started.
+# - A checkout that lacks the specs or the review files gets a warning naming
+#   what is missing; the checks that need them are left out and the rest run.
+# No job needs any of these files to pass.
 name: Component QA
 
 on:
@@ -66,7 +75,6 @@ on:
       - "crates/extra/src/**"
       - "crates/gallery/src/stories/**"
       - "qa/scripts/**"
-      - "qa/parity/specs/**"
       - "qa/runner/driver/interaction.py"
       - "qa/coverage.*"
       - "qa/report/coverage.py"
@@ -82,8 +90,8 @@ concurrency:
 
 env:
   CARGO_TERM_COLOR: always
-  QA_STORE_BUCKET: ${{ vars.QA_STORE_BUCKET || 'isonomic-ui-parity' }}
-  QA_STORE_REGION: ${{ vars.QA_STORE_REGION || 'us-east-1' }}
+  QA_STORE_BUCKET: ${{ vars.QA_STORE_BUCKET }}
+  QA_STORE_REGION: ${{ vars.QA_STORE_REGION }}
   QA_STORE_ROLE: ${{ vars.QA_STORE_ROLE }}
   PARITY_REF_URL: http://127.0.0.1:5173
 
@@ -104,6 +112,8 @@ jobs:
       linux: ${{ steps.plan.outputs.linux }}
       windows: ${{ steps.plan.outputs.windows }}
       prefix: ${{ steps.plan.outputs.prefix }}
+    env:
+      HAS_REF: ${{ secrets.PARITY_REF_TOKEN != '' && secrets.PARITY_REF_REPO != '' }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -120,12 +130,16 @@ jobs:
           python3 -I qa/ci/runners.py check
           python3 -c 'import yaml' 2>/dev/null || { sudo apt-get update -q && sudo apt-get install -y --no-install-recommends python3-yaml; }
           python3 -I qa/report/coverage.py --check
-          # qa/coverage.md must match the sources: rerun `python3 qa/report/coverage.py --out qa/coverage.md`.
-          python3 -I qa/report/coverage.py --out "$RUNNER_TEMP/coverage.md"
+          # qa/coverage.md must match the sources: rerun
+          # `python3 qa/report/coverage.py --no-parity --out qa/coverage.md`.
+          python3 -I qa/report/coverage.py --no-parity --out "$RUNNER_TEMP/coverage.md"
           diff -u qa/coverage.md "$RUNNER_TEMP/coverage.md"
           # The driver's own logic, without a window.
-          python3 -m unittest qa/ci/test_runners.py qa/runner/driver/test_interaction.py \
+          python3 -m unittest qa/ci/test_runners.py qa/ci/test_optional_inputs.py qa/runner/driver/test_interaction.py \
             qa/runner/probe/test_cursor_probe.py qa/runner/probe/test_uia_probe.py qa/runner/probe/test_ax_probe.py
+      - name: Say so when no reference checkout is set
+        if: env.HAS_REF != 'true'
+        run: echo "::warning::PARITY_REF_REPO or PARITY_REF_TOKEN is not set; parity checks are skipped and no finding counts as reviewed"
       - id: plan
         env:
           GH_TOKEN: ${{ github.token }}
@@ -185,7 +199,8 @@ jobs:
       matrix:
         shard: ${{ fromJSON(needs.plan.outputs.shards) }}
     env:
-      HAS_REF: ${{ secrets.PARITY_REF_TOKEN != '' }}
+      HAS_REF: ${{ secrets.PARITY_REF_TOKEN != '' && secrets.PARITY_REF_REPO != '' }}
+      PARITY_REF_PATH: ${{ secrets.PARITY_REF_PATH }}
       QA_DISPLAY: ":99"
       QA_SCREEN: 4000x5200
       QA_SCALES: "1 2"
@@ -209,25 +224,30 @@ jobs:
             qa/target
           key: qa-${{ runner.os }}-${{ hashFiles('qa/Cargo.lock') }}
           restore-keys: qa-${{ runner.os }}-
-      - name: Reference harness (private)
+      # The review notes and the issue list are read with parity off too.
+      - name: Reference checkout
         id: ref
-        if: needs.plan.outputs.parity == 'true' && env.HAS_REF == 'true'
+        if: env.HAS_REF == 'true'
         # A token without access skips parity, as a missing token does.
         continue-on-error: true
         uses: actions/checkout@v4
         with:
-          repository: isonomic-org/isonomic-research
+          repository: ${{ secrets.PARITY_REF_REPO }}
           ref: ${{ vars.PARITY_REF_BRANCH || 'main' }}
           token: ${{ secrets.PARITY_REF_TOKEN }}
-          sparse-checkout: ui-parity-harness
+          sparse-checkout: ${{ secrets.PARITY_REF_PATH }}
           path: .parity-ref
+      - name: Parity specs and review notes
+        id: files
+        if: steps.ref.outcome == 'success'
+        run: qa/ci/reference.sh files ".parity-ref/$PARITY_REF_PATH"
       - name: Start the reference harness
         id: harness
-        if: steps.ref.outcome == 'success'
+        if: needs.plan.outputs.parity == 'true' && steps.ref.outcome == 'success'
         run: |
           python3 -m pip install --user --break-system-packages -q playwright
           python3 -m playwright install --with-deps chromium > /dev/null
-          qa/ci/reference.sh start .parity-ref/ui-parity-harness
+          qa/ci/reference.sh start ".parity-ref/$PARITY_REF_PATH"
       - name: Run the checks
         env:
           QA_SLUGS: ${{ needs.plan.outputs.slugs }}
@@ -251,7 +271,7 @@ jobs:
           if-no-files-found: ignore
       - name: Remove the reference harness
         if: always()
-        run: qa/ci/reference.sh clean .parity-ref
+        run: qa/ci/reference.sh clean ".parity-ref/$PARITY_REF_PATH" .parity-ref
 
   windows:
     name: Windows shard ${{ matrix.shard }}
@@ -270,7 +290,8 @@ jobs:
       run:
         shell: bash
     env:
-      HAS_REF: ${{ secrets.PARITY_REF_TOKEN != '' }}
+      HAS_REF: ${{ secrets.PARITY_REF_TOKEN != '' && secrets.PARITY_REF_REPO != '' }}
+      PARITY_REF_PATH: ${{ secrets.PARITY_REF_PATH }}
       PYTHON: python
       QA_PYTHON: python
       # A CI machine: C12 may move the real pointer to read the cursor.
@@ -295,24 +316,29 @@ jobs:
             qa/target
           key: qa-${{ runner.os }}-${{ hashFiles('qa/Cargo.lock') }}
           restore-keys: qa-${{ runner.os }}-
-      - name: Reference harness (private)
+      # The review notes and the issue list are read with parity off too.
+      - name: Reference checkout
         id: ref
-        if: needs.plan.outputs.parity == 'true' && env.HAS_REF == 'true'
+        if: env.HAS_REF == 'true'
         # A token without access skips parity, as a missing token does.
         continue-on-error: true
         uses: actions/checkout@v4
         with:
-          repository: isonomic-org/isonomic-research
+          repository: ${{ secrets.PARITY_REF_REPO }}
           ref: ${{ vars.PARITY_REF_BRANCH || 'main' }}
           token: ${{ secrets.PARITY_REF_TOKEN }}
-          sparse-checkout: ui-parity-harness
+          sparse-checkout: ${{ secrets.PARITY_REF_PATH }}
           path: .parity-ref
+      - name: Parity specs and review notes
+        id: files
+        if: steps.ref.outcome == 'success'
+        run: qa/ci/reference.sh files ".parity-ref/$PARITY_REF_PATH"
       - name: Start the reference harness
         id: harness
-        if: steps.ref.outcome == 'success'
+        if: needs.plan.outputs.parity == 'true' && steps.ref.outcome == 'success'
         run: |
           python -m playwright install chromium > /dev/null
-          qa/ci/reference.sh start .parity-ref/ui-parity-harness
+          qa/ci/reference.sh start ".parity-ref/$PARITY_REF_PATH"
       - name: Run the checks
         env:
           QA_SLUGS: ${{ needs.plan.outputs.slugs }}
@@ -334,7 +360,7 @@ jobs:
           if-no-files-found: ignore
       - name: Remove the reference harness
         if: always()
-        run: qa/ci/reference.sh clean .parity-ref
+        run: qa/ci/reference.sh clean ".parity-ref/$PARITY_REF_PATH" .parity-ref
 
   machines:
     name: ${{ matrix.machine.name }}
@@ -354,7 +380,8 @@ jobs:
       run:
         shell: bash
     env:
-      HAS_REF: ${{ secrets.PARITY_REF_TOKEN != '' }}
+      HAS_REF: ${{ secrets.PARITY_REF_TOKEN != '' && secrets.PARITY_REF_REPO != '' }}
+      PARITY_REF_PATH: ${{ secrets.PARITY_REF_PATH }}
       QA_SCALES: ${{ matrix.machine.scales || '1' }}
       # A dedicated CI machine: C12 may move the real pointer to read the cursor.
       QA_CURSOR_POINTER: "1"
@@ -372,22 +399,27 @@ jobs:
           echo "QA_PYTHON=python" >> "$GITHUB_ENV"
       - name: Rust toolchain
         run: rustup toolchain install 1.98 --profile minimal && rustup default 1.98
-      - name: Reference harness (private)
+      # The review notes and the issue list are read with parity off too.
+      - name: Reference checkout
         id: ref
-        if: needs.plan.outputs.parity == 'true' && env.HAS_REF == 'true'
+        if: env.HAS_REF == 'true'
         # A token without access skips parity, as a missing token does.
         continue-on-error: true
         uses: actions/checkout@v4
         with:
-          repository: isonomic-org/isonomic-research
+          repository: ${{ secrets.PARITY_REF_REPO }}
           ref: ${{ vars.PARITY_REF_BRANCH || 'main' }}
           token: ${{ secrets.PARITY_REF_TOKEN }}
-          sparse-checkout: ui-parity-harness
+          sparse-checkout: ${{ secrets.PARITY_REF_PATH }}
           path: .parity-ref
+      - name: Parity specs and review notes
+        id: files
+        if: steps.ref.outcome == 'success'
+        run: qa/ci/reference.sh files ".parity-ref/$PARITY_REF_PATH"
       - name: Start the reference harness
         id: harness
-        if: steps.ref.outcome == 'success'
-        run: qa/ci/reference.sh start .parity-ref/ui-parity-harness
+        if: needs.plan.outputs.parity == 'true' && steps.ref.outcome == 'success'
+        run: qa/ci/reference.sh start ".parity-ref/$PARITY_REF_PATH"
       - name: Run the checks
         env:
           QA_SLUGS: ${{ needs.plan.outputs.slugs }}
@@ -415,7 +447,7 @@ jobs:
       - name: Remove the reference harness and this run's output
         if: always()
         run: |
-          qa/ci/reference.sh clean .parity-ref
+          qa/ci/reference.sh clean ".parity-ref/$PARITY_REF_PATH" .parity-ref
           rm -rf qa/out-ci
 
   report:
@@ -427,6 +459,9 @@ jobs:
     permissions:
       contents: read
       id-token: write
+    env:
+      HAS_REF: ${{ secrets.PARITY_REF_TOKEN != '' && secrets.PARITY_REF_REPO != '' }}
+      PARITY_REF_PATH: ${{ secrets.PARITY_REF_PATH }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -435,6 +470,22 @@ jobs:
             crates/component/src
             crates/extra/src
             crates/gallery/src
+      # The parity count and the P marks of coverage.md come from the specs.
+      - name: Reference checkout, for the specs
+        id: ref
+        if: env.HAS_REF == 'true'
+        continue-on-error: true
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ secrets.PARITY_REF_REPO }}
+          ref: ${{ vars.PARITY_REF_BRANCH || 'main' }}
+          token: ${{ secrets.PARITY_REF_TOKEN }}
+          sparse-checkout: ${{ secrets.PARITY_REF_PATH }}
+          path: .parity-ref
+      - name: Parity specs and review notes
+        id: files
+        if: steps.ref.outcome == 'success'
+        run: qa/ci/reference.sh files ".parity-ref/$PARITY_REF_PATH"
       - uses: actions/download-artifact@v4
         with:
           pattern: qa-*
@@ -445,7 +496,7 @@ jobs:
           {
             echo "# Component QA, run $GITHUB_RUN_ID"
             echo
-            echo "Full results: s3://$QA_STORE_BUCKET/${{ needs.plan.outputs.prefix }}/"
+            echo "Full results: ${{ needs.plan.outputs.prefix }}/ in the results bucket"
             for d in all/*/; do
               [ -f "$d/status.md" ] || continue
               echo
@@ -467,3 +518,6 @@ jobs:
           retention-days: 30
       - name: Store the summary
         run: qa/ci/store.sh summary "${{ needs.plan.outputs.prefix }}"
+      - name: Remove the reference checkout
+        if: always()
+        run: rm -rf .parity-ref

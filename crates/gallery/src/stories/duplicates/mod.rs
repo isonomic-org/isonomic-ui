@@ -1,10 +1,9 @@
 // Copyright 2026 Anud Inc.
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! One gallery page per duplicate set of
-//! `docs/review/duplicates-for-approval.md`: the members of a row side by
-//! side, each under its component name, so they can be compared without
-//! going from page to page. Each member is drawn by its own story.
+//! One gallery page per set of similar components: the members of a set
+//! side by side, each under its component name, so they can be compared
+//! without going from page to page. Each member is drawn by its own story.
 //!
 //! The pages add nothing to press: a column's heading is a label, and what
 //! can be pressed inside a column belongs to the member's story.
@@ -32,8 +31,8 @@ static DESCRIPTIONS: LazyLock<Vec<String>> = LazyLock::new(|| {
         .map(|set| {
             let names: Vec<_> = set.members.iter().map(|member| member.name).collect();
             format!(
-                "Row {} of the duplicates list, side by side: {}. Nothing is merged or \
-                 removed, and each member keeps its own page.",
+                "Set {} of similar components, side by side: {}. Each member keeps \
+                 its own page.",
                 set.id,
                 names.join(", ")
             )
@@ -41,7 +40,7 @@ static DESCRIPTIONS: LazyLock<Vec<String>> = LazyLock::new(|| {
         .collect()
 });
 
-/// What the page of `set` says under its name: its row and its members.
+/// What the page of `set` says under its name: its set and its members.
 fn description(set: &DuplicateSet) -> &'static str {
     SETS.iter()
         .position(|other| other.klass == set.klass)
@@ -74,7 +73,7 @@ pub(crate) fn is_page(klass: &str) -> bool {
     set_for(klass).is_some()
 }
 
-/// A gallery panel for every duplicate set, in the list's order.
+/// A gallery panel for every duplicate set, in the order of [`SETS`].
 pub(crate) fn panels(window: &mut Window, cx: &mut App) -> Vec<Entity<StoryContainer>> {
     SETS.iter()
         .map(|set| {
@@ -413,7 +412,7 @@ mod tests {
 
     #[test]
     fn only_the_shell_of_k28_is_drawn_as_a_sample() {
-        let set = set_for("DuplicatesK28Story").expect("row K28");
+        let set = set_for("DuplicatesK28Story").expect("set K28");
         assert_eq!(with_story(set), [true, true, false]);
         assert!(
             SETS.iter()
@@ -450,7 +449,7 @@ mod tests {
                 assert_eq!(title, name.as_ref());
                 assert_eq!(restored, description.as_ref());
                 assert_eq!(paddings, px(PADDINGS));
-                assert!(restored.contains(&format!("Row {} ", set.id)));
+                assert!(restored.contains(&format!("Set {} ", set.id)));
                 for member in set.members {
                     assert!(restored.contains(member.name), "{}: {restored}", set.id);
                 }

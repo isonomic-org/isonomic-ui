@@ -4,7 +4,7 @@
 
 """Retest every open QA issue against the current integration build.
 
-  retest.py --issues qa/review/issues.json --out qa/out-retest [--sha <commit>]
+  retest.py --issues issues.json --out qa/out-retest [--sha <commit>]
 
 Each entry in issues.json names the issue, the component, the check and,
 where there is one, the script step that shows the defect. The component's
@@ -30,7 +30,15 @@ def main():
     ap.add_argument("--out", required=True)
     ap.add_argument("--sha", default="")
     a = ap.parse_args()
+    if not Path(a.issues).exists():
+        # The list is an optional input, so a run without it is
+        # not a failure: it says that nothing was retested and stops.
+        print(f"::warning::no issue list at {a.issues}: nothing was retested")
+        return 0
     issues = [i for i in json.loads(Path(a.issues).read_text()) if i.get("state", "open") == "open"]
+    if not issues:
+        print("the issue list has no open issue: nothing to retest")
+        return 0
     slugs = sorted({i["slug"] for i in issues})
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
@@ -57,7 +65,8 @@ def main():
     (out / "retest.json").write_text(json.dumps(verdicts, indent=1))
     for v in verdicts:
         print(f"#{v['number']:>4} {v['result']:10} {v['title']}")
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

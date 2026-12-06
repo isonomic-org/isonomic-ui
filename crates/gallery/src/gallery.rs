@@ -789,7 +789,7 @@ mod window_tests {
             "five kit and three extra date and time panels"
         );
 
-        // The duplicate sets have their own entry: one page per row of the list.
+        // The duplicate sets have their own entry: one page per set.
         select.update(cx, |_, cx| {
             cx.emit(SelectEvent::Confirm(Some(Some(Category::DuplicateSets))))
         });

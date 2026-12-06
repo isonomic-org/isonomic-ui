@@ -173,7 +173,7 @@ impl Render for MarkerStory {
             )
             .child(
                 section("Loading styles")
-                    .description("Choose a spinner or a sweeping, ChatGPT-style text shimmer.")
+                    .description("Choose a spinner or a sweeping text shimmer.")
                     .max_w(rems(42.5))
                     .v_flex()
                     .gap_4()
@@ -187,7 +187,7 @@ impl Render for MarkerStory {
                         Marker::new()
                             .loading(true)
                             .with_loading_style(MarkerLoadingStyle::Shimmer)
-                            .content(MarkerContent::new().text("ChatGPT · Thinking")),
+                            .content(MarkerContent::new().text("Assistant · Thinking")),
                     )
                     .child(
                         Marker::new()

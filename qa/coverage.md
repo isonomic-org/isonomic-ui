@@ -8,10 +8,9 @@ disabled and keyboard for every interactive part, data grid rows, cells and head
 - Components and pieces: 369 (11 modules exempt: they draw nothing)
 - Covered by a story, so by C1 to C12: **369 of 369 (100%)**
 - With their own script (C4, C5): 65
-- With a parity spec: 17
 
-Tests: C1–C12 run on the story in every Component QA run; S, its own script;
-P, a parity spec. The run's own copy of this report, with each check's and each C12
+Tests: C1–C12 run on the story in every Component QA run; S, its own script.
+The run's own copy of this report, with each check's and each C12
 facet's verdict on every machine, is `coverage.md` in the run's summary.
 
 ## crates/component
@@ -46,7 +45,7 @@ facet's verdict on every machine, is `coverage.md` in the run's summary.
 | chart/pie_chart (pie chart) | base-chart | C1–C12 |
 | chart/radar_chart (radar chart) | base-chart | C1–C12 |
 | chart/sankey_chart (sankey chart) | base-chart | C1–C12 |
-| checkbox | base-checkbox | C1–C12 P |
+| checkbox | base-checkbox | C1–C12 |
 | clipboard | base-clipboard | C1–C12 |
 | collapsible | base-collapsible | C1–C12 |
 | color_picker | base-colorpicker | C1–C12 |
@@ -75,7 +74,7 @@ facet's verdict on every machine, is `coverage.md` in the run's summary.
 | formatted_value | base-formatted-values | C1–C12 |
 | grid_layout | base-gridlayout | C1–C12 |
 | group_box | base-groupbox | C1–C12 |
-| highlighter | base-editor, code-block, tool-call-card | C1–C12 S P |
+| highlighter | base-editor, code-block, tool-call-card | C1–C12 S |
 | hover_card | base-hovercard | C1–C12 |
 | icon | base-icon | C1–C12 |
 | image_grid | base-image-grid | C1–C12 |
@@ -115,15 +114,15 @@ facet's verdict on every machine, is `coverage.md` in the run's summary.
 | pagination | base-pagination | C1–C12 |
 | plot | base-chart | C1–C12 |
 | popover | base-popover | C1–C12 |
-| progress | base-progress | C1–C12 P |
-| progress/progress (bar) | base-progress | C1–C12 P |
-| progress/progress_circle (ring) | base-progress | C1–C12 P |
-| progress/segmented_bar (segmented bar) | base-progress | C1–C12 P |
+| progress | base-progress | C1–C12 |
+| progress/progress (bar) | base-progress | C1–C12 |
+| progress/progress_circle (ring) | base-progress | C1–C12 |
+| progress/segmented_bar (segmented bar) | base-progress | C1–C12 |
 | questionnaire | base-questionnaire | C1–C12 |
 | radio | base-radio | C1–C12 |
 | rating | base-rating | C1–C12 |
 | resizable | base-resizable | C1–C12 |
-| rolling_number | base-rolling-number | C1–C12 P |
+| rolling_number | base-rolling-number | C1–C12 |
 | root | base-notification, base-dialog, base-sheet | C1–C12 |
 | scroll | base-chart, base-scrollbar, base-theme-colors … | C1–C12 |
 | searchable_list | base-combobox, base-toolbar | C1–C12 |
@@ -168,7 +167,7 @@ facet's verdict on every machine, is `coverage.md` in the run's summary.
 | table/state (row, column and cell selection, Up and Down, keyboard focus) | base-datatable | C1–C12 S |
 | table/table (the static table (head, body and footer cells)) | base-table | C1–C12 S |
 | tag | base-tag | C1–C12 |
-| text | base-introduction, base-alert, base-checkbox … | C1–C12 P |
+| text | base-introduction, base-alert, base-checkbox … | C1–C12 |
 | theme | base-theme-colors | C1–C12 |
 | time | base-calendar, base-datefield, base-datepicker … | C1–C12 |
 | time/calendar (days, months, keyboard) | base-calendar | C1–C12 |
@@ -195,7 +194,7 @@ Each component's story has its name, with `-` for `_`.
 
 | Component | Tests |
 |---|---|
-| action_button | C1–C12 P |
+| action_button | C1–C12 |
 | activity_recap | C1–C12 |
 | agent_finder | C1–C12 |
 | agent_fleet | C1–C12 |
@@ -224,7 +223,7 @@ Each component's story has its name, with `-` for `_`.
 | autosave_notes | C1–C12 |
 | background_tasks_pill | C1–C12 |
 | billing_phase_editor | C1–C12 |
-| card | C1–C12 S P |
+| card | C1–C12 S |
 | catch_up_summary | C1–C12 |
 | change_ledger | C1–C12 |
 | chart_card | C1–C12 |
@@ -266,7 +265,7 @@ Each component's story has its name, with `-` for `_`.
 | fault_tree | C1–C12 |
 | file_change_review | C1–C12 |
 | file_dropzone | C1–C12 S |
-| filter_menu | C1–C12 S P |
+| filter_menu | C1–C12 S |
 | findings_feed | C1–C12 |
 | fit_field | C1–C12 |
 | flow_builder | C1–C12 |
@@ -290,7 +289,7 @@ Each component's story has its name, with `-` for `_`.
 | isometric_stacked_bars | C1–C12 |
 | job_queue_view | C1–C12 |
 | labelled_divider | C1–C12 |
-| labelled_field | C1–C12 P |
+| labelled_field | C1–C12 |
 | labelled_icon_button | C1–C12 |
 | latency_range | C1–C12 |
 | live_cursors_overlay | C1–C12 |
@@ -322,10 +321,10 @@ Each component's story has its name, with `-` for `_`.
 | progress_ring | C1–C12 |
 | project_summary_card | C1–C12 |
 | prompt_composer | C1–C12 S |
-| prompt_suggestions | C1–C12 P |
+| prompt_suggestions | C1–C12 |
 | prompt_template_library | C1–C12 |
 | question_card | C1–C12 S |
-| quick_decision_list | C1–C12 S P |
+| quick_decision_list | C1–C12 S |
 | quick_edit_popover | C1–C12 |
 | radial_dot_cycle | C1–C12 |
 | rate_limit_scheduler | C1–C12 |
@@ -347,7 +346,7 @@ Each component's story has its name, with `-` for `_`.
 | run_window | C1–C12 |
 | score_rating | C1–C12 |
 | search_picker | C1–C12 |
-| segmented_switcher | C1–C12 P |
+| segmented_switcher | C1–C12 |
 | select_all_checklist | C1–C12 |
 | sender_triage_scatter | C1–C12 |
 | sent_message | C1–C12 |
@@ -360,7 +359,7 @@ Each component's story has its name, with `-` for `_`.
 | stacked_breakdown_chart | C1–C12 S |
 | stage_stopwatch | C1–C12 |
 | stat_grid | C1–C12 |
-| status_badge | C1–C12 P |
+| status_badge | C1–C12 |
 | step_form_wizard | C1–C12 |
 | step_trail | C1–C12 |
 | streamed_answer | C1–C12 S |
@@ -379,7 +378,7 @@ Each component's story has its name, with `-` for `_`.
 | toggle_button_set | C1–C12 |
 | token_flow | C1–C12 |
 | tool_activity | C1–C12 |
-| tool_call_card | C1–C12 S P |
+| tool_call_card | C1–C12 S |
 | tool_fanout_graph | C1–C12 |
 | tool_reach_map | C1–C12 |
 | tool_server_list | C1–C12 |

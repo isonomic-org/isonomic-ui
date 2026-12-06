@@ -2,10 +2,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 //! The category of every gallery panel, for the filter beside the sidebar's
-//! search box. The categories are the twenty of `docs/COMPONENT-CATALOG.md`,
-//! and [`PANEL_CATEGORIES`] is the one table that places each panel. One more
-//! entry, [`Category::DuplicateSets`], lists the pages that each show one row
-//! of `docs/review/duplicates-for-approval.md`.
+//! search box. The twenty component categories are the [`Category`] enum
+//! below, and [`PANEL_CATEGORIES`] is the one table that places each panel. One
+//! more entry, [`Category::DuplicateSets`], lists the pages that each show one
+//! set of similar components side by side.
 
 /// A category of the component catalog.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]

@@ -1,11 +1,10 @@
 // Copyright 2026 Anud Inc.
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! The duplicate sets of `docs/review/duplicates-for-approval.md`, section 1:
-//! one entry per row, with the members that render side by side on its page.
-//! A member is shown by its own story, whole, so nothing here draws a
-//! component a second way. Nothing is merged or removed: every member keeps
-//! its own page too.
+//! The sets of similar components: one entry per set, with the members that
+//! render side by side on its page. A member is shown by its own story,
+//! whole, so nothing here draws a component a second way, and every member
+//! keeps its own page too.
 
 use super::shell_sample;
 use crate::Story;
@@ -56,7 +55,7 @@ pub(crate) enum Shown {
 
 /// One member of a duplicate set.
 pub(crate) struct Member {
-    /// The component's name as the duplicates list writes it.
+    /// The component's name as its column is headed.
     pub(crate) name: &'static str,
     pub(crate) crate_kind: Kind,
     /// Its file or folder, from the repository root.
@@ -64,9 +63,9 @@ pub(crate) struct Member {
     pub(crate) shown_by: Shown,
 }
 
-/// One row of the duplicates list.
+/// One set of similar components.
 pub(crate) struct DuplicateSet {
-    /// The row's number in the list: `K1`, `W3`, `E12`.
+    /// The set's number: `K1`, `W3`, `E12`.
     pub(crate) id: &'static str,
     /// The page's name in the sidebar.
     pub(crate) title: &'static str,
@@ -112,7 +111,7 @@ macro_rules! set {
     };
 }
 
-/// Every row of section 1 of the duplicates list, in its order: the kit and
+/// Every set, in order: the kit and
 /// extra pairs (K), the wrappers (W), then the extra components that repeat
 /// each other (E).
 pub(crate) static SETS: &[DuplicateSet] = &[
@@ -1260,142 +1259,19 @@ mod tests {
     use std::collections::HashSet;
     use std::path::Path;
 
-    const LIST: &str = include_str!("../../../../../docs/review/duplicates-for-approval.md");
-
-    /// The rows of section 1: their number and their members cell.
-    fn rows() -> Vec<(&'static str, &'static str)> {
-        LIST.lines()
-            .filter_map(|line| {
-                let mut cells = line.strip_prefix("| ")?.split(" | ");
-                let id = cells.next()?;
-                let numbered = id.starts_with(['K', 'W', 'E'])
-                    && id.len() > 1
-                    && id[1..].bytes().all(|b| b.is_ascii_digit());
-                numbered.then_some((id, cells.next()?))
-            })
-            .collect()
-    }
-
+    /// The table holds 30 kit and extra pairs (`K`), 7 wrappers (`W`) and 29
+    /// extra groups (`E`), each numbered from one in its order, and every
+    /// set has at least two members.
     #[test]
-    fn every_row_of_the_list_has_one_page_in_its_order() {
-        let listed: Vec<_> = rows().into_iter().map(|(id, _)| id).collect();
-        let paged: Vec<_> = SETS.iter().map(|set| set.id).collect();
-        assert_eq!(listed.len(), 66, "30 pairs, 7 wrappers, 29 extra groups");
-        assert_eq!(paged, listed);
-    }
-
-    /// The sources a members cell names, from the repository root: its kit
-    /// and extra paths, the extra modules it names in brackets (E3), and the
-    /// sources of a row it names by number (E4 names E1). A `base/` path is
-    /// what a kit member sits on, not a member.
-    fn listed_sources(cell: &str, rows: &[(&str, &str)]) -> Vec<String> {
-        let mut sources = Vec::new();
-        for (ix, part) in cell.split('`').enumerate() {
-            if ix % 2 == 1 {
-                if let Some(path) = part.strip_prefix("extra/") {
-                    sources.push(format!("crates/extra/src/{path}"));
-                } else if let Some(path) = part.strip_prefix("component/") {
-                    sources.push(format!("crates/component/src/{path}"));
-                }
-                continue;
-            }
-            let words = part
-                .split(|ch: char| !(ch.is_ascii_alphanumeric() || "_()".contains(ch)))
-                .filter(|word| !word.is_empty());
-            for word in words {
-                let module = word
-                    .strip_prefix('(')
-                    .and_then(|word| word.strip_suffix(')'))
-                    .filter(|module| module.bytes().all(|b| b.is_ascii_lowercase() || b == b'_'));
-                if let Some(module) = module {
-                    sources.push(format!("crates/extra/src/{module}.rs"));
-                } else if let Some((_, other)) = rows.iter().find(|(id, _)| *id == word) {
-                    sources.extend(listed_sources(other, rows));
-                }
-            }
+    fn the_sets_are_numbered_in_order() {
+        let mut expected = Vec::new();
+        for (letter, count) in [('K', 30), ('W', 7), ('E', 29)] {
+            expected.extend((1..=count).map(|n| format!("{letter}{n}")));
         }
-        sources
-    }
-
-    /// Whether a member's source is what the list names: the same file or
-    /// folder (a module is `x.rs` with or without its folder `x/`), or a
-    /// file inside a folder the list names.
-    fn is_listed_as(source: &str, listed: &str) -> bool {
-        let bare = |path: &str| {
-            path.trim_end_matches(".rs")
-                .trim_end_matches('/')
-                .to_string()
-        };
-        bare(source) == bare(listed) || (listed.ends_with('/') && source.starts_with(listed))
-    }
-
-    #[test]
-    fn the_list_reads_into_sources() {
-        let rows = [
-            ("E1", "`extra/a.rs` [7]; `extra/b/`"),
-            ("E4", "`extra/c.rs` [1,313] against E1"),
-        ];
-        assert_eq!(
-            listed_sources(
-                "`component/x/y.rs` Y on `base/y.rs`; `z` in `extra/c.rs`",
-                &rows
-            ),
-            ["crates/component/src/x/y.rs", "crates/extra/src/c.rs"]
-        );
-        assert_eq!(
-            listed_sources("Types: `One` (a_b), `Two` (c)", &rows),
-            ["crates/extra/src/a_b.rs", "crates/extra/src/c.rs"]
-        );
-        assert_eq!(
-            listed_sources(rows[1].1, &rows),
-            [
-                "crates/extra/src/c.rs",
-                "crates/extra/src/a.rs",
-                "crates/extra/src/b/"
-            ]
-        );
-        assert!(is_listed_as("crates/extra/src/b.rs", "crates/extra/src/b/"));
-        assert!(is_listed_as(
-            "crates/extra/src/b/c.rs",
-            "crates/extra/src/b/"
-        ));
-        assert!(!is_listed_as(
-            "crates/extra/src/bc.rs",
-            "crates/extra/src/b/"
-        ));
-        assert!(!is_listed_as(
-            "crates/extra/src/b/c.rs",
-            "crates/extra/src/b.rs"
-        ));
-    }
-
-    /// Both ways, kit and extra alike: a page shows nothing its row does not
-    /// name, and leaves out nothing its row names.
-    #[test]
-    fn every_page_shows_exactly_the_members_its_row_names() {
-        let rows = rows();
-        for (id, cell) in &rows {
-            let set = SETS.iter().find(|set| set.id == *id).expect("a page");
-            assert!(set.members.len() >= 2, "{id} shows at least two members");
-            let listed = listed_sources(cell, &rows);
-            assert!(listed.len() >= 2, "{id}: the row names {listed:?}");
-            for member in set.members {
-                assert!(
-                    listed
-                        .iter()
-                        .any(|listed| is_listed_as(member.source, listed)),
-                    "{id}: the page shows {}, which the row does not name",
-                    member.source
-                );
-            }
-            for listed in &listed {
-                assert!(
-                    set.members
-                        .iter()
-                        .any(|member| is_listed_as(member.source, listed)),
-                    "{id}: the row names {listed}, which the page does not show"
-                );
-            }
+        let ids: Vec<_> = SETS.iter().map(|set| set.id).collect();
+        assert_eq!(ids, expected);
+        for set in SETS {
+            assert!(set.members.len() >= 2, "{} shows at least two", set.id);
         }
     }
 

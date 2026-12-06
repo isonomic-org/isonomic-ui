@@ -176,7 +176,7 @@ def render(slug: str, spec: dict, steps: list[dict], notes: list[str]) -> str:
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("slug", nargs="?", help="our story's slug")
-    ap.add_argument("--all", action="store_true", help="every pair in references.yaml that has no spec yet")
+    ap.add_argument("--all", metavar="PAIRS", help="every pair in this YAML file (our slug: the reference's name) that has no spec yet")
     ap.add_argument("--reference", help="the reference's name in the harness, if not the slug")
     ap.add_argument("--ref-root", help="CSS selector of the component's root in the reference page")
     ap.add_argument("--variant", help="the reference demo's variant, by the name its docs give it")
@@ -187,7 +187,7 @@ def main():
     Q.ensure_a11y()
     os.environ["DISPLAY"] = Q.DISPLAY
     if a.all:
-        refs = yaml.safe_load((P.HERE / "references.yaml").read_text())
+        refs = yaml.safe_load(Path(a.all).read_text())
         todo = [(slug, ref) for slug, ref in refs.items() if not (P.SPECS / f"{slug}.yaml").exists()]
         Q.log(f"drafting {len(todo)} specs")
         for slug, ref in todo:

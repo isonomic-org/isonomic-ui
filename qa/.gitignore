@@ -1,3 +1,7 @@
 /target
 /out*/
 __pycache__/
+# Optional inputs of the QA tools; never committed.
+/parity/specs/
+/parity/references.yaml
+/review/
