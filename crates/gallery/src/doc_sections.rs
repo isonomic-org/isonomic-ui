@@ -13,7 +13,12 @@
 //! jumps to the one pressed. What comes before the first section is drawn
 //! above the row as it is.
 
-use std::{cell::Cell, path::Path, rc::Rc};
+use std::{
+    cell::Cell,
+    ffi::OsString,
+    path::{Path, PathBuf},
+    rc::Rc,
+};
 
 use isonomic_ui::component::{
     ActiveTheme as _, Icon, IconName, Sizable as _, StyledExt as _,
@@ -35,6 +40,10 @@ const JUMP_MARGIN: f32 = 8.;
 
 /// How many frames a jump keeps the part in place while it opens.
 const JUMP_FRAMES: u8 = 60;
+
+/// How many frames in a row the page may stay where it is, short of the
+/// part, before the jump gives up: the part cannot come any higher.
+const JUMP_STILL_FRAMES: u8 = 3;
 
 /// One part of a document: a heading and everything under it.
 #[derive(Debug, PartialEq)]
@@ -62,7 +71,29 @@ fn heading(line: &str) -> Option<(usize, &str)> {
     if !(1..=6).contains(&level) || !(text.is_empty() || text.starts_with([' ', '\t'])) {
         return None;
     }
-    Some((level, text.trim().trim_end_matches('#').trim_end()))
+    // A run of `#` closes the heading only after a space: `## C#` is "C#".
+    let text = text.trim();
+    let open = text.trim_end_matches('#');
+    Some((
+        level,
+        if open.is_empty() || open.ends_with([' ', '\t']) {
+            open.trim_end()
+        } else {
+            text
+        },
+    ))
+}
+
+/// The character and the length of the run that opens or closes a fenced
+/// code block, and what follows the run, if `line` starts with one.
+fn fence_run(line: &str) -> Option<(char, usize, &str)> {
+    let rest = line.trim_start_matches(' ');
+    if line.len() - rest.len() > 3 {
+        return None;
+    }
+    let marker = rest.chars().next().filter(|ch| matches!(ch, '`' | '~'))?;
+    let length = rest.len() - rest.trim_start_matches(marker).len();
+    (length >= 3).then(|| (marker, length, &rest[length..]))
 }
 
 /// A heading's text as a plain title: without the marks of code and emphasis.
@@ -78,22 +109,28 @@ fn plain_title(text: &str) -> SharedString {
 /// The lines of `source` that are headings, as (line, level, text); a line
 /// inside a fenced code block is never one.
 fn headings(source: &str) -> Vec<(usize, usize, &str)> {
-    let mut fence: Option<char> = None;
+    // The run that opened the block the line is in.
+    let mut fence: Option<(char, usize)> = None;
     let mut found = Vec::new();
     for (ix, line) in source.lines().enumerate() {
-        let trimmed = line.trim_start();
-        let marker = ['`', '~']
-            .into_iter()
-            .find(|marker| trimmed.starts_with(&marker.to_string().repeat(3)));
-        match (fence, marker) {
-            (None, Some(marker)) => fence = Some(marker),
-            (Some(open), Some(marker)) if open == marker => fence = None,
-            (None, None) => {
+        match (fence, fence_run(line)) {
+            // Only a run of the same character, at least as long and with
+            // nothing after it, closes the block.
+            (Some((open, length)), Some((marker, run, after))) => {
+                if marker == open && run >= length && after.trim().is_empty() {
+                    fence = None;
+                }
+            }
+            (Some(_), None) => {}
+            // What follows an opening run of backticks holds no backtick.
+            (None, Some((marker, run, after))) if marker != '`' || !after.contains('`') => {
+                fence = Some((marker, run));
+            }
+            (None, _) => {
                 if let Some((level, text)) = heading(line) {
                     found.push((ix, level, text));
                 }
             }
-            _ => {}
         }
     }
     found
@@ -157,13 +194,23 @@ fn read(dir: &Path, panel: &str) -> Option<Document> {
     (!document.lead.is_empty() || !document.sections.is_empty()).then_some(document)
 }
 
+/// The directory of the Markdown files out of the `value` of
+/// [`DOCS_DIR_VAR`]; `None` when the variable is unset or empty.
+fn docs_dir(value: Option<OsString>) -> Option<PathBuf> {
+    value.filter(|dir| !dir.is_empty()).map(PathBuf::from)
+}
+
 /// A jump under way: the part to bring to the top, and for how many more
 /// frames. The part grows while it opens, so the place it can scroll to
 /// moves with it.
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, Debug, PartialEq)]
 struct Jump {
     section: usize,
     frames: u8,
+    /// Where the page was on the frame before, and for how many frames it
+    /// has been there.
+    seen: Option<Pixels>,
+    still: u8,
 }
 
 /// The documentation of one panel, drawn under its demo.
@@ -184,8 +231,8 @@ impl DocSections {
         scroll_handle: &ScrollHandle,
         cx: &mut App,
     ) -> Option<Entity<Self>> {
-        let dir = std::env::var_os(DOCS_DIR_VAR).filter(|dir| !dir.is_empty())?;
-        Self::from_dir(Path::new(&dir), klass, scroll_handle, cx)
+        let dir = docs_dir(std::env::var_os(DOCS_DIR_VAR))?;
+        Self::from_dir(&dir, klass, scroll_handle, cx)
     }
 
     /// [`Self::for_story`] with the directory given.
@@ -221,6 +268,8 @@ impl DocSections {
         self.jump.set(Some(Jump {
             section: ix,
             frames: JUMP_FRAMES,
+            seen: None,
+            still: 0,
         }));
         cx.notify();
     }
@@ -233,20 +282,21 @@ impl DocSections {
     /// Markdown drawn with the kit's text view; every fenced code block has
     /// a button that copies its code.
     fn markdown(&self, id: ElementId, source: &SharedString) -> TextView {
-        let copy = self.panel.clone();
         TextView::markdown(id, source.clone())
             .selectable(true)
-            .code_block_actions(move |block, _, _| {
+            .code_block_actions(|block, _, _| {
+                // The text view gives every block its own scope for ids, so
+                // each button keeps its own state under the one name.
+                let copy = Clipboard::new("copy")
+                    .value(block.code())
+                    .tooltip("Copy code")
+                    .accessibility_label("Copy code");
                 let code = block.code();
-                // One button per block: the same code copies the same text.
-                let key = code.len() as u64 ^ (code.chars().map(u64::from).sum::<u64>() << 20);
-                Clipboard::new(ElementId::NamedInteger(
-                    format!("{copy}-doc-copy").into(),
-                    key,
-                ))
-                .value(code)
-                .tooltip("Copy code")
-                .accessibility_label("Copy code")
+                div()
+                    .when(cfg!(test), |this| {
+                        this.debug_selector(move || format!("doc-copy-{}", code.trim()))
+                    })
+                    .child(copy)
             })
     }
 
@@ -372,10 +422,31 @@ impl DocSections {
     }
 }
 
+/// The jump `current` a frame on, with the heading `off` from its place and
+/// the page at `at`; `None` when the jump is over. It ends once the heading
+/// is there, once the page has stopped moving short of it (a part near the
+/// end of the page cannot reach the top, and the page is the reader's to
+/// scroll again), or after its frames.
+fn advance(current: Jump, off: Pixels, at: Pixels) -> Option<Jump> {
+    // The area holds the offset it was given last frame to what it can
+    // scroll: an offset that comes back unchanged did not move the page.
+    let still = match current.seen {
+        Some(seen) if (seen - at).abs() <= px(0.5) => current.still + 1,
+        _ => 0,
+    };
+    if off.abs() <= px(0.5) || current.frames == 0 || still >= JUMP_STILL_FRAMES {
+        return None;
+    }
+    Some(Jump {
+        frames: current.frames - 1,
+        seen: Some(at),
+        still,
+        ..current
+    })
+}
+
 /// While a jump to the part `ix` is under way, scrolls so that its heading,
 /// now at `top`, sits at the top of the area, and asks for the next frame.
-/// The jump ends once the heading is there, or after its frames: a part near
-/// the end of the page cannot reach the top.
 fn keep_at_top(
     ix: usize,
     top: Pixels,
@@ -386,20 +457,15 @@ fn keep_at_top(
     let Some(current) = jump.get().filter(|jump| jump.section == ix) else {
         return;
     };
-    let wanted = scroll_handle.bounds().top() + px(JUMP_MARGIN);
-    let off = top - wanted;
-    if off.abs() <= px(0.5) || current.frames == 0 {
-        jump.set(None);
-        return;
-    }
+    let off = top - (scroll_handle.bounds().top() + px(JUMP_MARGIN));
     let mut offset = scroll_handle.offset();
-    offset.y = (offset.y - off).min(px(0.));
-    scroll_handle.set_offset(offset);
-    jump.set(Some(Jump {
-        frames: current.frames - 1,
-        ..current
-    }));
-    window.request_animation_frame();
+    let next = advance(current, off, offset.y);
+    jump.set(next);
+    if next.is_some() {
+        offset.y = (offset.y - off).min(px(0.));
+        scroll_handle.set_offset(offset);
+        window.request_animation_frame();
+    }
 }
 
 impl Render for DocSections {

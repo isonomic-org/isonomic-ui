@@ -254,3 +254,150 @@ fn a_name_in_the_row_brings_its_section_to_the_top(cx: &mut TestAppContext) {
         [false, false, true]
     );
 }
+
+#[test]
+fn a_fence_closes_only_on_a_run_as_long_as_its_own() {
+    let titles = |source: &str| -> Vec<String> {
+        parse(source)
+            .sections
+            .iter()
+            .map(|section| section.title.to_string())
+            .collect()
+    };
+
+    // A shorter run inside a longer fence is code, and so is what follows it.
+    let source = "## One\n\n````md\n```\n# inside\n```\n# still inside\n````\n\n## Two\n";
+    assert_eq!(titles(source), ["One", "Two"]);
+
+    // A run set in four or more spaces neither closes a fence nor opens one.
+    assert_eq!(
+        titles("## One\n\n```\n    ```\n# inside\n```\n\n## Two\n"),
+        ["One", "Two"]
+    );
+    assert_eq!(titles("## One\n\n    ```\n\n## Two\n"), ["One", "Two"]);
+
+    // A fence closes on its own character, with nothing after the run.
+    assert_eq!(
+        titles("## One\n\n~~~\n```\n# inside\n~~~ no\n# inside\n~~~~\n\n## Two\n"),
+        ["One", "Two"]
+    );
+
+    // Backticks with a backtick after them are text on one line, not a fence.
+    assert_eq!(titles("## One\n\n```a``` b\n\n## Two\n"), ["One", "Two"]);
+}
+
+#[test]
+fn a_heading_keeps_a_hash_that_is_part_of_its_text() {
+    assert_eq!(heading("## C#"), Some((2, "C#")));
+    assert_eq!(heading("## C# ##"), Some((2, "C#")));
+    assert_eq!(heading("## Closed ##"), Some((2, "Closed")));
+    assert_eq!(heading("## ##"), Some((2, "")));
+    assert_eq!(heading("#"), Some((1, "")));
+    assert_eq!(heading("#hashtag"), None);
+    assert_eq!(heading("    # code"), None);
+}
+
+#[test]
+fn an_unset_or_empty_variable_names_no_directory() {
+    assert_eq!(docs_dir(None), None);
+    assert_eq!(docs_dir(Some(OsString::new())), None);
+    assert_eq!(
+        docs_dir(Some(OsString::from("/docs"))),
+        Some(PathBuf::from("/docs"))
+    );
+}
+
+#[isonomic_ui::test]
+fn a_story_has_no_documentation_without_a_directory(cx: &mut TestAppContext) {
+    // The variable is the developer's to set; this holds when it is not.
+    if std::env::var_os(DOCS_DIR_VAR).is_some_and(|dir| !dir.is_empty()) {
+        return;
+    }
+    cx.update(|cx| {
+        assert!(DocSections::for_story("StepperStory", &ScrollHandle::default(), cx).is_none());
+    });
+}
+
+fn clipboard_text(cx: &mut VisualTestContext) -> Option<String> {
+    cx.update(|_, cx| cx.read_from_clipboard().and_then(|item| item.text()))
+}
+
+#[isonomic_ui::test]
+fn every_code_block_copies_its_own_code(cx: &mut TestAppContext) {
+    // Two blocks of the same length and the same characters.
+    let source = "## Usage\n\n```rust\na.b()\n```\n\nThen:\n\n```rust\nb.a()\n```\n";
+    let (_, cx) = host("copy", &[("stepper.md", source)], "StepperStory", cx);
+
+    click("doc-copy-a.b()", cx);
+    assert_eq!(clipboard_text(cx).as_deref(), Some("a.b()"));
+
+    // The first button now shows that it copied; the second still copies.
+    click("doc-copy-b.a()", cx);
+    assert_eq!(clipboard_text(cx).as_deref(), Some("b.a()"));
+}
+
+#[isonomic_ui::test]
+fn a_jump_that_cannot_reach_the_top_gives_the_page_back(cx: &mut TestAppContext) {
+    let body = "A line of text.\n\n".repeat(30);
+    let source = format!("## First\n\n{body}## Last\n\nShort.\n");
+    let (host, cx) = host("stuck", &[("stepper.md", &source)], "StepperStory", cx);
+    let (docs, scroll_handle) = host.read_with(cx, |host, _| {
+        (
+            host.docs.clone().expect("the file is read"),
+            host.scroll_handle.clone(),
+        )
+    });
+    let view_top = scroll_handle.bounds().top();
+
+    click("doc-jump-1", cx);
+    for _ in 0..(JUMP_STILL_FRAMES + 2) {
+        draw(cx);
+    }
+    // The page is at its end, the heading short of the top, and the jump over.
+    let heading = cx
+        .debug_bounds("doc-toggle-1")
+        .expect("the heading is drawn");
+    assert!(heading.top() > view_top + px(JUMP_MARGIN));
+    let end = scroll_handle.offset().y;
+    assert!(end < px(0.));
+    assert!(docs.read_with(cx, |docs, _| docs.jump.get().is_none()));
+
+    // So the page stays where the reader scrolls it next.
+    scroll_handle.set_offset(point(px(0.), end + px(100.)));
+    cx.update(|window, _| window.refresh());
+    draw(cx);
+    draw(cx);
+    assert_eq!(scroll_handle.offset().y, end + px(100.));
+}
+
+#[test]
+fn a_jump_ends_once_the_page_stops_moving() {
+    let start = Jump {
+        section: 0,
+        frames: JUMP_FRAMES,
+        seen: None,
+        still: 0,
+    };
+
+    // The heading stays 100 down and the page where it is, as at the end of
+    // a page: the jump gives up after a few frames.
+    let mut jump = Some(start);
+    for _ in 0..JUMP_STILL_FRAMES {
+        jump = advance(jump.expect("the jump is under way"), px(100.), px(-40.));
+    }
+    assert!(jump.is_some());
+    assert_eq!(advance(jump.unwrap(), px(100.), px(-40.)), None);
+
+    // A page that keeps moving keeps its jump, until the heading is there.
+    let mut jump = Some(start);
+    for frame in 0..10u8 {
+        let at = px(-10. * f32::from(frame));
+        jump = advance(jump.expect("the jump is under way"), px(100.), at);
+    }
+    assert_eq!(jump.map(|jump| jump.frames), Some(JUMP_FRAMES - 10));
+    assert_eq!(advance(jump.unwrap(), px(0.), px(-100.)), None);
+
+    // And no jump outlasts its frames.
+    let last = Jump { frames: 0, ..start };
+    assert_eq!(advance(last, px(100.), px(-40.)), None);
+}
