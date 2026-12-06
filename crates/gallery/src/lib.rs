@@ -27,6 +27,7 @@ use std::{cell::Cell, rc::Rc};
 
 mod app_menus;
 mod categories;
+mod doc_sections;
 mod embedded_themes;
 mod gallery;
 mod stories;
@@ -310,7 +311,7 @@ pub fn init(cx: &mut App) {
                 story_state.to_story(window, cx);
             let duplicate_set = stories::duplicates::is_page(&story_state.story_klass);
             let mut container = StoryContainer::new(window, cx)
-                .story(story, story_state.story_klass)
+                .story(story, story_state.story_klass, cx)
                 .on_active(on_active);
 
             cx.on_focus_in(
@@ -631,6 +632,14 @@ pub struct StoryContainer {
     zoomable: Option<PanelControl>,
     paddings: Pixels,
     on_active: Option<fn(AnyView, bool, &mut Window, &mut App)>,
+    /// Scrolls the panel; the documentation jumps to its parts with it.
+    scroll_handle: ScrollHandle,
+    /// The panel's documentation, drawn under the story when there is some.
+    docs: Option<Entity<doc_sections::DocSections>>,
+    /// Whether the story is laid out to fill the panel. It starts so above
+    /// its documentation too, and stops once it is seen to be as tall as
+    /// what it shows instead.
+    story_fills: Rc<Cell<bool>>,
 }
 
 #[derive(Debug)]
@@ -657,6 +666,9 @@ impl StoryContainer {
             zoomable: Some(PanelControl::default()),
             paddings: px(16.),
             on_active: None,
+            scroll_handle: ScrollHandle::default(),
+            docs: None,
+            story_fills: Rc::new(Cell::new(true)),
         }
     }
 
@@ -668,7 +680,7 @@ impl StoryContainer {
 
         let view = cx.new(|cx| {
             let mut story = Self::new(window, cx)
-                .story(story.into(), story_klass)
+                .story(story.into(), story_klass, cx)
                 .on_active(S::on_active_any);
             story.focus_handle = cx.focus_handle();
             story.closable = S::closable();
@@ -693,9 +705,16 @@ impl StoryContainer {
         self
     }
 
-    pub fn story(mut self, story: AnyView, story_klass: impl Into<SharedString>) -> Self {
+    pub fn story(
+        mut self,
+        story: AnyView,
+        story_klass: impl Into<SharedString>,
+        cx: &mut App,
+    ) -> Self {
+        let story_klass = story_klass.into();
+        self.docs = doc_sections::DocSections::for_story(&story_klass, &self.scroll_handle, cx);
         self.story = Some(story);
-        self.story_klass = Some(story_klass.into());
+        self.story_klass = Some(story_klass);
         self
     }
 
@@ -896,9 +915,61 @@ impl Render for StoryContainer {
             .id("story-container")
             .size_full()
             .overflow_y_scrollbar()
+            .track_scroll(&self.scroll_handle)
             .track_focus(&self.focus_handle)
             .when_some(self.story.clone(), |this, story| {
-                this.child(div().size_full().p(self.paddings).child(story))
+                // Alone, the story has the whole panel. Above its
+                // documentation, a story that fills the panel (a table, a
+                // list) still has all of it, and the documentation follows
+                // below; any other is as tall as what it shows, so the
+                // documentation starts right under it.
+                let measured = self.docs.is_some() && self.story_fills.get();
+                let fills = self.docs.is_none() || measured;
+                let bottom = Rc::new(Cell::new(px(0.)));
+                this.child(
+                    div()
+                        .p(self.paddings)
+                        .map(|this| match fills {
+                            true => this.size_full(),
+                            false => this.w_full().flex_none(),
+                        })
+                        .when(measured, |this| {
+                            // Where the room given to the story ends.
+                            let bottom = bottom.clone();
+                            let paddings = self.paddings;
+                            this.relative().child(
+                                canvas(
+                                    move |bounds, _, _| bottom.set(bounds.bottom() - paddings),
+                                    |_, _, _, _| {},
+                                )
+                                .absolute()
+                                .inset_0(),
+                            )
+                        })
+                        .child(story)
+                        .when(measured, |this| {
+                            // Where the story ends: a story that fills the
+                            // panel ends where its room does.
+                            let story_fills = self.story_fills.clone();
+                            this.child(
+                                canvas(
+                                    move |bounds, window, _| {
+                                        if (bounds.top() - bottom.get()).abs() > px(0.5) {
+                                            story_fills.set(false);
+                                            window.request_animation_frame();
+                                        }
+                                    },
+                                    |_, _, _, _| {},
+                                )
+                                .w_full()
+                                .h_0(),
+                            )
+                        }),
+                )
+            })
+            // The documentation follows the demo, in the same scroll.
+            .when_some(self.docs.clone(), |this, docs| {
+                this.child(div().w_full().flex_none().p(self.paddings).child(docs))
             })
     }
 }
@@ -1258,6 +1329,9 @@ impl Render for StoryRoot {
             })
     }
 }
+
+#[cfg(test)]
+mod story_container_tests;
 
 #[cfg(test)]
 mod tests {
