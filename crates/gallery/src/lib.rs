@@ -27,6 +27,7 @@ use std::{cell::Cell, rc::Rc};
 
 mod app_menus;
 mod categories;
+mod doc_sections;
 mod embedded_themes;
 mod gallery;
 mod stories;
@@ -310,7 +311,7 @@ pub fn init(cx: &mut App) {
                 story_state.to_story(window, cx);
             let duplicate_set = stories::duplicates::is_page(&story_state.story_klass);
             let mut container = StoryContainer::new(window, cx)
-                .story(story, story_state.story_klass)
+                .story(story, story_state.story_klass, cx)
                 .on_active(on_active);
 
             cx.on_focus_in(
@@ -631,6 +632,10 @@ pub struct StoryContainer {
     zoomable: Option<PanelControl>,
     paddings: Pixels,
     on_active: Option<fn(AnyView, bool, &mut Window, &mut App)>,
+    /// Scrolls the panel; the documentation jumps to its parts with it.
+    scroll_handle: ScrollHandle,
+    /// The panel's documentation, drawn under the story when there is some.
+    docs: Option<Entity<doc_sections::DocSections>>,
 }
 
 #[derive(Debug)]
@@ -657,6 +662,8 @@ impl StoryContainer {
             zoomable: Some(PanelControl::default()),
             paddings: px(16.),
             on_active: None,
+            scroll_handle: ScrollHandle::default(),
+            docs: None,
         }
     }
 
@@ -668,7 +675,7 @@ impl StoryContainer {
 
         let view = cx.new(|cx| {
             let mut story = Self::new(window, cx)
-                .story(story.into(), story_klass)
+                .story(story.into(), story_klass, cx)
                 .on_active(S::on_active_any);
             story.focus_handle = cx.focus_handle();
             story.closable = S::closable();
@@ -693,9 +700,16 @@ impl StoryContainer {
         self
     }
 
-    pub fn story(mut self, story: AnyView, story_klass: impl Into<SharedString>) -> Self {
+    pub fn story(
+        mut self,
+        story: AnyView,
+        story_klass: impl Into<SharedString>,
+        cx: &mut App,
+    ) -> Self {
+        let story_klass = story_klass.into();
+        self.docs = doc_sections::DocSections::for_story(&story_klass, &self.scroll_handle, cx);
         self.story = Some(story);
-        self.story_klass = Some(story_klass.into());
+        self.story_klass = Some(story_klass);
         self
     }
 
@@ -896,9 +910,25 @@ impl Render for StoryContainer {
             .id("story-container")
             .size_full()
             .overflow_y_scrollbar()
+            .track_scroll(&self.scroll_handle)
             .track_focus(&self.focus_handle)
             .when_some(self.story.clone(), |this, story| {
-                this.child(div().size_full().p(self.paddings).child(story))
+                this.child(
+                    div()
+                        .p(self.paddings)
+                        // Alone, the story has the whole panel. Above its
+                        // documentation it is as tall as what it shows, so
+                        // the documentation starts right under it.
+                        .map(|this| match self.docs {
+                            None => this.size_full(),
+                            Some(_) => this.w_full().flex_none(),
+                        })
+                        .child(story),
+                )
+            })
+            // The documentation follows the demo, in the same scroll.
+            .when_some(self.docs.clone(), |this, docs| {
+                this.child(div().w_full().flex_none().p(self.paddings).child(docs))
             })
     }
 }

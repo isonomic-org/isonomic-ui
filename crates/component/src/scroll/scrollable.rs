@@ -72,6 +72,7 @@ pub struct Scrollable<E: InteractiveElement + Styled + ParentElement + Element> 
     element: E,
     axis: ScrollbarAxis,
     scroll_bounce: Option<bool>,
+    scroll_handle: Option<ScrollHandle>,
 }
 
 impl<E> Scrollable<E>
@@ -85,7 +86,16 @@ where
             element,
             axis: axis.into(),
             scroll_bounce: None,
+            scroll_handle: None,
         }
+    }
+
+    /// Scrolls with `scroll_handle` instead of a handle the area keeps for
+    /// itself, so the owner can read where the area is and move it: to bring
+    /// a part of the content to the top, for one.
+    pub fn track_scroll(mut self, scroll_handle: &ScrollHandle) -> Self {
+        self.scroll_handle = Some(scroll_handle.clone());
+        self
     }
 
     /// Set a specific element id, default is the [`std::panic::Location::caller`].
@@ -142,7 +152,10 @@ where
     E: InteractiveElement + Styled + ParentElement + Element + 'static,
 {
     fn render(mut self, window: &mut Window, cx: &mut App) -> impl IntoElement {
-        let scroll_handle = scroll_handle_for(&self.id, window, cx);
+        let scroll_handle = match self.scroll_handle.take() {
+            Some(scroll_handle) => scroll_handle,
+            None => scroll_handle_for(&self.id, window, cx),
+        };
 
         // Preserve the caller-requested size on the wrapper, while keeping the
         // caller's element as the actual scroll-tracked layout container.
@@ -1169,5 +1182,43 @@ mod tests {
 
         // Second scrollable must keep its own independent scroll state.
         assert_eq!(second_after_scroll.left(), second_initial.left());
+    }
+
+    struct OwnedHandleTest(ScrollHandle);
+
+    impl Render for OwnedHandleTest {
+        fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+            div().w(px(100.)).h(px(100.)).child(
+                crate::v_flex()
+                    .size_full()
+                    .overflow_y_scrollbar()
+                    .track_scroll(&self.0)
+                    .child(row("owned-first-row", 80.))
+                    .child(row("owned-second-row", 80.)),
+            )
+        }
+    }
+
+    #[gpui::test]
+    fn the_owner_of_a_tracked_handle_reads_and_moves_the_area(cx: &mut TestAppContext) {
+        cx.update(crate::init);
+        let handle = ScrollHandle::default();
+        let (_, cx) = cx.add_window_view({
+            let handle = handle.clone();
+            |_, _| OwnedHandleTest(handle)
+        });
+        let cx: &mut VisualTestContext = cx;
+        draw(cx);
+        assert_eq!(cx.debug_bounds("owned-first-row").unwrap().top(), px(0.));
+
+        // A wheel over the area moves the owner's handle.
+        scroll(cx, 10., 10., 0., -20.);
+        assert_eq!(handle.offset().y, px(-20.));
+
+        // And the owner moves the area through it.
+        handle.set_offset(point(px(0.), px(-50.)));
+        cx.update(|window, _| window.refresh());
+        draw(cx);
+        assert_eq!(cx.debug_bounds("owned-first-row").unwrap().top(), px(-50.));
     }
 }
