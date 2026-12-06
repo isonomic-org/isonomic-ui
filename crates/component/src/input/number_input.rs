@@ -29,6 +29,7 @@ pub struct NumberInput {
     appearance: bool,
     focus_ring_enabled: bool,
     disabled: bool,
+    invalid: bool,
     accessibility_label: Option<SharedString>,
     stepper: bool,
     style: StyleRefinement,
@@ -46,10 +47,18 @@ impl NumberInput {
             appearance: true,
             focus_ring_enabled: true,
             disabled: false,
+            invalid: false,
             accessibility_label: None,
             stepper: true,
             style: StyleRefinement::default(),
         }
+    }
+
+    /// Mark the value wrong: the field's ring and fill turn to the danger
+    /// colour, as on [`Input::invalid`]. Say what is wrong next to the field.
+    pub fn invalid(mut self, invalid: bool) -> Self {
+        self.invalid = invalid;
+        self
     }
 
     /// Set the placeholder text of the number input.
@@ -136,7 +145,13 @@ impl Styled for NumberInput {
 impl RenderOnce for NumberInput {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let focused = self.state.read(cx).focus_handle(cx).is_focused(window) && !self.disabled;
+        let invalid = self.invalid && !self.disabled;
         let (bg, _) = input_style(self.disabled, cx);
+        let bg = if invalid {
+            super::input::invalid_fill(cx)
+        } else {
+            bg
+        };
         // The frame is a field: a hairline ring that firms under the pointer
         // and steps to a full pixel with the caret in it. Fields show no halo.
         let (fade, on_hover) = crate::look::tracked_hover(
@@ -148,7 +163,7 @@ impl RenderOnce for NumberInput {
         let frame_shadow = crate::look::surface::field_for(
             fade,
             focused && self.focus_ring_enabled,
-            false,
+            invalid,
             self.disabled,
             cx,
         );

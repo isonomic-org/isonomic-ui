@@ -604,6 +604,7 @@ pub struct DatePicker {
     appearance: bool,
     focus_ring_enabled: bool,
     disabled: bool,
+    invalid: bool,
 }
 
 impl Sizable for DatePicker {
@@ -663,10 +664,18 @@ impl DatePicker {
             appearance: true,
             focus_ring_enabled: true,
             disabled: false,
+            invalid: false,
         }
     }
 
-    /// Set the placeholder of the date picker, default: "".
+    /// Mark the date wrong: the trigger's ring and fill turn to the danger
+    /// colour, as on an invalid input. Say what is wrong next to the field.
+    pub fn invalid(mut self, invalid: bool) -> Self {
+        self.invalid = invalid;
+        self
+    }
+
+    /// Set the placeholder shown while no date is picked.
     pub fn placeholder(mut self, placeholder: impl Into<SharedString>) -> Self {
         self.placeholder = Some(placeholder.into());
         self
@@ -741,7 +750,9 @@ impl RenderOnce for DatePicker {
             window,
             cx,
         );
-        let trigger_shadow = crate::look::surface::field_for(fade, open, false, self.disabled, cx);
+        let invalid = self.invalid && !self.disabled;
+        let trigger_shadow =
+            crate::look::surface::field_for(fade, open, invalid, self.disabled, cx);
         let state = self.state.read(cx);
         let show_clean = self.cleanable && state.date.is_some();
         let placeholder = self
@@ -754,6 +765,11 @@ impl RenderOnce for DatePicker {
             .unwrap_or(placeholder);
 
         let (bg, fg) = input_style(self.disabled, cx);
+        let bg = if invalid {
+            crate::input::invalid_fill(cx)
+        } else {
+            bg
+        };
 
         let picker_state = self.state.clone();
 
