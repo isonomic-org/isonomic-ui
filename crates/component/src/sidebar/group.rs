@@ -2,7 +2,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 use crate::{
-    ActiveTheme, Collapsible, Icon, IconName, TextRole as _, h_flex, sidebar::SidebarItem, v_flex,
+    ActiveTheme, Collapsible, Icon, IconName, PressTintExt as _, TextRole as _, h_flex,
+    sidebar::SidebarItem, v_flex,
 };
 use gpui::{
     App, Edges, ElementId, InteractiveElement as _, IntoElement, ParentElement, Pixels, Role,
@@ -126,6 +127,7 @@ impl<E: SidebarItem> SidebarItem for SidebarGroup<E> {
                         .when_some(open_state, |this, open_state| {
                             this.gap_1()
                                 .pressable(true)
+                                .press_tint(cx)
                                 .role(Role::Button)
                                 .aria_label(label)
                                 .aria_expanded(is_open)

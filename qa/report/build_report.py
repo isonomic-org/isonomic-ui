@@ -28,10 +28,11 @@ import yaml
 from PIL import Image, ImageChops
 
 QA = Path(__file__).resolve().parent.parent
-CHECKS = ["C1", "C2", "C3", "C4", "C5", "C6", "C7", "C8", "C9", "C10", "C11"]
+CHECKS = ["C1", "C2", "C3", "C4", "C5", "C6", "C7", "C8", "C9", "C10", "C11", "C12"]
 CHECK_NAMES = {"C1": "Renders", "C2": "Layout", "C3": "Theme", "C4": "Stated behaviour", "C5": "States",
                "C6": "Keyboard", "C7": "Content stress", "C8": "Motion and time", "C9": "Accessibility",
-               "C10": "Performance", "C11": "Code health"}
+               "C10": "Performance", "C11": "Code health",
+               "C12": "Interaction states"}
 
 
 def crop_content(src: Path, pad=24, keep_width=False) -> Image.Image:

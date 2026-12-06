@@ -57,6 +57,7 @@ WIN = sys.platform == "win32"
 NATIVE = MAC or WIN
 PROBE = QA / ("runner/probe/ax_probe.py" if MAC else "runner/probe/uia_probe.py" if WIN
               else "runner/probe/atspi_probe.py")
+CURSOR_PROBE = QA / "runner/probe/cursor_probe.py"
 # The accessibility bindings are built for the system Python on Linux.
 PY = os.environ.get("QA_PYTHON") or (sys.executable if NATIVE else next(
     (p for p in ("/usr/bin/python3.12", "/usr/bin/python3") if Path(p).exists()), sys.executable))
@@ -345,6 +346,30 @@ class App:
             return self.settle()
         subprocess.run(["xdotool", "mousemove", "--window", self.wid, str(x), str(y)])
         self.settle()
+
+    def cursor_at(self, x: int, y: int) -> str:
+        """The pointer cursor shown at window point (x, y), in logical pixels, as a cursor_probe kind.
+
+        On Linux the real pointer is moved there with xdotool; on macOS and
+        Windows the probe moves it (CI machines only, QA_CURSOR_POINTER=1).
+        """
+        self.hover_at(x, y)
+        args = ["read"]
+        if MAC:
+            info = self.window_info() or {}
+            top = info.get("h", 0) - info.get("content_h", 0)
+            args += ["--at", str(info.get("x", 0) + x), str(info.get("y", 0) + top + y)]
+        elif WIN:
+            sys.path.insert(0, str(PROBE.parent))
+            import uia_probe
+            uia_probe.dpi_aware()
+            r = uia_probe.client_rect(int(self.wid))
+            args += ["--at", str(r["x"] + x * self.scale), str(r["y"] + y * self.scale)]
+        r = subprocess.run([PY, "-I", str(CURSOR_PROBE), *args], capture_output=True, text=True, timeout=30)
+        try:
+            return json.loads(r.stdout).get("cursor", "unknown")
+        except json.JSONDecodeError:
+            return "unknown"
 
     def focus_window(self):
         if NATIVE:
@@ -705,6 +730,7 @@ def keyboard_walk(app: App) -> dict:
     if stuck and len(seq) >= 2 and seq[-1] and back == seq[-1]:
         problems.append("Shift+Tab does not move focus back")
     res["below_window"] = [nm(k) for k in below]
+    res["reached_labels"] = [labels.get(k, "") for k in reached]
     res["status"] = "warn" if problems else ("pass" if stops else "info")
     res["note"] = "; ".join(problems) or (("Tab reaches the one stop, focus is visible" if stops == 1 else
                                            f"Tab moves through all {stops} stops, focus is visible, Shift+Tab goes back")
@@ -808,6 +834,33 @@ def find_node(app: App, sel: dict) -> dict | None:
     return matches[ix] if len(matches) > ix else None
 
 
+def target_point(app: App, arg) -> tuple[int, int] | None:
+    """Where a pointer step aims, in logical pixels.
+
+    `{"at": [x, y]}` is a window point. Otherwise a node selector (a name, or
+    {name, role, contains, index}); `edge: left|right|top|bottom` aims 2 px
+    inside that edge instead of the centre, for resize handles and dividers.
+    """
+    if isinstance(arg, dict) and "at" in arg:
+        return int(arg["at"][0]), int(arg["at"][1])
+    sel = arg if isinstance(arg, dict) else {"name": arg}
+    n = find_node(app, {k: v for k, v in sel.items() if k != "edge"})
+    if n is None:
+        return None
+    x, y = node_center(app, n)
+    s = getattr(app, "scale", 1.0) or 1.0
+    edge = sel.get("edge") if isinstance(sel, dict) else None
+    if edge == "left":
+        x = round(n["x"] / s) + 2
+    elif edge == "right":
+        x = round((n["x"] + n["w"]) / s) - 2
+    elif edge == "top":
+        y = round(n["y"] / s) + 2
+    elif edge == "bottom":
+        y = round((n["y"] + n["h"]) / s) - 2
+    return x, y
+
+
 def node_center(app: App, n: dict):
     """A node's centre in logical pixels (node boxes are in device pixels)."""
     s = getattr(app, "scale", 1.0) or 1.0
@@ -827,24 +880,28 @@ def run_step(app: App, step: dict, ctx: dict) -> tuple[bool, str]:
     arg = step.get(kind) if kind else None
     before = app.grab()
     note = ""
-    if kind == "click":
-        n = None if isinstance(arg, dict) and "at" in arg else find_node(
-            app, arg if isinstance(arg, dict) else {"name": arg})
-        if isinstance(arg, dict) and "at" in arg:
-            app.click_at(*arg["at"])
-        elif n is None:
+    if kind in ("click", "hover", "press", "drag", "release"):
+        pt = target_point(app, arg)
+        if pt is None:
             return False, f"nothing on screen matches {arg}"
+        ctx["at"] = pt
+        app.last_point = pt
+        if kind == "click":
+            app.click_at(*pt)
+        elif kind == "hover":
+            app.hover_at(*pt)
+        elif kind == "press":
+            # Held until a release step: the pressed look, or a drag with `drag` steps in between.
+            app.hover_at(*pt)
+            app.send(f"down {pt[0]} {pt[1]}")
+            app.settle()
+        elif kind == "drag":
+            # Moves with the left button held, after a press step.
+            app.send(f"drag {pt[0]} {pt[1]}")
+            app.settle()
         else:
-            app.click_at(*node_center(app, n))
-    elif kind == "hover":
-        n = None if isinstance(arg, dict) and "at" in arg else find_node(
-            app, arg if isinstance(arg, dict) else {"name": arg})
-        if isinstance(arg, dict) and "at" in arg:
-            app.hover_at(*arg["at"])
-        elif n is None:
-            return False, f"nothing on screen matches {arg}"
-        else:
-            app.hover_at(*node_center(app, n))
+            app.send(f"up {pt[0]} {pt[1]}")
+            app.settle()
     elif kind == "tabstart":
         app.send("tabstart")
         app.settle()
@@ -920,7 +977,23 @@ def check(app: App, c: dict, before, after) -> tuple[bool, str]:
         return ok, ("" if ok else f"did not expect the text {c['no_text']!r} on screen")
     if "alive" in c:
         return app.alive(), ""
+    if "cursor" in c:
+        # The cursor where the step's pointer is, against the cursor over an empty spot (the arrow).
+        want = c["cursor"]
+        pt = ctx_point(app)
+        cur = app.cursor_at(*pt) if pt else "unknown"
+        rest = getattr(app, "rest_cursor", "unknown")
+        sys.path.insert(0, str(HERE))
+        import interaction
+        verdict = interaction.cursor_is(cur, rest, want)
+        if verdict == "info":
+            return True, f"cursor not readable here ({cur})"
+        return verdict == "pass", ("" if verdict == "pass" else f"expected the {want} cursor; it shows {cur}")
     return False, f"unknown check {c}"
+
+
+def ctx_point(app: App):
+    return getattr(app, "last_point", None)
 
 
 def ocr(img) -> str:
@@ -1030,6 +1103,17 @@ def run_component(slug: str, out_root: Path, only_step: int | None, themes, widt
     result["keyboard"] = kb
     result["checks"]["C6"] = {"status": kb["status"], "note": kb["note"]}
     app.close()
+
+    # C12 interaction states: hover, pressed, cursor, focus, disabled and keyboard, in a fresh window.
+    sys.path.insert(0, str(HERE))
+    import interaction
+    try:
+        c12 = interaction.run(lambda: App(slug, "light", 960, out), focused, kb, out, 960, HEIGHT)
+        result["interaction"] = c12
+        result["checks"]["C12"] = {"status": c12["status"], "note": c12["note"],
+                                   "facets": {f: v["status"] for f, v in c12["facets"].items()}}
+    except Exception as err:  # noqa: BLE001 (keep the other checks' results)
+        result["checks"]["C12"] = {"status": "fail", "note": f"driver error: {type(err).__name__}: {err}"}
     app = App(slug, "light", 960, out)
 
     # Script steps (C4 and on)
@@ -1054,6 +1138,9 @@ def play_script(app: App, script: dict, result: dict, out: Path, only_step: int 
     app.set_width(int(script.get("width", 960)))
     # Start with the pointer away from the story, so the first hover is a real move.
     app.hover_at(int(script.get("width", 960)) - 4, HEIGHT - 4)
+    if any("cursor" in str(st.get("expect", "")) for st in steps):
+        # The cursor over an empty spot is the arrow; cursor checks are judged against it.
+        app.rest_cursor = app.cursor_at(int(script.get("width", 960)) - 4, HEIGHT - 4)
     for n, step in enumerate(steps, 1):
         if only_step is not None and n > only_step:
             break

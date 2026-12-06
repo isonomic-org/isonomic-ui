@@ -11,11 +11,11 @@
 
 use std::time::{Duration, Instant};
 
-use isonomic_ui::base::Button as Pressable;
+use isonomic_ui::base::{Button as Pressable, PressableExt as _};
 use isonomic_ui::component::TextRole as _;
 use isonomic_ui::component::{
     ActiveTheme as _, Icon, IconName, Sizable as _, StyledExt as _, ThemeStyled as _, h_flex,
-    shimmer::ShimmerText, spinner::Spinner, tooltip::Tooltip, v_flex,
+    press_fills, shimmer::ShimmerText, spinner::Spinner, tooltip::Tooltip, v_flex,
 };
 use isonomic_ui::{
     App, Context, ElementId, InteractiveElement as _, IntoElement, ParentElement as _, RenderOnce,
@@ -334,6 +334,7 @@ impl RenderOnce for ReasoningStepsPanel {
                 .text_color(quiet),
             );
 
+        let (chip_hover, chip_held) = press_fills(fill, cx);
         let chip = |key: String, source: ReasoningSource| {
             div()
                 .id(child_id(key))
@@ -355,7 +356,9 @@ impl RenderOnce for ReasoningStepsPanel {
                     this.tooltip(move |window, cx| Tooltip::new(detail.clone()).build(window, cx))
                 })
                 .when_some(source.url, |this, url| {
-                    this.cursor_pointer()
+                    this.pressable(true)
+                        .hover(move |style| style.bg(chip_hover))
+                        .active(move |style| style.bg(chip_held))
                         .on_click(move |_, _, cx| cx.open_url(&url))
                 })
         };
