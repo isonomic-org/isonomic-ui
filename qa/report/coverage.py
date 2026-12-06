@@ -4,11 +4,16 @@
 """Coverage report: every component, the story that tests it and how far.
 
   coverage.py                                  print the report (Markdown)
-  coverage.py --out qa/coverage.md             write it
+  coverage.py --no-parity --out qa/coverage.md write the copy kept in the repository
   coverage.py --check                          exit 1 unless every component is covered
   coverage.py --results all/                   add a run's verdicts: one sub-folder per machine,
                                                each with <slug>/results.json (the CI artifacts)
   coverage.py --json coverage.json             also write the rows as JSON
+  coverage.py --no-parity                      leave the parity specs out, present or not
+
+The committed qa/coverage.md is written without the parity specs, so it is the
+same whether or not a local copy of them exists: always regenerate it with
+`--no-parity`. The plan job of the Component QA workflow compares the two.
 
 The inventory is read from the sources, so it needs no build and no screen:
 
@@ -47,6 +52,8 @@ GALLERY_RS = REPO / "crates/gallery/src/gallery.rs"
 CONFIG = QA / "coverage.yaml"
 # Parity specs are an optional input; without them the report leaves parity out.
 SPECS = Path(os.environ.get("PARITY_SPECS") or QA / "parity/specs")
+# False with --no-parity: the report is written as if there were no specs.
+USE_SPECS = True
 FACETS = ("hover", "pressed", "cursor", "focus", "disabled", "keyboard")
 CHECKS = ["C1", "C2", "C3", "C4", "C5", "C6", "C8", "C9", "C10", "C12"]
 MARK = {"pass": "✅", "warn": "⚠️", "fail": "❌", "info": "ℹ️", "n/a": "–", None: "·"}
@@ -112,9 +119,14 @@ def load_config() -> dict:
     return yaml.safe_load(CONFIG.read_text()) if CONFIG.exists() else {}
 
 
+def have_specs() -> bool:
+    return USE_SPECS and SPECS.is_dir()
+
+
 def specs_for(slug: str) -> list[str]:
-    specs = SPECS
-    return sorted(p.stem for p in specs.glob("*.yaml") if p.stem == slug or p.stem.startswith(slug + "-"))
+    if not have_specs():
+        return []
+    return sorted(p.stem for p in SPECS.glob("*.yaml") if p.stem == slug or p.stem.startswith(slug + "-"))
 
 
 def inventory() -> list[dict]:
@@ -230,7 +242,7 @@ def report(rows: list[dict], results: dict) -> str:
         f"- Covered by a story, so by C1 to C12: **{len(covered)} of {len(counted)} ({pct:.0f}%)**",
         f"- With their own script (C4, C5): {scripted}",
     ]
-    if SPECS.is_dir():
+    if have_specs():
         lines.append(f"- With a parity spec: {parity}")
     if results:
         lines.append(f"- Results from: {', '.join(sorted(results))}")
@@ -240,7 +252,7 @@ def report(rows: list[dict], results: dict) -> str:
         lines += table_with_results(counted, results)
     else:
         lines += ["", "Tests: C1–C12 run on the story in every Component QA run; S, its own script"
-                  + ("; P, a parity spec." if SPECS.is_dir() else "."),
+                  + ("; P, a parity spec." if have_specs() else "."),
                   "The run's own copy of this report, with each check's and each C12",
                   "facet's verdict on every machine, is `coverage.md` in the run's summary.", ""]
         lines += static_tables(counted)
@@ -298,7 +310,11 @@ def main() -> int:
     ap.add_argument("--json")
     ap.add_argument("--results")
     ap.add_argument("--check", action="store_true")
+    ap.add_argument("--no-parity", action="store_true")
     a = ap.parse_args()
+    if a.no_parity:
+        global USE_SPECS
+        USE_SPECS = False
     rows = inventory()
     results = load_results(Path(a.results)) if a.results else {}
     text = report(rows, results)

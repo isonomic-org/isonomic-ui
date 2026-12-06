@@ -46,6 +46,8 @@
 # harness is served on the machine for the job and deleted when the job ends.
 # - Without the secrets, or with a token that cannot read the checkout, the
 #   parity checks are skipped with a warning, not failed.
+# - A manual run with parity off still checks the folder out, for the review
+#   notes and the issue list; only the harness is not started.
 # - A checkout that lacks the specs or the review files gets a warning naming
 #   what is missing; the checks that need them are left out and the rest run.
 # No job needs any of these files to pass.
@@ -128,8 +130,9 @@ jobs:
           python3 -I qa/ci/runners.py check
           python3 -c 'import yaml' 2>/dev/null || { sudo apt-get update -q && sudo apt-get install -y --no-install-recommends python3-yaml; }
           python3 -I qa/report/coverage.py --check
-          # qa/coverage.md must match the sources: rerun `python3 qa/report/coverage.py --out qa/coverage.md`.
-          python3 -I qa/report/coverage.py --out "$RUNNER_TEMP/coverage.md"
+          # qa/coverage.md must match the sources: rerun
+          # `python3 qa/report/coverage.py --no-parity --out qa/coverage.md`.
+          python3 -I qa/report/coverage.py --no-parity --out "$RUNNER_TEMP/coverage.md"
           diff -u qa/coverage.md "$RUNNER_TEMP/coverage.md"
           # The driver's own logic, without a window.
           python3 -m unittest qa/ci/test_runners.py qa/ci/test_optional_inputs.py qa/runner/driver/test_interaction.py \
@@ -221,9 +224,10 @@ jobs:
             qa/target
           key: qa-${{ runner.os }}-${{ hashFiles('qa/Cargo.lock') }}
           restore-keys: qa-${{ runner.os }}-
-      - name: Reference harness
+      # The review notes and the issue list are read with parity off too.
+      - name: Reference checkout
         id: ref
-        if: needs.plan.outputs.parity == 'true' && env.HAS_REF == 'true'
+        if: env.HAS_REF == 'true'
         # A token without access skips parity, as a missing token does.
         continue-on-error: true
         uses: actions/checkout@v4
@@ -239,7 +243,7 @@ jobs:
         run: qa/ci/reference.sh files ".parity-ref/$PARITY_REF_PATH"
       - name: Start the reference harness
         id: harness
-        if: steps.ref.outcome == 'success'
+        if: needs.plan.outputs.parity == 'true' && steps.ref.outcome == 'success'
         run: |
           python3 -m pip install --user --break-system-packages -q playwright
           python3 -m playwright install --with-deps chromium > /dev/null
@@ -312,9 +316,10 @@ jobs:
             qa/target
           key: qa-${{ runner.os }}-${{ hashFiles('qa/Cargo.lock') }}
           restore-keys: qa-${{ runner.os }}-
-      - name: Reference harness
+      # The review notes and the issue list are read with parity off too.
+      - name: Reference checkout
         id: ref
-        if: needs.plan.outputs.parity == 'true' && env.HAS_REF == 'true'
+        if: env.HAS_REF == 'true'
         # A token without access skips parity, as a missing token does.
         continue-on-error: true
         uses: actions/checkout@v4
@@ -330,7 +335,7 @@ jobs:
         run: qa/ci/reference.sh files ".parity-ref/$PARITY_REF_PATH"
       - name: Start the reference harness
         id: harness
-        if: steps.ref.outcome == 'success'
+        if: needs.plan.outputs.parity == 'true' && steps.ref.outcome == 'success'
         run: |
           python -m playwright install chromium > /dev/null
           qa/ci/reference.sh start ".parity-ref/$PARITY_REF_PATH"
@@ -394,9 +399,10 @@ jobs:
           echo "QA_PYTHON=python" >> "$GITHUB_ENV"
       - name: Rust toolchain
         run: rustup toolchain install 1.98 --profile minimal && rustup default 1.98
-      - name: Reference harness
+      # The review notes and the issue list are read with parity off too.
+      - name: Reference checkout
         id: ref
-        if: needs.plan.outputs.parity == 'true' && env.HAS_REF == 'true'
+        if: env.HAS_REF == 'true'
         # A token without access skips parity, as a missing token does.
         continue-on-error: true
         uses: actions/checkout@v4
@@ -412,7 +418,7 @@ jobs:
         run: qa/ci/reference.sh files ".parity-ref/$PARITY_REF_PATH"
       - name: Start the reference harness
         id: harness
-        if: steps.ref.outcome == 'success'
+        if: needs.plan.outputs.parity == 'true' && steps.ref.outcome == 'success'
         run: qa/ci/reference.sh start ".parity-ref/$PARITY_REF_PATH"
       - name: Run the checks
         env:
@@ -467,7 +473,7 @@ jobs:
       # The parity count and the P marks of coverage.md come from the specs.
       - name: Reference checkout, for the specs
         id: ref
-        if: needs.plan.outputs.parity == 'true' && env.HAS_REF == 'true'
+        if: env.HAS_REF == 'true'
         continue-on-error: true
         uses: actions/checkout@v4
         with:

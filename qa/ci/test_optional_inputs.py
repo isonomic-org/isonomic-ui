@@ -6,6 +6,10 @@ The parity specs (PARITY_SPECS) and the review notes and issue list
 (QA_REVIEW) are optional. Every tool has to work with them and
 without them, and qa/ci/reference.sh has to say so when a checkout that
 should hold them does not.
+
+The tests of the report tools read YAML and are skipped, by name, where the
+YAML module is not installed; the others need only Python and bash. A machine
+with the module (the workflow installs it) runs all of them.
 """
 from __future__ import annotations
 
@@ -24,10 +28,19 @@ QA = CI.parent
 sys.path.insert(0, str(CI))
 sys.path.insert(0, str(QA / "report"))
 sys.path.insert(0, str(QA / "runner"))
-import coverage  # noqa: E402
 import plan  # noqa: E402
 import retest  # noqa: E402
-import review  # noqa: E402
+
+try:
+    import coverage  # noqa: E402
+    import review  # noqa: E402
+except ModuleNotFoundError as missing:
+    # Only the YAML module may be absent; anything else is a real failure.
+    if missing.name != "yaml":
+        raise
+    coverage = review = None
+
+needs_yaml = unittest.skipIf(coverage is None, "the YAML module is not installed")
 
 
 def with_env(module, **env):
@@ -39,6 +52,7 @@ def with_env(module, **env):
         return importlib.reload(module)
 
 
+@needs_yaml
 class ReviewNotes(unittest.TestCase):
     def test_no_folder_gives_no_notes(self):
         with tempfile.TemporaryDirectory() as d, mock.patch.dict(os.environ, {"QA_REVIEW": str(Path(d) / "absent")}):
@@ -62,6 +76,7 @@ class ReviewNotes(unittest.TestCase):
             self.assertEqual(review.review_folder(), QA / "review")
 
 
+@needs_yaml
 class CoverageSpecs(unittest.TestCase):
     def tearDown(self):
         with_env(coverage)
@@ -89,6 +104,17 @@ class CoverageSpecs(unittest.TestCase):
         self.assertIn(f"- With a parity spec: {len(marked)}", text)
         self.assertIn("P, a parity spec.", text)
         self.assertRegex(text, r"\| card \| C1–C12( S)? P \|")
+
+    def test_no_parity_leaves_present_specs_out(self):
+        with tempfile.TemporaryDirectory() as d:
+            (Path(d) / "card.yaml").write_text("steps: []\n")
+            out = Path(d) / "coverage.md"
+            cov = with_env(coverage, PARITY_SPECS=d)
+            with mock.patch.object(sys, "argv", ["coverage.py", "--no-parity", "--out", str(out)]):
+                self.assertEqual(cov.main(), 0)
+            self.assertEqual(cov.specs_for("card"), [])
+            # With the specs present it is still the report kept in the repository.
+            self.assertEqual(out.read_text(encoding="utf-8"), (QA / "coverage.md").read_text(encoding="utf-8"))
 
     def test_unset_falls_back_to_the_ignored_folder(self):
         self.assertEqual(with_env(coverage).SPECS, QA / "parity/specs")

@@ -7,7 +7,9 @@
 //! The check reads the files git tracks. `docs/` may hold only the documents
 //! listed in [`DOCS`]: a new document is added there on purpose. The folders
 //! in [`INPUT_FOLDERS`] and the files in [`INPUT_FILES`] are optional inputs
-//! of the QA tools (see `qa/README.md`) and are never tracked.
+//! of the QA tools (see `qa/README.md`) and are never tracked. `qa/ci/` holds
+//! the scripts the workflows run and the files in [`CI_DATA`], and no compiled
+//! Python file is tracked anywhere.
 //!
 //! The documents at the root may only point at documents that are listed, so
 //! a rule or a readme never sends a reader to a file the check forbids.
@@ -23,12 +25,32 @@ const INPUT_FOLDERS: &[&str] = &["qa/review", "qa/parity/specs"];
 /// Single optional QA input files that are not tracked.
 const INPUT_FILES: &[&str] = &["qa/parity/references.yaml"];
 
+/// The files of `qa/ci/` that are not scripts.
+const CI_DATA: &[&str] = &["qa/ci/machines.json"];
+
+/// Python's compiled files: written when a script runs, never a source.
+fn is_compiled_python(path: &str) -> bool {
+    path.split('/').any(|part| part == "__pycache__")
+        || path.ends_with(".pyc")
+        || path.ends_with(".pyo")
+}
+
+/// A file of `qa/ci/` that is neither a script nor listed in [`CI_DATA`].
+fn is_stray_ci_file(path: &str) -> bool {
+    let script = path.ends_with(".py") || path.ends_with(".sh");
+    path.starts_with("qa/ci/") && !script && !CI_DATA.contains(&path)
+}
+
 fn is_untracked_kind(path: &str) -> bool {
     let in_folder = INPUT_FOLDERS
         .iter()
         .any(|folder| path.starts_with(&format!("{folder}/")));
     let stray_doc = path.starts_with("docs/") && !DOCS.contains(&path);
-    in_folder || stray_doc || INPUT_FILES.contains(&path)
+    in_folder
+        || stray_doc
+        || INPUT_FILES.contains(&path)
+        || is_compiled_python(path)
+        || is_stray_ci_file(path)
 }
 
 /// Every `docs/...` path a text names, in order.
@@ -71,9 +93,9 @@ fn no_unlisted_document_or_qa_input_is_tracked() {
 }
 
 #[test]
-fn every_listed_document_exists() {
+fn every_listed_file_exists() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-    for doc in DOCS {
+    for doc in DOCS.iter().chain(CI_DATA) {
         assert!(root.join(doc).is_file(), "{doc} is listed but missing");
     }
 }
@@ -126,6 +148,12 @@ fn the_rule_tells_what_may_be_tracked() {
         "qa/review/issues.json",
         "qa/parity/specs/card.yaml",
         "qa/parity/references.yaml",
+        "qa/ci/README.md",
+        "qa/ci/notes/setup.md",
+        "qa/ci/policy.json",
+        "qa/report/__pycache__/status.cpython-312.pyc",
+        "qa/runner/driver/__pycache__/x",
+        "script/tool.pyc",
     ] {
         assert!(is_untracked_kind(path), "{path} should not be tracked");
     }
@@ -137,6 +165,10 @@ fn the_rule_tells_what_may_be_tracked() {
         "crates/gallery/src/stories/duplicates/sets.rs",
         "qa/parity/parity.py",
         "qa/report/review.py",
+        "qa/ci/machines.json",
+        "qa/ci/run.sh",
+        "qa/ci/test_runners.py",
+        "qa/README.md",
         "README.md",
     ] {
         assert!(!is_untracked_kind(path), "{path} should be tracked");
