@@ -103,6 +103,8 @@ mod typography_story;
 mod virtual_list_story;
 mod welcome_story;
 
+// One page per duplicate set of the duplicates list, its members side by side.
+pub(crate) mod duplicates;
 // The stories of `isonomic-ui-extra`, which `build.rs` finds and registers.
 pub(crate) mod extra;
 // Whole screens composed from existing components, which `build.rs` finds
