@@ -169,22 +169,27 @@ fn every_built_in_document_names_a_demo_that_exists() {
 }
 
 /// A panel in small: a demo's worth of room, then the documentation, in one
-/// scroll area 300 high.
+/// scroll area 300 high, in the app's family.
 struct Host {
     scroll_handle: ScrollHandle,
     docs: Option<Entity<DocSections>>,
 }
 
 impl Render for Host {
-    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
-        div().w(px(600.)).h(px(300.)).child(
-            v_flex()
-                .size_full()
-                .overflow_y_scrollbar()
-                .track_scroll(&self.scroll_handle)
-                .child(div().h(px(40.)).flex_none())
-                .children(self.docs.clone()),
-        )
+    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        // The app's family, as the window's root sets it.
+        div()
+            .font_family(cx.theme().font_family.clone())
+            .w(px(600.))
+            .h(px(300.))
+            .child(
+                v_flex()
+                    .size_full()
+                    .overflow_y_scrollbar()
+                    .track_scroll(&self.scroll_handle)
+                    .child(div().h(px(40.)).flex_none())
+                    .children(self.docs.clone()),
+            )
     }
 }
 
@@ -438,4 +443,149 @@ fn a_jump_ends_once_the_page_stops_moving() {
     // And no jump outlasts its frames.
     let last = Jump { frames: 0, ..start };
     assert_eq!(advance(last, px(100.), px(-40.)), None);
+}
+
+/// A text system that tells the families apart: each family gets its own font
+/// id, and every line laid out is kept with the families its runs are in.
+#[derive(Default)]
+struct FamilyRecorder {
+    families: std::sync::Mutex<Vec<String>>,
+    lines: std::sync::Mutex<Vec<(String, Vec<String>)>>,
+}
+
+impl FamilyRecorder {
+    /// The families of every line laid out whose text is `text`.
+    fn families_of(&self, text: &str) -> Vec<String> {
+        let lines = self.lines.lock().unwrap();
+        let mut found: Vec<String> = lines
+            .iter()
+            .filter(|(line, _)| line.trim() == text)
+            .flat_map(|(_, families)| families.iter().cloned())
+            .collect();
+        found.sort();
+        found.dedup();
+        found
+    }
+}
+
+impl PlatformTextSystem for FamilyRecorder {
+    fn add_fonts(&self, fonts: Vec<std::borrow::Cow<'static, [u8]>>) -> anyhow::Result<()> {
+        NoopTextSystem.add_fonts(fonts)
+    }
+
+    fn all_font_names(&self) -> Vec<String> {
+        vec![HEADING_FONT.into(), BODY_FONT.into(), CODE_FONT.into()]
+    }
+
+    fn font_id(&self, descriptor: &Font) -> anyhow::Result<FontId> {
+        let mut families = self.families.lock().unwrap();
+        let family = descriptor.family.to_string();
+        let ix = match families.iter().position(|known| *known == family) {
+            Some(ix) => ix,
+            None => {
+                families.push(family);
+                families.len() - 1
+            }
+        };
+        Ok(FontId(ix))
+    }
+
+    fn font_metrics(&self, font_id: FontId) -> FontMetrics {
+        NoopTextSystem.font_metrics(font_id)
+    }
+
+    fn typographic_bounds(
+        &self,
+        font_id: FontId,
+        glyph_id: GlyphId,
+    ) -> anyhow::Result<Bounds<f32>> {
+        NoopTextSystem.typographic_bounds(font_id, glyph_id)
+    }
+
+    fn advance(&self, font_id: FontId, glyph_id: GlyphId) -> anyhow::Result<Size<f32>> {
+        NoopTextSystem.advance(font_id, glyph_id)
+    }
+
+    fn glyph_for_char(&self, font_id: FontId, ch: char) -> Option<GlyphId> {
+        NoopTextSystem.glyph_for_char(font_id, ch)
+    }
+
+    fn glyph_raster_bounds(
+        &self,
+        params: &RenderGlyphParams,
+    ) -> anyhow::Result<Bounds<DevicePixels>> {
+        NoopTextSystem.glyph_raster_bounds(params)
+    }
+
+    fn rasterize_glyph(
+        &self,
+        params: &RenderGlyphParams,
+        raster_bounds: Bounds<DevicePixels>,
+    ) -> anyhow::Result<(Size<DevicePixels>, Vec<u8>)> {
+        NoopTextSystem.rasterize_glyph(params, raster_bounds)
+    }
+
+    fn layout_line(&self, text: &str, font_size: Pixels, runs: &[FontRun]) -> LineLayout {
+        let families = self.families.lock().unwrap();
+        let used = runs
+            .iter()
+            .filter_map(|run| families.get(run.font_id.0).cloned())
+            .collect();
+        drop(families);
+        self.lines.lock().unwrap().push((text.to_string(), used));
+        NoopTextSystem.layout_line(text, font_size, runs)
+    }
+
+    fn recommended_rendering_mode(&self, font_id: FontId, font_size: Pixels) -> TextRenderingMode {
+        NoopTextSystem.recommended_rendering_mode(font_id, font_size)
+    }
+}
+
+#[test]
+fn the_text_is_drawn_in_the_serif_and_headings_code_and_the_row_are_not() {
+    let recorder = std::sync::Arc::new(FamilyRecorder::default());
+    let app_font = std::thread::Builder::new()
+        .stack_size(64 * 1024 * 1024)
+        .spawn({
+            let recorder = recorder.clone();
+            move || {
+                let mut cx =
+                    TestAppContext::build_with_text_system(TestDispatcher::new(0), None, recorder);
+                let (_, cx) = host(&[("otp_input.md", SAMPLE)], "OtpInputStory", &mut cx);
+                draw(cx);
+                let app_font = cx.update(|_, cx| cx.theme().font_family.to_string());
+                cx.quit();
+                app_font
+            }
+        })
+        .expect("the test thread starts")
+        .join()
+        .expect("the documentation draws");
+
+    // The row that lists the parts keeps the app's own family.
+    assert_ne!(app_font, BODY_FONT);
+    assert_eq!(
+        recorder.families_of("On this page"),
+        std::slice::from_ref(&app_font)
+    );
+    for body in [
+        "Moves a number up and down.",
+        "Give it a range.",
+        "Stays in its section.",
+    ] {
+        assert_eq!(recorder.families_of(body), [BODY_FONT], "{body:?}");
+    }
+    // The document's title and a heading inside a part's Markdown.
+    for heading in ["Stepper", "Details"] {
+        assert_eq!(recorder.families_of(heading), [HEADING_FONT], "{heading:?}");
+    }
+    // A part's name is both the heading that opens and closes it and a
+    // button in the row.
+    let mut title_and_row = vec![HEADING_FONT.to_string(), app_font];
+    title_and_row.sort();
+    title_and_row.dedup();
+    for title in ["Usage", "Notes"] {
+        assert_eq!(recorder.families_of(title), title_and_row, "{title:?}");
+    }
+    assert_eq!(recorder.families_of("stepper --min 0"), [CODE_FONT]);
 }
