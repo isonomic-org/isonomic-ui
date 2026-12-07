@@ -14,6 +14,7 @@ Shared GPUI component library and design system for Isonomic apps.
 | `isonomic-ui-macros` | `crates/macros` | Procedural macros. |
 | `isonomic-ui-gallery` | `crates/gallery` | The gallery application: one story per component. |
 | `isonomic-ui-fps` | `crates/fps` | Performance HUD used by the gallery. |
+| `isonomic-ui-docs` | `crates/docs` | Compiles the examples of the component pages in `docs/components`. |
 
 This is the only repository that names a GPUI version. Every other Isonomic
 repository gets GPUI through `isonomic-ui`.
@@ -32,14 +33,21 @@ Render every story to `crates/gallery/target/screenshots/` in light and dark:
 cargo test -p isonomic-ui-gallery --features test-support --test screenshots
 ```
 
-Show documentation under each story's demo by naming a directory of Markdown
-files, one `<panel>.md` per panel (`otp_input.md` for the OTP input story):
+Each component has a page in `docs/components`, one `<panel>.md` per gallery
+panel (`otp_input.md` for the OTP input story). Show them under each story's
+demo by naming that directory:
 
 ```sh
-ISONOMIC_COMPONENT_DOCS_DIR=path/to/docs cargo run
+ISONOMIC_COMPONENT_DOCS_DIR=docs/components cargo run
 ```
 
-A panel without a file shows its demo alone.
+A panel without a file shows its demo alone. Every Rust example on the pages
+is compiled by the `isonomic-ui-docs` crate (`crates/docs`), and its tests
+check the pages themselves:
+
+```sh
+cargo test -p isonomic-ui-docs
+```
 
 ## Design
 

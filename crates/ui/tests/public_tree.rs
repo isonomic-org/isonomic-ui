@@ -5,7 +5,8 @@
 //! the library needs, and nothing else.
 //!
 //! The check reads the files git tracks. `docs/` may hold only the documents
-//! listed in [`DOCS`]: a new document is added there on purpose. The folders
+//! listed in [`DOCS`], and the Markdown pages directly inside a folder of
+//! [`DOC_FOLDERS`]: a new document is added there on purpose. The folders
 //! in [`INPUT_FOLDERS`] and the files in [`INPUT_FILES`] are optional inputs
 //! of the QA tools (see `qa/README.md`) and are never tracked. `qa/ci/` holds
 //! the scripts the workflows run and the files in [`CI_DATA`], and no compiled
@@ -18,6 +19,21 @@ use std::{fs, path::Path, process::Command};
 
 /// The documents `docs/` holds.
 const DOCS: &[&str] = &["docs/brand.md", "docs/design-language.md"];
+
+/// Folders of `docs/` whose Markdown pages are documents: the component
+/// pages, one per gallery panel.
+const DOC_FOLDERS: &[&str] = &["docs/components"];
+
+/// Whether `path` is a document `docs/` may hold, or one of its folders.
+fn is_listed_doc(path: &str) -> bool {
+    DOCS.contains(&path)
+        || DOC_FOLDERS.contains(&path)
+        || DOC_FOLDERS.iter().any(|folder| {
+            path.strip_prefix(folder)
+                .and_then(|rest| rest.strip_prefix('/'))
+                .is_some_and(|page| page.ends_with(".md") && !page.contains('/'))
+        })
+}
 
 /// Folders of optional QA inputs: no file in them is tracked.
 const INPUT_FOLDERS: &[&str] = &["qa/review", "qa/parity/specs"];
@@ -45,7 +61,7 @@ fn is_untracked_kind(path: &str) -> bool {
     let in_folder = INPUT_FOLDERS
         .iter()
         .any(|folder| path.starts_with(&format!("{folder}/")));
-    let stray_doc = path.starts_with("docs/") && !DOCS.contains(&path);
+    let stray_doc = path.starts_with("docs/") && !is_listed_doc(path);
     in_folder
         || stray_doc
         || INPUT_FILES.contains(&path)
@@ -114,7 +130,7 @@ fn the_root_documents_name_only_listed_documents() {
         read += 1;
         for doc in docs_named(&text) {
             assert!(
-                DOCS.contains(&doc),
+                is_listed_doc(doc),
                 "{name} names {doc}, which docs/ may not hold: list it in DOCS or drop the mention"
             );
         }
@@ -144,6 +160,8 @@ fn the_rule_tells_what_may_be_tracked() {
         "docs/catalog.md",
         "docs/guide.md",
         "docs/sample.md",
+        "docs/components/notes.txt",
+        "docs/components/drafts/button.md",
         "qa/review/notes.yaml",
         "qa/review/issues.json",
         "qa/parity/specs/card.yaml",
@@ -160,6 +178,7 @@ fn the_rule_tells_what_may_be_tracked() {
     for path in [
         "docs/brand.md",
         "docs/design-language.md",
+        "docs/components/accordion.md",
         "crates/component/src/diff/review_tests.rs",
         "crates/component/src/review/mod.rs",
         "crates/gallery/src/stories/duplicates/sets.rs",

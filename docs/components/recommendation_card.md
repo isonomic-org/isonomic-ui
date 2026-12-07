@@ -1,0 +1,119 @@
+# Recommendation card
+
+A card that suggests one option, says why it fits and how sure the
+suggestion is, offers the other options as alternatives, and lets people
+accept it with a way to undo.
+
+## When to use
+
+- Suggesting the next step that an app or an assistant believes is best,
+  while leaving people free to pick something else
+- Settings that are rarely changed but deserve a nudge, such as a sync mode
+  or a backup schedule
+
+## When not to use
+
+- Choices with no clear favourite: show the options side by side instead,
+  for example with
+  [`VariantComparisonCard`](https://github.com/isonomic-org/isonomic-ui-kit/blob/main/crates/extra/src/variant_comparison_card.rs)
+
+## Installation
+
+Add the kit and its extra components to your application. The card lives
+in the `isonomic-ui-extra` crate.
+
+Cargo.toml
+
+```toml
+[dependencies]
+isonomic-ui = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
+isonomic-ui-extra = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
+```
+
+cargo add
+
+```sh
+cargo add isonomic-ui isonomic-ui-extra --git https://github.com/isonomic-org/isonomic-ui-kit
+```
+
+## Usage
+
+The first option added is the recommendation and the others become
+alternatives. `on_accept` and `on_undo` receive the id of the option.
+
+```rust
+use isonomic_ui::*;
+use isonomic_ui_extra::recommendation_card::{
+    Confidence, RecommendationCard, RecommendationOption,
+};
+
+fn image_format() -> impl IntoElement {
+    RecommendationCard::new("image-format")
+        .title("Image format")
+        .option(
+            RecommendationOption::new("webp", "WebP")
+                .reason("Your photos shrink by about a third with no visible loss.")
+                .confidence(Confidence::High),
+        )
+        .option(
+            RecommendationOption::new("png", "PNG")
+                .reason("Lossless, but files stay large.")
+                .confidence(Confidence::Low),
+        )
+        .on_accept(|id, _window, _cx| println!("switched to {id}"))
+        .on_undo(|id, _window, _cx| println!("went back from {id}"))
+}
+```
+
+## API reference
+
+### RecommendationCard
+
+| Method | Type | Default | Description |
+| --- | --- | --- | --- |
+| `RecommendationCard::new` | `impl Into<ElementId>` | none | An empty card; with no options it renders nothing. |
+| `option` | `RecommendationOption` | none | Adds an option; the first one is recommended, the rest are alternatives. |
+| `on_accept` | `Fn(&SharedString, &mut Window, &mut App)` | none | Runs with the option's id when it is accepted. |
+| `on_undo` | `Fn(&SharedString, &mut Window, &mut App)` | none | Runs with the option's id when an accept is undone. |
+| `default_open` | `bool` | `true` | Whether the reason is visible at first. |
+| `title` | `impl Into<SharedString>` | `"Recommendation"` | The heading of the card. |
+| `icon` | `impl Into<Icon>` | built-in mark | Replaces the mark before the heading. |
+| Styled methods | `Styled` | none | Width and margins of the card. |
+
+### RecommendationOption
+
+| Method | Type | Default | Description |
+| --- | --- | --- | --- |
+| `RecommendationOption::new` | `(id, label)` | none | An option; the label is also used in the accept button, as in "Accept WebP". |
+| `reason` | `impl Into<SharedString>` | empty | One sentence on why this option fits. |
+| `confidence` | `Confidence` | `Unknown` | `Unknown`, `Low`, `Medium` or `High`, drawn as three rising bars. |
+
+## Keyboard interactions
+
+| Key | Action |
+| --- | --- |
+| `Enter` or `Space` | Folds or unfolds the card, opens the alternatives, or accepts |
+| `Escape` | Closes the list of alternatives |
+
+## Accessibility
+
+- The heading is a button that reports whether the card is expanded, and
+  the alternatives open as a menu with a check beside the option on show
+- The confidence is written in words beside the bars, such as "High
+  confidence"
+
+## Motion
+
+- The card rests on the kit's soft card shadow; picking an alternative
+  swaps the reason and the label of the accept button in place
+
+## Responsive behavior
+
+- Colours come from the active theme and follow it between light and dark
+
+## Related
+
+- [`QuickDecisionList`](https://github.com/isonomic-org/isonomic-ui-kit/blob/main/crates/extra/src/quick_decision_list.rs):
+  open decisions with two quick answers each
+- [`CommentThread`](https://github.com/isonomic-org/isonomic-ui-kit/blob/main/crates/extra/src/comment_thread.rs):
+  one comment with its replies, where an assistant can report what it did
