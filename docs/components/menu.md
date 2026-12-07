@@ -528,24 +528,6 @@ button menu and the right-click menu.
 - Searching many commands: use the command palette.
 - A short form or explanation: use `Popover`.
 
-## Installation
-
-Add the kit to your application. Everything on this page lives in the
-`isonomic-ui` crate.
-
-Cargo.toml
-
-```toml
-[dependencies]
-isonomic-ui = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-```
-
-cargo add
-
-```sh
-cargo add isonomic-ui --git https://github.com/isonomic-org/isonomic-ui-kit
-```
-
 ## Usage with your data
 
 Build an overflow menu for one of your records:

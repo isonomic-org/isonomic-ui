@@ -16,25 +16,6 @@ pointer leaves, it settles back flat with a slight overshoot.
 - Cards that hold forms, buttons or long text: a shifting surface makes them
   harder to read and to hit
 
-## Installation
-
-Add both crates to your application. The card lives in
-`isonomic-ui-extra`, on top of the kit in `isonomic-ui`.
-
-Cargo.toml
-
-```toml
-[dependencies]
-isonomic-ui = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-isonomic-ui-extra = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-```
-
-cargo add
-
-```sh
-cargo add isonomic-ui isonomic-ui-extra --git https://github.com/isonomic-org/isonomic-ui-kit
-```
-
 ## Usage
 
 Give the card an id, so its lean stays steady from frame to frame, a width,

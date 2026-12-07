@@ -25,24 +25,6 @@ tone.
 - For dozens of agents: the ring layout works best with a few agents and
   no more than twelve or so tools around them.
 
-## Installation
-
-The graph lives in the `isonomic-ui-extra` crate, next to the kit itself.
-
-Cargo.toml
-
-```toml
-[dependencies]
-isonomic-ui = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-isonomic-ui-extra = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-```
-
-cargo add
-
-```sh
-cargo add isonomic-ui isonomic-ui-extra --git https://github.com/isonomic-org/isonomic-ui-kit
-```
-
 ## Usage
 
 Build the nodes and links, then hand them to the graph. The graph does not

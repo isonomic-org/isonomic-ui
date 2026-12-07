@@ -16,25 +16,6 @@ row collapses and the following question unfolds, until the card reads "All caug
   page of its own instead.
 - News that asks for no answer: a toast or an activity feed fits better.
 
-## Installation
-
-Add the kit and its extra components to your application. The list lives
-in the `isonomic-ui-extra` crate.
-
-Cargo.toml
-
-```toml
-[dependencies]
-isonomic-ui = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-isonomic-ui-extra = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-```
-
-cargo add
-
-```sh
-cargo add isonomic-ui isonomic-ui-extra --git https://github.com/isonomic-org/isonomic-ui-kit
-```
-
 ## Usage
 
 Add a `QuickDecision` per open question to a [`QuickDecisionList`] and save

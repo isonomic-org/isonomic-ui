@@ -403,24 +403,6 @@ draw yourself.
 - Showing the path to the current page in a header: use the breadcrumb
 - Choices without nesting: use a select or a menu
 
-## Installation
-
-Add the kit to your application. Everything on this page lives in the
-`isonomic-ui` crate.
-
-Cargo.toml
-
-```toml
-[dependencies]
-isonomic-ui = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-```
-
-cargo add
-
-```sh
-cargo add isonomic-ui --git https://github.com/isonomic-org/isonomic-ui-kit
-```
-
 ## Usage with your data
 
 Map your records to items; nested records become children.

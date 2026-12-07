@@ -20,25 +20,6 @@ supported, and screen readers hear the shortcut in words.
 - For something people click or remove: use a button or a tag input.
 - On touch-only screens with no keyboard: leave the hint out.
 
-## Installation
-
-Shortcut keys live in the `isonomic-ui-extra` crate, next to the kit
-itself.
-
-Cargo.toml
-
-```toml
-[dependencies]
-isonomic-ui = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-isonomic-ui-extra = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-```
-
-cargo add
-
-```sh
-cargo add isonomic-ui isonomic-ui-extra --git https://github.com/isonomic-org/isonomic-ui-kit
-```
-
 ## Usage
 
 Write the keys of one step joined by `-`, with `mod` for the platform's
@@ -128,15 +109,15 @@ fn palette_hint() -> impl IntoElement {
 
 ### Free text
 
-For a key the shortcut form does not cover, the kit's `Kbd` draws one cap
+For a key the shortcut form does not cover, the kit's `KeyHint` draws one cap
 with any label and the word a screen reader should say.
 
 ```rust
-use isonomic_ui::component::kbd::Kbd;
+use isonomic_ui::component::key_hint::KeyHint;
 use isonomic_ui::*;
 
 fn function_key() -> impl IntoElement {
-    Kbd::text("Fn", "Function")
+    KeyHint::text("Fn", "Function")
 }
 ```
 
@@ -224,7 +205,7 @@ Source: [`shortcut_keys.rs`](https://github.com/isonomic-org/isonomic-ui-kit/blo
 
 ## Related
 
-- [Kbd](https://github.com/isonomic-org/isonomic-ui-kit/blob/main/crates/component/src/kbd.rs): the kit's single key cap, also able to show the binding of an action.
+- [KeyHint](https://github.com/isonomic-org/isonomic-ui-kit/blob/main/crates/component/src/key_hint.rs): the kit's single key cap, also able to show the binding of an action.
 - [Tooltip](https://github.com/isonomic-org/isonomic-ui-kit/blob/main/crates/component/src/tooltip.rs): a small label for one control, with room for its shortcut.
 - [Command palette](https://github.com/isonomic-org/isonomic-ui-kit/blob/main/crates/extra/src/command_palette.rs): every action in one searchable list, with each one's shortcut.
 - [Status badge](https://github.com/isonomic-org/isonomic-ui-kit/blob/main/crates/extra/src/status_badge.rs): a small label for a state.
@@ -233,16 +214,16 @@ Source: [`shortcut_keys.rs`](https://github.com/isonomic-org/isonomic-ui-kit/blo
 
 Shortcut hints that follow the platform, Command on a Mac and Ctrl
 elsewhere. The kit has two forms: `ShortcutKeys` for a whole shortcut
-written in the neutral form, and the kit's `Kbd` for one cap.
+written in the neutral form, and the kit's `KeyHint` for one cap.
 
 ## Usage with your data
 
 Keep your shortcuts as neutral strings in one table and render them
-wherever they are needed. When a shortcut is bound to an action, `Kbd`
+wherever they are needed. When a shortcut is bound to an action, `KeyHint`
 can look the binding up for you.
 
 ```rust
-use isonomic_ui::component::kbd::Kbd;
+use isonomic_ui::component::key_hint::KeyHint;
 use isonomic_ui::component::{h_flex, v_flex};
 use isonomic_ui::*;
 use isonomic_ui_extra::shortcut_keys::ShortcutKeys;
@@ -264,8 +245,8 @@ fn help_sheet() -> impl IntoElement {
         }))
 }
 
-fn bound_key(action: &dyn Action, window: &Window) -> Option<Kbd> {
-    Kbd::binding_for_action(action, None, window)
+fn bound_key(action: &dyn Action, window: &Window) -> Option<KeyHint> {
+    KeyHint::binding_for_action(action, None, window)
 }
 ```
 
@@ -275,5 +256,5 @@ fn bound_key(action: &dyn Action, window: &Window) -> Option<Kbd> {
 | --- | --- | --- | --- |
 | `ShortcutKeys::new` | `(id, shortcut)` | none | Keys joined by `-`, steps separated by spaces. `mod`, `shift`, `alt`, `ctrl`, `enter`, `esc`, the arrows and letters are written per platform. |
 | `ShortcutKeys::platform` | `KeyPlatform` | the build's platform | Whose way of writing keys to use. |
-| `Kbd::text` | `(label, spoken)` | none | One cap with any label and its spoken word. |
-| `Kbd::binding_for_action` | `(&dyn Action, Option<&str>, &Window)` | none | The cap for the key bound to an action, if there is one. |
+| `KeyHint::text` | `(label, spoken)` | none | One cap with any label and its spoken word. |
+| `KeyHint::binding_for_action` | `(&dyn Action, Option<&str>, &Window)` | none | The cap for the key bound to an action, if there is one. |

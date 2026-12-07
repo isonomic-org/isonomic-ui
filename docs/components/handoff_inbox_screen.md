@@ -13,24 +13,6 @@ transcript, `PromptComposer` for replies, and `IdentityAvatar`,
 `DescriptionList` and `Button` for the customer pane. Copy the layout and
 replace the data with your own.
 
-## Installation
-
-The parts come from both crates; add them side by side.
-
-Cargo.toml
-
-```toml
-[dependencies]
-isonomic-ui = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-isonomic-ui-extra = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-```
-
-cargo add
-
-```sh
-cargo add isonomic-ui isonomic-ui-extra --git https://github.com/isonomic-org/isonomic-ui-kit
-```
-
 ## Usage
 
 Hold the queue, the chosen conversation and the reply box in one view.

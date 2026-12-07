@@ -31,7 +31,7 @@ impl Story for WelcomeStory {
     }
 
     fn description() -> &'static str {
-        "UI components for building fantastic desktop application by using GPUI."
+        "Isonomic UI: the components and theme of Isonomic's desktop apps."
     }
 
     fn new_view(window: &mut Window, cx: &mut App) -> Entity<impl Render> {

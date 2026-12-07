@@ -10,24 +10,6 @@ Two looks are shown in the kit: a week of daily bars in two rows with a
 unit after each total, and a short two-row sample with wider cells and lower
 boxes.
 
-## Installation
-
-The chart lives in the `isonomic-ui-extra` crate, next to the kit itself.
-
-Cargo.toml
-
-```toml
-[dependencies]
-isonomic-ui = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-isonomic-ui-extra = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-```
-
-cargo add
-
-```sh
-cargo add isonomic-ui isonomic-ui-extra --git https://github.com/isonomic-org/isonomic-ui-kit
-```
-
 ## Usage
 
 Name the series once, then add rows from the back to the front. Each bar

@@ -6,25 +6,6 @@ with lines marking your walk-away, your target and your ask, a bold line
 for the offer on the table, and a sentence that says how good the offer
 is.
 
-## Installation
-
-The negotiation range card lives in the `isonomic-ui-extra` crate, next to
-the kit itself.
-
-Cargo.toml
-
-```toml
-[dependencies]
-isonomic-ui = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-isonomic-ui-extra = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-```
-
-cargo add
-
-```sh
-cargo add isonomic-ui isonomic-ui-extra --git https://github.com/isonomic-org/isonomic-ui-kit
-```
-
 ## Usage
 
 Pass the comparable market values and the offer on the table, then your

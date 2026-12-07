@@ -217,24 +217,6 @@ Accordions and single collapsible sections, both opening with a smooth
 height animation. Two forms ship in the kit: the grouped `Accordion` and the
 standalone `Collapsible`.
 
-## Installation
-
-Add the kit to your application. Everything on this page lives in the
-`isonomic-ui` crate.
-
-Cargo.toml
-
-```toml
-[dependencies]
-isonomic-ui = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-```
-
-cargo add
-
-```sh
-cargo add isonomic-ui --git https://github.com/isonomic-org/isonomic-ui-kit
-```
-
 ## Usage with your data
 
 Build the sections from your own records, and use a `Collapsible` when only

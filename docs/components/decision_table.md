@@ -20,25 +20,6 @@ which then lights up together with the outputs it gives.
 - One decision a person has to make: use an approval card.
 - Traffic split between models: use the model router.
 
-## Installation
-
-The decision table lives in the `isonomic-ui-extra` crate, next to the
-kit itself.
-
-Cargo.toml
-
-```toml
-[dependencies]
-isonomic-ui = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-isonomic-ui-extra = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-```
-
-cargo add
-
-```sh
-cargo add isonomic-ui isonomic-ui-extra --git https://github.com/isonomic-org/isonomic-ui-kit
-```
-
 ## Usage
 
 The table is an entity. Create it with an id and a name, describe its

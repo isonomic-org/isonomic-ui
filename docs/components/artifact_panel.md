@@ -4,24 +4,6 @@ A canvas that sits beside the conversation and holds what the agent
 produced: a rendered preview and its source on two tabs, a stepper through
 every saved version, and copy, download, open and close in the toolbar.
 
-## Installation
-
-The panel is part of `isonomic-ui-extra`; add it next to the kit.
-
-Cargo.toml
-
-```toml
-[dependencies]
-isonomic-ui = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-isonomic-ui-extra = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-```
-
-cargo add
-
-```sh
-cargo add isonomic-ui isonomic-ui-extra --git https://github.com/isonomic-org/isonomic-ui-kit
-```
-
 ## Usage
 
 Build the panel from your own versions and connect its callbacks to the

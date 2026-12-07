@@ -22,24 +22,6 @@ card moves up. An undo line names the last decision.
 - A single yes-or-no question inside a conversation: use the approval card
   or the permission prompt
 
-## Installation
-
-The stack lives in the `isonomic-ui-extra` crate, next to the kit.
-
-Cargo.toml
-
-```toml
-[dependencies]
-isonomic-ui = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-isonomic-ui-extra = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-```
-
-cargo add
-
-```sh
-cargo add isonomic-ui isonomic-ui-extra --git https://github.com/isonomic-org/isonomic-ui-kit
-```
-
 ## Usage
 
 The stack does not keep the requests itself. Your view owns the list,

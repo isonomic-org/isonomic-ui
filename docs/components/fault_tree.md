@@ -20,25 +20,6 @@ fade back, so the search visibly narrows as the facts come in.
 - Going back to an earlier point of a run: use the checkpoint timeline
 - A flat list of findings with no cause and effect: use the findings feed
 
-## Installation
-
-Add the kit and its extra components to your application. The tree lives in
-the `isonomic-ui-extra` crate.
-
-Cargo.toml
-
-```toml
-[dependencies]
-isonomic-ui = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-isonomic-ui-extra = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-```
-
-cargo add
-
-```sh
-cargo add isonomic-ui isonomic-ui-extra --git https://github.com/isonomic-org/isonomic-ui-kit
-```
-
 ## Usage
 
 Describe the failure as a `FaultNode` and hang its causes under it with

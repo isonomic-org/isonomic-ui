@@ -21,25 +21,6 @@ went wrong and what is finished, with review items one click from opening.
 - Only the decisions, without the rest of the period: use the quick
   decision list.
 
-## Installation
-
-Add the kit and its extra components to your application. The recap lives
-in the `isonomic-ui-extra` crate.
-
-Cargo.toml
-
-```toml
-[dependencies]
-isonomic-ui = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-isonomic-ui-extra = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-```
-
-cargo add
-
-```sh
-cargo add isonomic-ui isonomic-ui-extra --git https://github.com/isonomic-org/isonomic-ui-kit
-```
-
 ## Usage
 
 Group what happened into `RecapBucket`s, one per stretch of time in order,

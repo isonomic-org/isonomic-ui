@@ -14,25 +14,6 @@ pop and rolls the digits that changed in from below.
 
 - An action that should be confirmed first: a toggle flips straight away
 
-## Installation
-
-Add the kit and its extra components to your application. The reaction bar
-lives in the `isonomic-ui-extra` crate.
-
-Cargo.toml
-
-```toml
-[dependencies]
-isonomic-ui = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-isonomic-ui-extra = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-```
-
-cargo add
-
-```sh
-cargo add isonomic-ui isonomic-ui-extra --git https://github.com/isonomic-org/isonomic-ui-kit
-```
-
 ## Usage
 
 Add one `Reaction` per toggle, seeded with the count and pressed state you

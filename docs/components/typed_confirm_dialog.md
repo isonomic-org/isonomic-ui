@@ -27,25 +27,6 @@ The dialog holds only the typed text; your view decides when it is shown.
 - A short note after an action, such as "Deleted, Undo": use a
   notification; an undo is often kinder than a confirmation.
 
-## Installation
-
-The typed confirm dialog is in the `isonomic-ui-extra` crate, which builds
-on `isonomic-ui`. Add both.
-
-Cargo.toml
-
-```toml
-[dependencies]
-isonomic-ui = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-isonomic-ui-extra = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-```
-
-cargo add
-
-```sh
-cargo add isonomic-ui isonomic-ui-extra --git https://github.com/isonomic-org/isonomic-ui-kit
-```
-
 ## Usage
 
 Create the dialog as an entity with its title, the word to type and the

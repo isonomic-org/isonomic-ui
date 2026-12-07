@@ -324,24 +324,6 @@ on it and kept open while the pointer moves into the card.
   the page the trigger leads to
 - Actions on the item under the pointer: use a context menu
 
-## Installation
-
-Add the kit to your application. The hover card lives in the `isonomic-ui`
-crate.
-
-Cargo.toml
-
-```toml
-[dependencies]
-isonomic-ui = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-```
-
-cargo add
-
-```sh
-cargo add isonomic-ui --git https://github.com/isonomic-org/isonomic-ui-kit
-```
-
 ## Usage with your data
 
 Wrap each name in your list in a card built from your own records. Give

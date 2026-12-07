@@ -65,7 +65,7 @@ impl Story for EmptyStory {
     }
 
     fn description() -> &'static str {
-        "Compose empty states with icons, avatars, actions, and custom content."
+        "What a view shows when it has nothing yet, and what to do about it."
     }
 
     fn new_view(window: &mut Window, cx: &mut App) -> Entity<impl Render> {
@@ -256,7 +256,7 @@ impl Render for EmptyStory {
                                         EmptyMedia::new().child(
                                             Avatar::new()
                                                 .name("Alex Morgan")
-                                                .src("https://avatars.githubusercontent.com/u/5518?v=4"),
+                                                .src("https://github.com/identicons/aster.png"),
                                         ),
                                     )
                                     .title(EmptyTitle::new().child("Alex is offline"))
@@ -292,9 +292,9 @@ impl Render for EmptyStory {
                                     .media(
                                         EmptyMedia::new().child(
                                             AvatarGroup::new()
-                                                .child(Avatar::new().name("Alex Morgan").src("https://avatars.githubusercontent.com/u/5518?v=4"))
-                                                .child(Avatar::new().name("Taylor Lee").src("https://avatars.githubusercontent.com/u/28998859?v=4"))
-                                                .child(Avatar::new().name("Sam Chen").src("https://avatars.githubusercontent.com/u/20092316?v=4")),
+                                                .child(Avatar::new().name("Alex Morgan").src("https://github.com/identicons/aster.png"))
+                                                .child(Avatar::new().name("Taylor Lee").src("https://github.com/identicons/birch.png"))
+                                                .child(Avatar::new().name("Sam Chen").src("https://github.com/identicons/cedar.png")),
                                         ),
                                     )
                                     .title(EmptyTitle::new().child("No team members"))

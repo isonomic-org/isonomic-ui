@@ -14,25 +14,6 @@ done. Only a failure is drawn in red; the others share one quiet look.
 few finished steps, pulsing dots that turn into a mark once it ends, the
 current step rolling into place, a detail line, the elapsed time and Stop.
 
-## Installation
-
-The run status bar lives in the `isonomic-ui-extra` crate, next to the kit
-itself.
-
-Cargo.toml
-
-```toml
-[dependencies]
-isonomic-ui = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-isonomic-ui-extra = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-```
-
-cargo add
-
-```sh
-cargo add isonomic-ui isonomic-ui-extra --git https://github.com/isonomic-org/isonomic-ui-kit
-```
-
 ## Usage
 
 Fill the line from your run and hand Stop to your agent runtime. With

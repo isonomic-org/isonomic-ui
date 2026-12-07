@@ -9,25 +9,6 @@ route through the graph, taking the busiest edge at every hop, is drawn in
 the accent colour. A readout under the graph describes whatever node or
 line is picked.
 
-## Installation
-
-The graph is in the `isonomic-ui-extra` crate, which builds on
-`isonomic-ui`. Add both.
-
-Cargo.toml
-
-```toml
-[dependencies]
-isonomic-ui = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-isonomic-ui-extra = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-```
-
-cargo add
-
-```sh
-cargo add isonomic-ui isonomic-ui-extra --git https://github.com/isonomic-org/isonomic-ui-kit
-```
-
 ## Usage
 
 Build one `FanoutCall` per tool from your own call statistics, nest the

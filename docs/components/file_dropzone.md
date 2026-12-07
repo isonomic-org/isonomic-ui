@@ -18,25 +18,6 @@ get a row too, saying in words why they were turned away.
 - Transfers that keep going for many minutes in the background: give them a
   panel of their own that stays visible while people work elsewhere.
 
-## Installation
-
-The dropzone lives in the `isonomic-ui-extra` crate, which builds on
-`isonomic-ui`. Add both to your application.
-
-Cargo.toml
-
-```toml
-[dependencies]
-isonomic-ui = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-isonomic-ui-extra = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-```
-
-cargo add
-
-```sh
-cargo add isonomic-ui isonomic-ui-extra --git https://github.com/isonomic-org/isonomic-ui-kit
-```
-
 ## Usage
 
 The dropzone is an entity that owns its list of files. Create it with

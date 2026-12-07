@@ -22,25 +22,6 @@ you pick shows what went in and what came out.
   checklist
 - Assigning work to agents by hand: use the assignment board
 
-## Installation
-
-The agent run tree lives in the `isonomic-ui-extra` crate, next to the kit
-itself.
-
-Cargo.toml
-
-```toml
-[dependencies]
-isonomic-ui = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-isonomic-ui-extra = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-```
-
-cargo add
-
-```sh
-cargo add isonomic-ui isonomic-ui-extra --git https://github.com/isonomic-org/isonomic-ui-kit
-```
-
 ## Usage
 
 The tree is a plain element. Your view owns which steps are open and which

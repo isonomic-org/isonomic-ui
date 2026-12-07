@@ -30,25 +30,6 @@ person.
 - Approving or rejecting one result at a time: use a list of approval rows.
 - Tracking a single person's to-do list, where columns add nothing.
 
-## Installation
-
-The board lives in the `isonomic-ui-extra` crate, which builds on
-`isonomic-ui`. Add both to your application.
-
-Cargo.toml
-
-```toml
-[dependencies]
-isonomic-ui = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-isonomic-ui-extra = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-```
-
-cargo add
-
-```sh
-cargo add isonomic-ui isonomic-ui-extra --git https://github.com/isonomic-org/isonomic-ui-kit
-```
-
 ## Usage
 
 Keep the items in your view, render the board from them, and update the

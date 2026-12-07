@@ -458,24 +458,6 @@ Bars for work moving toward done and for a level against a limit, in any
 colour, with stripes on request, plus a `SegmentedBar` that stacks several
 parts of one total in a single row.
 
-## Installation
-
-Add the kit to your application. Everything on this page lives in the
-`isonomic-ui` crate.
-
-Cargo.toml
-
-```toml
-[dependencies]
-isonomic-ui = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-```
-
-cargo add
-
-```sh
-cargo add isonomic-ui --git https://github.com/isonomic-org/isonomic-ui-kit
-```
-
 ## Usage with your data
 
 A rate limit as a bar that turns to the warning colour when little is

@@ -5,25 +5,6 @@ conversation, when it needs structured answers to carry on. It brings its own
 fields, checks them, waits while the answers are sent and then folds into a
 summary with a way back to editing.
 
-## Installation
-
-Add the kit and its extra components to your application. The card lives in
-the `isonomic-ui-extra` crate.
-
-Cargo.toml
-
-```toml
-[dependencies]
-isonomic-ui = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-isonomic-ui-extra = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-```
-
-cargo add
-
-```sh
-cargo add isonomic-ui isonomic-ui-extra --git https://github.com/isonomic-org/isonomic-ui-kit
-```
-
 ## Usage
 
 Build the fields from what the assistant asked for, create the card as an

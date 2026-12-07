@@ -21,25 +21,6 @@ needs a person waits with "Needs you", and what is still to come is faded.
   cost breakdown waterfall
 - When the decision itself is the point: use the approval card
 
-## Installation
-
-Add both crates to your application. The trail lives in
-`isonomic-ui-extra`, on top of the kit in `isonomic-ui`.
-
-Cargo.toml
-
-```toml
-[dependencies]
-isonomic-ui = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-isonomic-ui-extra = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-```
-
-cargo add
-
-```sh
-cargo add isonomic-ui isonomic-ui-extra --git https://github.com/isonomic-org/isonomic-ui-kit
-```
-
 ## Usage
 
 Add the steps in the order the agent takes them. `title` adds a header

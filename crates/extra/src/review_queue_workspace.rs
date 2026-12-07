@@ -19,7 +19,7 @@ use isonomic_ui::component::{
     ActiveTheme as _, Icon, IconName, Sizable as _, StyledExt as _, ThemeStyled as _,
     button::{Button, ButtonVariants as _},
     h_flex,
-    kbd::Kbd,
+    key_hint::KeyHint,
     v_flex,
 };
 use isonomic_ui::{
@@ -271,8 +271,8 @@ fn risk_color(risk: ProposalRisk, cx: &App) -> Hsla {
     }
 }
 
-fn key(text: &'static str) -> Option<Kbd> {
-    Keystroke::parse(text).ok().map(Kbd::new)
+fn key(text: &'static str) -> Option<KeyHint> {
+    Keystroke::parse(text).ok().map(KeyHint::new)
 }
 
 impl RenderOnce for ReviewQueueWorkspace {
@@ -488,7 +488,7 @@ impl RenderOnce for ReviewQueueWorkspace {
                     h_flex()
                         .gap_1p5()
                         .child(label)
-                        .children(key(hint).map(|kbd| kbd.appearance(false))),
+                        .children(key(hint).map(|key_hint| key_hint.appearance(false))),
                 )
                 .accessibility_label(format!("{label} {}", proposal.title))
                 .on_click(move |_, window, cx| {

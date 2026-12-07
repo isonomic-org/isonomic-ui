@@ -15,24 +15,6 @@ to its new value, the rightmost first, while units and separators such as
 - Dense tables full of numbers: rolling digits everywhere turn into noise
 - Values that change many times a second: the wheels never come to rest
 
-## Installation
-
-Add the kit to your application. Everything on this page lives in the
-`isonomic-ui` crate.
-
-Cargo.toml
-
-```toml
-[dependencies]
-isonomic-ui = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-```
-
-cargo add
-
-```sh
-cargo add isonomic-ui --git https://github.com/isonomic-org/isonomic-ui-kit
-```
-
 ## Usage
 
 Give it an id and the figure already written out, or a whole number for

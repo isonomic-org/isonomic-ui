@@ -5,24 +5,6 @@ branch by branch. Each row is coloured by the type of its value, objects
 and lists say how many entries they hold, a search box finds keys and
 values, and a click copies either a path or a value.
 
-## Installation
-
-The viewer lives in the `isonomic-ui-extra` crate, next to the kit itself.
-
-Cargo.toml
-
-```toml
-[dependencies]
-isonomic-ui = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-isonomic-ui-extra = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-```
-
-cargo add
-
-```sh
-cargo add isonomic-ui isonomic-ui-extra --git https://github.com/isonomic-org/isonomic-ui-kit
-```
-
 ## Usage
 
 Build the value with `DataValue`, create the viewer as an entity, and

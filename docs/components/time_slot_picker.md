@@ -21,24 +21,6 @@ field shows the end time too, such as "9:30 – 10:00 am".
 - Only a handful of fixed options: a segmented switcher or a select is
   simpler
 
-## Installation
-
-The picker lives in the `isonomic-ui-extra` crate, next to the kit.
-
-Cargo.toml
-
-```toml
-[dependencies]
-isonomic-ui = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-isonomic-ui-extra = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-```
-
-cargo add
-
-```sh
-cargo add isonomic-ui isonomic-ui-extra --git https://github.com/isonomic-org/isonomic-ui-kit
-```
-
 ## Usage
 
 Times are minutes after midnight. The picker holds no state: pass the

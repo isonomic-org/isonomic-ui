@@ -18,24 +18,6 @@ last step is a review of everything entered, followed by a success panel.
 - Two or three fields: one plain form is quicker
 - Settings people move around in freely: use tabs or sections
 
-## Installation
-
-The wizard lives in the `isonomic-ui-extra` crate, next to the kit.
-
-Cargo.toml
-
-```toml
-[dependencies]
-isonomic-ui = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-isonomic-ui-extra = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-```
-
-cargo add
-
-```sh
-cargo add isonomic-ui isonomic-ui-extra --git https://github.com/isonomic-org/isonomic-ui-kit
-```
-
 ## Usage
 
 The wizard is a view: create it once with its steps and subscribe to

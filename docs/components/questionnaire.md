@@ -149,7 +149,7 @@ fn square_mark(survey: &Entity<QuestionnaireState>) -> QuestionnaireChoice {
 }
 ```
 
-`render_shortcut` likewise replaces the `Kbd` hint. A renderer owns its
+`render_shortcut` likewise replaces the `KeyHint` hint. A renderer owns its
 region, so the matching style hook is ignored; the
 `QuestionnaireChoiceState` it gets offers `shortcut`, `is_selected`,
 `is_invalid` and `is_disabled`.

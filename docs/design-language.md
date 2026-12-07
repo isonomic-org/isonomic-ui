@@ -141,7 +141,7 @@ drawn on raised surfaces.
 
 GPUI's shadow blur is the gaussian's deviation, half of what CSS calls the
 blur radius, so `look` halves every CSS blur it stands for.
-| Modal | Dialogs, sheets | Popover shadow over a dimmed page |
+| Modal | Dialogs, drawers | Popover shadow over a dimmed page |
 
 Stacking order, top first: modal, overlays, toasts, page.
 

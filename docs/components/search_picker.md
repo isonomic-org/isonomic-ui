@@ -29,25 +29,6 @@ picker reports what happened through `SearchPickerEvent`.
   input is enough.
 - Running commands rather than picking values: use the command palette.
 
-## Installation
-
-Add the kit and its extra crate. `SearchPicker` lives in
-`isonomic-ui-extra`, which builds on `isonomic-ui`.
-
-Cargo.toml
-
-```toml
-[dependencies]
-isonomic-ui = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-isonomic-ui-extra = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-```
-
-cargo add
-
-```sh
-cargo add isonomic-ui isonomic-ui-extra --git https://github.com/isonomic-org/isonomic-ui-kit
-```
-
 ## Usage
 
 Create the picker in your view's constructor, render it as a child, and

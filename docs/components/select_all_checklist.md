@@ -20,25 +20,6 @@ right, such as an amount, and locked items stay as they are.
   select
 - A single yes or no, such as agreeing to terms: use one checkbox
 
-## Installation
-
-The select-all checklist lives in the `isonomic-ui-extra` crate, next to the
-kit itself.
-
-Cargo.toml
-
-```toml
-[dependencies]
-isonomic-ui = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-isonomic-ui-extra = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-```
-
-cargo add
-
-```sh
-cargo add isonomic-ui isonomic-ui-extra --git https://github.com/isonomic-org/isonomic-ui-kit
-```
-
 ## Usage
 
 The checklist holds no state of its own. Keep the items in your view and

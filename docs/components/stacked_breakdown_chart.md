@@ -22,25 +22,6 @@ repeats every number.
 - More than roughly twelve bars or eight stacked values: the bars and the
   legend become hard to tell apart
 
-## Installation
-
-Add the kit and its extra components to your application. The chart lives
-in the `isonomic-ui-extra` crate.
-
-Cargo.toml
-
-```toml
-[dependencies]
-isonomic-ui = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-isonomic-ui-extra = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-```
-
-cargo add
-
-```sh
-cargo add isonomic-ui isonomic-ui-extra --git https://github.com/isonomic-org/isonomic-ui-kit
-```
-
 ## Usage
 
 Hand over flat records, one per ticket or order, with a field for each

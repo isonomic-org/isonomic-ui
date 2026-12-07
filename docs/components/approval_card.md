@@ -22,25 +22,6 @@ single resolved row once someone decides.
 - Destructive actions the person started on their own: a confirmation
   dialog is the better fit
 
-## Installation
-
-Add both crates to your application. The card lives in
-`isonomic-ui-extra`, on top of the kit in `isonomic-ui`.
-
-Cargo.toml
-
-```toml
-[dependencies]
-isonomic-ui = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-isonomic-ui-extra = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-```
-
-cargo add
-
-```sh
-cargo add isonomic-ui isonomic-ui-extra --git https://github.com/isonomic-org/isonomic-ui-kit
-```
-
 ## Usage
 
 Give the card an id and the action as an imperative title, then the

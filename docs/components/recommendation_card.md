@@ -17,25 +17,6 @@ accept it with a way to undo.
   for example with
   [`VariantComparisonCard`](https://github.com/isonomic-org/isonomic-ui-kit/blob/main/crates/extra/src/variant_comparison_card.rs)
 
-## Installation
-
-Add the kit and its extra components to your application. The card lives
-in the `isonomic-ui-extra` crate.
-
-Cargo.toml
-
-```toml
-[dependencies]
-isonomic-ui = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-isonomic-ui-extra = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-```
-
-cargo add
-
-```sh
-cargo add isonomic-ui isonomic-ui-extra --git https://github.com/isonomic-org/isonomic-ui-kit
-```
-
 ## Usage
 
 The first option added is the recommendation and the others become

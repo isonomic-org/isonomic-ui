@@ -11,25 +11,6 @@ One view in three layers: a track with a lane per level, errors on top; a
 row of toggles and a text field that filter the log by level, by kind and by
 words; and the log itself, where the picked event lists its attempts.
 
-## Installation
-
-The event log brush lives in the `isonomic-ui-extra` crate, next to the kit
-itself.
-
-Cargo.toml
-
-```toml
-[dependencies]
-isonomic-ui = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-isonomic-ui-extra = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-```
-
-cargo add
-
-```sh
-cargo add isonomic-ui isonomic-ui-extra --git https://github.com/isonomic-org/isonomic-ui-kit
-```
-
 ## Usage
 
 The log is an entity. Map your run's records to `LogEvent`s, create the log,

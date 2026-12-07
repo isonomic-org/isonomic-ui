@@ -7,25 +7,6 @@ line, the median and 95th percentile are written in the header, and with
 a limit set, a dashed line marks it and the samples at or past it turn the
 danger colour.
 
-## Installation
-
-The histogram lives in the `isonomic-ui-extra` crate, next to the kit
-itself.
-
-Cargo.toml
-
-```toml
-[dependencies]
-isonomic-ui = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-isonomic-ui-extra = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-```
-
-cargo add
-
-```sh
-cargo add isonomic-ui isonomic-ui-extra --git https://github.com/isonomic-org/isonomic-ui-kit
-```
-
 ## Usage
 
 Hand the histogram the raw samples; it sorts them into columns and works

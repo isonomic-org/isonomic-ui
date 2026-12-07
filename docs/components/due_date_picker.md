@@ -24,24 +24,6 @@ the month keeps its shape. A range mode picks a first and a last day.
 - A birthday or another date people know by heart: a plain text input is
   faster to type.
 
-## Installation
-
-The picker lives in the `isonomic-ui-extra` crate, next to the kit itself.
-
-Cargo.toml
-
-```toml
-[dependencies]
-isonomic-ui = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-isonomic-ui-extra = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-```
-
-cargo add
-
-```sh
-cargo add isonomic-ui isonomic-ui-extra --git https://github.com/isonomic-org/isonomic-ui-kit
-```
-
 ## Usage
 
 The picker holds no state of its own beyond hover and focus. Keep the chosen

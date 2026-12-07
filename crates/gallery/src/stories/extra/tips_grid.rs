@@ -4,7 +4,7 @@
 //! Gallery story for the tips grid.
 
 use crate::Story;
-use isonomic_ui::component::{ActiveTheme as _, h_flex, kbd::Kbd, v_flex};
+use isonomic_ui::component::{ActiveTheme as _, h_flex, key_hint::KeyHint, v_flex};
 use isonomic_ui::{
     App, AppContext as _, Context, Entity, IntoElement, Keystroke, ParentElement as _, Render,
     SharedString, Styled as _, Window, div, px,
@@ -51,7 +51,7 @@ impl Render for TipsGridStory {
                 })
             }
         };
-        let find = Keystroke::parse("cmd-f").ok().map(Kbd::new);
+        let find = Keystroke::parse("cmd-f").ok().map(KeyHint::new);
 
         v_flex()
             .w_full()

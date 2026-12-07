@@ -23,25 +23,6 @@ the typed text stays for another try.
 - A change that needs a confirmation first: use a dialog
 - Telling people that a change was saved elsewhere: use a notification
 
-## Installation
-
-The quick edit popover lives in the `isonomic-ui-extra` crate, next to the
-kit it is built on.
-
-Cargo.toml
-
-```toml
-[dependencies]
-isonomic-ui = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-isonomic-ui-extra = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-```
-
-cargo add
-
-```sh
-cargo add isonomic-ui isonomic-ui-extra --git https://github.com/isonomic-org/isonomic-ui-kit
-```
-
 ## Usage
 
 The popover is an entity with its own state. Create it with an id, a label

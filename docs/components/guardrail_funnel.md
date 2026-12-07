@@ -33,25 +33,6 @@ between time ranges.
 - Choosing how freely an agent acts without asking: the autonomy level
   control handles that.
 
-## Installation
-
-Add the kit and its extra crate. `GuardrailFunnel` lives in
-`isonomic-ui-extra`, which builds on `isonomic-ui`.
-
-Cargo.toml
-
-```toml
-[dependencies]
-isonomic-ui = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-isonomic-ui-extra = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-```
-
-cargo add
-
-```sh
-cargo add isonomic-ui isonomic-ui-extra --git https://github.com/isonomic-org/isonomic-ui-kit
-```
-
 ## Usage
 
 Give every stage an id, a name and how many got through it. A stage that

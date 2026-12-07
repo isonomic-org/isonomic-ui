@@ -11,25 +11,6 @@ One chart with a header, an optional headline figure, a legend that switches
 series on and off, and a column readout for whichever day the reader points
 at or steps to with the arrow keys.
 
-## Installation
-
-Diverging bars live in the `isonomic-ui-extra` crate, next to the kit
-itself.
-
-Cargo.toml
-
-```toml
-[dependencies]
-isonomic-ui = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-isonomic-ui-extra = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-```
-
-cargo add
-
-```sh
-cargo add isonomic-ui isonomic-ui-extra --git https://github.com/isonomic-org/isonomic-ui-kit
-```
-
 ## Usage
 
 Build the chart from your own figures and handle `on_select` to react to the

@@ -2176,7 +2176,7 @@ mod tests {
     }
 
     /// A view with a selectable TextView used as Root content. Root mounts the
-    /// Dialog/Sheet layers automatically, so a real modal can be opened above it.
+    /// Dialog/Drawer layers automatically, so a real modal can be opened above it.
     struct ModalScopeTestView {
         focus_handle: FocusHandle,
         base: Entity<TextViewState>,
@@ -2256,7 +2256,7 @@ mod tests {
         state
     }
 
-    fn open_sheet_with_text(
+    fn open_drawer_with_text(
         cx: &mut VisualTestContext,
         text: &'static str,
     ) -> Entity<TextViewState> {
@@ -2264,10 +2264,10 @@ mod tests {
         let state_for_builder = state.clone();
         cx.update(|window, cx| {
             crate::root::WindowState::update(window, cx, |root, window, cx| {
-                root.open_sheet_at(
+                root.open_drawer_at(
                     Placement::Right,
-                    move |sheet, _, _| {
-                        sheet.child(TextView::new(&state_for_builder).selectable(true))
+                    move |drawer, _, _| {
+                        drawer.child(TextView::new(&state_for_builder).selectable(true))
                     },
                     window,
                     cx,
@@ -2284,7 +2284,7 @@ mod tests {
         let dialog_state = open_dialog_with_text(cx, "Dialog text");
 
         // A drag entirely within the dialog's TextView must still select (the
-        // scope filter must not break in-dialog selection — see #2501).
+        // scope filter must not break in-dialog selection).
         let b = dialog_state.read_with(cx, |s, _| s.bounds());
         drag(
             cx,
@@ -2300,11 +2300,11 @@ mod tests {
     }
 
     #[gpui::test]
-    fn drag_inside_sheet_still_selects_its_text(cx: &mut TestAppContext) {
+    fn drag_inside_drawer_still_selects_its_text(cx: &mut TestAppContext) {
         let (_, cx) = setup_modal(cx);
-        let sheet_state = open_sheet_with_text(cx, "Sheet text");
+        let drawer_state = open_drawer_with_text(cx, "Drawer text");
 
-        let bounds = sheet_state.read_with(cx, |state, _| state.bounds());
+        let bounds = drawer_state.read_with(cx, |state, _| state.bounds());
         drag(
             cx,
             point(bounds.origin.x + px(1.), bounds.center().y),
@@ -2313,8 +2313,8 @@ mod tests {
 
         let text = window_selected_text(cx);
         assert!(
-            text.contains("Sheet text"),
-            "sheet text was not selectable: {text:?}"
+            text.contains("Drawer text"),
+            "drawer text was not selectable: {text:?}"
         );
     }
 
@@ -2341,7 +2341,7 @@ mod tests {
 
     /// Regression guard: with a dialog open, a drag that starts in the
     /// dialog's text and leaves it over the overlay must not select the
-    /// TextView behind the overlay (#2501 de-guarded both Dialog and Sheet).
+    /// TextView behind the overlay (both Dialog and Drawer once lacked the guard).
     #[gpui::test]
     fn selection_behind_active_dialog_is_excluded(cx: &mut TestAppContext) {
         let (view, cx) = setup_modal(cx);
@@ -2364,13 +2364,13 @@ mod tests {
         );
     }
 
-    /// The same guard for a Sheet.
+    /// The same guard for a Drawer.
     #[gpui::test]
-    fn selection_behind_active_sheet_is_excluded(cx: &mut TestAppContext) {
+    fn selection_behind_active_drawer_is_excluded(cx: &mut TestAppContext) {
         let (view, cx) = setup_modal(cx);
-        let sheet_state = open_sheet_with_text(cx, "Sheet text");
+        let drawer_state = open_drawer_with_text(cx, "Drawer text");
 
-        let from = sheet_state.read_with(cx, |s, _| s.bounds().center());
+        let from = drawer_state.read_with(cx, |s, _| s.bounds().center());
         let to = view.read_with(cx, |v, cx| {
             let b = v.base.read(cx).bounds();
             point(b.origin.x + px(4.), b.center().y)
@@ -2380,7 +2380,7 @@ mod tests {
         let behind = view.read_with(cx, |v, cx| v.base.read(cx).selected_text());
         assert!(
             behind.trim().is_empty(),
-            "view behind the sheet overlay was selected: {behind:?}"
+            "view behind the drawer overlay was selected: {behind:?}"
         );
     }
 }

@@ -22,25 +22,6 @@ state the agent is in right now glows.
   or the agent run tree
 - How long each step took against a time axis: use the trace timeline
 
-## Installation
-
-Add both crates to your application. The diagram lives in
-`isonomic-ui-extra`, on top of the kit in `isonomic-ui`.
-
-Cargo.toml
-
-```toml
-[dependencies]
-isonomic-ui = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-isonomic-ui-extra = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-```
-
-cargo add
-
-```sh
-cargo add isonomic-ui isonomic-ui-extra --git https://github.com/isonomic-org/isonomic-ui-kit
-```
-
 ## Usage
 
 Give the diagram an id, the agent's name, its states and its transitions.

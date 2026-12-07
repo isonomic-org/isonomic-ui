@@ -15,24 +15,6 @@ to uncover it.
   reading.
 - More than once on a screen: one moving backdrop per view is plenty.
 
-## Installation
-
-The grid lives in the `isonomic-ui-extra` crate, next to the kit itself.
-
-Cargo.toml
-
-```toml
-[dependencies]
-isonomic-ui = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-isonomic-ui-extra = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-```
-
-cargo add
-
-```sh
-cargo add isonomic-ui isonomic-ui-extra --git https://github.com/isonomic-org/isonomic-ui-kit
-```
-
 ## Usage
 
 Give the grid an id, which keeps its drift and reveal steady across frames,

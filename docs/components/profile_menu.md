@@ -23,25 +23,6 @@ section: a progress bar, a done/total count and a link to the next step.
   submenus.
 - Setup that takes many steps: give it a checklist of its own.
 
-## Installation
-
-Add the kit and its extra crate. `ProfileMenu` lives in
-`isonomic-ui-extra`, which builds on `isonomic-ui`.
-
-Cargo.toml
-
-```toml
-[dependencies]
-isonomic-ui = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-isonomic-ui-extra = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-```
-
-cargo add
-
-```sh
-cargo add isonomic-ui isonomic-ui-extra --git https://github.com/isonomic-org/isonomic-ui-kit
-```
-
 ## Usage
 
 Name the user, add one item per action and hook each item to your own

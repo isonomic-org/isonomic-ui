@@ -414,24 +414,6 @@ loads: `Skeleton` holds the layout of cards, lists and profiles, and
   placeholders feels slower than showing nothing at all.
 - Work with a measurable amount: a progress bar shows how much remains.
 
-## Installation
-
-Add the kit to your application. Everything on this page lives in the
-`isonomic-ui` crate.
-
-Cargo.toml
-
-```toml
-[dependencies]
-isonomic-ui = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-```
-
-cargo add
-
-```sh
-cargo add isonomic-ui --git https://github.com/isonomic-org/isonomic-ui-kit
-```
-
 ## Usage with your data
 
 Show placeholders shaped like a comment while it loads, and a moving label

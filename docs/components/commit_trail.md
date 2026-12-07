@@ -23,25 +23,6 @@ folds away the commits it brought in until you unfold it.
 - A full graph of many parallel branches crossing each other: this shows one
   branch plus the branches merged into it
 
-## Installation
-
-The commit trail lives in the `isonomic-ui-extra` crate, next to the kit
-itself.
-
-Cargo.toml
-
-```toml
-[dependencies]
-isonomic-ui = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-isonomic-ui-extra = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-```
-
-cargo add
-
-```sh
-cargo add isonomic-ui isonomic-ui-extra --git https://github.com/isonomic-org/isonomic-ui-kit
-```
-
 ## Usage
 
 The trail is an entity. Create it with an id and the branch name, then give

@@ -25,24 +25,6 @@ with the time left and a way to revoke it.
 [`AutonomyLevelControl`]: https://github.com/isonomic-org/isonomic-ui-kit/blob/main/crates/extra/src/autonomy_level_control.rs
 [`ApprovalCard`]: https://github.com/isonomic-org/isonomic-ui-kit/blob/main/crates/extra/src/approval_card.rs
 
-## Installation
-
-The prompt is in `isonomic-ui-extra`; add it beside the kit.
-
-Cargo.toml
-
-```toml
-[dependencies]
-isonomic-ui = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-isonomic-ui-extra = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-```
-
-cargo add
-
-```sh
-cargo add isonomic-ui isonomic-ui-extra --git https://github.com/isonomic-org/isonomic-ui-kit
-```
-
 ## Usage
 
 Say who asks and what for, where it happens, why, and list what will

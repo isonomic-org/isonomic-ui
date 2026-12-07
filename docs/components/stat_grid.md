@@ -21,25 +21,6 @@ the cards can be made to open a detail view.
 - Many figures to compare side by side: a table is easier to scan than a
   wall of cards
 
-## Installation
-
-The stat grid lives in the `isonomic-ui-extra` crate, next to the kit it is
-built on.
-
-Cargo.toml
-
-```toml
-[dependencies]
-isonomic-ui = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-isonomic-ui-extra = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-```
-
-cargo add
-
-```sh
-cargo add isonomic-ui isonomic-ui-extra --git https://github.com/isonomic-org/isonomic-ui-kit
-```
-
 ## Usage
 
 Write each figure out the way it should read, then add its change in

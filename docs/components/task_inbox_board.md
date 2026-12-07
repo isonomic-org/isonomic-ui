@@ -25,25 +25,6 @@ instead.
 - Hundreds of jobs: the board suits a few dozen at most; put a larger queue
   in a table with the page navigator
 
-## Installation
-
-Add both crates to your application. The board lives in
-`isonomic-ui-extra`, on top of the kit in `isonomic-ui`.
-
-Cargo.toml
-
-```toml
-[dependencies]
-isonomic-ui = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-isonomic-ui-extra = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-```
-
-cargo add
-
-```sh
-cargo add isonomic-ui isonomic-ui-extra --git https://github.com/isonomic-org/isonomic-ui-kit
-```
-
 ## Usage
 
 Add one `InboxTask` per job. Give running and waiting tasks the `Instant`

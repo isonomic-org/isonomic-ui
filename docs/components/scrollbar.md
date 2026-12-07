@@ -625,23 +625,6 @@ impl Render for Tasks {
 - Source code: a code block already scrolls long lines
 - Panes people resize: use a resizable group and a scroll area in each pane
 
-## Installation
-
-Everything on this page lives in the `isonomic-ui` crate.
-
-Cargo.toml
-
-```toml
-[dependencies]
-isonomic-ui = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-```
-
-cargo add
-
-```sh
-cargo add isonomic-ui --git https://github.com/isonomic-org/isonomic-ui-kit
-```
-
 ## Usage with your data
 
 Give the area a height cap so it grows with its content, then scrolls.

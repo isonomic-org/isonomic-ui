@@ -17,25 +17,6 @@ from the left.
 - Several highlights on the same screen: the effect only works when it is
   rare
 
-## Installation
-
-Add the kit and its extra components to your application. The text lives in
-the `isonomic-ui-extra` crate.
-
-Cargo.toml
-
-```toml
-[dependencies]
-isonomic-ui = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-isonomic-ui-extra = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-```
-
-cargo add
-
-```sh
-cargo add isonomic-ui isonomic-ui-extra --git https://github.com/isonomic-org/isonomic-ui-kit
-```
-
 ## Usage
 
 Give the text an id, which keeps its sweep and flow steady across renders,

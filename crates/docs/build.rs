@@ -67,7 +67,8 @@ fn main() {
             continue;
         }
         let source = fs::read_to_string(page).expect("read a page");
-        writeln!(out, "pub mod {name} {{").unwrap();
+        // A dash in a file name stands for an underscore, as in the gallery.
+        writeln!(out, "pub mod {} {{", name.replace('-', "_")).unwrap();
         // Each block goes to a file named after its page and line, so a
         // compile error names the block it is in.
         let dir = out_dir.join(&name);

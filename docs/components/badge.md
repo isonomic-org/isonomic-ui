@@ -363,25 +363,6 @@ count, and offer a remove button.
 - A sentence about a state: use a notification or an alert.
 - A person: use `Avatar`, with a corner `Badge` if it needs a marker.
 
-## Installation
-
-Add the kit and its extra crate. `Badge` is in `isonomic-ui`;
-`StatusBadge` is in `isonomic-ui-extra`.
-
-Cargo.toml
-
-```toml
-[dependencies]
-isonomic-ui = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-isonomic-ui-extra = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-```
-
-cargo add
-
-```sh
-cargo add isonomic-ui isonomic-ui-extra --git https://github.com/isonomic-org/isonomic-ui-kit
-```
-
 ## Usage with your data
 
 Decide once which tone each of your states gets, and reuse that mapping on

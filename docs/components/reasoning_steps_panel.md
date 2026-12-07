@@ -18,25 +18,6 @@ fold the steps away.
 - Waits under a second: a spinner or the phase loader is enough
 - Work with measurable progress: show a progress bar with a percentage
 
-## Installation
-
-Add both crates to your application. The panel lives in
-`isonomic-ui-extra`, on top of the kit in `isonomic-ui`.
-
-Cargo.toml
-
-```toml
-[dependencies]
-isonomic-ui = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-isonomic-ui-extra = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-```
-
-cargo add
-
-```sh
-cargo add isonomic-ui isonomic-ui-extra --git https://github.com/isonomic-org/isonomic-ui-kit
-```
-
 ## Usage
 
 The panel shows the steps you give it; it does not reveal them on its own.

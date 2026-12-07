@@ -26,25 +26,6 @@ against a budget.
   [`VoiceSession`](https://github.com/isonomic-org/isonomic-ui-kit/blob/main/crates/extra/src/voice_session.rs)
 - Watching many calls at once: this view follows a single call
 
-## Installation
-
-Add the kit and its extra components to your application. The monitor
-lives in the `isonomic-ui-extra` crate.
-
-Cargo.toml
-
-```toml
-[dependencies]
-isonomic-ui = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-isonomic-ui-extra = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-```
-
-cargo add
-
-```sh
-cargo add isonomic-ui isonomic-ui-extra --git https://github.com/isonomic-org/isonomic-ui-kit
-```
-
 ## Usage
 
 The monitor is an entity with its own timer: every 90 ms it samples the

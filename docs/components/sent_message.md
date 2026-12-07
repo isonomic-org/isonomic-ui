@@ -4,25 +4,6 @@ The person's own message in a conversation: its text, any files that went
 with it, a quiet delivery line, and actions to copy it, change it in place
 and send it again, or retry it when it did not go out.
 
-## Installation
-
-Add the kit and its extra components to your application. The sent message
-lives in the `isonomic-ui-extra` crate.
-
-Cargo.toml
-
-```toml
-[dependencies]
-isonomic-ui = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-isonomic-ui-extra = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-```
-
-cargo add
-
-```sh
-cargo add isonomic-ui isonomic-ui-extra --git https://github.com/isonomic-org/isonomic-ui-kit
-```
-
 ## Usage
 
 [`SentMessage`] is an entity: create it with the data you hold for the message,

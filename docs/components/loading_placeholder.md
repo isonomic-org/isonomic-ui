@@ -22,25 +22,6 @@ screen reader hears a single loading label instead of every shape.
 - Data that never arrived: an `Empty` panel that suggests what to do next
   serves better than shapes that stay forever
 
-## Installation
-
-Add the kit and its extra components to your application. The placeholder
-lives in the `isonomic-ui-extra` crate.
-
-Cargo.toml
-
-```toml
-[dependencies]
-isonomic-ui = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-isonomic-ui-extra = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-```
-
-cargo add
-
-```sh
-cargo add isonomic-ui isonomic-ui-extra --git https://github.com/isonomic-org/isonomic-ui-kit
-```
-
 ## Usage
 
 Show the placeholder while your data is missing and the real rows once it

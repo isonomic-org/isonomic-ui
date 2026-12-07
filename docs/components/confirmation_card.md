@@ -5,25 +5,6 @@ with fees and a total, so a person can confirm it or change it before
 anything happens. Once confirmed it folds into a single row with a
 reference and, for a while, an undo.
 
-## Installation
-
-Add both crates to your application. The card lives in
-`isonomic-ui-extra`, on top of the kit in `isonomic-ui`.
-
-Cargo.toml
-
-```toml
-[dependencies]
-isonomic-ui = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-isonomic-ui-extra = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-```
-
-cargo add
-
-```sh
-cargo add isonomic-ui isonomic-ui-extra --git https://github.com/isonomic-org/isonomic-ui-kit
-```
-
 ## Usage
 
 Your view owns the items and the status. The card reports a changed

@@ -610,24 +610,6 @@ Tabs with their panels: a sliding indicator, keyboard movement, counts and
 panels that are built only when shown. The underline and pill variants of
 `TabBar` match the two common looks, and `TabPanels` holds the content.
 
-## Installation
-
-Add the kit to your application. Everything on this page lives in the
-`isonomic-ui` crate.
-
-Cargo.toml
-
-```toml
-[dependencies]
-isonomic-ui = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-```
-
-cargo add
-
-```sh
-cargo add isonomic-ui --git https://github.com/isonomic-org/isonomic-ui-kit
-```
-
 ## Usage with your data
 
 Build the tabs and panels from your own data, with a count on the tabs

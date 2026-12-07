@@ -22,25 +22,6 @@ work, the models involved and the sources it looked at.
 - How a run's spending adds up, step by step: use
   [`CostBreakdownWaterfall`](https://github.com/isonomic-org/isonomic-ui-kit/blob/main/crates/extra/src/cost_breakdown_waterfall.rs)
 
-## Installation
-
-Add the kit and its extra components to your application. The card lives
-in the `isonomic-ui-extra` crate.
-
-Cargo.toml
-
-```toml
-[dependencies]
-isonomic-ui = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-isonomic-ui-extra = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-```
-
-cargo add
-
-```sh
-cargo add isonomic-ui isonomic-ui-extra --git https://github.com/isonomic-org/isonomic-ui-kit
-```
-
 ## Usage
 
 Pass an id and the steps in order. Each step has an id, a kind and how

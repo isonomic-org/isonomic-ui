@@ -22,24 +22,6 @@ turn cut where it stopped. Mute and End sit at the foot.
 - Tuning how fast the assistant answers: the voice call monitor measures
   the pause before each reply and where its time went
 
-## Installation
-
-The session lives in the `isonomic-ui-extra` crate, next to the kit.
-
-Cargo.toml
-
-```toml
-[dependencies]
-isonomic-ui = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-isonomic-ui-extra = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-```
-
-cargo add
-
-```sh
-cargo add isonomic-ui isonomic-ui-extra --git https://github.com/isonomic-org/isonomic-ui-kit
-```
-
 ## Usage
 
 `VoiceSession` is an element built on every render. Add yourself as the

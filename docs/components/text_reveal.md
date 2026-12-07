@@ -19,25 +19,6 @@ the one before it, so a sentence reads itself out as it appears.
 - An assistant's answer as it streams in: show the text as it arrives
   instead
 
-## Installation
-
-Text reveal lives in the `isonomic-ui-extra` crate, next to the kit
-itself.
-
-Cargo.toml
-
-```toml
-[dependencies]
-isonomic-ui = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-isonomic-ui-extra = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-```
-
-cargo add
-
-```sh
-cargo add isonomic-ui isonomic-ui-extra --git https://github.com/isonomic-org/isonomic-ui-kit
-```
-
 ## Usage
 
 Give the reveal an id and its text. It starts the first time it is drawn,

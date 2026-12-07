@@ -345,7 +345,7 @@ fn corner_notch_path(
 /// a vertical mask hands the event over to the ancestor scroller (CSS
 /// `overscroll-behavior: auto` chaining), while a horizontal mask keeps
 /// consuming it — a bubbled horizontal delta would get mapped onto a
-/// vertical-only ancestor by gpui's own wheel listener (see #2468).
+/// vertical-only ancestor by gpui's own wheel listener.
 ///
 /// A mouse wheel has no horizontal axis, so a horizontal mask leaves it to the
 /// parent. Over a native horizontal scroller, [`Self::vertical_wheel`] scrolls

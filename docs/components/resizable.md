@@ -473,24 +473,6 @@ with size limits and panels that can be hidden.
 - A box of fixed size whose content just needs to scroll: make it
   scrollable, and do the same in each panel whose content is long
 
-## Installation
-
-Add the kit to your application. Everything on this page lives in the
-`isonomic-ui` crate.
-
-Cargo.toml
-
-```toml
-[dependencies]
-isonomic-ui = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-```
-
-cargo add
-
-```sh
-cargo add isonomic-ui --git https://github.com/isonomic-org/isonomic-ui-kit
-```
-
 ## Usage with your data
 
 Lay out a run list beside its output, with the output stacked over a log,

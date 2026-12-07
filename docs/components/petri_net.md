@@ -23,25 +23,6 @@ holds a token, and a step done by a person waits until they approve it.
   or
   [`AgentTiming`](https://github.com/isonomic-org/isonomic-ui-kit/blob/main/crates/extra/src/agent_timing.rs)
 
-## Installation
-
-Add the kit and its extra components to your application. The net lives in
-the `isonomic-ui-extra` crate.
-
-Cargo.toml
-
-```toml
-[dependencies]
-isonomic-ui = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-isonomic-ui-extra = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-```
-
-cargo add
-
-```sh
-cargo add isonomic-ui isonomic-ui-extra --git https://github.com/isonomic-org/isonomic-ui-kit
-```
-
 ## Usage
 
 The net is an entity: it keeps the tokens and a timer that moves them. Make

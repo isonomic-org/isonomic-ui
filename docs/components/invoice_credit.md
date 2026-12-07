@@ -18,25 +18,6 @@ refunded, and issue the note; the view reports what was credited.
 - Invoices with many dozens of lines: the credit list is sized for a short
   list of items.
 
-## Installation
-
-The component lives in the `isonomic-ui-extra` crate, which builds on
-`isonomic-ui`. Add both.
-
-Cargo.toml
-
-```toml
-[dependencies]
-isonomic-ui = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-isonomic-ui-extra = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-```
-
-cargo add
-
-```sh
-cargo add isonomic-ui isonomic-ui-extra --git https://github.com/isonomic-org/isonomic-ui-kit
-```
-
 ## Usage
 
 `InvoiceCredit` is a view: create it inside `cx.new`, fill it with the

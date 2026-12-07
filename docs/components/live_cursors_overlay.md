@@ -27,25 +27,6 @@ suggestion with Accept and Reject buttons.
 - Edits to code or files: use the diff view.
 - Showing which assistant started which: use the agent run tree.
 
-## Installation
-
-The overlay lives in the `isonomic-ui-extra` crate, which builds on
-`isonomic-ui`. Add both to your application.
-
-Cargo.toml
-
-```toml
-[dependencies]
-isonomic-ui = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-isonomic-ui-extra = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-```
-
-cargo add
-
-```sh
-cargo add isonomic-ui isonomic-ui-extra --git https://github.com/isonomic-org/isonomic-ui-kit
-```
-
 ## Usage
 
 Give the overlay an id, a title and the document's paragraphs, then say who

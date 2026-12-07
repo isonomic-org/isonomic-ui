@@ -19,25 +19,6 @@ written out underneath.
 - Spans of many years: two months at a time is slow to page through, so let
   people type the dates
 
-## Installation
-
-The period picker lives in the `isonomic-ui-extra` crate, next to the kit
-it is built on.
-
-Cargo.toml
-
-```toml
-[dependencies]
-isonomic-ui = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-isonomic-ui-extra = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-```
-
-cargo add
-
-```sh
-cargo add isonomic-ui isonomic-ui-extra --git https://github.com/isonomic-org/isonomic-ui-kit
-```
-
 ## Usage
 
 Days are plain `Ymd` tuples, `(year, month, day)`, and the picker needs

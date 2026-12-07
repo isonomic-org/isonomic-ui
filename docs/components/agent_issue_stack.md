@@ -25,24 +25,6 @@ slim neighbour strips in a cycling look.
 - Following what one agent did, step by step: use the sequence diagram or
   the trace timeline
 
-## Installation
-
-The stack lives in the `isonomic-ui-extra` crate, next to the kit.
-
-Cargo.toml
-
-```toml
-[dependencies]
-isonomic-ui = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-isonomic-ui-extra = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-```
-
-cargo add
-
-```sh
-cargo add isonomic-ui isonomic-ui-extra --git https://github.com/isonomic-org/isonomic-ui-kit
-```
-
 ## Usage
 
 The stack is an entity: create it once with its issues and keep it in your

@@ -19,25 +19,6 @@ red and blue unless you choose your own.
   bright colour
 - Several floors on one screen: each one draws its own animation every frame
 
-## Installation
-
-The gradient floor lives in the `isonomic-ui-extra` crate, next to the kit
-it is built on.
-
-Cargo.toml
-
-```toml
-[dependencies]
-isonomic-ui = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-isonomic-ui-extra = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-```
-
-cargo add
-
-```sh
-cargo add isonomic-ui isonomic-ui-extra --git https://github.com/isonomic-org/isonomic-ui-kit
-```
-
 ## Usage
 
 Give the floor an id, which keeps its waves steady from frame to frame, and

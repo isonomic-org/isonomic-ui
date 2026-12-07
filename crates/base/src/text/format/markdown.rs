@@ -302,7 +302,7 @@ fn normalize_inline_boundaries(paragraph: &mut Paragraph) -> String {
         let leading = node.text.len() - node.text.trim_start_matches([' ', '\t']).len();
         // Inline code keeps its white space, so the fold stops where a code
         // mark begins: `` x `  y` `` keeps the span's leading spaces even
-        // though the run before it ends with one (#3710 review).
+        // though the run before it ends with one.
         let code_start = node
             .marks
             .iter()
@@ -2120,7 +2120,7 @@ mod tests {
         assert_eq!(select_rendered_range(source, 1..3), 1..6);
     }
 
-    /// The three shapes of #3710, drawn the way a browser draws
+    /// Three shapes of white space, drawn the way a browser draws
     /// CommonMark's HTML: a run of spaces folds to one, a dropped comment
     /// leaves one, and nothing follows a `<br>` indented by the space its
     /// line ending became.
@@ -2154,7 +2154,7 @@ mod tests {
 
     /// A code span keeps its white space, so a fold that starts when the run
     /// before the span ends with a space must not reach into the span
-    /// (follow-up to #3710, from the review of #3949).
+    /// either.
     #[test]
     fn white_space_folds_do_not_reach_into_a_code_span() {
         for (source, expected) in [
@@ -2508,7 +2508,7 @@ mod tests {
     fn test_inline_html_image_without_size_stays_in_markdown_paragraph() {
         let mut cx = NodeContext::default();
         let document = parse(
-            r#"Before <img src="https://avatars.githubusercontent.com/u/5518"> after."#,
+            r#"Before <img src="https://github.com/identicons/aster.png"> after."#,
             &mut cx,
         )
         .unwrap();
@@ -2527,7 +2527,7 @@ mod tests {
             .expect("expected inline html image");
         assert_eq!(
             image.url.as_ref(),
-            "https://avatars.githubusercontent.com/u/5518"
+            "https://github.com/identicons/aster.png"
         );
         assert_eq!(image.width, None);
         assert_eq!(image.height, None);

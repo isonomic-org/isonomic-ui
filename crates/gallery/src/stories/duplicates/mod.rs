@@ -13,16 +13,16 @@ mod sets;
 use crate::StoryContainer;
 use isonomic_ui::component::{
     ActiveTheme as _, StyledExt as _, dock::PanelControl, h_flex, scroll::ScrollableElement as _,
-    tag::Tag, v_flex,
+    v_flex,
 };
 use isonomic_ui::prelude::FluentBuilder as _;
 use isonomic_ui::{
     AnyElement, AnyView, App, AppContext as _, Context, Entity, InteractiveElement as _,
-    IntoElement, ParentElement as _, Render, SharedString, StatefulInteractiveElement as _,
-    Styled as _, Window, div, px,
+    IntoElement, ParentElement as _, Render, StatefulInteractiveElement as _, Styled as _, Window,
+    div, px,
 };
 use isonomic_ui_extra::common::{panel, shell};
-pub(crate) use sets::{DuplicateSet, Kind, Member, SETS, Shown, set_for};
+pub(crate) use sets::{DuplicateSet, Member, SETS, Shown, set_for};
 use std::sync::LazyLock;
 
 /// What each page says under its name, in the order of [`SETS`].
@@ -178,21 +178,8 @@ impl DuplicateSetPage {
         }
     }
 
-    /// The heading of a member's column: its name, its crate, where its code
-    /// is and which story draws it.
+    /// The heading of a member's column: its name.
     fn heading(member: &Member, cx: &App) -> impl IntoElement {
-        let crate_label = match member.crate_kind {
-            Kind::Kit => "Kit",
-            Kind::Extra => "Extra",
-        };
-        let shown = match member.shown_by {
-            Shown::Story(story) => Some((story.title)()),
-            Shown::Sample(_) => None,
-        };
-        let detail: SharedString = match shown {
-            Some(title) => format!("{} · story \"{title}\"", member.source).into(),
-            None => format!("{} · a sample drawn here", member.source).into(),
-        };
         v_flex()
             .flex_shrink_0()
             .gap_1()
@@ -202,24 +189,12 @@ impl DuplicateSetPage {
             .border_color(cx.theme().border)
             .bg(cx.theme().muted)
             .child(
-                h_flex()
-                    .gap_2()
-                    .child(
-                        div()
-                            .min_w_0()
-                            .truncate()
-                            .text_base()
-                            .font_semibold()
-                            .child(member.name),
-                    )
-                    .child(Tag::secondary().child(crate_label)),
-            )
-            .child(
                 div()
+                    .min_w_0()
                     .truncate()
-                    .text_xs()
-                    .text_color(cx.theme().muted_foreground)
-                    .child(detail),
+                    .text_base()
+                    .font_semibold()
+                    .child(member.name),
             )
     }
 }

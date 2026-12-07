@@ -276,24 +276,6 @@ arrow keys.
 - One answer out of several: use a `RadioGroup`, a segmented switcher or a
   select
 
-## Installation
-
-Add the kit to your application. The checkbox lives in the `isonomic-ui`
-crate.
-
-Cargo.toml
-
-```toml
-[dependencies]
-isonomic-ui = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-```
-
-cargo add
-
-```sh
-cargo add isonomic-ui --git https://github.com/isonomic-org/isonomic-ui-kit
-```
-
 ## Usage with your data
 
 Build the boxes from your own records, with a "select all" row on top that

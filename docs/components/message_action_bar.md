@@ -22,25 +22,6 @@ equalizer while it plays.
 - While the reply is still streaming: offer Stop, and bring the bar in once
   the reply is complete
 
-## Installation
-
-Add the kit and its extra components to your application. The bar lives in
-the `isonomic-ui-extra` crate.
-
-Cargo.toml
-
-```toml
-[dependencies]
-isonomic-ui = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-isonomic-ui-extra = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-```
-
-cargo add
-
-```sh
-cargo add isonomic-ui isonomic-ui-extra --git https://github.com/isonomic-org/isonomic-ui-kit
-```
-
 ## Usage
 
 Keep the versions of each reply in your state, pass the one showing as

@@ -32,25 +32,6 @@ dragged onto a later worker.
   timeline with a lane per agent.
 - A single conversation passed to a person: use the handoff inbox screen.
 
-## Installation
-
-The relay lives in the `isonomic-ui-extra` crate, which builds on
-`isonomic-ui`. Add both to your application.
-
-Cargo.toml
-
-```toml
-[dependencies]
-isonomic-ui = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-isonomic-ui-extra = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-```
-
-cargo add
-
-```sh
-cargo add isonomic-ui isonomic-ui-extra --git https://github.com/isonomic-org/isonomic-ui-kit
-```
-
 ## Usage
 
 Add the workers in the order work flows through them, then the tasks and

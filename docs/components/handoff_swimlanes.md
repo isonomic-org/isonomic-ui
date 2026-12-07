@@ -21,24 +21,6 @@ can be approved right in the diagram.
 - Assistants starting sub-assistants as a tree: use the agent run tree
 - Step durations laid out against a clock: use the trace timeline
 
-## Installation
-
-The diagram lives in the `isonomic-ui-extra` crate, next to the kit.
-
-Cargo.toml
-
-```toml
-[dependencies]
-isonomic-ui = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-isonomic-ui-extra = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-```
-
-cargo add
-
-```sh
-cargo add isonomic-ui isonomic-ui-extra --git https://github.com/isonomic-org/isonomic-ui-kit
-```
-
 ## Usage
 
 Pass the lanes top to bottom and the tasks in the order they happen. Each

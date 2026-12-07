@@ -19,25 +19,6 @@ under the pointer.
 It comes in two densities: comfortable, with avatars, and dense, without
 them, for side panels.
 
-## Installation
-
-Add the kit and its extra crate. `ChatThread` lives in `isonomic-ui-extra`,
-which builds on `isonomic-ui`.
-
-Cargo.toml
-
-```toml
-[dependencies]
-isonomic-ui = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-isonomic-ui-extra = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-```
-
-cargo add
-
-```sh
-cargo add isonomic-ui isonomic-ui-extra --git https://github.com/isonomic-org/isonomic-ui-kit
-```
-
 ## Usage
 
 Turn your own records into `ThreadMessage` values and hand them to the

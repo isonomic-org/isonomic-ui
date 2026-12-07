@@ -19,24 +19,6 @@ single-line receipt that can be undone.
 - Messages that go out with no review at all: a plain activity row is
   enough to record them
 
-## Installation
-
-The card lives in the `isonomic-ui-extra` crate, next to the kit.
-
-Cargo.toml
-
-```toml
-[dependencies]
-isonomic-ui = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-isonomic-ui-extra = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-```
-
-cargo add
-
-```sh
-cargo add isonomic-ui isonomic-ui-extra --git https://github.com/isonomic-org/isonomic-ui-kit
-```
-
 ## Usage
 
 The card is an entity that keeps the reviewer's edits. Build it once with

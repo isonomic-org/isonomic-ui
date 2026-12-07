@@ -39,7 +39,7 @@ fn about(window: &mut Window, cx: &mut App) {
 ### Builder lifetime and initial focus
 
 The builder can run again whenever the dialog layer is rebuilt (so can
-those of `open_alert_dialog` and `open_sheet`). Keep it cheap, and create
+those of `open_alert_dialog` and `open_drawer`). Keep it cheap, and create
 entities such as an input's state before opening so they survive.
 
 When it opens, the dialog focuses its own shell. To focus a field inside,
@@ -412,7 +412,7 @@ The source is in [`dialog`].
 
 A modal surface on a dimmed backdrop, its body scrolling between a fixed
 header and footer. `Dialog` holds forms and free content, `AlertDialog` asks
-for a decision, and `Sheet` slides in from an edge instead.
+for a decision, and `Drawer` slides in from an edge instead.
 
 ## When to use
 
@@ -430,24 +430,6 @@ for a decision, and `Sheet` slides in from an edge instead.
 - Finding and running commands: use the command palette
 - A short note after an action, such as "Saved": send a notification
 - An empty view: use the empty state
-
-## Installation
-
-Add the kit to your application. Everything on this page lives in the
-`isonomic-ui` crate.
-
-Cargo.toml
-
-```toml
-[dependencies]
-isonomic-ui = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-```
-
-cargo add
-
-```sh
-cargo add isonomic-ui --git https://github.com/isonomic-org/isonomic-ui-kit
-```
 
 ## Usage with your data
 
@@ -588,15 +570,15 @@ and initial focus".
 
 - [`alert_dialog.rs`]: a confirmation with default buttons
 - [`popover.rs`]: a small card anchored to its trigger
-- [`sheet.rs`]: a panel that slides in from an edge
+- [`drawer.rs`]: a panel that slides in from an edge
 
 [`alert_dialog.rs`]: https://github.com/isonomic-org/isonomic-ui-kit/blob/main/crates/component/src/dialog/alert_dialog.rs
 [`popover.rs`]: https://github.com/isonomic-org/isonomic-ui-kit/blob/main/crates/component/src/popover.rs
-[`sheet.rs`]: https://github.com/isonomic-org/isonomic-ui-kit/blob/main/crates/component/src/sheet.rs
+[`drawer.rs`]: https://github.com/isonomic-org/isonomic-ui-kit/blob/main/crates/component/src/drawer.rs
 
-## Usage with a sheet
+## Usage with a drawer
 
-`open_sheet_at` opens a `Sheet` from the edge you name; `open_sheet` uses
+`open_drawer_at` opens a `Drawer` from the edge you name; `open_drawer` uses
 the right edge.
 
 ```rust
@@ -604,8 +586,8 @@ use isonomic_ui::component::{Placement, WindowExt as _};
 use isonomic_ui::*;
 
 fn history(window: &mut Window, cx: &mut App) {
-    window.open_sheet_at(Placement::Left, cx, |sheet, _, _| {
-        sheet
+    window.open_drawer_at(Placement::Left, cx, |drawer, _, _| {
+        drawer
             .title("Recent chats")
             .size(px(320.))
             .child("Nothing here yet.")
@@ -617,9 +599,9 @@ fn history(window: &mut Window, cx: &mut App) {
 
 | Method | Type | Default | Description |
 | --- | --- | --- | --- |
-| `Sheet::title` | `impl IntoElement` | none | The sheet's heading. |
-| `Sheet::footer` | `impl IntoElement` | none | A row of actions at the bottom. |
-| `Sheet::size` | `impl Into<DefiniteLength>` | `350.` px | Width from a side, height from the top or bottom. |
-| `Sheet::resizable` | `bool` | `true` | Lets the reader drag the sheet larger or smaller. |
-| `Sheet::overlay` / `overlay_closable` | `bool` | `true` | The backdrop, and whether a press on it closes. |
-| `open_sheet_at` placement | `Placement` | `Right` with `open_sheet` | `Top`, `Bottom`, `Left` or `Right`. |
+| `Drawer::title` | `impl IntoElement` | none | The drawer's heading. |
+| `Drawer::footer` | `impl IntoElement` | none | A row of actions at the bottom. |
+| `Drawer::size` | `impl Into<DefiniteLength>` | `350.` px | Width from a side, height from the top or bottom. |
+| `Drawer::resizable` | `bool` | `true` | Lets the reader drag the drawer larger or smaller. |
+| `Drawer::overlay` / `overlay_closable` | `bool` | `true` | The backdrop, and whether a press on it closes. |
+| `open_drawer_at` placement | `Placement` | `Right` with `open_drawer` | `Top`, `Bottom`, `Left` or `Right`. |

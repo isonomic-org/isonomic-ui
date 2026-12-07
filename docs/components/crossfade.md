@@ -17,24 +17,6 @@ the size of the new content instead of jumping.
 - Values that change many times a second, such as a live counter or a
   ticking price: use a rolling number.
 
-## Installation
-
-Crossfade lives in the `isonomic-ui-extra` crate, next to the kit itself.
-
-Cargo.toml
-
-```toml
-[dependencies]
-isonomic-ui = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-isonomic-ui-extra = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-```
-
-cargo add
-
-```sh
-cargo add isonomic-ui isonomic-ui-extra --git https://github.com/isonomic-org/isonomic-ui-kit
-```
-
 ## Usage
 
 Give the crossfade an id, the key of what should show now, and a builder

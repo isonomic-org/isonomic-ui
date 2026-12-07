@@ -484,24 +484,6 @@ project, a tag or a calendar. `ColorPicker` is the compact button;
 - Small floating forms for other values: build them on the popover
   directly
 
-## Installation
-
-Add the kit to your application. Everything on this page lives in the
-`isonomic-ui` crate.
-
-Cargo.toml
-
-```toml
-[dependencies]
-isonomic-ui = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-```
-
-cargo add
-
-```sh
-cargo add isonomic-ui --git https://github.com/isonomic-org/isonomic-ui-kit
-```
-
 ## Usage with your data
 
 Seed the state from your stored hex value and write it back when the user

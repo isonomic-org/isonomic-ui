@@ -20,25 +20,6 @@ one in use is picked out until someone chooses another.
 - Many small tasks handed out to workers: use the task cell grid.
 - One choice the agent cannot make on its own: use the option tree.
 
-## Installation
-
-Add the kit and its extra components to your application. The list lives
-in the `isonomic-ui-extra` crate.
-
-Cargo.toml
-
-```toml
-[dependencies]
-isonomic-ui = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-isonomic-ui-extra = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-```
-
-cargo add
-
-```sh
-cargo add isonomic-ui isonomic-ui-extra --git https://github.com/isonomic-org/isonomic-ui-kit
-```
-
 ## Usage
 
 Add an `Attempt` per run to an [`AttemptComparisonList`], in the order the

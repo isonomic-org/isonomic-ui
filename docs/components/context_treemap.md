@@ -27,24 +27,6 @@ selecting a box names it with its size on the line under the map.
 - What an assistant keeps between sessions: that is a list of memories,
   not a budget
 
-## Installation
-
-The treemap lives in the `isonomic-ui-extra` crate, next to the kit itself.
-
-Cargo.toml
-
-```toml
-[dependencies]
-isonomic-ui = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-isonomic-ui-extra = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-```
-
-cargo add
-
-```sh
-cargo add isonomic-ui isonomic-ui-extra --git https://github.com/isonomic-org/isonomic-ui-kit
-```
-
 ## Usage
 
 Describe each item with a `ContextBlock`: an id, the kind it groups under, a

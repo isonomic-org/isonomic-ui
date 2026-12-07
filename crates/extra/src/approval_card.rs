@@ -18,7 +18,7 @@ use isonomic_ui::component::{
     button::{Button, ButtonVariants as _},
     checkbox::Checkbox,
     h_flex,
-    kbd::Kbd,
+    key_hint::KeyHint,
     v_flex,
 };
 use isonomic_ui::{
@@ -512,7 +512,7 @@ impl RenderOnce for ApprovalCard {
         let os = cx.platform_info().os;
         let hint = |keys: &'static str| {
             self.shortcuts
-                .then(|| Keystroke::parse_with_os(keys, os).ok().map(Kbd::new))
+                .then(|| Keystroke::parse_with_os(keys, os).ok().map(KeyHint::new))
                 .flatten()
         };
         let has_preview = self.preview.is_some() || !self.details.is_empty();

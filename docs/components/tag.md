@@ -485,23 +485,6 @@ and keeps to one line.
 - A whole sentence about a state: use a notification or an alert.
 - A person or an assistant: use an avatar.
 
-## Installation
-
-Add the kit to your application. The tag lives in the `isonomic-ui` crate.
-
-Cargo.toml
-
-```toml
-[dependencies]
-isonomic-ui = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-```
-
-cargo add
-
-```sh
-cargo add isonomic-ui --git https://github.com/isonomic-org/isonomic-ui-kit
-```
-
 ## Usage with your data
 
 Map your own states to tones in one place and reuse the map on every row.

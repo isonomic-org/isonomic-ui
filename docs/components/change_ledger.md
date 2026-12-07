@@ -24,25 +24,6 @@ reverted.
 - A single choice the agent should not make alone: use
   [`ConfirmationCard`](https://github.com/isonomic-org/isonomic-ui-kit/blob/main/crates/extra/src/confirmation_card.rs)
 
-## Installation
-
-Add the kit and its extra components to your application. The ledger lives
-in the `isonomic-ui-extra` crate.
-
-Cargo.toml
-
-```toml
-[dependencies]
-isonomic-ui = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-isonomic-ui-extra = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-```
-
-cargo add
-
-```sh
-cargo add isonomic-ui isonomic-ui-extra --git https://github.com/isonomic-org/isonomic-ui-kit
-```
-
 ## Usage
 
 Build a `ChangeLedger` with an id and add one `LedgerEntry` per change. An

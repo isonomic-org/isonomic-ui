@@ -405,7 +405,7 @@ impl Story for MessageScrollerStory {
     }
 
     fn description() -> &'static str {
-        "A virtualized message list with tail following, unread navigation, and anchor preservation."
+        "A long conversation that keeps to the newest message, jumps to unread ones and holds its place."
     }
 
     fn new_view(window: &mut Window, cx: &mut App) -> Entity<impl Render> {

@@ -135,14 +135,14 @@ view's root is not laid out as flex, and words in a row still want
 ### Tooltip with a key you choose
 
 ```rust
-use isonomic_ui::component::kbd::Kbd;
+use isonomic_ui::component::key_hint::KeyHint;
 use isonomic_ui::component::tooltip::Tooltip;
 use isonomic_ui::*;
 
 fn with_key() -> impl IntoElement {
     div().id("remove-row").child("Remove row").tooltip(|window, cx| {
         Tooltip::new("Remove the selected row")
-            .key_binding(Some(Kbd::text("Del", "Delete")))
+            .key_binding(Some(KeyHint::text("Del", "Delete")))
             .build(window, cx)
     })
 }
@@ -289,7 +289,7 @@ with GPUI's `.tooltip_show_delay()`.
 | `new(text)` | A tooltip showing text |
 | `element(builder)` | A tooltip showing your own element |
 | `action(action, context)` | Shows the key bound to an action |
-| `key_binding(kbd)` | Shows a key you supply |
+| `key_binding(hint)` | Shows a key you supply |
 | `build(window, cx)` | Builds it as an `AnyView` for a `tooltip` closure |
 
 ### Built-in tooltip methods
@@ -515,24 +515,6 @@ it can include a shortcut.
   accessible name
 - A status after an action that should be announced: use a notification
 
-## Installation
-
-Add the kit to your application. Everything on this page lives in the
-`isonomic-ui` crate.
-
-Cargo.toml
-
-```toml
-[dependencies]
-isonomic-ui = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-```
-
-cargo add
-
-```sh
-cargo add isonomic-ui --git https://github.com/isonomic-org/isonomic-ui-kit
-```
-
 ## Usage with your data
 
 Name icon buttons with `accessibility_label` and let the tooltip repeat
@@ -575,7 +557,7 @@ fn run_header(title: SharedString) -> impl IntoElement {
 | --- | --- | --- | --- |
 | `Tooltip::new` | `impl Into<Text>` | none | The label: a few words. |
 | `Tooltip::element` | `Fn(&mut Window, &mut App) -> impl IntoElement` | none | Your own content. |
-| `key_binding` | `Option<Kbd>` | none | A key shown after the label in a quieter tone. |
+| `key_binding` | `Option<KeyHint>` | none | A key shown after the label in a quieter tone. |
 | `action` | `(&dyn Action, Option<&str>)` | none | Looks up and shows the action's key. |
 | `Styled` methods | `max_w`, `bg`, ... | theme chip | Width and look. |
 | `Button::tooltip_placement` | `Placement` | `Top` | `Top`, `Bottom`, `Left` or `Right`. |

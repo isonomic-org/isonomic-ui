@@ -28,25 +28,6 @@ optional button at the top right opens whatever detail view you have.
 - Following a single run call by call: a trace view or a tool call card
   does that.
 
-## Installation
-
-Add the kit and its extra crate. `ToolActivity` lives in
-`isonomic-ui-extra`, which builds on `isonomic-ui`.
-
-Cargo.toml
-
-```toml
-[dependencies]
-isonomic-ui = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-isonomic-ui-extra = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-```
-
-cargo add
-
-```sh
-cargo add isonomic-ui isonomic-ui-extra --git https://github.com/isonomic-org/isonomic-ui-kit
-```
-
 ## Usage
 
 Name the tools, then add one day per column with the calls for each tool

@@ -10,24 +10,6 @@ The screen is not one type. It is a layout you build in your own view from
 `TimeSlotPicker` and `ConfirmationCard`, all from the `isonomic-ui-extra`
 crate.
 
-## Installation
-
-Add the kit and its extra components to your application.
-
-Cargo.toml
-
-```toml
-[dependencies]
-isonomic-ui = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-isonomic-ui-extra = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-```
-
-cargo add
-
-```sh
-cargo add isonomic-ui isonomic-ui-extra --git https://github.com/isonomic-org/isonomic-ui-kit
-```
-
 ## Usage
 
 Keep the composer and the question card as entities in your view and listen

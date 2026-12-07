@@ -12,11 +12,126 @@
 //! The file `src/stories/<dir>/<name>.rs` holds `<Name>Story`, `<Name>` being
 //! `<name>` in UpperCamelCase.
 
-use std::{env, fmt::Write as _, fs, path::PathBuf};
+use std::{
+    env,
+    fmt::Write as _,
+    fs,
+    path::{Path, PathBuf},
+};
+
+#[path = "src/doc_index.rs"]
+mod doc_index;
 
 fn main() {
     register("extra", "extra_stories.rs");
     register("screens", "screen_stories.rs");
+    component_docs("component_docs.rs");
+}
+
+/// Writes `OUT_DIR/<target>`: the Markdown files of `docs/components/` at
+/// the root of the repository, built into the gallery. `<panel>.md` documents
+/// the panel `<panel>`; a dash in the file name stands for an underscore, so
+/// `otp-input.md` and `otp_input.md` both document `otp_input`. Each file
+/// must name a panel that has a story, and only one file may name a panel
+/// (see `src/doc_index.rs`).
+fn component_docs(target: &str) {
+    let manifest = PathBuf::from(env::var("CARGO_MANIFEST_DIR").expect("set by Cargo"));
+    let docs = manifest.join("../../docs/components");
+    println!("cargo:rerun-if-changed={}", docs.display());
+
+    let files = fs::read_dir(&docs)
+        .map(|entries| {
+            entries
+                .filter_map(|entry| entry.ok()?.file_name().into_string().ok())
+                .collect()
+        })
+        .unwrap_or_else(|_| Vec::new());
+
+    let stories = manifest.join("src").join("stories");
+    let story = |panel: &str| {
+        [
+            format!("{panel}_story.rs"),
+            format!("extra/{panel}.rs"),
+            format!("screens/{panel}.rs"),
+        ]
+        .into_iter()
+        .find_map(|file| {
+            let source = fs::read_to_string(stories.join(&file)).ok()?;
+            Some((format!("crates/gallery/src/stories/{file}"), source))
+        })
+        // A story kept elsewhere, such as `ThemeColorsStory` in
+        // `theme_story/color_theme_story.rs`, is found by its struct.
+        .or_else(|| {
+            let declaration = format!("pub struct {}Story ", camel_case(panel));
+            story_files(&stories).into_iter().find_map(|file| {
+                let source = fs::read_to_string(stories.join(&file)).ok()?;
+                source
+                    .contains(&declaration)
+                    .then(|| (format!("crates/gallery/src/stories/{file}"), source))
+            })
+        })
+    };
+    let entries = doc_index::index(files, story).unwrap_or_else(|error| panic!("{error}"));
+
+    let mut out = String::from(
+        "/// The built-in documents, as (panel, whether it needs `isonomic-ui-extra`,\n\
+         /// story file, Markdown), by panel.\n\
+         pub(crate) const COMPONENT_DOCS: &[(&str, bool, &str, &str)] = &[\n",
+    );
+    for doc_index::Entry {
+        panel,
+        extra,
+        story,
+        file,
+    } in &entries
+    {
+        // By the manifest's directory, so no path of the machine that built
+        // the gallery is written into it.
+        let path = format!("/../../docs/components/{file}");
+        writeln!(
+            out,
+            "    ({panel:?}, {extra}, {story:?}, include_str!(concat!(env!(\"CARGO_MANIFEST_DIR\"), {path:?}))),"
+        )
+        .unwrap();
+    }
+    out.push_str("];\n");
+
+    let target = PathBuf::from(env::var("OUT_DIR").expect("set by Cargo")).join(target);
+    fs::write(target, out).expect("OUT_DIR is writable");
+}
+
+/// `name`, in snake case, in UpperCamelCase.
+fn camel_case(name: &str) -> String {
+    name.split('_')
+        .map(|word| {
+            let mut letters = word.chars();
+            letters
+                .next()
+                .map(|first| first.to_uppercase().chain(letters).collect::<String>())
+                .unwrap_or_default()
+        })
+        .collect()
+}
+
+/// The Rust files under `dir` and its folders, relative to `dir`, sorted.
+fn story_files(dir: &Path) -> Vec<String> {
+    let mut files = Vec::new();
+    let mut folders = vec![PathBuf::new()];
+    while let Some(folder) = folders.pop() {
+        let Ok(entries) = fs::read_dir(dir.join(&folder)) else {
+            continue;
+        };
+        for entry in entries.filter_map(Result::ok) {
+            let path = folder.join(entry.file_name());
+            if entry.file_type().is_ok_and(|kind| kind.is_dir()) {
+                folders.push(path);
+            } else if path.extension().is_some_and(|ext| ext == "rs") {
+                files.extend(path.to_str().map(str::to_owned));
+            }
+        }
+    }
+    files.sort();
+    files
 }
 
 /// Writes `OUT_DIR/<target>` for the stories in `src/stories/<group>/`.
@@ -40,20 +155,7 @@ fn register(group: &str, target: &str) {
         .collect();
     names.sort();
 
-    let story = |name: &str| {
-        let mut ty: String = name
-            .split('_')
-            .map(|word| {
-                let mut letters = word.chars();
-                letters
-                    .next()
-                    .map(|first| first.to_uppercase().chain(letters).collect::<String>())
-                    .unwrap_or_default()
-            })
-            .collect();
-        ty.push_str("Story");
-        ty
-    };
+    let story = |name: &str| format!("{}Story", camel_case(name));
 
     let mut out = String::new();
     for name in &names {

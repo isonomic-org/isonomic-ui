@@ -24,24 +24,6 @@ fields and text areas handed to it are wired up for screen readers too.
 [`Checkbox`]: https://github.com/isonomic-org/isonomic-ui-kit/blob/main/crates/component/src/checkbox.rs
 [`Switch`]: https://github.com/isonomic-org/isonomic-ui-kit/blob/main/crates/component/src/switch.rs
 
-## Installation
-
-The field is in `isonomic-ui-extra`; add it beside the kit.
-
-Cargo.toml
-
-```toml
-[dependencies]
-isonomic-ui = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-isonomic-ui-extra = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-```
-
-cargo add
-
-```sh
-cargo add isonomic-ui isonomic-ui-extra --git https://github.com/isonomic-org/isonomic-ui-kit
-```
-
 ## Usage
 
 Keep the input states in your view, read their values when rendering, and

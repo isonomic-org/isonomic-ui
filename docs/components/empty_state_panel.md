@@ -23,24 +23,6 @@ one.
 [`LoadingPlaceholder`]: https://github.com/isonomic-org/isonomic-ui-kit/blob/main/crates/extra/src/loading_placeholder.rs
 [`GroupedSetupChecklist`]: https://github.com/isonomic-org/isonomic-ui-kit/blob/main/crates/extra/src/grouped_setup_checklist.rs
 
-## Installation
-
-The panel is in `isonomic-ui-extra`; add it beside the kit.
-
-Cargo.toml
-
-```toml
-[dependencies]
-isonomic-ui = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-isonomic-ui-extra = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-```
-
-cargo add
-
-```sh
-cargo add isonomic-ui isonomic-ui-extra --git https://github.com/isonomic-org/isonomic-ui-kit
-```
-
 ## Usage
 
 Show the panel in place of the list while the list is empty, with the step

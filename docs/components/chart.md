@@ -691,23 +691,6 @@ The radar chart also scores people or models across several axes: a
 filled polygon for the group, a dashed outline for the bar to meet, and a
 dot per member on every spoke.
 
-## Installation
-
-Everything on this page lives in the `isonomic-ui` crate.
-
-Cargo.toml
-
-```toml
-[dependencies]
-isonomic-ui = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-```
-
-cargo add
-
-```sh
-cargo add isonomic-ui --git https://github.com/isonomic-org/isonomic-ui-kit
-```
-
 ## Usage with your data
 
 ```rust

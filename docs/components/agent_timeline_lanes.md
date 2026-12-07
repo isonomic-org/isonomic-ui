@@ -31,25 +31,6 @@ a block or a decision selects it and names it in the footer.
 - Planning work ahead on a calendar: the lanes show what already happened,
   up to now.
 
-## Installation
-
-Add the kit and its extra crate. `AgentTimelineLanes` lives in
-`isonomic-ui-extra`, which builds on `isonomic-ui`.
-
-Cargo.toml
-
-```toml
-[dependencies]
-isonomic-ui = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-isonomic-ui-extra = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-```
-
-cargo add
-
-```sh
-cargo add isonomic-ui isonomic-ui-extra --git https://github.com/isonomic-org/isonomic-ui-kit
-```
-
 ## Usage
 
 Give the lanes as `(id, name)` pairs and the current moment in seconds,

@@ -245,24 +245,6 @@ shows a score that cannot be changed.
   switcher or a radio group
 - Turning something on or off: use a switch or a checkbox
 
-## Installation
-
-Add the kit to your application. The rating lives in the `isonomic-ui`
-crate.
-
-Cargo.toml
-
-```toml
-[dependencies]
-isonomic-ui = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-```
-
-cargo add
-
-```sh
-cargo add isonomic-ui --git https://github.com/isonomic-org/isonomic-ui-kit
-```
-
 ## Usage with your data
 
 Save each score with the record it belongs to. Here every run in a list

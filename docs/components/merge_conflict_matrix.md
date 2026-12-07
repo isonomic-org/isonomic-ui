@@ -20,25 +20,6 @@ one branch is a conflict, and the end of its row asks how to resolve it.
   timeline lanes.
 - For the changes of a single branch: use the change ledger or a diff.
 
-## Installation
-
-Add the kit and its extra components to your application. The matrix lives
-in the `isonomic-ui-extra` crate.
-
-Cargo.toml
-
-```toml
-[dependencies]
-isonomic-ui = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-isonomic-ui-extra = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-```
-
-cargo add
-
-```sh
-cargo add isonomic-ui isonomic-ui-extra --git https://github.com/isonomic-org/isonomic-ui-kit
-```
-
 ## Usage
 
 The matrix holds no state of its own. Keep the files in your view, give

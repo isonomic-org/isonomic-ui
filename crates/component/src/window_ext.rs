@@ -5,40 +5,40 @@ use crate::root::WindowState;
 use crate::{
     Placement,
     dialog::{AlertDialog, Dialog},
+    drawer::Drawer,
     input::AnyInputState,
     notification::Notification,
-    sheet::Sheet,
 };
 use gpui::{App, ElementId, Entity, Window};
 use std::rc::Rc;
 
-/// Extension trait for [`Window`] to add dialog, sheet .. functionality.
+/// Extension trait for [`Window`] to add dialog, drawer .. functionality.
 pub trait WindowExt: Sized {
-    /// Opens a Sheet at right placement.
+    /// Opens a Drawer at right placement.
     ///
     /// The builder follows the same rendering contract as
-    /// [`WindowExt::open_dialog`]: it may run again when the sheet layer is
+    /// [`WindowExt::open_dialog`]: it may run again when the drawer layer is
     /// rebuilt. Keep it cheap and create persistent entities before opening,
     /// not inside the builder.
-    fn open_sheet<F>(&mut self, cx: &mut App, build: F)
+    fn open_drawer<F>(&mut self, cx: &mut App, build: F)
     where
-        F: Fn(Sheet, &mut Window, &mut App) -> Sheet + 'static;
+        F: Fn(Drawer, &mut Window, &mut App) -> Drawer + 'static;
 
-    /// Opens a Sheet at the given placement.
+    /// Opens a Drawer at the given placement.
     ///
     /// The builder follows the same rendering contract as
-    /// [`WindowExt::open_dialog`]: it may run again when the sheet layer is
+    /// [`WindowExt::open_dialog`]: it may run again when the drawer layer is
     /// rebuilt. Keep it cheap and create persistent entities before opening,
     /// not inside the builder.
-    fn open_sheet_at<F>(&mut self, placement: Placement, cx: &mut App, build: F)
+    fn open_drawer_at<F>(&mut self, placement: Placement, cx: &mut App, build: F)
     where
-        F: Fn(Sheet, &mut Window, &mut App) -> Sheet + 'static;
+        F: Fn(Drawer, &mut Window, &mut App) -> Drawer + 'static;
 
-    /// Return true, if there is an active Sheet.
-    fn has_active_sheet(&mut self, cx: &mut App) -> bool;
+    /// Return true, if there is an active Drawer.
+    fn has_active_drawer(&mut self, cx: &mut App) -> bool;
 
-    /// Closes the active Sheet.
-    fn close_sheet(&mut self, cx: &mut App);
+    /// Closes the active Drawer.
+    fn close_drawer(&mut self, cx: &mut App);
 
     /// Opens a Dialog.
     ///
@@ -146,32 +146,32 @@ pub trait WindowExt: Sized {
 
 impl WindowExt for Window {
     #[inline]
-    fn open_sheet<F>(&mut self, cx: &mut App, build: F)
+    fn open_drawer<F>(&mut self, cx: &mut App, build: F)
     where
-        F: Fn(Sheet, &mut Window, &mut App) -> Sheet + 'static,
+        F: Fn(Drawer, &mut Window, &mut App) -> Drawer + 'static,
     {
-        self.open_sheet_at(Placement::Right, cx, build)
+        self.open_drawer_at(Placement::Right, cx, build)
     }
 
     #[inline]
-    fn open_sheet_at<F>(&mut self, placement: Placement, cx: &mut App, build: F)
+    fn open_drawer_at<F>(&mut self, placement: Placement, cx: &mut App, build: F)
     where
-        F: Fn(Sheet, &mut Window, &mut App) -> Sheet + 'static,
+        F: Fn(Drawer, &mut Window, &mut App) -> Drawer + 'static,
     {
         WindowState::update(self, cx, move |root, window, cx| {
-            root.open_sheet_at(placement, build, window, cx);
+            root.open_drawer_at(placement, build, window, cx);
         })
     }
 
     #[inline]
-    fn has_active_sheet(&mut self, cx: &mut App) -> bool {
-        WindowState::read(self, cx).active_sheet.is_some()
+    fn has_active_drawer(&mut self, cx: &mut App) -> bool {
+        WindowState::read(self, cx).active_drawer.is_some()
     }
 
     #[inline]
-    fn close_sheet(&mut self, cx: &mut App) {
+    fn close_drawer(&mut self, cx: &mut App) {
         WindowState::update(self, cx, |root, window, cx| {
-            root.close_sheet(window, cx);
+            root.close_drawer(window, cx);
         })
     }
 

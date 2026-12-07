@@ -24,25 +24,6 @@ box scrolls before they try. After a long scroll, past two box heights, a
 - Panes people should size: use the resizable panels and put a scroll area
   in each one.
 
-## Installation
-
-The scroll area lives in the `isonomic-ui-extra` crate, next to the kit
-itself.
-
-Cargo.toml
-
-```toml
-[dependencies]
-isonomic-ui = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-isonomic-ui-extra = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-```
-
-cargo add
-
-```sh
-cargo add isonomic-ui isonomic-ui-extra --git https://github.com/isonomic-org/isonomic-ui-kit
-```
-
 ## Usage
 
 Give the box an id and the most it may grow to; past that height it

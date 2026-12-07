@@ -18,25 +18,6 @@ the best matches across all groups.
   stay visible as well
 - For a handful of actions: a few buttons are easier to find
 
-## Installation
-
-Add both crates to your application. The palette lives in
-`isonomic-ui-extra`, on top of the kit in `isonomic-ui`.
-
-Cargo.toml
-
-```toml
-[dependencies]
-isonomic-ui = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-isonomic-ui-extra = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-```
-
-cargo add
-
-```sh
-cargo add isonomic-ui isonomic-ui-extra --git https://github.com/isonomic-org/isonomic-ui-kit
-```
-
 ## Usage
 
 The palette is an entity. Create it with its commands, subscribe to

@@ -21,7 +21,7 @@ impl super::Story for RatingStory {
     }
 
     fn description() -> &'static str {
-        "A simple interactive star rating component."
+        "A score out of a row of stars, to read or to set."
     }
 
     fn new_view(window: &mut Window, cx: &mut App) -> Entity<impl Render> {

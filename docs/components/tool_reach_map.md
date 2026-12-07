@@ -26,25 +26,6 @@ code.
 - How calls fan out from tool to tool, with their volumes: use the
   [tool fan-out graph](https://github.com/isonomic-org/isonomic-ui-kit/blob/main/crates/extra/src/tool_fanout_graph.rs).
 
-## Installation
-
-The map is in the `isonomic-ui-extra` crate, which builds on `isonomic-ui`.
-Add both.
-
-Cargo.toml
-
-```toml
-[dependencies]
-isonomic-ui = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-isonomic-ui-extra = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-```
-
-cargo add
-
-```sh
-cargo add isonomic-ui isonomic-ui-extra --git https://github.com/isonomic-org/isonomic-ui-kit
-```
-
 ## Usage
 
 The map draws what you give it on each render. Keep the filter and the

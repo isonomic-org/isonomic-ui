@@ -554,24 +554,6 @@ temperature or a length, and two thumbs for a span, such as a budget. Either
 form can snap to steps, show labelled marks under the track and show its
 value over the thumb.
 
-## Installation
-
-Add the kit to your application. The slider lives in the `isonomic-ui`
-crate.
-
-Cargo.toml
-
-```toml
-[dependencies]
-isonomic-ui = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-```
-
-cargo add
-
-```sh
-cargo add isonomic-ui --git https://github.com/isonomic-org/isonomic-ui-kit
-```
-
 ## Usage with your data
 
 Wire the slider to a setting of your app. Here a sampling setting shows one

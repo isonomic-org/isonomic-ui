@@ -33,7 +33,7 @@ impl super::Story for StepperStory {
     }
 
     fn description() -> &'static str {
-        "A step-by-step process for users to navigate through a series of steps."
+        "The steps of a task in order, with the one under way marked."
     }
 
     fn new_view(window: &mut Window, cx: &mut App) -> Entity<impl Render> {

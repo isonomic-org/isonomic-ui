@@ -24,7 +24,7 @@ use crate::{
     },
     h_flex,
     input::{Input, InputEvent, InputState},
-    kbd::Kbd,
+    key_hint::KeyHint,
     scroll::Scrollbar,
     v_flex, v_virtual_list,
 };
@@ -679,7 +679,9 @@ impl CommandState {
                     CommandRow::Heading(_) => self.render_row(row_ix, window, cx),
                     CommandRow::Item(matched_ix) => {
                         let binding = self.item_binding(*matched_ix, window, cx);
-                        bindings[*matched_ix] = binding.as_ref().map(|kbd| kbd.keystroke().clone());
+                        bindings[*matched_ix] = binding
+                            .as_ref()
+                            .map(|key_hint| key_hint.keystroke().clone());
                         self.render_item_with_binding(*matched_ix, binding, window, cx)
                     }
                 };
@@ -797,7 +799,7 @@ impl CommandState {
             .measured_bindings
             .get(matched_ix)
             .and_then(Option::as_ref);
-        if !self.needs_measure && measured != binding.as_ref().map(Kbd::keystroke) {
+        if !self.needs_measure && measured != binding.as_ref().map(KeyHint::keystroke) {
             self.measure_on_next_frame(window, cx);
         }
 
@@ -806,15 +808,15 @@ impl CommandState {
 
     /// The keybinding hint an item shows in its trailing slot. A custom child
     /// owns its complete presentation, so it has none.
-    fn item_binding(&self, matched_ix: usize, window: &Window, cx: &App) -> Option<Kbd> {
+    fn item_binding(&self, matched_ix: usize, window: &Window, cx: &App) -> Option<KeyHint> {
         let item = self.item_at(matched_ix)?;
         if item.content.is_some() {
             return None;
         }
 
         let action = item.action.as_ref()?;
-        Kbd::binding_for_action_in(action.as_ref(), &self.focus_handle(cx), window)
-            .or_else(|| Kbd::binding_for_action(action.as_ref(), None, window))
+        KeyHint::binding_for_action_in(action.as_ref(), &self.focus_handle(cx), window)
+            .or_else(|| KeyHint::binding_for_action(action.as_ref(), None, window))
     }
 
     fn render_item(
@@ -830,7 +832,7 @@ impl CommandState {
     fn render_item_with_binding(
         &self,
         matched_ix: usize,
-        binding: Option<Kbd>,
+        binding: Option<KeyHint>,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> AnyElement {
@@ -1385,11 +1387,11 @@ mod tests {
         let global_width = global_width.get().unwrap();
         assert!(
             action_width > plain_width,
-            "the scoped Action binding should add a visible Kbd ({action_width:?} vs {plain_width:?})",
+            "the scoped Action binding should add a visible KeyHint ({action_width:?} vs {plain_width:?})",
         );
         assert!(
             global_width > plain_width,
-            "the app-level fallback binding should add a visible Kbd ({global_width:?} vs {plain_width:?})",
+            "the app-level fallback binding should add a visible KeyHint ({global_width:?} vs {plain_width:?})",
         );
 
         cx.update(|window, cx| {

@@ -19,25 +19,6 @@ own steps, and a switch flips the whole chart between cost and tokens.
 - To show who started whom: use the agent hierarchy cards.
 - To follow spending limits across a billing period: use the usage meter.
 
-## Installation
-
-The waterfall lives in the `isonomic-ui-extra` crate, next to the kit
-itself.
-
-Cargo.toml
-
-```toml
-[dependencies]
-isonomic-ui = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-isonomic-ui-extra = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-```
-
-cargo add
-
-```sh
-cargo add isonomic-ui isonomic-ui-extra --git https://github.com/isonomic-org/isonomic-ui-kit
-```
-
 ## Usage
 
 Give each `CostStep` its own cost, in hundredths of a cent, and its own

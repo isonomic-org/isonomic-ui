@@ -8,24 +8,6 @@ in one list with a search field. Switches stay off limits until their
 server is connected, and nothing changes on its own: your app hears every
 switch, sign-in and reconnect, and passes the new state back.
 
-## Installation
-
-The list lives in the `isonomic-ui-extra` crate, next to the kit itself.
-
-Cargo.toml
-
-```toml
-[dependencies]
-isonomic-ui = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-isonomic-ui-extra = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-```
-
-cargo add
-
-```sh
-cargo add isonomic-ui isonomic-ui-extra --git https://github.com/isonomic-org/isonomic-ui-kit
-```
-
 ## Usage
 
 Build the servers from your own state on every render and wire the

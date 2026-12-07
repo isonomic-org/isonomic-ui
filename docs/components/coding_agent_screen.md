@@ -7,25 +7,6 @@ holds the change to review and the requests waiting for approval. The
 screen is not a single type: it is assembled from components of
 `isonomic-ui-extra`, and this page shows how.
 
-## Installation
-
-Add both crates to your application. Every part of the screen comes from
-`isonomic-ui-extra`, on top of the kit in `isonomic-ui`.
-
-Cargo.toml
-
-```toml
-[dependencies]
-isonomic-ui = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-isonomic-ui-extra = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-```
-
-cargo add
-
-```sh
-cargo add isonomic-ui isonomic-ui-extra --git https://github.com/isonomic-org/isonomic-ui-kit
-```
-
 ## Usage
 
 Keep the composer as an entity in your view and listen to its events.

@@ -535,23 +535,6 @@ marks today, and keeps ruled-out days visible but dimmed.
   [`DateField`](https://github.com/isonomic-org/isonomic-ui-kit/blob/main/crates/component/src/time/date_field.rs)
   is quicker to type
 
-## Installation
-
-Everything on this page lives in the `isonomic-ui` crate.
-
-Cargo.toml
-
-```toml
-[dependencies]
-isonomic-ui = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-```
-
-cargo add
-
-```sh
-cargo add isonomic-ui --git https://github.com/isonomic-org/isonomic-ui-kit
-```
-
 ## Usage with your data
 
 Give the form row a label and a hint of your own, keep picks inside your

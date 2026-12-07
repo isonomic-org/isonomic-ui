@@ -25,25 +25,6 @@ path is traced in the accent colour, and a person picks the way forward.
 - An agent requesting permission for a tool or scope: use the permission
   prompt
 
-## Installation
-
-Add both crates to your application. The tree lives in
-`isonomic-ui-extra`, on top of the kit in `isonomic-ui`.
-
-Cargo.toml
-
-```toml
-[dependencies]
-isonomic-ui = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-isonomic-ui-extra = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-```
-
-cargo add
-
-```sh
-cargo add isonomic-ui isonomic-ui-extra --git https://github.com/isonomic-org/isonomic-ui-kit
-```
-
 ## Usage
 
 Give the tree an id, the question and its options as `Branch` values. Add

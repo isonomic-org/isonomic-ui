@@ -29,24 +29,6 @@ background it will sit on.
 - A small fixed set where readability is not in question: a row of toggle
   buttons is quicker
 
-## Installation
-
-The picker lives in the `isonomic-ui-extra` crate, next to the kit itself.
-
-Cargo.toml
-
-```toml
-[dependencies]
-isonomic-ui = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-isonomic-ui-extra = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-```
-
-cargo add
-
-```sh
-cargo add isonomic-ui isonomic-ui-extra --git https://github.com/isonomic-org/isonomic-ui-kit
-```
-
 ## Usage
 
 The picker does not hold the choice itself. Keep the picked index and the

@@ -18,25 +18,6 @@ Copy as CSV button.
   instead
 - Changing one record that has lots of fields: use a form
 
-## Installation
-
-Add the kit and its extra components to your application. The table lives
-in the `isonomic-ui-extra` crate.
-
-Cargo.toml
-
-```toml
-[dependencies]
-isonomic-ui = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-isonomic-ui-extra = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-```
-
-cargo add
-
-```sh
-cargo add isonomic-ui isonomic-ui-extra --git https://github.com/isonomic-org/isonomic-ui-kit
-```
-
 ## Usage
 
 The table shows what you pass it: keep the sort and the selection in your

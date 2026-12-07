@@ -29,25 +29,6 @@ keys step the value while the field has focus.
 - A short list of fixed values: offer them in a `Select` or a segmented
   group of buttons instead.
 
-## Installation
-
-The stepper lives in the `isonomic-ui-extra` crate, which builds on
-`isonomic-ui`. Add both to your application.
-
-Cargo.toml
-
-```toml
-[dependencies]
-isonomic-ui = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-isonomic-ui-extra = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-```
-
-cargo add
-
-```sh
-cargo add isonomic-ui isonomic-ui-extra --git https://github.com/isonomic-org/isonomic-ui-kit
-```
-
 ## Usage
 
 Create each stepper with `cx.new`, configure it with the builder methods,

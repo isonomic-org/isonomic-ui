@@ -32,6 +32,7 @@ mod date_field;
 mod date_picker;
 mod dialog;
 pub mod dock;
+mod drawer;
 mod element_ext;
 mod event;
 mod focus_trap;
@@ -72,7 +73,6 @@ mod scrollable_mask;
 mod scrollbar;
 mod select;
 mod selectable_text;
-mod sheet;
 pub mod slider;
 mod state_style;
 mod styled;
@@ -124,6 +124,7 @@ pub use dialog::{
     Dialog, DialogBackdrop, DialogChangeReason, DialogClose, DialogDescription, DialogHandle,
     DialogPopup, DialogTitle, DialogTrigger,
 };
+pub use drawer::Drawer;
 pub use element_ext::ElementExt;
 pub use event::{InteractiveElementExt, OngoingScrollExt};
 pub use focus_trap::FocusTrapElement;
@@ -192,7 +193,6 @@ pub use scrollbar::{
 };
 pub use select::Select;
 pub use selectable_text::SelectableText;
-pub use sheet::Sheet;
 pub use slider::{Slider, SliderIndicator, SliderThumb, SliderTrack};
 pub use state_style::StateStyle;
 #[cfg(any(feature = "inspector", debug_assertions))]
@@ -262,7 +262,7 @@ pub fn init(cx: &mut App) {
     dialog::init(cx);
     focus_trap::init(cx);
     popover::init(cx);
-    sheet::init(cx);
+    drawer::init(cx);
     combobox::init(cx);
     color_picker::init(cx);
     select::init(cx);

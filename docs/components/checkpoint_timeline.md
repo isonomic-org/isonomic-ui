@@ -21,25 +21,6 @@ stays in the list, faded but intact.
   timeline
 - Many agents at the same time: use the agent fleet
 
-## Installation
-
-Add both crates to your application. The timeline lives in
-`isonomic-ui-extra`, on top of the kit in `isonomic-ui`.
-
-Cargo.toml
-
-```toml
-[dependencies]
-isonomic-ui = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-isonomic-ui-extra = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-```
-
-cargo add
-
-```sh
-cargo add isonomic-ui isonomic-ui-extra --git https://github.com/isonomic-org/isonomic-ui-kit
-```
-
 ## Usage
 
 Add the checkpoints in the order they were taken. `after` names the one a

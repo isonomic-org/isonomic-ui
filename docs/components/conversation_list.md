@@ -7,24 +7,6 @@ has a menu to pin, rename in place, archive or delete it, and a removal
 can be undone for a few seconds before it is reported. Two variants ship:
 the full sidebar and a compact list of titles.
 
-## Installation
-
-The list lives in the `isonomic-ui-extra` crate, next to the kit itself.
-
-Cargo.toml
-
-```toml
-[dependencies]
-isonomic-ui = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-isonomic-ui-extra = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-```
-
-cargo add
-
-```sh
-cargo add isonomic-ui isonomic-ui-extra --git https://github.com/isonomic-org/isonomic-ui-kit
-```
-
 ## Usage
 
 The list is an entity: create it with `cx.new`, give it your chats and the

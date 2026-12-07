@@ -20,25 +20,6 @@ try, and a resend link can count down before it opens.
   text input is simpler to check and fix.
 - Secrets such as passwords or PINs: every digit stays visible in its box.
 
-## Installation
-
-The verification code field is in the `isonomic-ui-extra` crate, which
-builds on `isonomic-ui`. Add both.
-
-Cargo.toml
-
-```toml
-[dependencies]
-isonomic-ui = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-isonomic-ui-extra = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-```
-
-cargo add
-
-```sh
-cargo add isonomic-ui isonomic-ui-extra --git https://github.com/isonomic-org/isonomic-ui-kit
-```
-
 ## Usage
 
 The field is a view. Create it with the number of digits, keep the entity

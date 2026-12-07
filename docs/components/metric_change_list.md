@@ -15,25 +15,6 @@ by whether the change is good or bad.
 - A long list of metrics: beyond half a dozen rows, the summary stops
   being something people take in at a glance
 
-## Installation
-
-The metric change list lives in the `isonomic-ui-extra` crate, next to the
-kit it is built on.
-
-Cargo.toml
-
-```toml
-[dependencies]
-isonomic-ui = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-isonomic-ui-extra = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-```
-
-cargo add
-
-```sh
-cargo add isonomic-ui isonomic-ui-extra --git https://github.com/isonomic-org/isonomic-ui-kit
-```
-
 ## Usage
 
 Build one `MetricChange` per metric with its label and a sentence about the

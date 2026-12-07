@@ -5,25 +5,6 @@ hour's volume, hours with too many failures stand out in the danger colour,
 and a column of dots on top sums every endpoint for the hour. A footer
 totals the attempts, the deliveries and the failures in view.
 
-## Installation
-
-Add the kit and its extra components to your application. The heatmap lives
-in the `isonomic-ui-extra` crate.
-
-Cargo.toml
-
-```toml
-[dependencies]
-isonomic-ui = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-isonomic-ui-extra = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-```
-
-cargo add
-
-```sh
-cargo add isonomic-ui isonomic-ui-extra --git https://github.com/isonomic-org/isonomic-ui-kit
-```
-
 ## Usage
 
 For [`HourlyDeliveryHeatmap`], build one `HeatmapRow` per endpoint with one `HourBucket` per column, in the

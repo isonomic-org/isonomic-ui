@@ -583,7 +583,7 @@ impl super::Story for ListStory {
     }
 
     fn description() -> &'static str {
-        "A list displays a series of items."
+        "Rows of items that scroll, select and load more."
     }
 
     fn new_view(window: &mut Window, cx: &mut App) -> Entity<impl Render> {

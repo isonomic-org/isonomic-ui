@@ -27,25 +27,6 @@ that reports its index, and long names are cut short with an ellipsis.
   fit better.
 - The steps of a flow people go through in order: use a stepper.
 
-## Installation
-
-Add the kit and its extra crate. `PathBreadcrumb` lives in
-`isonomic-ui-extra`, which builds on `isonomic-ui`.
-
-Cargo.toml
-
-```toml
-[dependencies]
-isonomic-ui = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-isonomic-ui-extra = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-```
-
-cargo add
-
-```sh
-cargo add isonomic-ui isonomic-ui-extra --git https://github.com/isonomic-org/isonomic-ui-kit
-```
-
 ## Usage
 
 Pass the names from the top level down to the current place.

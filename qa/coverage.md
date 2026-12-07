@@ -46,13 +46,13 @@ facet's verdict on every machine, is `coverage.md` in the run's summary.
 | chart/radar_chart (radar chart) | base-chart | C1–C12 |
 | chart/sankey_chart (sankey chart) | base-chart | C1–C12 |
 | checkbox | base-checkbox | C1–C12 |
-| clipboard | base-clipboard | C1–C12 |
 | collapsible | base-collapsible | C1–C12 |
 | color_picker | base-colorpicker | C1–C12 |
 | combobox | base-combobox | C1–C12 |
 | command | base-command | C1–C12 |
 | command/command (the palette, filtering) | base-command | C1–C12 |
 | command/item (rows, highlight, Enter) | base-command | C1–C12 |
+| copy_button | base-copybutton | C1–C12 |
 | description_list | base-descriptionlist | C1–C12 |
 | dialog | base-dialog | C1–C12 |
 | dialog/dialog (open, close, Escape, focus trap) | base-dialog | C1–C12 |
@@ -67,6 +67,7 @@ facet's verdict on every machine, is `coverage.md` in the run's summary.
 | dock/dock (dock areas) | base-dock | C1–C12 |
 | dock/panel (panels) | base-dock | C1–C12 |
 | dock/tab_panel (tabbed panels, tab drag) | base-dock | C1–C12 |
+| drawer | base-drawer | C1–C12 |
 | empty | base-empty | C1–C12 |
 | form | base-form | C1–C12 |
 | form/form (layout) | base-form | C1–C12 |
@@ -90,7 +91,7 @@ facet's verdict on every machine, is `coverage.md` in the run's summary.
 | input/search (search field) | base-input | C1–C12 |
 | input/token (tokens inside a field) | base-input, tag-input | C1–C12 S |
 | input/editor (code editor) | base-editor | C1–C12 |
-| kbd | base-kbd | C1–C12 |
+| key_hint | base-keyhint | C1–C12 |
 | label | base-label | C1–C12 |
 | link | base-bubble, base-button, base-empty … | C1–C12 |
 | list | base-list | C1–C12 |
@@ -123,7 +124,7 @@ facet's verdict on every machine, is `coverage.md` in the run's summary.
 | rating | base-rating | C1–C12 |
 | resizable | base-resizable | C1–C12 |
 | rolling_number | base-rolling-number | C1–C12 |
-| root | base-notification, base-dialog, base-sheet | C1–C12 |
+| root | base-notification, base-dialog, base-drawer | C1–C12 |
 | scroll | base-chart, base-scrollbar, base-theme-colors … | C1–C12 |
 | searchable_list | base-combobox, base-toolbar | C1–C12 |
 | select | base-select | C1–C12 |
@@ -133,7 +134,6 @@ facet's verdict on every machine, is `coverage.md` in the run's summary.
 | setting/page (pages) | base-settings | C1–C12 |
 | setting/group (groups) | base-settings | C1–C12 |
 | setting/item (rows with their controls) | base-settings | C1–C12 |
-| sheet | base-sheet | C1–C12 |
 | shimmer | base-shimmer | C1–C12 |
 | sidebar | base-sidebar | C1–C12 S |
 | sidebar/header (header) | base-sidebar | C1–C12 S |
@@ -396,7 +396,7 @@ Each component's story has its name, with `-` for `_`.
 
 ## Notes
 
-- root: the overlay layers (dialogs, sheets, notifications) of every window
+- root: the overlay layers (dialogs, drawers, notifications) of every window
 - title_bar: window controls show only where the window draws its own decorations
 - touch_selection: shown after a long touch press; the driver sends no touch input yet, so only its absence is checked
 - window_border: wraps every QA window; drawn as a passthrough under server decorations

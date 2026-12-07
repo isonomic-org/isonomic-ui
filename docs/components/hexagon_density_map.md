@@ -12,24 +12,6 @@ The kit shows it two ways: a busy month of delivery trips split by a sloped
 promise line, and a small chart of oven readings with larger hexagons under
 a flat alarm level.
 
-## Installation
-
-The map lives in the `isonomic-ui-extra` crate, next to the kit itself.
-
-Cargo.toml
-
-```toml
-[dependencies]
-isonomic-ui = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-isonomic-ui-extra = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-```
-
-cargo add
-
-```sh
-cargo add isonomic-ui isonomic-ui-extra --git https://github.com/isonomic-org/isonomic-ui-kit
-```
-
 ## Usage
 
 Pass the raw `(x, y)` samples; the map bins them itself. Here a search

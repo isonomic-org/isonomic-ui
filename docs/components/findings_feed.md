@@ -18,25 +18,6 @@ first, with its severity, the worker that found it and where.
 - When the order in time is the point: lay the work out on lanes or a
   waterfall instead.
 
-## Installation
-
-The feed lives in the `isonomic-ui-extra` crate, which builds on
-`isonomic-ui`. Add both to your application.
-
-Cargo.toml
-
-```toml
-[dependencies]
-isonomic-ui = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-isonomic-ui-extra = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-```
-
-cargo add
-
-```sh
-cargo add isonomic-ui isonomic-ui-extra --git https://github.com/isonomic-org/isonomic-ui-kit
-```
-
 ## Usage
 
 `FindingsFeed` is a plain element: build it in `render` from your current

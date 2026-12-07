@@ -30,25 +30,6 @@ comes from and how many sentences cite it.
 - Small talk with nothing to cite: an ordinary message weighs less.
 - Long reports that cite dozens of sources: the chip row suits a handful.
 
-## Installation
-
-The answer lives in the `isonomic-ui-extra` crate, which builds on
-`isonomic-ui`. Add both to your application.
-
-Cargo.toml
-
-```toml
-[dependencies]
-isonomic-ui = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-isonomic-ui-extra = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-```
-
-cargo add
-
-```sh
-cargo add isonomic-ui isonomic-ui-extra --git https://github.com/isonomic-org/isonomic-ui-kit
-```
-
 ## Usage
 
 Add the sources first, then the answer one segment at a time. A segment is

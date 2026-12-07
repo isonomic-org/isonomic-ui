@@ -22,25 +22,6 @@ button.
 - A decision that needs its context on screen: use an approval card or the
   quick decision list.
 
-## Installation
-
-Add the kit and its extra components to your application. The pill lives
-in the `isonomic-ui-extra` crate.
-
-Cargo.toml
-
-```toml
-[dependencies]
-isonomic-ui = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-isonomic-ui-extra = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-```
-
-cargo add
-
-```sh
-cargo add isonomic-ui isonomic-ui-extra --git https://github.com/isonomic-org/isonomic-ui-kit
-```
-
 ## Usage
 
 [`BackgroundTasksPill`] holds no state: keep the tasks and whether the panel

@@ -25,7 +25,7 @@ impl super::Story for CalendarStory {
     }
 
     fn description() -> &'static str {
-        "A calendar to select a date or date range."
+        "A month grid for picking one day or a span of days."
     }
 
     fn new_view(window: &mut Window, cx: &mut App) -> Entity<impl Render> {

@@ -421,24 +421,6 @@ line drawn by you, and a control that applies its value immediately.
   checkbox
 - More than two options: use a segmented switcher or a select
 
-## Installation
-
-Add the kit to your application. Everything on this page lives in the
-`isonomic-ui` crate.
-
-Cargo.toml
-
-```toml
-[dependencies]
-isonomic-ui = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-```
-
-cargo add
-
-```sh
-cargo add isonomic-ui --git https://github.com/isonomic-org/isonomic-ui-kit
-```
-
 ## Usage with your data
 
 For a settings row with a second line and the switch at the end, lay the

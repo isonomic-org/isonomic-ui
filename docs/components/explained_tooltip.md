@@ -24,25 +24,6 @@ comfortable reading width.
 - Confirming something that just happened, such as "Saved": use a
   notification
 
-## Installation
-
-The explained tooltip lives in the `isonomic-ui-extra` crate, next to the
-kit it is built on.
-
-Cargo.toml
-
-```toml
-[dependencies]
-isonomic-ui = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-isonomic-ui-extra = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-```
-
-cargo add
-
-```sh
-cargo add isonomic-ui isonomic-ui-extra --git https://github.com/isonomic-org/isonomic-ui-kit
-```
-
 ## Usage
 
 Wrap the control, give the wrapper an id and the note a title. The control

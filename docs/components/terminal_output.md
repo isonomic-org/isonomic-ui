@@ -5,25 +5,6 @@ while it is still running and after it ends. The header carries the command,
 the folder it ran in and a pill with its state and elapsed time; the footer
 counts the lines and offers copy and stop.
 
-## Installation
-
-Add both crates to your application. The panel lives in
-`isonomic-ui-extra`, on top of the kit in `isonomic-ui`.
-
-Cargo.toml
-
-```toml
-[dependencies]
-isonomic-ui = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-isonomic-ui-extra = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-```
-
-cargo add
-
-```sh
-cargo add isonomic-ui isonomic-ui-extra --git https://github.com/isonomic-org/isonomic-ui-kit
-```
-
 ## Usage
 
 Your view keeps the run: push a `TerminalLine` for each chunk the process

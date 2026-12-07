@@ -20,29 +20,10 @@ window grows and shrinks.
 
 - Two views that people switch between rather than see together: use tabs
   or a segmented control.
-- Something that appears over the page briefly: use a dialog, a sheet or
+- Something that appears over the page briefly: use a dialog, a drawer or
   a popover.
 - A fixed box whose content just needs scrolling: a scroll area does that;
   place one in each pane holding long content.
-
-## Installation
-
-Add the kit and its extra components to your application. The split view
-lives in the `isonomic-ui-extra` crate.
-
-Cargo.toml
-
-```toml
-[dependencies]
-isonomic-ui = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-isonomic-ui-extra = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-```
-
-cargo add
-
-```sh
-cargo add isonomic-ui isonomic-ui-extra --git https://github.com/isonomic-org/isonomic-ui-kit
-```
 
 ## Usage
 

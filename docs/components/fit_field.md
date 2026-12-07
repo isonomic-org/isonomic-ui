@@ -8,25 +8,6 @@ score thresholds, and picking a candidate on the field, in the ranked list
 beside it or with the arrow keys shows how each criterion adds up to the
 score.
 
-## Installation
-
-Add the kit and its extra components to your application. The fit field
-lives in the `isonomic-ui-extra` crate.
-
-Cargo.toml
-
-```toml
-[dependencies]
-isonomic-ui = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-isonomic-ui-extra = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-```
-
-cargo add
-
-```sh
-cargo add isonomic-ui isonomic-ui-extra --git https://github.com/isonomic-org/isonomic-ui-kit
-```
-
 ## Usage
 
 Hand the field your categories, the criteria you score on with their

@@ -3,8 +3,8 @@
 
 //! Checks on the component pages in `docs/components`.
 //!
-//! - Every page is named after a gallery panel, `<panel>.md`, and opens with
-//!   a title.
+//! - Every page is named after a gallery panel, `<panel>.md` with a dash
+//!   standing for an underscore, and opens with a title.
 //! - Code blocks are Rust, TOML, shell or plain text; shell blocks use cargo.
 
 use std::{
@@ -88,7 +88,7 @@ fn every_page_is_a_gallery_panel_with_a_title() {
     let panels = panels();
     let mut problems = Vec::new();
     for (name, text) in pages() {
-        if !panels.contains(&name) {
+        if !panels.contains(&name.replace('-', "_")) {
             problems.push(format!("{name}.md: no gallery panel is called `{name}`"));
         }
         if !text.starts_with("# ") {

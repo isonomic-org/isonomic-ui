@@ -19,24 +19,6 @@ and actions to copy, regenerate and rate it appear below.
 - Long documents or code: the layout suits a handful of paragraphs and
   bullet points
 
-## Installation
-
-The answer lives in the `isonomic-ui-extra` crate, next to the kit.
-
-Cargo.toml
-
-```toml
-[dependencies]
-isonomic-ui = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-isonomic-ui-extra = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-```
-
-cargo add
-
-```sh
-cargo add isonomic-ui isonomic-ui-extra --git https://github.com/isonomic-org/isonomic-ui-kit
-```
-
 ## Usage
 
 The answer is an entity. Build it with the question, its sources and the

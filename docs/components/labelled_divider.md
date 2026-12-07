@@ -22,24 +22,6 @@ items that sit in a row, like the tools of a toolbar.
 - As the title of a section people jump between: use a real heading
 - Inside a dropdown menu: the menu has separators of its own
 
-## Installation
-
-The divider lives in the `isonomic-ui-extra` crate, next to the kit.
-
-Cargo.toml
-
-```toml
-[dependencies]
-isonomic-ui = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-isonomic-ui-extra = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-```
-
-cargo add
-
-```sh
-cargo add isonomic-ui isonomic-ui-extra --git https://github.com/isonomic-org/isonomic-ui-kit
-```
-
 ## Usage
 
 An upright divider between two figures in a header row. Give the row a
@@ -214,7 +196,7 @@ fn toolbar() -> impl IntoElement {
   the kit's own plain dividing line
 - [Menu](https://github.com/isonomic-org/isonomic-ui-kit/tree/main/crates/component/src/menu):
   dropdown and context menus, with separators between their items
-- [Kbd](https://github.com/isonomic-org/isonomic-ui-kit/blob/main/crates/component/src/kbd.rs):
+- [KeyHint](https://github.com/isonomic-org/isonomic-ui-kit/blob/main/crates/component/src/key_hint.rs):
   a key or key combination shown as a chip
 - [Badge](https://github.com/isonomic-org/isonomic-ui-kit/blob/main/crates/component/src/badge.rs):
   a small label for a status or a count

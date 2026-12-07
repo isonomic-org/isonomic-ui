@@ -16,24 +16,6 @@ per plan and details on each card that fold away.
   better
 - Many plans side by side: a comparison table scales further
 
-## Installation
-
-Pricing plans live in the `isonomic-ui-extra` crate, next to the kit itself.
-
-Cargo.toml
-
-```toml
-[dependencies]
-isonomic-ui = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-isonomic-ui-extra = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-```
-
-cargo add
-
-```sh
-cargo add isonomic-ui isonomic-ui-extra --git https://github.com/isonomic-org/isonomic-ui-kit
-```
-
 ## Usage
 
 The section is an entity. Build the plans, hand them over, and subscribe to

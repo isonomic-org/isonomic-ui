@@ -18,25 +18,6 @@ person has left the field, so nobody is scolded halfway through typing.
 - Short one-time codes: the verification code field handles typing and
   pasting them
 
-## Installation
-
-Add the kit and its extra components to your application. The field lives in
-the `isonomic-ui-extra` crate and builds on the input of `isonomic-ui`.
-
-Cargo.toml
-
-```toml
-[dependencies]
-isonomic-ui = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-isonomic-ui-extra = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-```
-
-cargo add
-
-```sh
-cargo add isonomic-ui isonomic-ui-extra --git https://github.com/isonomic-org/isonomic-ui-kit
-```
-
 ## Usage
 
 The field is a view: create it with `cx.new`, hand it a label and the

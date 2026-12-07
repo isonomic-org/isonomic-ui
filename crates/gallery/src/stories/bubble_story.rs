@@ -49,7 +49,7 @@ impl Story for BubbleStory {
     }
 
     fn description() -> &'static str {
-        "A styleable chat surface for text, rich content, and reactions."
+        "The surface of one chat message: text, media and reactions."
     }
 
     fn new_view(window: &mut Window, cx: &mut App) -> Entity<impl Render> {
@@ -243,7 +243,7 @@ impl Render for BubbleStory {
                                     .content(
                                         v_flex()
                                             .gap_2()
-                                            .child("Dialog and sheet controls already keep their focus rings visible.")
+                                            .child("Dialog and drawer controls already keep their focus rings visible.")
                                             .child("Update the menu focus token separately from its pointer hover state."),
                                     )
                                     .child(

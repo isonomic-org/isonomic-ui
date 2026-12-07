@@ -5,25 +5,6 @@ one slot, such as an hour or a weekday, running clockwise from the top; its
 dots stack outward by series, so the busiest slots reach the rim. A headline
 sits in the middle.
 
-## Installation
-
-Add the kit and its extra components to your application. The dial lives in
-the `isonomic-ui-extra` crate.
-
-Cargo.toml
-
-```toml
-[dependencies]
-isonomic-ui = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-isonomic-ui-extra = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-```
-
-cargo add
-
-```sh
-cargo add isonomic-ui isonomic-ui-extra --git https://github.com/isonomic-org/isonomic-ui-kit
-```
-
 ## Usage
 
 Give [`RadialDotCycle`] an id, a title, one label per slot and the headline

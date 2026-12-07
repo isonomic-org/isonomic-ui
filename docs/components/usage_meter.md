@@ -21,25 +21,6 @@ button whose wording changes as the limit gets close.
 - More than about five parts: the segments get too thin, so group the
   small ones into "Other"
 
-## Installation
-
-Add the kit and its extra components to your application. The meter lives
-in the `isonomic-ui-extra` crate.
-
-Cargo.toml
-
-```toml
-[dependencies]
-isonomic-ui = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-isonomic-ui-extra = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-```
-
-cargo add
-
-```sh
-cargo add isonomic-ui isonomic-ui-extra --git https://github.com/isonomic-org/isonomic-ui-kit
-```
-
 ## Usage
 
 Give the meter an id and the allowance, then add what used it, the days of

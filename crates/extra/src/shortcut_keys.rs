@@ -14,7 +14,7 @@
 //! settings page can show each platform's keys side by side.
 
 use isonomic_ui::component::TextRole as _;
-use isonomic_ui::component::{ActiveTheme as _, StyledExt as _, h_flex, kbd::Kbd};
+use isonomic_ui::component::{ActiveTheme as _, StyledExt as _, h_flex, key_hint::KeyHint};
 use isonomic_ui::{
     App, ElementId, InteractiveElement as _, IntoElement, ParentElement as _, RenderOnce, Role,
     SharedString, StatefulInteractiveElement as _, StyleRefinement, Styled, Window, div,
@@ -228,13 +228,13 @@ impl RenderOnce for ShortcutKeys {
                     .map(|k| key_cap(k, platform).1)
                     .collect::<Vec<_>>()
                     .join(" ");
-                let caps: Vec<Kbd> = if joined {
-                    vec![Kbd::text(joined_step(step, platform), spoken_step)]
+                let caps: Vec<KeyHint> = if joined {
+                    vec![KeyHint::text(joined_step(step, platform), spoken_step)]
                 } else {
                     step.iter()
                         .map(|k| {
                             let (cap, word) = key_cap(k, platform);
-                            Kbd::text(cap, word)
+                            KeyHint::text(cap, word)
                         })
                         .collect()
                 };

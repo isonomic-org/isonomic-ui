@@ -1,4 +1,4 @@
-# Clipboard
+# Copy button
 
 A small button that copies text to the system clipboard. It shows a copy
 icon that turns into a check mark for two seconds after a copy, can carry
@@ -13,23 +13,23 @@ never sets the name.
 ## Import
 
 ```rust
-use isonomic_ui::component::clipboard::Clipboard;
+use isonomic_ui::component::copy_button::CopyButton;
 ```
 
 ## Usage
 
-### Basic clipboard
+### Basic copy button
 
 Give the button an id and the text to copy. `on_copied` runs after the
 copy with the text that went to the clipboard.
 
 ```rust
 use isonomic_ui::component::WindowExt as _;
-use isonomic_ui::component::clipboard::Clipboard;
+use isonomic_ui::component::copy_button::CopyButton;
 use isonomic_ui::*;
 
 fn copy_order_number() -> impl IntoElement {
-    Clipboard::new("order-number")
+    CopyButton::new("order-number")
         .value("ORD-55821")
         .on_copied(|copied, window, cx| {
             window.push_notification(format!("{copied} is on the clipboard"), cx)
@@ -40,11 +40,11 @@ fn copy_order_number() -> impl IntoElement {
 ### With a label
 
 ```rust
-use isonomic_ui::component::clipboard::Clipboard;
+use isonomic_ui::component::copy_button::CopyButton;
 use isonomic_ui::*;
 
 fn copy_invite_link() -> impl IntoElement {
-    Clipboard::new("invite-link")
+    CopyButton::new("invite-link")
         .label("Copy invite link")
         .value("https://isonomic.example/join/k7p2")
 }
@@ -60,7 +60,7 @@ pressed, rather than when it is drawn.
   someone actually copies.
 
 ```rust
-use isonomic_ui::component::clipboard::Clipboard;
+use isonomic_ui::component::copy_button::CopyButton;
 use isonomic_ui::*;
 
 struct Selection {
@@ -68,7 +68,7 @@ struct Selection {
 }
 
 fn copy_selection(selection: Entity<Selection>) -> impl IntoElement {
-    Clipboard::new("copy-rows")
+    CopyButton::new("copy-rows")
         .tooltip("Copy the selected rows")
         .value_fn(move |_window, cx| selection.read(cx).rows.join("\n").into())
 }
@@ -80,7 +80,7 @@ The button sits beside any other element, such as a label and an icon of
 your own.
 
 ```rust
-use isonomic_ui::component::clipboard::Clipboard;
+use isonomic_ui::component::copy_button::CopyButton;
 use isonomic_ui::component::label::Label;
 use isonomic_ui::component::{Icon, IconName, h_flex};
 use isonomic_ui::*;
@@ -91,7 +91,7 @@ fn share_row() -> impl IntoElement {
         .items_center()
         .child(Icon::new(IconName::Globe))
         .child(Label::new("Public page"))
-        .child(Clipboard::new("public-page").value("https://isonomic.example/p/atlas"))
+        .child(CopyButton::new("public-page").value("https://isonomic.example/p/atlas"))
 }
 ```
 
@@ -101,7 +101,7 @@ A common place for the button is the end of a text field, copying what the
 field holds right now.
 
 ```rust
-use isonomic_ui::component::clipboard::Clipboard;
+use isonomic_ui::component::copy_button::CopyButton;
 use isonomic_ui::component::input::{Input, InputState};
 use isonomic_ui::*;
 
@@ -122,19 +122,19 @@ impl Render for WebhookField {
     fn render(&mut self, _window: &mut Window, _cx: &mut Context<Self>) -> impl IntoElement {
         let url = self.url.clone();
         Input::new(&self.url)
-            .suffix(Clipboard::new("webhook-url").value_fn(move |_window, cx| url.read(cx).value()))
+            .suffix(CopyButton::new("webhook-url").value_fn(move |_window, cx| url.read(cx).value()))
     }
 }
 ```
 
 ## API Reference
 
-- [Clipboard]: the copy button, with its value, label, tooltip and
+- [CopyButton]: the copy button, with its value, label, tooltip and
   callback.
 
 | Method | Type | Default | Description |
 | --- | --- | --- | --- |
-| `Clipboard::new` | `impl Into<ElementId>` | none | A button with this id; the id also keeps its copied state. |
+| `CopyButton::new` | `impl Into<ElementId>` | none | A button with this id; the id also keeps its copied state. |
 | `value` | `impl Into<SharedString>` | `""` | The text to copy. |
 | `value_fn` | `Fn(&mut Window, &mut App) -> SharedString` | none | Builds the text at the moment of the copy; wins over `value`. |
 | `on_copied` | `Fn(SharedString, &mut Window, &mut App)` | none | Runs after a copy with the copied text. |
@@ -145,18 +145,18 @@ impl Render for WebhookField {
 | `icon_size` | `impl Into<Size>` | follows the button | An icon size apart from the button's, such as a 16 pixel icon in a 28 pixel button. |
 | `xsmall` / `small` / `large` | `Sizable` | medium | The button's size. |
 
-[Clipboard]: https://github.com/isonomic-org/isonomic-ui-kit/blob/main/crates/component/src/clipboard.rs
+[CopyButton]: https://github.com/isonomic-org/isonomic-ui-kit/blob/main/crates/component/src/copy_button.rs
 
 ## Examples
 
 ### Simple text copy
 
 ```rust
-use isonomic_ui::component::clipboard::Clipboard;
+use isonomic_ui::component::copy_button::CopyButton;
 use isonomic_ui::*;
 
 fn copy_greeting() -> impl IntoElement {
-    Clipboard::new("greeting").value("Thanks for your order!")
+    CopyButton::new("greeting").value("Thanks for your order!")
 }
 ```
 
@@ -166,7 +166,7 @@ Name the button after what it copies, and confirm the copy with a
 notification.
 
 ```rust
-use isonomic_ui::component::clipboard::Clipboard;
+use isonomic_ui::component::copy_button::CopyButton;
 use isonomic_ui::component::label::Label;
 use isonomic_ui::component::{WindowExt as _, h_flex};
 use isonomic_ui::*;
@@ -178,7 +178,7 @@ fn recovery_code() -> impl IntoElement {
         .child(Label::new("Recovery code"))
         .child(Label::new("7QF4-K2LM-90XZ"))
         .child(
-            Clipboard::new("recovery-code")
+            CopyButton::new("recovery-code")
                 .value("7QF4-K2LM-90XZ")
                 .accessibility_label("Copy recovery code")
                 .on_copied(|_, window, cx| window.push_notification("Recovery code copied", cx)),
@@ -192,7 +192,7 @@ A read-only field keeps its normal look and can still be selected, while
 the button copies the same text.
 
 ```rust
-use isonomic_ui::component::clipboard::Clipboard;
+use isonomic_ui::component::copy_button::CopyButton;
 use isonomic_ui::component::input::{Input, InputState};
 use isonomic_ui::component::label::Label;
 use isonomic_ui::component::{WindowExt as _, h_flex};
@@ -219,7 +219,7 @@ impl Render for AccessToken {
             .child(Label::new("Access token"))
             .child(
                 Input::new(&self.field).readonly(true).suffix(
-                    Clipboard::new("token-copy")
+                    CopyButton::new("token-copy")
                         .value(TOKEN)
                         .on_copied(|_, window, cx| window.push_notification("Token copied", cx)),
                 ),
@@ -232,7 +232,7 @@ impl Render for AccessToken {
 
 ```rust
 use isonomic_ui::component::WindowExt as _;
-use isonomic_ui::component::clipboard::Clipboard;
+use isonomic_ui::component::copy_button::CopyButton;
 use isonomic_ui::*;
 
 struct Viewer {
@@ -242,7 +242,7 @@ struct Viewer {
 impl Render for Viewer {
     fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let viewer = cx.entity();
-        Clipboard::new("page-link")
+        CopyButton::new("page-link")
             .label("Link to this page")
             .value_fn(move |_window, cx| {
                 format!(

@@ -5,25 +5,6 @@ case, each marked pass, fail, regressed or improved against the baseline.
 Picking a square opens the case below the grid with what went in, what was
 expected and what actually came out.
 
-## Installation
-
-Add the kit and its extra components to your application. The grid lives in
-the `isonomic-ui-extra` crate.
-
-Cargo.toml
-
-```toml
-[dependencies]
-isonomic-ui = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-isonomic-ui-extra = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-```
-
-cargo add
-
-```sh
-cargo add isonomic-ui isonomic-ui-extra --git https://github.com/isonomic-org/isonomic-ui-kit
-```
-
 ## Usage
 
 Build an `EvaluationCase` per case from your run, in run order, and hand them

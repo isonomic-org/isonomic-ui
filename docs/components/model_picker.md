@@ -26,25 +26,6 @@ unfold a choice of levels while it is on.
   choices people revisit message by message
 - A plain choice between two options: a segmented control says it with less
 
-## Installation
-
-The model picker lives in the `isonomic-ui-extra` crate, next to the kit it
-is built on.
-
-Cargo.toml
-
-```toml
-[dependencies]
-isonomic-ui = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-isonomic-ui-extra = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-```
-
-cargo add
-
-```sh
-cargo add isonomic-ui isonomic-ui-extra --git https://github.com/isonomic-org/isonomic-ui-kit
-```
-
 ## Usage
 
 Name the meter columns once with `columns`, then add each model with its

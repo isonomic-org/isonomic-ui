@@ -16,34 +16,16 @@ colored by the kit's syntax highlighter.
 
 ## When not to use
 
-- One name or value inside a sentence: use inline code, or a [`Kbd`] chip
+- One name or value inside a sentence: use inline code, or a [`KeyHint`] chip
   for a shortcut
 - A secret that is copied once, such as an access key: a read-only input
   with a copy button suits it better
 - Two versions of the same code side by side: use [`InlineDiffReview`]
 - A whole tool call with arguments and result: use [`ToolCallCard`]
 
-[`Kbd`]: https://github.com/isonomic-org/isonomic-ui-kit/blob/main/crates/component/src/kbd.rs
+[`KeyHint`]: https://github.com/isonomic-org/isonomic-ui-kit/blob/main/crates/component/src/key_hint.rs
 [`InlineDiffReview`]: https://github.com/isonomic-org/isonomic-ui-kit/blob/main/crates/extra/src/inline_diff_review.rs
 [`ToolCallCard`]: https://github.com/isonomic-org/isonomic-ui-kit/blob/main/crates/extra/src/tool_call_card.rs
-
-## Installation
-
-The code block ships in `isonomic-ui-extra`; add it next to the kit.
-
-Cargo.toml
-
-```toml
-[dependencies]
-isonomic-ui = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-isonomic-ui-extra = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-```
-
-cargo add
-
-```sh
-cargo add isonomic-ui isonomic-ui-extra --git https://github.com/isonomic-org/isonomic-ui-kit
-```
 
 ## Usage
 

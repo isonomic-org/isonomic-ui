@@ -41,7 +41,7 @@ impl Story for AttachmentStory {
     }
 
     fn description() -> &'static str {
-        "Composable file and media attachments with lifecycle states and actions."
+        "Files and media added to a message, while they upload and once they are in."
     }
 
     fn new_view(window: &mut Window, cx: &mut App) -> Entity<impl Render> {
@@ -57,7 +57,7 @@ impl Focusable for AttachmentStory {
 
 impl Render for AttachmentStory {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        const PREVIEW: &str = "https://pub.lbkrs.com/files/202503/vEnnmgUM6bo362ya/sdk.svg";
+        const PREVIEW: &str = "https://raw.githubusercontent.com/isonomic-org/isonomic-ui-kit/main/crates/assets/assets/icons/data-vis-1.svg";
         let image_tile = |id: &'static str, status: AttachmentStatus| {
             Attachment::new()
                 .id(id)
@@ -130,7 +130,7 @@ impl Render for AttachmentStory {
                             )
                             .child(
                                 typed_chip(
-                                    "typed-sheet",
+                                    "typed-drawer",
                                     "crew-hours.xlsx",
                                     86_016,
                                     AttachmentStatus::Failed,

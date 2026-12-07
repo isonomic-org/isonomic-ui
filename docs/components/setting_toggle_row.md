@@ -25,25 +25,6 @@ colour, and a locked row explains why it cannot be changed.
   use a checkbox.
 - Anything with more than two states: use a segmented control or a select.
 
-## Installation
-
-The row lives in the `isonomic-ui-extra` crate, which builds on
-`isonomic-ui`. Add both to your application.
-
-Cargo.toml
-
-```toml
-[dependencies]
-isonomic-ui = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-isonomic-ui-extra = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-```
-
-cargo add
-
-```sh
-cargo add isonomic-ui isonomic-ui-extra --git https://github.com/isonomic-org/isonomic-ui-kit
-```
-
 ## Usage
 
 The row holds no state of its own: pass the current value to `new`, and in

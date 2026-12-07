@@ -6,24 +6,6 @@ starts kept and can be switched to Revert; a reverted hunk dims and drops
 out of the count in the footer, and one Apply button reports what is still
 kept, file by file. A stacked layout trades the tree for tabs, one per file.
 
-## Installation
-
-The review lives in the `isonomic-ui-extra` crate, next to the kit itself.
-
-Cargo.toml
-
-```toml
-[dependencies]
-isonomic-ui = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-isonomic-ui-extra = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-```
-
-cargo add
-
-```sh
-cargo add isonomic-ui isonomic-ui-extra --git https://github.com/isonomic-org/isonomic-ui-kit
-```
-
 ## Usage
 
 Build a `FileChange` per file with its hunks, and hand the list to the

@@ -34,25 +34,6 @@ as `ActivityOrb`.
   kit's spinner is calmer.
 - Waits shorter than half a second, where the row would only flash.
 
-## Installation
-
-Add the kit and its extra crate. `ThinkingIndicator` lives in
-`isonomic-ui-extra`, which builds on `isonomic-ui`.
-
-Cargo.toml
-
-```toml
-[dependencies]
-isonomic-ui = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-isonomic-ui-extra = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-```
-
-cargo add
-
-```sh
-cargo add isonomic-ui isonomic-ui-extra --git https://github.com/isonomic-org/isonomic-ui-kit
-```
-
 ## Usage
 
 Show the row while the reply is pending and mark it finished when the

@@ -11,25 +11,6 @@ title and a quieter hint, in one or two columns. Chips wrap in a row and can
 end with a button that asks for a fresh set. Each suggestion rises into place
 shortly after the one before it.
 
-## Installation
-
-Prompt suggestions live in the `isonomic-ui-extra` crate, next to the kit
-itself.
-
-Cargo.toml
-
-```toml
-[dependencies]
-isonomic-ui = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-isonomic-ui-extra = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-```
-
-cargo add
-
-```sh
-cargo add isonomic-ui isonomic-ui-extra --git https://github.com/isonomic-org/isonomic-ui-kit
-```
-
 ## Usage
 
 Hand the component your own suggestions and send the text it reports from

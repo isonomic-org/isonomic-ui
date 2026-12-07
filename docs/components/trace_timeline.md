@@ -25,25 +25,6 @@ selected span's figures and share of the whole run show underneath.
 - One assistant's plan as a list of steps: use the
   [plan editor](https://github.com/isonomic-org/isonomic-ui-kit/blob/main/crates/extra/src/plan_editor.rs).
 
-## Installation
-
-The trace timeline is in the `isonomic-ui-extra` crate, which builds on
-`isonomic-ui`. Add both.
-
-Cargo.toml
-
-```toml
-[dependencies]
-isonomic-ui = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-isonomic-ui-extra = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-```
-
-cargo add
-
-```sh
-cargo add isonomic-ui isonomic-ui-extra --git https://github.com/isonomic-org/isonomic-ui-kit
-```
-
 ## Usage
 
 Build the run as a tree of `TraceSpan`s, with times in milliseconds from

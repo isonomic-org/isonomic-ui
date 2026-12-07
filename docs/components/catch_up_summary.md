@@ -22,24 +22,6 @@ Folded, it shrinks to a thin divider that still carries the essentials.
   board.
 - To sign off a single step with all its details: use an approval card.
 
-## Installation
-
-The card lives in the `isonomic-ui-extra` crate, next to the kit itself.
-
-Cargo.toml
-
-```toml
-[dependencies]
-isonomic-ui = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-isonomic-ui-extra = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-```
-
-cargo add
-
-```sh
-cargo add isonomic-ui isonomic-ui-extra --git https://github.com/isonomic-org/isonomic-ui-kit
-```
-
 ## Usage
 
 Pass an id, how long the person was away in words, and the items. Items

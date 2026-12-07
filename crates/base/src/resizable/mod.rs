@@ -994,7 +994,7 @@ mod tests {
     /// from outside the handle.
     ///
     /// `covered` lays an occluding overlay over the whole group after it, the
-    /// way a sheet's backdrop or a toast would sit over a dock.
+    /// way a drawer's backdrop or a toast would sit over a dock.
     struct HandleStateHarness {
         seen: Rc<RefCell<Vec<ResizeHandleState>>>,
         covered: bool,
@@ -1036,7 +1036,7 @@ mod tests {
     ///
     /// The listeners used to test the pointer against the handle's bounds,
     /// which read true through anything painted over it: a divider under a
-    /// sheet's backdrop lit up as the pointer crossed where it lay, and a
+    /// drawer's backdrop lit up as the pointer crossed where it lay, and a
     /// press there counted as a press on the handle. They ask the hitbox now,
     /// and an occluding element in front of it answers for it.
     #[gpui::test]

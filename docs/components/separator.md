@@ -30,24 +30,6 @@ on the background color.
 - Between the items of a dropdown menu: the menu has its own separator
   item.
 
-## Installation
-
-Add the kit to your application. `Separator` lives in the `isonomic-ui`
-crate.
-
-Cargo.toml
-
-```toml
-[dependencies]
-isonomic-ui = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-```
-
-cargo add
-
-```sh
-cargo add isonomic-ui --git https://github.com/isonomic-org/isonomic-ui-kit
-```
-
 ## Usage
 
 An upright separator fills the height of its row. Give it a height of its

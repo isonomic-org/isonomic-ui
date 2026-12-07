@@ -439,24 +439,6 @@ beside it.
   too
 - For a handful of actions, where plain buttons are easier to discover
 
-## Installation
-
-Add the kit to your application. The palette lives in the `isonomic-ui`
-crate.
-
-Cargo.toml
-
-```toml
-[dependencies]
-isonomic-ui = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-```
-
-cargo add
-
-```sh
-cargo add isonomic-ui --git https://github.com/isonomic-org/isonomic-ui-kit
-```
-
 ## Usage with your data
 
 Group your own commands by purpose and run them by their position when one

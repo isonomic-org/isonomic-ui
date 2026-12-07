@@ -13,25 +13,6 @@ hollow rings, and pointing at a version or stepping to it with the arrow
 keys reads its score, its change from the version before and its note.
 With nothing picked, the readout shows the latest version.
 
-## Installation
-
-The version score timeline lives in the `isonomic-ui-extra` crate, next to
-the kit itself.
-
-Cargo.toml
-
-```toml
-[dependencies]
-isonomic-ui = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-isonomic-ui-extra = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-```
-
-cargo add
-
-```sh
-cargo add isonomic-ui isonomic-ui-extra --git https://github.com/isonomic-org/isonomic-ui-kit
-```
-
 ## Usage
 
 Build the versions from your release history, oldest first, and handle

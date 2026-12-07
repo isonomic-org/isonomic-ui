@@ -6,25 +6,6 @@ files every agent read and wrote, and a third shows what the run has used
 next to its event log. The screen is not a single type: it is assembled
 from components of `isonomic-ui-extra`, and this page shows how.
 
-## Installation
-
-Add both crates to your application. Every part of the console comes from
-`isonomic-ui-extra`, on top of the kit in `isonomic-ui`.
-
-Cargo.toml
-
-```toml
-[dependencies]
-isonomic-ui = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-isonomic-ui-extra = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-```
-
-cargo add
-
-```sh
-cargo add isonomic-ui isonomic-ui-extra --git https://github.com/isonomic-org/isonomic-ui-kit
-```
-
 ## Usage
 
 Keep the stateful parts, the fleet, the file finder and the event log, as

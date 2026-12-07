@@ -22,25 +22,6 @@ the clock and a thin progress line, small enough for a corner of the screen.
   which keep them side by side
 - All you need is a single "thinking" line: a shimmering label is enough
 
-## Installation
-
-The run monitor card lives in the `isonomic-ui-extra` crate, next to the kit
-itself.
-
-Cargo.toml
-
-```toml
-[dependencies]
-isonomic-ui = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-isonomic-ui-extra = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-```
-
-cargo add
-
-```sh
-cargo add isonomic-ui isonomic-ui-extra --git https://github.com/isonomic-org/isonomic-ui-kit
-```
-
 ## Usage
 
 The card draws whatever your view tells it. Keep the run's state, its clock

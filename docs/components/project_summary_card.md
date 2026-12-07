@@ -20,25 +20,6 @@ off and subtasks can be ticked.
 - Packed tables: opening a row would shove every row below it down
 - Details that should never be hidden: show them on a plain card
 
-## Installation
-
-The project summary card lives in the `isonomic-ui-extra` crate, next to the
-kit itself.
-
-Cargo.toml
-
-```toml
-[dependencies]
-isonomic-ui = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-isonomic-ui-extra = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-```
-
-cargo add
-
-```sh
-cargo add isonomic-ui isonomic-ui-extra --git https://github.com/isonomic-org/isonomic-ui-kit
-```
-
 ## Usage
 
 The card is a plain element and holds no state of its own: pass the project

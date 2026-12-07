@@ -9,24 +9,6 @@ The screen is not one type. It is a layout you build in your own view from
 `ConversationList`, `ChatThread`, `StreamedAnswer`, `ModelPicker` and
 `PromptComposer`, all from the `isonomic-ui-extra` crate.
 
-## Installation
-
-Add the kit and its extra components to your application.
-
-Cargo.toml
-
-```toml
-[dependencies]
-isonomic-ui = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-isonomic-ui-extra = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-```
-
-cargo add
-
-```sh
-cargo add isonomic-ui isonomic-ui-extra --git https://github.com/isonomic-org/isonomic-ui-kit
-```
-
 ## Usage
 
 Keep the history list and the composer as entities in your view, listen

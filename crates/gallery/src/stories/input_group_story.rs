@@ -11,7 +11,7 @@ use isonomic_ui::component::{
         InputGroupAddonAlignment as Align, InputGroupButton, InputGroupInput, InputGroupText,
         InputGroupTextarea, InputState, TextareaState,
     },
-    kbd::Kbd,
+    key_hint::KeyHint,
     spinner::Spinner,
     v_flex,
 };
@@ -195,7 +195,7 @@ impl Story for InputGroupStory {
     }
 
     fn description() -> &'static str {
-        "Compose inputs and textareas with icons, text, actions, and toolbars in one frame."
+        "A field with icons, text, buttons or a toolbar inside its frame."
     }
 
     fn new_view(window: &mut Window, cx: &mut App) -> Entity<impl Render> {
@@ -302,7 +302,7 @@ impl Render for InputGroupStory {
                         .input(InputGroupInput::new(&self.shortcut).aria_label("Search"))
                         .addon(InputGroupAddon::new("shortcut-icon").child(icon(IconName::Search)))
                         .addon(InputGroupAddon::new("shortcut-key").align(Align::InlineEnd)
-                            .child(Kbd::new(Keystroke::parse("enter").unwrap()))))
+                            .child(KeyHint::new(Keystroke::parse("enter").unwrap()))))
                     .when_some(self.last_search.clone(), |this, query| {
                         this.child(div().text_sm().text_color(cx.theme().muted_foreground)
                             .child(format!("Submitted search: {query}")))

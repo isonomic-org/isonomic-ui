@@ -24,25 +24,6 @@ and the arrow keys walk the whole tree.
 - Choosing from a list with no nesting: use a select, a dropdown menu or
   the command palette.
 
-## Installation
-
-Add the kit and its extra components to your application. The tree lives
-in the `isonomic-ui-extra` crate.
-
-Cargo.toml
-
-```toml
-[dependencies]
-isonomic-ui = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-isonomic-ui-extra = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-```
-
-cargo add
-
-```sh
-cargo add isonomic-ui isonomic-ui-extra --git https://github.com/isonomic-org/isonomic-ui-kit
-```
-
 ## Usage
 
 Describe the hierarchy with [`TreeNode::folder`] and [`TreeNode::file`],

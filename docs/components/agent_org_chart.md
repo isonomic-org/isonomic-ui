@@ -19,24 +19,6 @@ decision its request climbs the lines to the person who owns it.
 - To decide on a request: use an approval card. This chart only shows that
   a request is open.
 
-## Installation
-
-The chart lives in the `isonomic-ui-extra` crate, next to the kit itself.
-
-Cargo.toml
-
-```toml
-[dependencies]
-isonomic-ui = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-isonomic-ui-extra = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-```
-
-cargo add
-
-```sh
-cargo add isonomic-ui isonomic-ui-extra --git https://github.com/isonomic-org/isonomic-ui-kit
-```
-
 ## Usage
 
 The chart is an entity: create it once with its cards and keep it in your

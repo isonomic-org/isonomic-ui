@@ -17,25 +17,6 @@ appears as soon as something has changed.
 - Long settings screens with many groups of options: split them over
   several cards or pages instead
 
-## Installation
-
-Add the kit and its extra components to your application. The card lives in
-the `isonomic-ui-extra` crate.
-
-Cargo.toml
-
-```toml
-[dependencies]
-isonomic-ui = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-isonomic-ui-extra = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-```
-
-cargo add
-
-```sh
-cargo add isonomic-ui isonomic-ui-extra --git https://github.com/isonomic-org/isonomic-ui-kit
-```
-
 ## Usage
 
 The card is a view: create it with `cx.new`, starting from the values you

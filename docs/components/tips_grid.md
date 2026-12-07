@@ -17,34 +17,15 @@ heading and the close row stay where they are.
   the onboarding checklist
 - One single announcement: an alert or a notification is lighter
 
-## Installation
-
-Add both crates to your application. The grid lives in
-`isonomic-ui-extra`, on top of the kit in `isonomic-ui`.
-
-Cargo.toml
-
-```toml
-[dependencies]
-isonomic-ui = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-isonomic-ui-extra = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-```
-
-cargo add
-
-```sh
-cargo add isonomic-ui isonomic-ui-extra --git https://github.com/isonomic-org/isonomic-ui-kit
-```
-
 ## Usage
 
 Add one `Tip` per idea. A description can be any element, so a key cap
-from the kit's `Kbd` fits inside it. Mark at most one tip as `primary` to
+from the kit's `KeyHint` fits inside it. Mark at most one tip as `primary` to
 give it the filled button.
 
 ```rust
 use isonomic_ui::component::h_flex;
-use isonomic_ui::component::kbd::Kbd;
+use isonomic_ui::component::key_hint::KeyHint;
 use isonomic_ui::*;
 use isonomic_ui_extra::tips_grid::{Tip, TipsGrid};
 
@@ -54,7 +35,7 @@ struct Welcome {
 
 impl Render for Welcome {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let palette = Keystroke::parse("cmd-k").ok().map(Kbd::new);
+        let palette = Keystroke::parse("cmd-k").ok().map(KeyHint::new);
         let shortcut = h_flex()
             .gap_1()
             .child("Press")

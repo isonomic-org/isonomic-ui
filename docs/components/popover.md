@@ -335,24 +335,6 @@ you choose, closed by a press outside or by Escape, with focus handed back
 to where it was. The kit's form keeps focus inside a small form on request
 and grows out of its trigger as it opens.
 
-## Installation
-
-Add the kit to your application. Everything on this page lives in the
-`isonomic-ui` crate.
-
-Cargo.toml
-
-```toml
-[dependencies]
-isonomic-ui = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-```
-
-cargo add
-
-```sh
-cargo add isonomic-ui --git https://github.com/isonomic-org/isonomic-ui-kit
-```
-
 ## When to use
 
 - A short form beside the button that asks for it: a rename, an invite, a

@@ -23,24 +23,6 @@ means. Any action can be locked so it stops every time, whatever the level.
 [`ApprovalCard`]: https://github.com/isonomic-org/isonomic-ui-kit/blob/main/crates/extra/src/approval_card.rs
 [`IntegrationSettingsCard`]: https://github.com/isonomic-org/isonomic-ui-kit/blob/main/crates/extra/src/integration_settings_card.rs
 
-## Installation
-
-The control is in `isonomic-ui-extra`; add it beside the kit.
-
-Cargo.toml
-
-```toml
-[dependencies]
-isonomic-ui = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-isonomic-ui-extra = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-```
-
-cargo add
-
-```sh
-cargo add isonomic-ui isonomic-ui-extra --git https://github.com/isonomic-org/isonomic-ui-kit
-```
-
 ## Usage
 
 List the actions with their risk, and hold the level and the locks in your

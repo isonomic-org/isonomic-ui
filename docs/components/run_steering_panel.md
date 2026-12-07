@@ -23,25 +23,6 @@ straight away. Each note stays with the step it changed.
 - Asking permission once, ahead of one action: use
   [`ApprovalCard`](https://github.com/isonomic-org/isonomic-ui-kit/blob/main/crates/extra/src/approval_card.rs)
 
-## Installation
-
-Add the kit and its extra components to your application. The panel lives
-in the `isonomic-ui-extra` crate.
-
-Cargo.toml
-
-```toml
-[dependencies]
-isonomic-ui = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-isonomic-ui-extra = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-```
-
-cargo add
-
-```sh
-cargo add isonomic-ui isonomic-ui-extra --git https://github.com/isonomic-org/isonomic-ui-kit
-```
-
 ## Usage
 
 The panel is a view. Create it with `cx.new`, give it the run's title, the

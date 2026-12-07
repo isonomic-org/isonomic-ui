@@ -29,25 +29,6 @@ the state: the button reports which state a press asks for, and you set it.
 - Switching between modes: tabs or a segmented control show which one is
   current.
 
-## Installation
-
-Add the kit and its extra crate. `ActionButton` lives in
-`isonomic-ui-extra`, which builds on `isonomic-ui`.
-
-Cargo.toml
-
-```toml
-[dependencies]
-isonomic-ui = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-isonomic-ui-extra = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-```
-
-cargo add
-
-```sh
-cargo add isonomic-ui isonomic-ui-extra --git https://github.com/isonomic-org/isonomic-ui-kit
-```
-
 ## Usage
 
 A quiet action beside the main one:

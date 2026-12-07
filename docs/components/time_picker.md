@@ -19,24 +19,6 @@ and pick them from scrolling columns, on a 24-hour or a 12-hour clock.
 - A time people know by heart and type quickly, where the field alone
   (the time field) is enough
 
-## Installation
-
-Add the kit to your application. Everything on this page lives in the
-`isonomic-ui` crate.
-
-Cargo.toml
-
-```toml
-[dependencies]
-isonomic-ui = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-```
-
-cargo add
-
-```sh
-cargo add isonomic-ui --git https://github.com/isonomic-org/isonomic-ui-kit
-```
-
 ## Usage
 
 The picker keeps its value in a `TimePickerState` entity. Create it once,

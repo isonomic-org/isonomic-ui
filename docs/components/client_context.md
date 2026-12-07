@@ -28,25 +28,6 @@ requests and decisions, where `@[Report name]` marks a mention of a report.
 - Live co-editing: new notes land only in this view, and sending them to
   other people is up to your application.
 
-## Installation
-
-The workspace lives in the `isonomic-ui-extra` crate, which builds on
-`isonomic-ui`. Add both to your application.
-
-Cargo.toml
-
-```toml
-[dependencies]
-isonomic-ui = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-isonomic-ui-extra = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-```
-
-cargo add
-
-```sh
-cargo add isonomic-ui isonomic-ui-extra --git https://github.com/isonomic-org/isonomic-ui-kit
-```
-
 ## Usage
 
 Build the workspace with `cx.new`, fill it with the builder methods, and

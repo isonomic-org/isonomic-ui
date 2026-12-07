@@ -25,25 +25,6 @@ note into the stream, with `@` opening a picker of participants.
 - Work from many runs that is waiting on someone: use the task inbox
   board
 
-## Installation
-
-Add both crates to your application. The stream lives in
-`isonomic-ui-extra`, on top of the kit in `isonomic-ui`.
-
-Cargo.toml
-
-```toml
-[dependencies]
-isonomic-ui = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-isonomic-ui-extra = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-```
-
-cargo add
-
-```sh
-cargo add isonomic-ui isonomic-ui-extra --git https://github.com/isonomic-org/isonomic-ui-kit
-```
-
 ## Usage
 
 The stream is an entity: create it with the participants, give it the

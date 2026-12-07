@@ -24,25 +24,6 @@ drop a call. The component works the timing out; it never sends anything.
 - Hundreds of queued calls; the list gets long, so group calls per agent or
   per job first
 
-## Installation
-
-The rate limit scheduler lives in the `isonomic-ui-extra` crate, next to
-the kit itself.
-
-Cargo.toml
-
-```toml
-[dependencies]
-isonomic-ui = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-isonomic-ui-extra = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-```
-
-cargo add
-
-```sh
-cargo add isonomic-ui isonomic-ui-extra --git https://github.com/isonomic-org/isonomic-ui-kit
-```
-
 ## Usage
 
 Describe each limit with what is spent and when it resets, list the queued

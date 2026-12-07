@@ -16,25 +16,6 @@ to move the window, or drag its grips to change when it starts and ends.
 - A list of the runs coming up: use a schedule or a timeline
 - How far along one run is: use a progress bar or a run timeline
 
-## Installation
-
-The run window lives in the `isonomic-ui-extra` crate, next to the kit it is
-built on.
-
-Cargo.toml
-
-```toml
-[dependencies]
-isonomic-ui = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-isonomic-ui-extra = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-```
-
-cargo add
-
-```sh
-cargo add isonomic-ui isonomic-ui-extra --git https://github.com/isonomic-org/isonomic-ui-kit
-```
-
 ## Usage
 
 All times are minutes from midnight. Give the card a ruler range and the

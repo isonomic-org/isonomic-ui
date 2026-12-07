@@ -33,25 +33,6 @@ offers Accept all and Reject all.
 - Live suggestions while someone types: this reviews a finished
   suggestion and is not a text field.
 
-## Installation
-
-Add the kit and its extra crate. `InlineDiffReview` lives in
-`isonomic-ui-extra`, which builds on `isonomic-ui`.
-
-Cargo.toml
-
-```toml
-[dependencies]
-isonomic-ui = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-isonomic-ui-extra = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-```
-
-cargo add
-
-```sh
-cargo add isonomic-ui isonomic-ui-extra --git https://github.com/isonomic-org/isonomic-ui-kit
-```
-
 ## Usage
 
 Pass the text as it is and the suggested text. On its own the review keeps

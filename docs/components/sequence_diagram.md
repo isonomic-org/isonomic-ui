@@ -21,25 +21,6 @@ conversation.
 - The structure of a team of agents rather than its messages: use a tree
   or an org chart
 
-## Installation
-
-The sequence diagram lives in the `isonomic-ui-extra` crate, next to the kit
-it is built on.
-
-Cargo.toml
-
-```toml
-[dependencies]
-isonomic-ui = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-isonomic-ui-extra = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-```
-
-cargo add
-
-```sh
-cargo add isonomic-ui isonomic-ui-extra --git https://github.com/isonomic-org/isonomic-ui-kit
-```
-
 ## Usage
 
 Pass the participants as `(id, name)` pairs, left to right, and the

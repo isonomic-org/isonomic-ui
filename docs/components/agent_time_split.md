@@ -17,24 +17,6 @@ part's time and share.
   work: use agent timing.
 - To follow the time of a single run step by step: use the trace timeline.
 
-## Installation
-
-The card lives in the `isonomic-ui-extra` crate, next to the kit itself.
-
-Cargo.toml
-
-```toml
-[dependencies]
-isonomic-ui = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-isonomic-ui-extra = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-```
-
-cargo add
-
-```sh
-cargo add isonomic-ui isonomic-ui-extra --git https://github.com/isonomic-org/isonomic-ui-kit
-```
-
 ## Usage
 
 Pass an id and the parts in reading order. Each `TimeSlice` takes an id, a

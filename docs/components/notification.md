@@ -437,24 +437,6 @@ corner, fold behind each other and fan out while the pointer is over them.
 - Anything that must be read or decided: use a dialog or an inline alert
 - Long progress with detail: a progress panel or tracker suits it better
 
-## Installation
-
-Add the kit to your application. Everything on this page lives in the
-`isonomic-ui` crate.
-
-Cargo.toml
-
-```toml
-[dependencies]
-isonomic-ui = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-```
-
-cargo add
-
-```sh
-cargo add isonomic-ui --git https://github.com/isonomic-org/isonomic-ui-kit
-```
-
 ## Usage with your data
 
 Push notifications from your view's event handlers, not while rendering.

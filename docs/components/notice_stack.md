@@ -22,24 +22,6 @@ dismissing the front card brings the next one forward.
 [`ActivityRecap`]: https://github.com/isonomic-org/isonomic-ui-kit/blob/main/crates/extra/src/activity_recap.rs
 [`ToastQueue`]: https://github.com/isonomic-org/isonomic-ui-kit/blob/main/crates/extra/src/toast_queue.rs
 
-## Installation
-
-The stack is in `isonomic-ui-extra`; add it beside the kit.
-
-Cargo.toml
-
-```toml
-[dependencies]
-isonomic-ui = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-isonomic-ui-extra = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-```
-
-cargo add
-
-```sh
-cargo add isonomic-ui isonomic-ui-extra --git https://github.com/isonomic-org/isonomic-ui-kit
-```
-
 ## Usage
 
 Add notices front to back. Each takes an id, a title, and optionally a

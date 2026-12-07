@@ -104,7 +104,7 @@ impl super::Story for SettingsStory {
     }
 
     fn description() -> &'static str {
-        "A collection of settings groups and items for the application."
+        "Pages of an app's settings, in groups of labelled controls."
     }
 
     fn new_view(window: &mut Window, cx: &mut App) -> Entity<impl Render> {

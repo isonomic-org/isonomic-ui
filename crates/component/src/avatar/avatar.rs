@@ -287,20 +287,20 @@ mod tests {
 
     #[test]
     fn test_avatar_text_initials() {
-        assert_eq!(extract_text_initials(&"Jason Lee"), "JL".to_string());
+        assert_eq!(extract_text_initials(&"Aster Vale"), "AV".to_string());
         assert_eq!(extract_text_initials(&"Foo Bar Dar"), "FB".to_string());
-        assert_eq!(extract_text_initials(&"huacnlee"), "HU".to_string());
+        assert_eq!(extract_text_initials(&"astervale"), "AS".to_string());
     }
 
     #[gpui::test]
     fn test_avatar_builder(_cx: &mut gpui::TestAppContext) {
         let avatar = Avatar::new()
-            .name("Jason Lee")
+            .name("Aster Vale")
             .placeholder(Icon::new(IconName::User))
             .large();
 
-        assert_eq!(avatar.name, Some(SharedString::from("Jason Lee")));
-        assert_eq!(avatar.short_name, SharedString::from("JL"));
+        assert_eq!(avatar.name, Some(SharedString::from("Aster Vale")));
+        assert_eq!(avatar.short_name, SharedString::from("AV"));
         assert_eq!(avatar.size, Size::Large);
     }
 }

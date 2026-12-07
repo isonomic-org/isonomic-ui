@@ -66,7 +66,7 @@ impl super::Story for SelectStory {
     }
 
     fn description() -> &'static str {
-        "Displays a list of options for the user to pick from—triggered by a button."
+        "A button that opens a list of options and shows the one picked."
     }
 
     fn new_view(window: &mut Window, cx: &mut App) -> Entity<impl Render> {

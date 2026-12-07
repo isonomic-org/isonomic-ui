@@ -6,24 +6,6 @@ those reach on the next, and every affected node is outlined in the danger
 colour with its path traced back to the middle, so the extent of the
 damage shows at a glance.
 
-## Installation
-
-The rings live in the `isonomic-ui-extra` crate, next to the kit.
-
-Cargo.toml
-
-```toml
-[dependencies]
-isonomic-ui = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-isonomic-ui-extra = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-```
-
-cargo add
-
-```sh
-cargo add isonomic-ui isonomic-ui-extra --git https://github.com/isonomic-org/isonomic-ui-kit
-```
-
 ## Usage
 
 Build one `ReachNode` per thing that can be reached from your own records,

@@ -19,25 +19,6 @@ task unlocks once the ones before it are done.
 - Steps that can be taken in any order, since this panel only unlocks a task
   after the one above it
 
-## Installation
-
-Add the kit and its extra components to your application. The checklist
-lives in the `isonomic-ui-extra` crate.
-
-Cargo.toml
-
-```toml
-[dependencies]
-isonomic-ui = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-isonomic-ui-extra = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-```
-
-cargo add
-
-```sh
-cargo add isonomic-ui isonomic-ui-extra --git https://github.com/isonomic-org/isonomic-ui-kit
-```
-
 ## Usage
 
 Build the panel from groups, and each group from tasks in the order they

@@ -17,25 +17,6 @@ and the send button, which turns into stop while an answer comes in.
 - Plain chat between people: a text field and a send button are enough
 - Very narrow spaces, where the row of controls has no room left
 
-## Installation
-
-The prompt composer lives in the `isonomic-ui-extra` crate, next to the kit
-itself.
-
-Cargo.toml
-
-```toml
-[dependencies]
-isonomic-ui = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-isonomic-ui-extra = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-```
-
-cargo add
-
-```sh
-cargo add isonomic-ui isonomic-ui-extra --git https://github.com/isonomic-org/isonomic-ui-kit
-```
-
 ## Usage
 
 The composer is an entity that only shows what it is given and reports what

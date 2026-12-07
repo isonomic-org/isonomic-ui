@@ -26,24 +26,6 @@ dashed line at the number of workers online.
 - Breaking down a single run's duration and spend: the trace timeline
   covers it.
 
-## Installation
-
-The view lives in the `isonomic-ui-extra` crate, next to the kit itself.
-
-Cargo.toml
-
-```toml
-[dependencies]
-isonomic-ui = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-isonomic-ui-extra = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-```
-
-cargo add
-
-```sh
-cargo add isonomic-ui isonomic-ui-extra --git https://github.com/isonomic-org/isonomic-ui-kit
-```
-
 ## Usage
 
 Pass an id, the worker slots and the waiting jobs, front of the queue

@@ -7,25 +7,6 @@ first card's action is the primary one. Arrows in the header move one card
 at a time and switch off at either end; a compact form leaves the picture
 out.
 
-## Installation
-
-Add both crates to your application. The carousel lives in
-`isonomic-ui-extra`, on top of the kit in `isonomic-ui`.
-
-Cargo.toml
-
-```toml
-[dependencies]
-isonomic-ui = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-isonomic-ui-extra = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-```
-
-cargo add
-
-```sh
-cargo add isonomic-ui isonomic-ui-extra --git https://github.com/isonomic-org/isonomic-ui-kit
-```
-
 ## Usage
 
 Turn what the agent found into `ResultItem` values and hand the reader's

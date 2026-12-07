@@ -23,25 +23,6 @@ it selected and it shows a gray fill.
 - A purpose-built card such as the approval card or the project summary
   card, which already brings its own behavior
 
-## Installation
-
-Add both crates to your application. The card lives in
-`isonomic-ui-extra`, on top of the kit in `isonomic-ui`.
-
-Cargo.toml
-
-```toml
-[dependencies]
-isonomic-ui = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-isonomic-ui-extra = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-```
-
-cargo add
-
-```sh
-cargo add isonomic-ui isonomic-ui-extra --git https://github.com/isonomic-org/isonomic-ui-kit
-```
-
 ## Usage
 
 Build the header with `CardHeader`, add the body as children, and finish

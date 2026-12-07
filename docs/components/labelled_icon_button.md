@@ -22,25 +22,6 @@ count on its corner.
   switcher
 - Settings that are saved as on or off: use the `Switch`
 
-## Installation
-
-Add both crates to your application. The button lives in
-`isonomic-ui-extra`, on top of the kit in `isonomic-ui`.
-
-Cargo.toml
-
-```toml
-[dependencies]
-isonomic-ui = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-isonomic-ui-extra = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-```
-
-cargo add
-
-```sh
-cargo add isonomic-ui isonomic-ui-extra --git https://github.com/isonomic-org/isonomic-ui-kit
-```
-
 ## Usage
 
 Pass an id, an `IconName` and the name. Keep a toggle's state in your view

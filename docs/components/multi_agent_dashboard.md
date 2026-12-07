@@ -6,24 +6,6 @@ opens into the one you pick. Each tile carries the assistant's task, how
 far along it is, what it has spent and when it last reported, with
 buttons to pause, resume, stop or open it.
 
-## Installation
-
-The dashboard lives in the `isonomic-ui-extra` crate, next to the kit.
-
-Cargo.toml
-
-```toml
-[dependencies]
-isonomic-ui = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-isonomic-ui-extra = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-```
-
-cargo add
-
-```sh
-cargo add isonomic-ui isonomic-ui-extra --git https://github.com/isonomic-org/isonomic-ui-kit
-```
-
 ## Usage
 
 Hand the dashboard your assistants and connect its callbacks to whatever

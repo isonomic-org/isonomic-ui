@@ -19,25 +19,6 @@ and the keyboard can walk and remove the chips.
   which suggests matches as you type.
 - Only one value: use a plain text input.
 
-## Installation
-
-The tag input is in the `isonomic-ui-extra` crate, which builds on
-`isonomic-ui`. Add both.
-
-Cargo.toml
-
-```toml
-[dependencies]
-isonomic-ui = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-isonomic-ui-extra = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-```
-
-cargo add
-
-```sh
-cargo add isonomic-ui isonomic-ui-extra --git https://github.com/isonomic-org/isonomic-ui-kit
-```
-
 ## Usage
 
 `TagInput` is a view: create it with `cx.new`, keep the entity on your own

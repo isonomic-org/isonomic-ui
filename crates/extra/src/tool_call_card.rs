@@ -26,7 +26,7 @@ use isonomic_ui::component::TextRole as _;
 use isonomic_ui::component::{
     ActiveTheme as _, Icon, IconName, Rope, Sizable as _, StyledExt as _, ThemeStyled as _,
     button::{Button, ButtonVariants as _},
-    clipboard::Clipboard,
+    copy_button::CopyButton,
     h_flex,
     highlighter::SyntaxHighlighter,
     look,
@@ -581,7 +581,7 @@ fn code_section(
                         .child(label),
                 )
                 .child(div().flex_1())
-                .child(Clipboard::new((id.clone(), "copy")).value(text.clone())),
+                .child(CopyButton::new((id.clone(), "copy")).value(text.clone())),
         )
         .child(
             div()

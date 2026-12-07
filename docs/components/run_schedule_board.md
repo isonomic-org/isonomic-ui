@@ -22,25 +22,6 @@ automatically.
   job queue view.
 - How long and how much one run took: use the trace timeline.
 
-## Installation
-
-Add the kit and its extra components to your application. The board lives
-in the `isonomic-ui-extra` crate.
-
-Cargo.toml
-
-```toml
-[dependencies]
-isonomic-ui = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-isonomic-ui-extra = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-```
-
-cargo add
-
-```sh
-cargo add isonomic-ui isonomic-ui-extra --git https://github.com/isonomic-org/isonomic-ui-kit
-```
-
 ## Usage
 
 The board draws what you give it and keeps no state of its own. Hold the

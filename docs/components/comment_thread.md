@@ -14,25 +14,6 @@ thread shows a working row.
 
 - A stream of many separate comments: use the comments panel
 
-## Installation
-
-Add both crates to your application. The thread lives in
-`isonomic-ui-extra`, on top of the kit in `isonomic-ui`.
-
-Cargo.toml
-
-```toml
-[dependencies]
-isonomic-ui = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-isonomic-ui-extra = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-```
-
-cargo add
-
-```sh
-cargo add isonomic-ui isonomic-ui-extra --git https://github.com/isonomic-org/isonomic-ui-kit
-```
-
 ## Usage
 
 The thread is an entity that emits `CommentThreadEvent::Reply` for every

@@ -19,24 +19,6 @@ month, per phase and for the whole contract.
 - Prices that change with usage in tiers: the editor bills a fixed unit
   price per item each month
 
-## Installation
-
-The editor lives in the `isonomic-ui-extra` crate, next to the kit.
-
-Cargo.toml
-
-```toml
-[dependencies]
-isonomic-ui = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-isonomic-ui-extra = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-```
-
-cargo add
-
-```sh
-cargo add isonomic-ui isonomic-ui-extra --git https://github.com/isonomic-org/isonomic-ui-kit
-```
-
 ## Usage
 
 The editor is a view. Build the starting phases, create it with `cx.new`,

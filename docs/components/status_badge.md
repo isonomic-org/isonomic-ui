@@ -24,25 +24,6 @@ button for filters and tags.
 - A longer message about what happened: use a notification or an alert
 - A person or an agent: use an avatar
 
-## Installation
-
-The status badge lives in the `isonomic-ui-extra` crate, next to the kit
-itself.
-
-Cargo.toml
-
-```toml
-[dependencies]
-isonomic-ui = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-isonomic-ui-extra = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-```
-
-cargo add
-
-```sh
-cargo add isonomic-ui isonomic-ui-extra --git https://github.com/isonomic-org/isonomic-ui-kit
-```
-
 ## Usage
 
 Map each state of your own to a badge once and reuse it on every row.

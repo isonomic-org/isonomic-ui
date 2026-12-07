@@ -23,24 +23,6 @@ value rows and an optional Open button.
   missed, so keep everything it shows on the page that Open leads to.
 - For commands that apply to the hovered item: a context menu fits better.
 
-## Installation
-
-The card lives in the `isonomic-ui-extra` crate, next to the kit itself.
-
-Cargo.toml
-
-```toml
-[dependencies]
-isonomic-ui = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-isonomic-ui-extra = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-```
-
-cargo add
-
-```sh
-cargo add isonomic-ui isonomic-ui-extra --git https://github.com/isonomic-org/isonomic-ui-kit
-```
-
 ## Usage
 
 Give the trigger an id, the text to show inline, and an `EntityPreview`

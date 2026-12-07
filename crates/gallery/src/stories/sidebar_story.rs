@@ -419,7 +419,7 @@ impl super::Story for SidebarStory {
     }
 
     fn description() -> &'static str {
-        "A composable, themeable and customizable sidebar component."
+        "Navigation down the side of a window, with groups, items and a collapsed form."
     }
 
     fn new_view(window: &mut Window, cx: &mut App) -> Entity<impl Render> {
@@ -643,7 +643,7 @@ impl Render for SidebarStory {
                                 h_flex()
                                     .gap_2()
                                     .child(IconName::CircleUser)
-                                    .when(!icon_collapsed, |this| this.child("Jason Lee")),
+                                    .when(!icon_collapsed, |this| this.child("Aster Vale")),
                             )
                             .when(!icon_collapsed, |this| {
                                 this.child(Icon::new(IconName::ChevronsUpDown).size_4())

@@ -17,24 +17,6 @@ Run edit button that shows the edit running and then applied.
 - One conversation where people answer each other in nested replies:
   the comment thread fits it better
 
-## Installation
-
-The panel lives in the `isonomic-ui-extra` crate, next to the kit.
-
-Cargo.toml
-
-```toml
-[dependencies]
-isonomic-ui = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-isonomic-ui-extra = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-```
-
-cargo add
-
-```sh
-cargo add isonomic-ui isonomic-ui-extra --git https://github.com/isonomic-org/isonomic-ui-kit
-```
-
 ## Usage
 
 The panel is a view. Create it with the person who writes new comments,

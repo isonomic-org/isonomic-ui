@@ -21,24 +21,6 @@ in place or deleted.
 - Touch-first apps where dragging is awkward: the detail panel's status
   choice and the keyboard moves work without it, but a list may fit better
 
-## Installation
-
-The board lives in the `isonomic-ui-extra` crate, next to the kit.
-
-Cargo.toml
-
-```toml
-[dependencies]
-isonomic-ui = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-isonomic-ui-extra = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-```
-
-cargo add
-
-```sh
-cargo add isonomic-ui isonomic-ui-extra --git https://github.com/isonomic-org/isonomic-ui-kit
-```
-
 ## Usage
 
 The board is an entity that keeps the tasks and applies every change

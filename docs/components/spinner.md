@@ -371,24 +371,6 @@ and is announced to screen readers only when you give it a label.
   `ShimmerText`.
 - Work with a known length: show a `Progress` bar instead.
 
-## Installation
-
-Add the kit to your application. `Spinner` lives in the `isonomic-ui`
-crate.
-
-Cargo.toml
-
-```toml
-[dependencies]
-isonomic-ui = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-```
-
-cargo add
-
-```sh
-cargo add isonomic-ui --git https://github.com/isonomic-org/isonomic-ui-kit
-```
-
 ## Usage with your data
 
 Swap the button's icon for the built-in spinner while a request runs, and

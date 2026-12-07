@@ -14,25 +14,6 @@ target's label sits under the far end of the arc. A header holds a title, a
 quieter subtitle and an optional element at its far end, such as a status
 tag.
 
-## Installation
-
-Add the kit and its extra crate. `TickGauge` lives in `isonomic-ui-extra`,
-which builds on `isonomic-ui`.
-
-Cargo.toml
-
-```toml
-[dependencies]
-isonomic-ui = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-isonomic-ui-extra = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-```
-
-cargo add
-
-```sh
-cargo add isonomic-ui isonomic-ui-extra --git https://github.com/isonomic-org/isonomic-ui-kit
-```
-
 ## Usage
 
 Work out the share from your own counts, set a goal, and put a tag in the

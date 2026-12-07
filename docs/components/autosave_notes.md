@@ -20,24 +20,6 @@ many characters are left. Command or Control and S saves at once.
 - A form that is submitted as a whole: use a plain `Textarea` and your own
   submit button
 
-## Installation
-
-The notes field lives in the `isonomic-ui-extra` crate, next to the kit.
-
-Cargo.toml
-
-```toml
-[dependencies]
-isonomic-ui = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-isonomic-ui-extra = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-```
-
-cargo add
-
-```sh
-cargo add isonomic-ui isonomic-ui-extra --git https://github.com/isonomic-org/isonomic-ui-kit
-```
-
 ## Usage
 
 `AutosaveNotes` is a view: create it with `cx.new`, subscribe to its

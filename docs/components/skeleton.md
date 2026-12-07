@@ -364,24 +364,6 @@ shape while it loads.
 - A request that came back with nothing: an empty state that suggests a
   next step beats placeholders that stay forever.
 
-## Installation
-
-Add the kit to your application. `Skeleton` lives in the `isonomic-ui`
-crate.
-
-Cargo.toml
-
-```toml
-[dependencies]
-isonomic-ui = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-```
-
-cargo add
-
-```sh
-cargo add isonomic-ui --git https://github.com/isonomic-org/isonomic-ui-kit
-```
-
 ## Usage with your data
 
 Build the placeholder rows with the same layout as the loaded rows, so the

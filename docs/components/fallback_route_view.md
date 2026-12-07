@@ -19,24 +19,6 @@ it did not. Every state is written out in words, not only coloured.
   by side: use the attempt comparison list.
 - When the whole timeline of one run matters: use the trace timeline.
 
-## Installation
-
-The view lives in the `isonomic-ui-extra` crate, next to the kit itself.
-
-Cargo.toml
-
-```toml
-[dependencies]
-isonomic-ui = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-isonomic-ui-extra = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-```
-
-cargo add
-
-```sh
-cargo add isonomic-ui isonomic-ui-extra --git https://github.com/isonomic-org/isonomic-ui-kit
-```
-
 ## Usage
 
 Create the view with an id and what was asked, then add the targets in the

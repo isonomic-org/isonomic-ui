@@ -29,7 +29,7 @@ use isonomic_ui::component::{
     button::{Button, ButtonVariants as _},
     h_flex,
     input::{Input, InputEvent, InputState},
-    kbd::Kbd,
+    key_hint::KeyHint,
     look,
     popover::{Popover, PopoverState},
     progress::Progress,
@@ -946,7 +946,7 @@ impl Menu {
         let settings: Vec<_> = settings.collect();
 
         let note = lit_row.and_then(|ix| self.models.get(ix)?.note.clone());
-        let hint = |keys: &'static str| Keystroke::parse(keys).ok().map(Kbd::new);
+        let hint = |keys: &'static str| Keystroke::parse(keys).ok().map(KeyHint::new);
 
         v_flex()
             .track_focus(&self.focus)

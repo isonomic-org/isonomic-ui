@@ -21,24 +21,6 @@ show the score, and a screen reader hears it as "3.5 out of 5".
   segmented switcher or the toggle button set.
 - Turning something on or off: use a switch or a checkbox.
 
-## Installation
-
-The rating lives in the `isonomic-ui-extra` crate, next to the kit itself.
-
-Cargo.toml
-
-```toml
-[dependencies]
-isonomic-ui = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-isonomic-ui-extra = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-```
-
-cargo add
-
-```sh
-cargo add isonomic-ui isonomic-ui-extra --git https://github.com/isonomic-org/isonomic-ui-kit
-```
-
 ## Usage
 
 Keep the score in your view and pass it in on each render; `on_change`

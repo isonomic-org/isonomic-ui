@@ -24,25 +24,6 @@ the finish and the chain update with it.
 - How the run went against its plan: use
   [`PlannedVsActualTimeline`](https://github.com/isonomic-org/isonomic-ui-kit/blob/main/crates/extra/src/planned_vs_actual_timeline.rs)
 
-## Installation
-
-Add the kit and its extra components to your application. The timeline
-lives in the `isonomic-ui-extra` crate.
-
-Cargo.toml
-
-```toml
-[dependencies]
-isonomic-ui = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-isonomic-ui-extra = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-```
-
-cargo add
-
-```sh
-cargo add isonomic-ui isonomic-ui-extra --git https://github.com/isonomic-org/isonomic-ui-kit
-```
-
 ## Usage
 
 Pass an id, the lanes from top to bottom and the spans. Each span names its

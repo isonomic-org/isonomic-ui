@@ -12,24 +12,6 @@ the warning color once the stage runs past last run's time. Finished stages
 get a thin outer arc, green when they beat last run and red when they lost
 time. Start, Stop and Reset buttons sit under the table.
 
-## Installation
-
-The stopwatch is in `isonomic-ui-extra`; add it beside the kit.
-
-Cargo.toml
-
-```toml
-[dependencies]
-isonomic-ui = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-isonomic-ui-extra = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-```
-
-cargo add
-
-```sh
-cargo add isonomic-ui isonomic-ui-extra --git https://github.com/isonomic-org/isonomic-ui-kit
-```
-
 ## Usage
 
 Pass the stages in order, each with last run's time and, once finished, its

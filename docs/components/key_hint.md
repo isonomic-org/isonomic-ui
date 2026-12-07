@@ -1,4 +1,4 @@
-# Kbd
+# Key hint
 
 A key cap that shows a keyboard shortcut. It writes the keys the way the
 platform does: symbols run together on a Mac, words joined by plus signs
@@ -8,24 +8,24 @@ on Windows and Linux, and it gives screen readers the keys in words.
 
 ```rust
 use isonomic_ui::Keystroke;
-use isonomic_ui::component::kbd::Kbd;
+use isonomic_ui::component::key_hint::KeyHint;
 ```
 
 ## Usage
 
 ### A keystroke
 
-Parse a keystroke and hand it to `Kbd::new`, or convert it with `into`.
+Parse a keystroke and hand it to `KeyHint::new`, or convert it with `into`.
 
 ```rust
-use isonomic_ui::component::kbd::Kbd;
+use isonomic_ui::component::key_hint::KeyHint;
 use isonomic_ui::*;
 
-fn open_file() -> Kbd {
-    Kbd::new(Keystroke::parse("cmd-o").unwrap())
+fn open_file() -> KeyHint {
+    KeyHint::new(Keystroke::parse("cmd-o").unwrap())
 }
 
-fn close_hint() -> Kbd {
+fn close_hint() -> KeyHint {
     Keystroke::parse("escape").unwrap().into()
 }
 ```
@@ -34,11 +34,11 @@ fn close_hint() -> Kbd {
 
 ```rust
 use isonomic_ui::component::h_flex;
-use isonomic_ui::component::kbd::Kbd;
+use isonomic_ui::component::key_hint::KeyHint;
 use isonomic_ui::*;
 
-fn key(text: &'static str) -> Kbd {
-    Kbd::new(Keystroke::parse(text).unwrap())
+fn key(text: &'static str) -> KeyHint {
+    KeyHint::new(Keystroke::parse(text).unwrap())
 }
 
 fn everyday() -> impl IntoElement {
@@ -58,15 +58,15 @@ Modifiers are always written in the platform's order, whatever order the
 keystroke string uses.
 
 ```rust
-use isonomic_ui::component::kbd::Kbd;
+use isonomic_ui::component::key_hint::KeyHint;
 use isonomic_ui::*;
 
-fn screenshot_area() -> Kbd {
-    Kbd::new(Keystroke::parse("shift-cmd-4").unwrap())
+fn screenshot_area() -> KeyHint {
+    KeyHint::new(Keystroke::parse("shift-cmd-4").unwrap())
 }
 
-fn hard_reload() -> Kbd {
-    Kbd::new(Keystroke::parse("ctrl-shift-alt-r").unwrap())
+fn hard_reload() -> KeyHint {
+    KeyHint::new(Keystroke::parse("ctrl-shift-alt-r").unwrap())
 }
 ```
 
@@ -74,13 +74,13 @@ fn hard_reload() -> Kbd {
 
 ```rust
 use isonomic_ui::component::h_flex;
-use isonomic_ui::component::kbd::Kbd;
+use isonomic_ui::component::key_hint::KeyHint;
 use isonomic_ui::*;
 
 fn navigation() -> impl IntoElement {
     h_flex().gap_1().children(
         ["up", "down", "f5", "shift-f5", "pageup", "home"]
-            .map(|text| Kbd::new(Keystroke::parse(text).unwrap())),
+            .map(|text| KeyHint::new(Keystroke::parse(text).unwrap())),
     )
 }
 ```
@@ -90,29 +90,29 @@ fn navigation() -> impl IntoElement {
 `appearance(false)` leaves only the text, with no chip around it.
 
 ```rust
-use isonomic_ui::component::kbd::Kbd;
+use isonomic_ui::component::key_hint::KeyHint;
 use isonomic_ui::*;
 
-fn plain() -> Kbd {
-    Kbd::new(Keystroke::parse("cmd-p").unwrap()).appearance(false)
+fn plain() -> KeyHint {
+    KeyHint::new(Keystroke::parse("cmd-p").unwrap()).appearance(false)
 }
 ```
 
 ### Text on a key cap
 
 For a hint that is not a single keystroke, such as a range of keys or a
-key named in words, `Kbd::text` shows the text as given. The second
+key named in words, `KeyHint::text` shows the text as given. The second
 argument is what a screen reader says.
 
 ```rust
-use isonomic_ui::component::kbd::Kbd;
+use isonomic_ui::component::key_hint::KeyHint;
 
-fn tab_range() -> Kbd {
-    Kbd::text("⌘1–8", "Command 1 to 8")
+fn tab_range() -> KeyHint {
+    KeyHint::text("⌘1–8", "Command 1 to 8")
 }
 
-fn either_key() -> Kbd {
-    Kbd::text("Tab / Enter", "Tab or Enter")
+fn either_key() -> KeyHint {
+    KeyHint::text("Tab / Enter", "Tab or Enter")
 }
 ```
 
@@ -125,17 +125,17 @@ in a key context; `binding_for_action_in` uses a focus handle, and
 `global_binding_for_action` only bindings without a context.
 
 ```rust
-use isonomic_ui::component::kbd::Kbd;
+use isonomic_ui::component::key_hint::KeyHint;
 use isonomic_ui::*;
 
 actions!(notes, [Archive]);
 
-fn archive_hint(window: &Window) -> Option<Kbd> {
-    Kbd::binding_for_action(&Archive, Some("NoteList"), window)
+fn archive_hint(window: &Window) -> Option<KeyHint> {
+    KeyHint::binding_for_action(&Archive, Some("NoteList"), window)
 }
 
-fn archive_hint_here(focus: &FocusHandle, window: &Window) -> Option<Kbd> {
-    Kbd::binding_for_action_in(&Archive, focus, window)
+fn archive_hint_here(focus: &FocusHandle, window: &Window) -> Option<KeyHint> {
+    KeyHint::binding_for_action_in(&Archive, focus, window)
 }
 ```
 
@@ -169,7 +169,7 @@ fn archive_hint_here(focus: &FocusHandle, window: &Window) -> Option<Kbd> {
 ### A shortcut sheet
 
 ```rust
-use isonomic_ui::component::kbd::Kbd;
+use isonomic_ui::component::key_hint::KeyHint;
 use isonomic_ui::component::{h_flex, v_flex};
 use isonomic_ui::*;
 
@@ -177,7 +177,7 @@ fn row(action: &'static str, keys: &'static str) -> impl IntoElement {
     h_flex()
         .justify_between()
         .child(action)
-        .child(Kbd::new(Keystroke::parse(keys).unwrap()))
+        .child(KeyHint::new(Keystroke::parse(keys).unwrap()))
 }
 
 fn sheet() -> impl IntoElement {
@@ -194,7 +194,7 @@ fn sheet() -> impl IntoElement {
 
 ```rust
 use isonomic_ui::component::h_flex;
-use isonomic_ui::component::kbd::Kbd;
+use isonomic_ui::component::key_hint::KeyHint;
 use isonomic_ui::*;
 
 fn duplicate_entry() -> impl IntoElement {
@@ -202,7 +202,7 @@ fn duplicate_entry() -> impl IntoElement {
         .justify_between()
         .gap_4()
         .child("Duplicate")
-        .child(Kbd::new(Keystroke::parse("cmd-d").unwrap()))
+        .child(KeyHint::new(Keystroke::parse("cmd-d").unwrap()))
 }
 ```
 
@@ -210,14 +210,14 @@ fn duplicate_entry() -> impl IntoElement {
 
 ```rust
 use isonomic_ui::component::h_flex;
-use isonomic_ui::component::kbd::Kbd;
+use isonomic_ui::component::key_hint::KeyHint;
 use isonomic_ui::*;
 
 fn instructions() -> impl IntoElement {
     h_flex()
         .gap_1()
         .child("Hold")
-        .child(Kbd::new(Keystroke::parse("shift").unwrap()))
+        .child(KeyHint::new(Keystroke::parse("shift").unwrap()))
         .child("while dragging to keep the proportions.")
 }
 ```
@@ -228,11 +228,11 @@ The cap takes `Styled` methods; take the colours from the theme.
 
 ```rust
 use isonomic_ui::component::ActiveTheme as _;
-use isonomic_ui::component::kbd::Kbd;
+use isonomic_ui::component::key_hint::KeyHint;
 use isonomic_ui::*;
 
-fn highlighted(cx: &App) -> Kbd {
-    Kbd::new(Keystroke::parse("cmd-j").unwrap())
+fn highlighted(cx: &App) -> KeyHint {
+    KeyHint::new(Keystroke::parse("cmd-j").unwrap())
         .text_color(cx.theme().primary)
         .bg(cx.theme().primary.opacity(0.12))
 }
@@ -240,20 +240,20 @@ fn highlighted(cx: &App) -> Kbd {
 
 ### Only the text
 
-`Kbd::format` returns the string for this platform; `Kbd::format_for`
+`KeyHint::format` returns the string for this platform; `KeyHint::format_for`
 writes it for a platform you name.
 
 ```rust
-use isonomic_ui::component::kbd::{Kbd, KeyPlatform};
+use isonomic_ui::component::key_hint::{KeyHint, KeyPlatform};
 use isonomic_ui::*;
 
 fn tooltip_text() -> String {
     let stroke = Keystroke::parse("cmd-shift-l").unwrap();
-    format!("Lock the screen ({})", Kbd::format(&stroke))
+    format!("Lock the screen ({})", KeyHint::format(&stroke))
 }
 
 fn mac_text() -> String {
-    Kbd::format_for(&Keystroke::parse("alt-left").unwrap(), KeyPlatform::Mac)
+    KeyHint::format_for(&Keystroke::parse("alt-left").unwrap(), KeyPlatform::Mac)
 }
 ```
 
@@ -291,24 +291,6 @@ readers.
 - Screens used only by touch, where nobody has a keyboard: leave the hint
   out.
 
-## Installation
-
-Add the kit to your application. Everything on this page lives in the
-`isonomic-ui` crate.
-
-Cargo.toml
-
-```toml
-[dependencies]
-isonomic-ui = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-```
-
-cargo add
-
-```sh
-cargo add isonomic-ui --git https://github.com/isonomic-org/isonomic-ui-kit
-```
-
 ## Usage with your data
 
 Show the key that is really bound, and fall back to nothing when the
@@ -316,7 +298,7 @@ person has removed the binding.
 
 ```rust
 use isonomic_ui::component::h_flex;
-use isonomic_ui::component::kbd::Kbd;
+use isonomic_ui::component::key_hint::KeyHint;
 use isonomic_ui::*;
 
 actions!(player, [TogglePlay]);
@@ -325,7 +307,7 @@ fn play_label(window: &Window) -> impl IntoElement {
     h_flex()
         .gap_2()
         .child("Play or pause")
-        .children(Kbd::binding_for_action(&TogglePlay, None, window))
+        .children(KeyHint::binding_for_action(&TogglePlay, None, window))
 }
 ```
 
@@ -334,11 +316,11 @@ fn play_label(window: &Window) -> impl IntoElement {
 ### A single key
 
 ```rust
-use isonomic_ui::component::kbd::Kbd;
+use isonomic_ui::component::key_hint::KeyHint;
 use isonomic_ui::*;
 
-fn space_key() -> Kbd {
-    Kbd::new(Keystroke::parse("space").unwrap())
+fn space_key() -> KeyHint {
+    KeyHint::new(Keystroke::parse("space").unwrap())
 }
 ```
 
@@ -348,25 +330,25 @@ fn space_key() -> Kbd {
 for example to show each platform's shortcut on a settings page.
 
 ```rust
-use isonomic_ui::component::kbd::{Kbd, KeyPlatform};
+use isonomic_ui::component::key_hint::{KeyHint, KeyPlatform};
 use isonomic_ui::*;
 
-fn on_mac() -> Kbd {
-    Kbd::new(Keystroke::parse("cmd-shift-s").unwrap()).platform(KeyPlatform::Mac)
+fn on_mac() -> KeyHint {
+    KeyHint::new(Keystroke::parse("cmd-shift-s").unwrap()).platform(KeyPlatform::Mac)
 }
 
-fn on_linux() -> Kbd {
-    Kbd::new(Keystroke::parse("cmd-shift-s").unwrap()).platform(KeyPlatform::Linux)
+fn on_linux() -> KeyHint {
+    KeyHint::new(Keystroke::parse("cmd-shift-s").unwrap()).platform(KeyPlatform::Linux)
 }
 ```
 
 ### Free text
 
 ```rust
-use isonomic_ui::component::kbd::Kbd;
+use isonomic_ui::component::key_hint::KeyHint;
 
-fn function_key() -> Kbd {
-    Kbd::text("Fn", "Function")
+fn function_key() -> KeyHint {
+    KeyHint::text("Fn", "Function")
 }
 ```
 
@@ -374,14 +356,14 @@ fn function_key() -> Kbd {
 
 | Method | Type | Default | Description |
 | --- | --- | --- | --- |
-| `Kbd::new` | `Keystroke` | required | A cap for one keystroke. `From<Keystroke>` does the same. |
-| `Kbd::text` | `(impl Into<SharedString>, impl Into<SharedString>)` | | A cap with text as given, and what a screen reader says for it. |
+| `KeyHint::new` | `Keystroke` | required | A cap for one keystroke. `From<Keystroke>` does the same. |
+| `KeyHint::text` | `(impl Into<SharedString>, impl Into<SharedString>)` | | A cap with text as given, and what a screen reader says for it. |
 | `platform` | `KeyPlatform` | this build's | `Mac`, `Windows` or `Linux`: whose way of writing keys to follow. |
 | `appearance` | `bool` | `true` | `false` leaves only the text. |
 | `outline` | none | off | A background-coloured cap with a firmer edge. |
-| `binding_for_action` | `(&dyn Action, Option<&str>, &Window) -> Option<Kbd>` | | The first key bound to an action, in an optional key context. |
-| `binding_for_action_in` | `(&dyn Action, &FocusHandle, &Window) -> Option<Kbd>` | | The first key bound to an action where a focus handle sits. |
-| `Kbd::format` / `format_for` | `&Keystroke` / `(&Keystroke, KeyPlatform)` | | The keystroke as a string. |
+| `binding_for_action` | `(&dyn Action, Option<&str>, &Window) -> Option<KeyHint>` | | The first key bound to an action, in an optional key context. |
+| `binding_for_action_in` | `(&dyn Action, &FocusHandle, &Window) -> Option<KeyHint>` | | The first key bound to an action where a focus handle sits. |
+| `KeyHint::format` / `format_for` | `&Keystroke` / `(&Keystroke, KeyPlatform)` | | The keystroke as a string. |
 | `spoken_keystroke_for` | `(&Keystroke, KeyPlatform) -> String` | | The keystroke in words, such as "Command Shift P". |
 
 ## Accessibility
@@ -422,4 +404,4 @@ fn function_key() -> Kbd {
   search and run anything from one field.
 - [Badge](https://github.com/isonomic-org/isonomic-ui-kit/blob/main/crates/component/src/badge.rs):
   a small count or dot on another element.
-- [Source of the key cap](https://github.com/isonomic-org/isonomic-ui-kit/blob/main/crates/component/src/kbd.rs).
+- [Source of the key cap](https://github.com/isonomic-org/isonomic-ui-kit/blob/main/crates/component/src/key_hint.rs).

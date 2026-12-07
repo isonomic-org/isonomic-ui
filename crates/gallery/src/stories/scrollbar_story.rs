@@ -79,7 +79,7 @@ impl super::Story for ScrollbarStory {
     }
 
     fn description() -> &'static str {
-        "Add scrollbar to a scrollable element."
+        "Scrollbars for any area that scrolls, in either direction."
     }
 
     fn new_view(window: &mut Window, cx: &mut App) -> Entity<impl Render> {

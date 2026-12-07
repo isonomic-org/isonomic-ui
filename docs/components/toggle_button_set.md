@@ -28,25 +28,6 @@ tooltip.
 - Choices that are only saved when a form is sent: use
   [checkboxes](https://github.com/isonomic-org/isonomic-ui-kit/blob/main/crates/component/src/checkbox.rs).
 
-## Installation
-
-The toggle button set is in the `isonomic-ui-extra` crate, which builds on
-`isonomic-ui`. Add both.
-
-Cargo.toml
-
-```toml
-[dependencies]
-isonomic-ui = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-isonomic-ui-extra = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-```
-
-cargo add
-
-```sh
-cargo add isonomic-ui isonomic-ui-extra --git https://github.com/isonomic-org/isonomic-ui-kit
-```
-
 ## Usage
 
 The set does not hold its own state. Keep one `bool` per button on your

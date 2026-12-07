@@ -7,25 +7,6 @@ glance. The infield names the leader, or the run you picked, and a
 standings table beside the track lists every run with its lap, its score
 and its gap to the leader.
 
-## Installation
-
-Add both crates to your application. The track lives in
-`isonomic-ui-extra`, on top of the kit in `isonomic-ui`.
-
-Cargo.toml
-
-```toml
-[dependencies]
-isonomic-ui = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-isonomic-ui-extra = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-```
-
-cargo add
-
-```sh
-cargo add isonomic-ui isonomic-ui-extra --git https://github.com/isonomic-org/isonomic-ui-kit
-```
-
 ## Usage
 
 Build the track on every render from the progress your evaluation harness

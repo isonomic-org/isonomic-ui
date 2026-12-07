@@ -514,24 +514,6 @@ fn highlighted(cx: &App) -> impl IntoElement {
   `spoken_label`: the file glyph, detail line and spoken name helpers.
 - [Attachment source](https://github.com/isonomic-org/isonomic-ui-kit/blob/main/crates/component/src/attachment.rs)
 
-## Installation
-
-Add the kit to your application. `Attachment` lives in the `isonomic-ui`
-crate.
-
-Cargo.toml
-
-```toml
-[dependencies]
-isonomic-ui = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
-```
-
-cargo add
-
-```sh
-cargo add isonomic-ui --git https://github.com/isonomic-org/isonomic-ui-kit
-```
-
 ## Usage with your data
 
 Map each of your file records to a card in a group.
