@@ -40,7 +40,7 @@ impl super::Story for StatusBarStory {
     }
 
     fn description() -> &'static str {
-        "A horizontal bar with left/center/right regions, usually placed at the bottom."
+        "The strip along the bottom of a window, with items at the start, middle and end."
     }
 
     fn new_view(window: &mut Window, cx: &mut App) -> Entity<impl Render> {

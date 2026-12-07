@@ -45,7 +45,7 @@ impl Story for MessageStory {
     }
 
     fn description() -> &'static str {
-        "Compose sender identity, metadata, rich content, and message actions."
+        "One message in a conversation: who sent it, when, what it says and what can be done with it."
     }
 
     fn new_view(window: &mut Window, cx: &mut App) -> Entity<impl Render> {
@@ -108,7 +108,7 @@ impl Render for MessageStory {
                             .avatar(
                                 Avatar::new()
                                     .name("Alice Chen")
-                                    .src("https://avatars.githubusercontent.com/u/5518?s=64")
+                                    .src("https://github.com/identicons/aster.png")
                                     .size_8(),
                             )
                             .header(MessageHeader::new().child("Alice Chen"))
@@ -268,7 +268,7 @@ impl Render for MessageStory {
                                             .axis(Axis::Vertical)
                                             .media(
                                                 AttachmentMedia::new().src(
-                                                    "https://pub.lbkrs.com/files/202503/vEnnmgUM6bo362ya/sdk.svg",
+                                                    "https://raw.githubusercontent.com/isonomic-org/isonomic-ui/main/crates/assets/assets/icons/data-vis-1.svg",
                                                 ),
                                             ),
                                     )

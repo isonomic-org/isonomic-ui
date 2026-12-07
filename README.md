@@ -32,14 +32,27 @@ Render every story to `crates/gallery/target/screenshots/` in light and dark:
 cargo test -p isonomic-ui-gallery --features test-support --test screenshots
 ```
 
-Show documentation under each story's demo by naming a directory of Markdown
-files, one `<panel>.md` per panel (`otp_input.md` for the OTP input story):
+The gallery shows documentation under a story's demo when `docs/components/`
+holds a Markdown file for its panel: `<panel>.md`, with dashes or underscores
+(`otp-input.md` or `otp_input.md` for the OTP input story). The files are
+built into the gallery. Each document opens with the lines that add the
+library to an app. A panel without a file shows its demo alone.
 
-```sh
-ISONOMIC_COMPONENT_DOCS_DIR=path/to/docs cargo run
+## Use it in an app
+
+```toml
+[dependencies]
+isonomic-ui = { git = "https://github.com/isonomic-org/isonomic-ui" }
+# The components for agent and assistant apps, when the app uses them.
+isonomic-ui-extra = { git = "https://github.com/isonomic-org/isonomic-ui" }
+
+# GPUI's macros look for the `isonomic-ui` crate through this copy of them.
+[patch.crates-io]
+gpui-pre-macros = { git = "https://github.com/isonomic-org/isonomic-ui" }
 ```
 
-A panel without a file shows its demo alone.
+Or `cargo add isonomic-ui --git https://github.com/isonomic-org/isonomic-ui`,
+then add the patch by hand.
 
 ## Design
 

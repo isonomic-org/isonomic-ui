@@ -48,7 +48,7 @@ impl super::Story for FormStory {
     }
 
     fn description() -> &'static str {
-        "Form to collect multiple inputs."
+        "Fields laid out with their labels, hints and errors."
     }
 
     fn closable() -> bool {
@@ -80,7 +80,7 @@ impl FormStory {
             )
         });
 
-        let name_input = cx.new(|cx| InputState::new(window, cx).default_value("Jason Lee"));
+        let name_input = cx.new(|cx| InputState::new(window, cx).default_value("Aster Vale"));
         let color_state =
             cx.new(|cx| ColorPickerState::new(window, cx).default_value(indigo_500()));
 

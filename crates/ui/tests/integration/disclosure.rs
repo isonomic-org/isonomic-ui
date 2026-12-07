@@ -297,7 +297,7 @@ fn slider_touch_drag_moves_the_actual_thumb(cx: &mut TestAppContext) {
     .unwrap();
 }
 
-/// A slider under a layer that covers it, as a dialog or sheet would.
+/// A slider under a layer that covers it, as a dialog or drawer would.
 struct CoveredSlider {
     slider: Entity<SliderState>,
 }

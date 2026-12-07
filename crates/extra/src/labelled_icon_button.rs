@@ -12,7 +12,7 @@ use std::rc::Rc;
 
 use isonomic_ui::component::TextRole as _;
 use isonomic_ui::component::{
-    ActiveTheme as _, Icon, IconName, StyledExt as _, kbd::Kbd, tooltip::Tooltip,
+    ActiveTheme as _, Icon, IconName, StyledExt as _, key_hint::KeyHint, tooltip::Tooltip,
 };
 use isonomic_ui::{
     App, ElementId, InteractiveElement as _, IntoElement, Keystroke, ParentElement as _,
@@ -161,7 +161,7 @@ impl RenderOnce for LabelledIconButton {
             })
             .tooltip(move |window, cx| {
                 Tooltip::new(name.clone())
-                    .key_binding(shortcut.clone().map(Kbd::new))
+                    .key_binding(shortcut.clone().map(KeyHint::new))
                     .build(window, cx)
             })
             .on_click(move |_, window, cx| {

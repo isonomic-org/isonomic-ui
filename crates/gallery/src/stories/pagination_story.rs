@@ -23,7 +23,7 @@ impl super::Story for PaginationStory {
     }
 
     fn description() -> &'static str {
-        "Pagination with page navigation, next and previous links."
+        "Moves through results a page at a time."
     }
 
     fn new_view(window: &mut Window, cx: &mut App) -> Entity<impl Render> {

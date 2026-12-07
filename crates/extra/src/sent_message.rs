@@ -21,7 +21,7 @@ use isonomic_ui::component::{
     },
     bubble::{Bubble, BubbleContent, BubbleVariant},
     button::{Button, ButtonVariants as _},
-    clipboard::Clipboard,
+    copy_button::CopyButton,
     h_flex,
     input::{InputEvent, Position, Textarea, TextareaState},
     look,
@@ -563,7 +563,7 @@ impl Render for SentMessage {
                             )
                         })
                         .child(
-                            Clipboard::new(self.part("copy"))
+                            CopyButton::new(self.part("copy"))
                                 .value(self.data.content.clone())
                                 .tooltip("Copy message")
                                 .accessibility_label("Copy message")

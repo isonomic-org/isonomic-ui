@@ -131,7 +131,7 @@ impl super::Story for CollapsibleStory {
     }
 
     fn description() -> &'static str {
-        "An interactive element that expands/collapses."
+        "Content that a header shows and hides."
     }
 
     fn new_view(window: &mut Window, cx: &mut App) -> Entity<impl Render> {
@@ -618,8 +618,8 @@ impl CollapsibleStory {
                                     h_flex()
                                         .gap_2()
                                         .items_center()
-                                        .child(Avatar::new().name("Jason Lee").xsmall())
-                                        .child(div().text_sm().font_medium().child("@huacnlee")),
+                                        .child(Avatar::new().name("Aster Vale").xsmall())
+                                        .child(div().text_sm().font_medium().child("@astervale")),
                                 )
                                 .child(chevron(self.is_open(PROFILE), cx)),
                         )

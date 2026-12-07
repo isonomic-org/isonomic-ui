@@ -428,7 +428,7 @@ mod interaction_tests {
         );
     }
 
-    /// The frame does not track the editor's focus handle (#3873: two painted
+    /// The frame does not track the editor's focus handle (two painted
     /// elements tracking one focused handle both claim accessibility focus
     /// and abort debug builds), so a step button press must still leave the
     /// editor focused, step once, and keep arrow keys stepping.

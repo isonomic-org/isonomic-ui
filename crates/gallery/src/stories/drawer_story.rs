@@ -22,14 +22,14 @@ use crate::TestAction;
 use crate::{Story, section, story_toolbar_group};
 
 #[derive(Action, Clone, PartialEq, Eq, Deserialize)]
-#[action(namespace = sheet_story, no_json)]
-enum ToggleSheetOption {
+#[action(namespace = drawer_story, no_json)]
+enum ToggleDrawerOption {
     Overlay,
     OverlayClosable,
 }
 
 pub struct ListItemDeletegate {
-    story: WeakEntity<SheetStory>,
+    story: WeakEntity<DrawerStory>,
     confirmed_index: Option<usize>,
     selected_index: Option<usize>,
     items: Vec<Arc<String>>,
@@ -130,7 +130,7 @@ impl ListDelegate for ListItemDeletegate {
 
     fn cancel(&mut self, window: &mut Window, cx: &mut Context<ListState<Self>>) {
         _ = self.story.update(cx, |this, cx| {
-            this.close_sheet(window, cx);
+            this.close_drawer(window, cx);
         });
     }
 
@@ -159,7 +159,7 @@ impl ListDelegate for ListItemDeletegate {
     }
 }
 
-pub struct SheetStory {
+pub struct DrawerStory {
     focus_handle: FocusHandle,
     placement: Option<Placement>,
     selected_value: Option<SharedString>,
@@ -171,13 +171,13 @@ pub struct SheetStory {
     overlay_closable: bool,
 }
 
-impl Story for SheetStory {
+impl Story for DrawerStory {
     fn title() -> &'static str {
-        "Sheet"
+        "Drawer"
     }
 
     fn description() -> &'static str {
-        "Sheet for open a popup in the edge of the window"
+        "A panel that slides in from an edge of the window."
     }
 
     fn new_view(window: &mut Window, cx: &mut App) -> Entity<impl Render> {
@@ -185,7 +185,7 @@ impl Story for SheetStory {
     }
 }
 
-impl SheetStory {
+impl DrawerStory {
     pub fn view(window: &mut Window, cx: &mut App) -> Entity<Self> {
         cx.new(|cx| Self::new(window, cx))
     }
@@ -274,7 +274,12 @@ impl SheetStory {
         }
     }
 
-    fn open_sheet_at(&mut self, placement: Placement, window: &mut Window, cx: &mut Context<Self>) {
+    fn open_drawer_at(
+        &mut self,
+        placement: Placement,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
         let list = self.list.clone();
 
         let drawer_h = match placement {
@@ -286,11 +291,11 @@ impl SheetStory {
         let overlay_closable = self.overlay_closable;
         let input1 = self.input1.clone();
         let date = self.date.clone();
-        window.open_sheet_at(placement, cx, move |this, _, cx| {
+        window.open_drawer_at(placement, cx, move |this, _, cx| {
             this.overlay(overlay)
                 .overlay_closable(overlay_closable)
                 .size(drawer_h)
-                .title("Sheet Title")
+                .title("Drawer Title")
                 .child(
                     v_flex()
                         .size_full()
@@ -302,16 +307,16 @@ impl SheetStory {
                                 .child("Test Notification")
                                 .on_click(|_, window, cx| {
                                     window
-                                        .push_notification("Hello this is message from Sheet.", cx)
+                                        .push_notification("Hello this is message from Drawer.", cx)
                                 }),
                         )
                         .child(
-                            Button::new("confirm-dialog-from-sheet")
+                            Button::new("confirm-dialog-from-drawer")
                                 .child("Open Confirm Dialog")
                                 .on_click(|_, window, cx| {
                                     window.open_alert_dialog(cx, move |dialog, _, _| {
                                         dialog
-                                            .child("Confirm dialog opened from sheet.")
+                                            .child("Confirm dialog opened from drawer.")
                                             .on_ok(|_, window, cx| {
                                                 window
                                                     .push_notification("You have pressed ok.", cx);
@@ -340,21 +345,21 @@ impl SheetStory {
                         .items_center()
                         .child(Button::new("confirm").primary().label("Confirm").on_click(
                             |_, window, cx| {
-                                window.close_sheet(cx);
+                                window.close_drawer(cx);
                             },
                         ))
                         .child(
                             Button::new("cancel")
                                 .label("Cancel")
                                 .on_click(|_, window, cx| {
-                                    window.close_sheet(cx);
+                                    window.close_drawer(cx);
                                 }),
                         ),
                 )
         });
     }
 
-    fn close_sheet(&mut self, _: &mut Window, cx: &mut Context<Self>) {
+    fn close_drawer(&mut self, _: &mut Window, cx: &mut Context<Self>) {
         self.placement = None;
         cx.notify();
     }
@@ -369,22 +374,22 @@ impl SheetStory {
     }
 }
 
-impl Focusable for SheetStory {
+impl Focusable for DrawerStory {
     fn focus_handle(&self, _cx: &isonomic_ui::App) -> FocusHandle {
         self.focus_handle.clone()
     }
 }
 
-impl Render for SheetStory {
+impl Render for DrawerStory {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         div()
-            .id("sheet-story")
+            .id("drawer-story")
             .track_focus(&self.focus_handle)
             .on_action(cx.listener(Self::on_action_test_action))
-            .on_action(cx.listener(|this, action: &ToggleSheetOption, _, cx| {
+            .on_action(cx.listener(|this, action: &ToggleDrawerOption, _, cx| {
                 match action {
-                    ToggleSheetOption::Overlay => this.overlay = !this.overlay,
-                    ToggleSheetOption::OverlayClosable => {
+                    ToggleDrawerOption::Overlay => this.overlay = !this.overlay,
+                    ToggleDrawerOption::OverlayClosable => {
                         this.overlay_closable = !this.overlay_closable
                     }
                 }
@@ -395,7 +400,7 @@ impl Render for SheetStory {
                 v_flex()
                     .gap_6()
                     .child(story_toolbar_group().dropdown_child(
-                        Button::new("sheet-options").label("Options"),
+                        Button::new("drawer-options").label("Options"),
                         {
                             let overlay = self.overlay;
                             let overlay_closable = self.overlay_closable;
@@ -403,64 +408,64 @@ impl Render for SheetStory {
                                 menu.menu_with_check(
                                     "Overlay",
                                     overlay,
-                                    Box::new(ToggleSheetOption::Overlay),
+                                    Box::new(ToggleDrawerOption::Overlay),
                                 )
                                 .menu_with_check(
                                     "Close on overlay click",
                                     overlay_closable,
-                                    Box::new(ToggleSheetOption::OverlayClosable),
+                                    Box::new(ToggleDrawerOption::OverlayClosable),
                                 )
                             }
                         },
                     ))
                     .child(
                         section("Placement")
-                            .description("Open a sheet from any edge of the window.")
+                            .description("Open a drawer from any edge of the window.")
                             .child(
-                                Button::new("show-sheet-left")
+                                Button::new("show-drawer-left")
                                     .outline()
-                                    .label("Left Sheet...")
+                                    .label("Left Drawer...")
                                     .on_click(cx.listener(|this, _, window, cx| {
-                                        this.open_sheet_at(Placement::Left, window, cx)
+                                        this.open_drawer_at(Placement::Left, window, cx)
                                     })),
                             )
                             .child(
-                                Button::new("show-sheet-top")
+                                Button::new("show-drawer-top")
                                     .outline()
-                                    .label("Top Sheet...")
+                                    .label("Top Drawer...")
                                     .on_click(cx.listener(|this, _, window, cx| {
-                                        this.open_sheet_at(Placement::Top, window, cx)
+                                        this.open_drawer_at(Placement::Top, window, cx)
                                     })),
                             )
                             .child(
-                                Button::new("show-sheet-right")
+                                Button::new("show-drawer-right")
                                     .outline()
-                                    .label("Right Sheet...")
+                                    .label("Right Drawer...")
                                     .on_click(cx.listener(|this, _, window, cx| {
-                                        this.open_sheet_at(Placement::Right, window, cx)
+                                        this.open_drawer_at(Placement::Right, window, cx)
                                     })),
                             )
                             .child(
-                                Button::new("show-sheet-bottom")
+                                Button::new("show-drawer-bottom")
                                     .outline()
-                                    .label("Bottom Sheet...")
+                                    .label("Bottom Drawer...")
                                     .on_click(cx.listener(|this, _, window, cx| {
-                                        this.open_sheet_at(Placement::Bottom, window, cx)
+                                        this.open_drawer_at(Placement::Bottom, window, cx)
                                     })),
                             ),
                     )
                     .child(
-                        section("Scrollable Sheet").w(px(480.)).child(
-                            Button::new("show-scrollable-sheet")
+                        section("Scrollable Drawer").w(px(480.)).child(
+                            Button::new("show-scrollable-drawer")
                                 .outline()
-                                .label("Scrollable Sheet...")
+                                .label("Scrollable Drawer...")
                                 .on_click(cx.listener(|_, _, window, cx| {
-                                    window.open_sheet_at(
+                                    window.open_drawer_at(
                                         Placement::Right,
                                         cx,
                                         move |this, _, _| {
-                                            this.title("Scrollable Sheet")
-                                                .child("This is a scrollable sheet.\n".repeat(150))
+                                            this.title("Scrollable Drawer")
+                                                .child("This is a scrollable drawer.\n".repeat(150))
                                         },
                                     );
                                 })),

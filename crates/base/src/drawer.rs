@@ -12,7 +12,7 @@ use gpui::{
 
 use crate::{FocusTrapElement as _, StyledExt as _, actions::Cancel};
 
-const CONTEXT: &str = "Sheet";
+const CONTEXT: &str = "Drawer";
 
 type CloseHandler = Rc<dyn Fn(&ClickEvent, &mut Window, &mut App)>;
 type CloseRequest = Rc<dyn Fn(&mut Window, &mut App)>;
@@ -27,12 +27,12 @@ pub fn init(cx: &mut App) {
     cx.bind_keys([KeyBinding::new("escape", Cancel, Some(CONTEXT))]);
 }
 
-/// An unstyled modal sheet host.
+/// An unstyled modal drawer host.
 ///
 /// Applications provide the overlay and surface. The host owns focus trapping,
 /// Escape handling, overlay dismissal, and close callback ordering.
 #[derive(IntoElement)]
-pub struct Sheet {
+pub struct Drawer {
     base: gpui::Div,
     style: StyleRefinement,
     focus: FocusHandle,
@@ -45,7 +45,7 @@ pub struct Sheet {
     on_close: CloseHandler,
 }
 
-impl Sheet {
+impl Drawer {
     pub fn new(cx: &mut App) -> Self {
         Self {
             base: div(),
@@ -109,13 +109,13 @@ impl Sheet {
     }
 }
 
-impl Styled for Sheet {
+impl Styled for Drawer {
     fn style(&mut self) -> &mut StyleRefinement {
         &mut self.style
     }
 }
 
-impl RenderOnce for Sheet {
+impl RenderOnce for Drawer {
     fn render(self, window: &mut Window, _: &mut App) -> impl IntoElement {
         let viewport = window.viewport_size();
         let request_close = self.request_close;
@@ -125,7 +125,7 @@ impl RenderOnce for Sheet {
 
         anchored().position(point(px(0.), px(0.))).child(
             self.base
-                .id("sheet-host")
+                .id("drawer-host")
                 .test_support()
                 .absolute()
                 .top_0()
@@ -134,7 +134,7 @@ impl RenderOnce for Sheet {
                 .h(viewport.height)
                 .key_context(CONTEXT)
                 .track_focus(&self.focus)
-                .focus_trap("sheet", &self.focus)
+                .focus_trap("drawer", &self.focus)
                 .on_action(move |_: &Cancel, window, cx| {
                     cx.propagate();
                     close(&escape_request, &escape_notify, window, cx);
@@ -186,7 +186,7 @@ mod tests {
         fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
             let requested = self.events.clone();
             let closed = self.events.clone();
-            Sheet::new(cx)
+            Drawer::new(cx)
                 .focus_handle(self.focus.clone())
                 .overlay_closable(self.closable)
                 .request_close(move |_, _| requested.borrow_mut().push("request"))

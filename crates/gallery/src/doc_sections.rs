@@ -3,28 +3,25 @@
 
 //! The documentation under a panel's demo.
 //!
-//! A panel has documentation when the directory named by
-//! [`DOCS_DIR_VAR`] holds `<panel>.md`, `<panel>` being the panel's key
-//! (`OtpInputStory` is the panel `otp_input`). Without the variable or the
-//! file the area draws nothing.
+//! The gallery carries its documents: `docs/components/<panel>.md` at the
+//! root of the repository documents the panel `<panel>`, the panel's key
+//! (`OtpInputStory` is the panel `otp_input`; `otp-input.md` names it too).
+//! The build puts every file there into the gallery, so nothing is read from
+//! disk at run time. A panel without a file draws nothing here.
 //!
 //! The file is Markdown. Its sections are cut at its headings: each becomes
 //! a part that opens and closes, and a row above them lists the parts and
 //! jumps to the one pressed. What comes before the first section is drawn
-//! above the row as it is.
+//! above the row as it is. An "Install" part comes first, with the lines
+//! that add this library to an app and a link to the demo's code.
 
-use std::{
-    cell::Cell,
-    ffi::OsString,
-    path::{Path, PathBuf},
-    rc::Rc,
-};
+use std::{cell::Cell, rc::Rc};
 
 use isonomic_ui::component::{
     ActiveTheme as _, Icon, IconName, Sizable as _, StyledExt as _,
     button::{Button, ButtonVariants as _},
-    clipboard::Clipboard,
     collapsible::Collapsible,
+    copy_button::CopyButton,
     h_flex,
     text::TextView,
     v_flex,
@@ -32,8 +29,10 @@ use isonomic_ui::component::{
 use isonomic_ui::prelude::FluentBuilder as _;
 use isonomic_ui::*;
 
-/// The environment variable that names the directory of the Markdown files.
-pub(crate) const DOCS_DIR_VAR: &str = "ISONOMIC_COMPONENT_DOCS_DIR";
+include!(concat!(env!("OUT_DIR"), "/component_docs.rs"));
+
+/// Where this library's code is published.
+pub(crate) const REPOSITORY: &str = "https://github.com/isonomic-org/isonomic-ui";
 
 /// The room left above a part the page has jumped to.
 const JUMP_MARGIN: f32 = 8.;
@@ -186,18 +185,51 @@ fn parse(source: &str) -> Document {
     }
 }
 
-/// The document of `panel` in `dir`; `None` when there is no such file or
-/// it holds nothing.
-fn read(dir: &Path, panel: &str) -> Option<Document> {
-    let source = std::fs::read_to_string(dir.join(format!("{panel}.md"))).ok()?;
-    let document = parse(&source);
-    (!document.lead.is_empty() || !document.sections.is_empty()).then_some(document)
+/// The document of `panel` among `docs`, as (panel, group, story file,
+/// Markdown), with its "Install" part first; `None` when there is no such
+/// document or it holds nothing.
+fn read(docs: &[(&str, &str, &str, &str)], panel: &str) -> Option<Document> {
+    let (_, group, story, source) = docs.iter().find(|(name, ..)| *name == panel)?;
+    let mut document = parse(source);
+    if document.lead.is_empty() && document.sections.is_empty() {
+        return None;
+    }
+    document.sections.insert(
+        0,
+        Section {
+            title: "Install".into(),
+            body: install(group, story).into(),
+        },
+    );
+    Some(document)
 }
 
-/// The directory of the Markdown files out of the `value` of
-/// [`DOCS_DIR_VAR`]; `None` when the variable is unset or empty.
-fn docs_dir(value: Option<OsString>) -> Option<PathBuf> {
-    value.filter(|dir| !dir.is_empty()).map(PathBuf::from)
+/// The "Install" part of a panel of `group` (`component`, `extra` or
+/// `screen`) whose demo is in the file `story`.
+fn install(group: &str, story: &str) -> String {
+    let extra = group != "component";
+    let mut lines = format!("[dependencies]\nisonomic-ui = {{ git = \"{REPOSITORY}\" }}\n");
+    let mut add = format!("cargo add isonomic-ui --git {REPOSITORY}\n");
+    if extra {
+        lines.push_str(&format!(
+            "isonomic-ui-extra = {{ git = \"{REPOSITORY}\" }}\n"
+        ));
+        add.push_str(&format!("cargo add isonomic-ui-extra --git {REPOSITORY}\n"));
+    }
+    let crates = if extra {
+        "`isonomic-ui` and `isonomic-ui-extra`"
+    } else {
+        "`isonomic-ui`"
+    };
+    format!(
+        "Add {crates} to the app's `Cargo.toml`, with the patch that points \
+         GPUI's macros at this library:\n\n\
+         ```toml\n{lines}\n[patch.crates-io]\n\
+         gpui-pre-macros = {{ git = \"{REPOSITORY}\" }}\n```\n\n\
+         Or add the crates from the command line, and the patch by hand:\n\n\
+         ```sh\n{add}```\n\n\
+         The code of this demo: [{story}]({REPOSITORY}/blob/main/{story})"
+    )
 }
 
 /// A jump under way: the part to bring to the top, and for how many more
@@ -224,26 +256,25 @@ pub(crate) struct DocSections {
 }
 
 impl DocSections {
-    /// The documentation of the panel whose story type is `klass`, when the
-    /// directory named by [`DOCS_DIR_VAR`] has a file for it.
+    /// The documentation of the panel whose story type is `klass`, when
+    /// `docs/components` has a file for it.
     pub(crate) fn for_story(
         klass: &str,
         scroll_handle: &ScrollHandle,
         cx: &mut App,
     ) -> Option<Entity<Self>> {
-        let dir = docs_dir(std::env::var_os(DOCS_DIR_VAR))?;
-        Self::from_dir(&dir, klass, scroll_handle, cx)
+        Self::from_docs(COMPONENT_DOCS, klass, scroll_handle, cx)
     }
 
-    /// [`Self::for_story`] with the directory given.
-    pub(crate) fn from_dir(
-        dir: &Path,
+    /// [`Self::for_story`] out of the documents given.
+    pub(crate) fn from_docs(
+        docs: &[(&str, &str, &str, &str)],
         klass: &str,
         scroll_handle: &ScrollHandle,
         cx: &mut App,
     ) -> Option<Entity<Self>> {
         let panel = crate::categories::panel_key(klass);
-        let document = read(dir, &panel)?;
+        let document = read(docs, &panel)?;
         Some(cx.new(|_| Self {
             panel: panel.into(),
             open: vec![true; document.sections.len()],
@@ -279,7 +310,7 @@ impl DocSections {
         cx.notify();
     }
 
-    /// Markdown drawn with the kit's text view; every fenced code block has
+    /// Markdown drawn with the library's text view; every fenced code block has
     /// a button that copies its code.
     fn markdown(&self, id: ElementId, source: &SharedString) -> TextView {
         TextView::markdown(id, source.clone())
@@ -287,7 +318,7 @@ impl DocSections {
             .code_block_actions(|block, _, _| {
                 // The text view gives every block its own scope for ids, so
                 // each button keeps its own state under the one name.
-                let copy = Clipboard::new("copy")
+                let copy = CopyButton::new("copy")
                     .value(block.code())
                     .tooltip("Copy code")
                     .accessibility_label("Copy code");

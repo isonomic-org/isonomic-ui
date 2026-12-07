@@ -16,7 +16,7 @@ use crate::{
 
 /// An element that provides clipboard copy functionality.
 #[derive(IntoElement)]
-pub struct Clipboard {
+pub struct CopyButton {
     id: ElementId,
     value: SharedString,
     value_fn: Option<Rc<dyn Fn(&mut Window, &mut App) -> SharedString>>,
@@ -29,15 +29,15 @@ pub struct Clipboard {
     icon_size: Option<Size>,
 }
 
-impl Sizable for Clipboard {
+impl Sizable for CopyButton {
     fn with_size(mut self, size: impl Into<Size>) -> Self {
         self.size = size.into();
         self
     }
 }
 
-impl Clipboard {
-    /// Create a new Clipboard element with the given ID.
+impl CopyButton {
+    /// Create a new CopyButton element with the given ID.
     pub fn new(id: impl Into<ElementId>) -> Self {
         Self {
             id: id.into(),
@@ -116,9 +116,9 @@ impl Clipboard {
     }
 }
 
-impl RenderOnce for Clipboard {
+impl RenderOnce for CopyButton {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
-        let state = window.use_keyed_state(self.id.clone(), cx, |_, _| ClipboardState::default());
+        let state = window.use_keyed_state(self.id.clone(), cx, |_, _| CopyButtonState::default());
 
         let value = self.value.clone();
         let clipboard_id = self.id.clone();
@@ -186,7 +186,7 @@ mod tests {
 
     #[test]
     fn test_clipboard_builder() {
-        let clipboard = Clipboard::new("copy").label("Copy value");
+        let clipboard = CopyButton::new("copy").label("Copy value");
 
         assert_eq!(clipboard.label.as_deref(), Some("Copy value"));
         assert_eq!(clipboard.accessibility_label, None);
@@ -202,6 +202,6 @@ mod tests {
 
 #[doc(hidden)]
 #[derive(Default)]
-struct ClipboardState {
+struct CopyButtonState {
     copied: bool,
 }

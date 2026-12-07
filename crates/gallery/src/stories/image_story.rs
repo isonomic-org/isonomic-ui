@@ -18,7 +18,7 @@ impl super::Story for ImageStory {
     }
 
     fn description() -> &'static str {
-        "Image and SVG image supported."
+        "Raster and SVG images, sized and fitted to their box."
     }
 
     fn new_view(window: &mut Window, cx: &mut App) -> Entity<impl Render> {
@@ -65,7 +65,7 @@ impl Render for ImageStory {
                         .border_1()
                         .border_color(cx.theme().border)
                         .child(
-                            img("https://pub.lbkrs.com/files/202503/vEnnmgUM6bo362ya/sdk.svg")
+                            img("https://raw.githubusercontent.com/isonomic-org/isonomic-ui/main/crates/assets/assets/icons/data-vis-1.svg")
                                 .h_24(),
                         ),
                 ),

@@ -20,7 +20,7 @@ impl super::Story for SeparatorStory {
     }
 
     fn description() -> &'static str {
-        "A separator that can be either vertical or horizontal."
+        "A thin line between groups of content, across or down."
     }
 
     fn new_view(window: &mut Window, cx: &mut App) -> Entity<impl Render> {

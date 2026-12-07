@@ -22,7 +22,7 @@ use isonomic_ui::component::{
     ActiveTheme as _, Disableable as _, Icon, IconName, Selectable as _, Sizable as _,
     StyledExt as _, TextRole as _,
     button::{Button, ButtonVariants as _},
-    clipboard::Clipboard,
+    copy_button::CopyButton,
     h_flex,
     rolling_number::RollingNumber,
     tab::{Tab, TabBar},
@@ -490,7 +490,7 @@ impl RenderOnce for ArtifactPanel {
         // Under the header: the view switch, then copy, download, open, close.
         let copy = (count > 0).then(|| {
             let handler = self.on_copy.clone();
-            Clipboard::new(part("copy"))
+            CopyButton::new(part("copy"))
                 .value(source.clone())
                 .tooltip("Copy source")
                 .accessibility_label(format!("Copy source of {label}"))

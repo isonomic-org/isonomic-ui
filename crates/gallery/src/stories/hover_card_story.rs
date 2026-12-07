@@ -82,25 +82,24 @@ impl HoverCardStory {
                     .child("Hover over ")
                     .child(
                         HoverCard::new("user-profile")
-                            .trigger(Link::new("user-profile-link").child("@huacnlee"))
+                            .trigger(Link::new("user-profile-link").child("@astervale"))
                             .content(|_, _, cx| {
                                 h_flex()
                                     .w(px(320.))
                                     .gap_3()
                                     .items_start()
                                     .child(
-                                        Avatar::new().src(
-                                            "https://avatars.githubusercontent.com/u/5518?s=64",
-                                        ),
+                                        Avatar::new()
+                                            .src("https://github.com/identicons/aster.png"),
                                     )
                                     .child(
                                         v_flex()
                                             .gap_1()
                                             .line_height(relative(1.))
-                                            .child(div().child("Jason Lee").font_semibold())
+                                            .child(div().child("Aster Vale").font_semibold())
                                             .child(
                                                 div()
-                                                    .child("@huacnlee")
+                                                    .child("@astervale")
                                                     .text_color(cx.theme().link)
                                                     .text_sm(),
                                             )
@@ -204,7 +203,7 @@ impl Story for HoverCardStory {
     }
 
     fn description() -> &'static str {
-        "A hover card displays content when hovering over a trigger element, with configurable delays."
+        "A card that shows more about an element while the pointer rests on it."
     }
 
     fn new_view(window: &mut Window, cx: &mut App) -> Entity<impl Render> {

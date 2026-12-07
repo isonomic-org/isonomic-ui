@@ -27,7 +27,7 @@ impl super::Story for ResizableStory {
     }
 
     fn description() -> &'static str {
-        "The resizable panels."
+        "Panels side by side or stacked, with handles that change their size."
     }
 
     fn new_view(window: &mut Window, cx: &mut App) -> Entity<impl Render> {

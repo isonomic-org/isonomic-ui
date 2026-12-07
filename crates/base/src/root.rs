@@ -636,7 +636,7 @@ mod tests {
         }
     }
 
-    /// #3857: a `size_full` view inside `Root` fills the window height, so a
+    /// A `size_full` view inside `Root` fills the window height, so a
     /// bar at the end of a column sits at the window's bottom edge.
     #[gpui::test]
     fn size_full_view_fills_window_height(cx: &mut TestAppContext) {

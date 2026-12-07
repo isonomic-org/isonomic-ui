@@ -925,21 +925,36 @@ impl Render for StoryContainer {
                 // documentation starts right under it.
                 let measured = self.docs.is_some() && self.story_fills.get();
                 let fills = self.docs.is_none() || measured;
+                let viewport = Some(self.scroll_handle.bounds().size.height)
+                    .filter(|height| self.docs.is_some() && *height > px(0.));
                 let bottom = Rc::new(Cell::new(px(0.)));
                 this.child(
                     div()
                         .p(self.paddings)
-                        .map(|this| match fills {
-                            true => this.size_full(),
-                            false => this.w_full().flex_none(),
+                        .map(|this| match (fills, viewport) {
+                            // Under documentation, the room is the height
+                            // the panel shows, as a length: a share of the
+                            // scrolled content would grow with the
+                            // documentation.
+                            (true, Some(height)) => this.w_full().flex_none().h(height),
+                            (true, None) => this.size_full(),
+                            (false, _) => this.w_full().flex_none(),
                         })
                         .when(measured, |this| {
                             // Where the room given to the story ends.
                             let bottom = bottom.clone();
                             let paddings = self.paddings;
+                            // The panel's height is known after the first
+                            // frame; the next one gives the story that room.
+                            let unmeasured = viewport.is_none();
                             this.relative().child(
                                 canvas(
-                                    move |bounds, _, _| bottom.set(bounds.bottom() - paddings),
+                                    move |bounds, window, _| {
+                                        bottom.set(bounds.bottom() - paddings);
+                                        if unmeasured {
+                                            window.request_animation_frame();
+                                        }
+                                    },
                                     |_, _, _, _| {},
                                 )
                                 .absolute()

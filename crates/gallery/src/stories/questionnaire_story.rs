@@ -8,7 +8,7 @@ use isonomic_ui::component::{
     group_box::{GroupBox, GroupBoxVariants as _},
     h_flex,
     input::InputState,
-    kbd::Kbd,
+    key_hint::KeyHint,
     questionnaire::{
         Questionnaire, QuestionnaireActions, QuestionnaireAnswer, QuestionnaireChoice,
         QuestionnaireChoiceDefinition, QuestionnaireChoiceDescription, QuestionnaireChoices,
@@ -48,7 +48,7 @@ impl super::Story for QuestionnaireStory {
     }
 
     fn description() -> &'static str {
-        "Composable multi-step questions with answers, validation, progress, and navigation."
+        "Questions asked one step at a time, with answers checked before moving on."
     }
 
     fn new_view(window: &mut Window, cx: &mut App) -> Entity<impl Render> {
@@ -730,7 +730,7 @@ impl Render for QuestionnaireStory {
                                         ) else {
                                             return div().into_any_element();
                                         };
-                                        Kbd::new(keystroke).outline().into_any_element()
+                                        KeyHint::new(keystroke).outline().into_any_element()
                                     })
                                     .child(
                                         v_flex()

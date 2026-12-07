@@ -10,7 +10,7 @@ use isonomic_ui::component::{
     IconName, Placement,
     button::{Button, ButtonVariant, ButtonVariants, Toggle},
     checkbox::Checkbox,
-    clipboard::Clipboard,
+    copy_button::CopyButton,
     dock::PanelControl,
     h_flex,
     radio::Radio,
@@ -170,10 +170,10 @@ impl Render for TooltipStory {
                     ),
             )
             .child(
-                section("Clipboard")
+                section("Copy button")
                     .description("Clarify the copy action.")
                     .child(
-                        Clipboard::new("clip1")
+                        CopyButton::new("clip1")
                             .value("Hello, World!")
                             .tooltip("Copy to clipboard"),
                     ),

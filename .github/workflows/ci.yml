@@ -30,3 +30,21 @@ jobs:
       apt-packages: libgtk-3-dev
       # Some existing files exceed 20 KB; new files still keep to 20 KB.
       max-file-bytes: 1048576
+      # Names that may not appear in this repository, its commits or its pull
+      # requests, as "<length> <sha256>" (see rust-ci.yml). The notices file
+      # must credit the work the code derives from by name.
+      blocked-names: |
+        14 2154f0de5a90556f3a0cd4d00a0e2ec4b6fc3d5ff4d7ff66f4ff5d3fe613b34a
+        7 dfe374911ba78d329533b8087ef0983ea280513abe0cf46466b3857424711bd8
+        8 54ac74cb986e598c355dd747790f16b67f378951bd222646e48a5c2e0da2f135
+        8 ac1ae1164c1581ccd699628b37b17c456c8ab52db9c2ad4cf5ac88085adff644
+        8 eb2fb166e9a067fa2c6d8ddcb684f946bc917cf6410a289cdc68ee05062c98d8
+        9 61c581d88eda66e2f9c2715b075f4bb8e0d0802e8249fe3e25dfd878451a3f0b
+        9 2fd25df3a0b7c904b5d67d955955ef13f3bb5c448b6b6b6a79bef0a35d300cf9
+        6 a7558e9b6cbe4daaa2694b0a30ea436ed5baef84d994af4b17db046574712988
+        7 816519fbbb5566f9f79e676a2e0271825fb402b1c09e8c484227ccaa6a800da6
+        7 ba8589511032c2369c0add8718c586a7a5b2c4d1a4a26b8b178aa4ba686bdc44
+        10 f515234c66efe4817566b0d062b4351a20a24aa541a77f31128da7d07eb7a00a
+        5 1f97d7d92aebbb3c924ed46f30ad6d54552c9aae9cd5757462aaaf095d4a62f1
+      blocked-names-exempt: |
+        THIRD_PARTY_NOTICES.md

@@ -614,7 +614,7 @@ mod tests {
         );
     }
 
-    /// #3856: an application with its own toggle hides the collapsed tab bar,
+    /// An application with its own toggle hides the collapsed tab bar,
     /// and a closed bottom dock then gives the centre its whole height.
     #[gpui::test]
     fn a_closed_bottom_dock_takes_no_space_without_its_tab_bar(cx: &mut TestAppContext) {

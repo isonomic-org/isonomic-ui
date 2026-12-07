@@ -24,7 +24,7 @@ use isonomic_ui::assets::IconName as CatalogIcon;
 use isonomic_ui::component::{
     ActiveTheme as _, Rope, Selectable as _, Sizable as _, Size, StyledExt as _,
     button::{Button, ButtonVariants as _},
-    clipboard::Clipboard,
+    copy_button::CopyButton,
     h_flex,
     highlighter::SyntaxHighlighter,
     tag::Tag,
@@ -551,7 +551,7 @@ impl RenderOnce for CodeBlock {
                     tag,
                     wrap_button,
                     self.copyable.then(|| {
-                        Clipboard::new((self.id.clone(), "copy"))
+                        CopyButton::new((self.id.clone(), "copy"))
                             .large()
                             .icon_size(Size::Small)
                             .accessibility_label("Copy code")
@@ -594,7 +594,7 @@ fn header(
     title: Option<SharedString>,
     tag: Option<SharedString>,
     wrap: Option<AnyElement>,
-    copy: Option<Clipboard>,
+    copy: Option<CopyButton>,
     mono: SharedString,
 ) -> impl IntoElement {
     h_flex()

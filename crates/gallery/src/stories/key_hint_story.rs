@@ -8,23 +8,23 @@ use isonomic_ui::{
 
 use isonomic_ui::component::{
     ActiveTheme as _, h_flex,
-    kbd::{Kbd, KeyPlatform},
+    key_hint::{KeyHint, KeyPlatform},
     v_flex,
 };
 
 use crate::section;
 
-pub struct KbdStory {
+pub struct KeyHintStory {
     focus_handle: isonomic_ui::FocusHandle,
 }
 
-impl super::Story for KbdStory {
+impl super::Story for KeyHintStory {
     fn title() -> &'static str {
-        "Kbd"
+        "KeyHint"
     }
 
     fn description() -> &'static str {
-        "A tag style to display keyboard shortcuts"
+        "The keys of a shortcut, drawn the way the platform writes them."
     }
 
     fn new_view(window: &mut Window, cx: &mut App) -> Entity<impl Render> {
@@ -32,7 +32,7 @@ impl super::Story for KbdStory {
     }
 }
 
-impl KbdStory {
+impl KeyHintStory {
     pub(crate) fn new(_: &mut Window, cx: &mut App) -> Self {
         Self {
             focus_handle: cx.focus_handle(),
@@ -43,12 +43,12 @@ impl KbdStory {
         cx.new(|cx| Self::new(window, cx))
     }
 }
-impl Focusable for KbdStory {
+impl Focusable for KeyHintStory {
     fn focus_handle(&self, _: &isonomic_ui::App) -> isonomic_ui::FocusHandle {
         self.focus_handle.clone()
     }
 }
-impl Render for KbdStory {
+impl Render for KeyHintStory {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let quiet = cx.theme().muted_foreground;
         let platform_row = |platform: KeyPlatform, name: &'static str| {
@@ -61,7 +61,7 @@ impl Render for KbdStory {
                     ["cmd-shift-p", "ctrl-alt-delete", "alt-enter", "escape"]
                         .into_iter()
                         .map(move |keys| {
-                            Kbd::new(Keystroke::parse(keys).unwrap()).platform(platform)
+                            KeyHint::new(Keystroke::parse(keys).unwrap()).platform(platform)
                         }),
                 )
         };
@@ -79,14 +79,14 @@ impl Render for KbdStory {
                             .justify_center()
                             .gap_2()
                             .flex_wrap()
-                            .child(Kbd::new(Keystroke::parse("cmd-shift-p").unwrap()))
-                            .child(Kbd::new(Keystroke::parse("cmd-ctrl-t").unwrap()))
-                            .child(Kbd::new(Keystroke::parse("cmd--").unwrap()))
-                            .child(Kbd::new(Keystroke::parse("cmd-+").unwrap()))
-                            .child(Kbd::new(Keystroke::parse("escape").unwrap()))
-                            .child(Kbd::new(Keystroke::parse("backspace").unwrap()))
-                            .child(Kbd::new(Keystroke::parse("/").unwrap()))
-                            .child(Kbd::new(Keystroke::parse("enter").unwrap())),
+                            .child(KeyHint::new(Keystroke::parse("cmd-shift-p").unwrap()))
+                            .child(KeyHint::new(Keystroke::parse("cmd-ctrl-t").unwrap()))
+                            .child(KeyHint::new(Keystroke::parse("cmd--").unwrap()))
+                            .child(KeyHint::new(Keystroke::parse("cmd-+").unwrap()))
+                            .child(KeyHint::new(Keystroke::parse("escape").unwrap()))
+                            .child(KeyHint::new(Keystroke::parse("backspace").unwrap()))
+                            .child(KeyHint::new(Keystroke::parse("/").unwrap()))
+                            .child(KeyHint::new(Keystroke::parse("enter").unwrap())),
                     ),
             )
             .child(
@@ -99,9 +99,9 @@ impl Render for KbdStory {
                             .justify_center()
                             .gap_2()
                             .flex_wrap()
-                            .child(Kbd::new(Keystroke::parse("cmd-shift-p").unwrap()).outline())
-                            .child(Kbd::new(Keystroke::parse("cmd-ctrl-t").unwrap()).outline())
-                            .child(Kbd::new(Keystroke::parse("enter").unwrap()).outline()),
+                            .child(KeyHint::new(Keystroke::parse("cmd-shift-p").unwrap()).outline())
+                            .child(KeyHint::new(Keystroke::parse("cmd-ctrl-t").unwrap()).outline())
+                            .child(KeyHint::new(Keystroke::parse("enter").unwrap()).outline()),
                     ),
             )
             .child(

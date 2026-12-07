@@ -16,7 +16,7 @@ use crate::{
     button::{Button, ButtonVariants as _},
     icon::IconNamed as _,
     input::Input,
-    kbd::Kbd,
+    key_hint::KeyHint,
 };
 
 use isonomic_ui_base::questionnaire::{
@@ -952,7 +952,7 @@ impl RenderOnce for QuestionnaireChoice {
             let Ok(keystroke) = gpui::Keystroke::parse_with_os(&shortcut.to_lowercase(), os) else {
                 return gpui::Empty.into_any_element();
             };
-            Kbd::new(keystroke)
+            KeyHint::new(keystroke)
                 .outline()
                 .flex()
                 .items_center()

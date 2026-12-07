@@ -21,7 +21,7 @@ impl super::Story for SpinnerStory {
     }
 
     fn description() -> &'static str {
-        "Displays an spinner showing the completion progress of a task."
+        "A turning mark for work under way."
     }
 
     fn new_view(window: &mut Window, cx: &mut App) -> Entity<impl Render> {

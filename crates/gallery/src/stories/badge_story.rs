@@ -36,7 +36,7 @@ impl super::Story for BadgeStory {
     }
 
     fn description() -> &'static str {
-        "A red dot that indicates the number of unread messages."
+        "A count or a dot on a corner of another element, for what is new or waiting."
     }
 
     fn new_view(window: &mut Window, cx: &mut App) -> Entity<impl Render> {
@@ -86,14 +86,14 @@ impl Render for BadgeStory {
                         Badge::new().with_size(self.size).count(3).child(
                             Avatar::new()
                                 .with_size(self.size)
-                                .src("https://avatars.githubusercontent.com/u/5518?v=4"),
+                                .src("https://github.com/identicons/aster.png"),
                         ),
                     )
                     .child(
                         Badge::new().with_size(self.size).count(103).child(
                             Avatar::new()
                                 .with_size(self.size)
-                                .src("https://avatars.githubusercontent.com/u/28998859?v=4"),
+                                .src("https://github.com/identicons/birch.png"),
                         ),
                     ),
             )
@@ -108,7 +108,7 @@ impl Render for BadgeStory {
                             .child(
                                 Avatar::new()
                                     .with_size(self.size)
-                                    .src("https://avatars.githubusercontent.com/u/5518?v=4"),
+                                    .src("https://github.com/identicons/aster.png"),
                             ),
                     )
                     .child(
@@ -119,7 +119,7 @@ impl Render for BadgeStory {
                             .child(
                                 Avatar::new()
                                     .with_size(self.size)
-                                    .src("https://avatars.githubusercontent.com/u/20092316?v=4"),
+                                    .src("https://github.com/identicons/cedar.png"),
                             ),
                     ),
             )
@@ -128,7 +128,7 @@ impl Render for BadgeStory {
                     Badge::new().with_size(self.size).dot().count(1).child(
                         Avatar::new()
                             .with_size(self.size)
-                            .src("https://avatars.githubusercontent.com/u/5518?v=4"),
+                            .src("https://github.com/identicons/aster.png"),
                     ),
                 ),
             )
@@ -143,7 +143,7 @@ impl Render for BadgeStory {
                             .child(
                                 Avatar::new()
                                     .with_size(self.size)
-                                    .src("https://avatars.githubusercontent.com/u/5518?v=4"),
+                                    .src("https://github.com/identicons/aster.png"),
                             ),
                     )
                     .child(
@@ -155,7 +155,7 @@ impl Render for BadgeStory {
                             .child(
                                 Avatar::new()
                                     .with_size(self.size)
-                                    .src("https://avatars.githubusercontent.com/u/5518?v=4"),
+                                    .src("https://github.com/identicons/aster.png"),
                             ),
                     ),
             )
@@ -171,7 +171,7 @@ impl Render for BadgeStory {
                                 .child(
                                     Avatar::new()
                                         .with_size(self.size)
-                                        .src("https://avatars.githubusercontent.com/u/5518?v=4"),
+                                        .src("https://github.com/identicons/aster.png"),
                                 ),
                         ),
                     )
@@ -186,9 +186,12 @@ impl Render for BadgeStory {
                                     .with_size(self.size)
                                     .icon(IconName::Star)
                                     .color(cx.theme().yellow)
-                                    .child(Avatar::new().with_size(self.size).large().src(
-                                        "https://avatars.githubusercontent.com/u/20092316?v=4",
-                                    )),
+                                    .child(
+                                        Avatar::new()
+                                            .with_size(self.size)
+                                            .large()
+                                            .src("https://github.com/identicons/cedar.png"),
+                                    ),
                             ),
                     )
                     .child(
@@ -201,9 +204,11 @@ impl Render for BadgeStory {
                                     .with_size(self.size)
                                     .icon(IconName::Asterisk)
                                     .color(cx.theme().green)
-                                    .child(Avatar::new().with_size(self.size).src(
-                                        "https://avatars.githubusercontent.com/u/22312482?v=4",
-                                    )),
+                                    .child(
+                                        Avatar::new()
+                                            .with_size(self.size)
+                                            .src("https://github.com/identicons/dune.png"),
+                                    ),
                             ),
                     )
                     .child(
@@ -213,9 +218,10 @@ impl Render for BadgeStory {
                                 .icon(IconName::Sun)
                                 .color(cx.theme().red)
                                 .child(
-                                    Avatar::new().with_size(self.size).small().src(
-                                        "https://avatars.githubusercontent.com/u/150917089?v=4",
-                                    ),
+                                    Avatar::new()
+                                        .with_size(self.size)
+                                        .small()
+                                        .src("https://github.com/identicons/ember.png"),
                                 ),
                         ),
                     ),

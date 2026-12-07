@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 use crate::{
-    highlighter::HighlightTheme, list::ListSettings, notification::NotificationSettings,
-    scroll::ScrollbarMode, sheet::SheetSettings,
+    drawer::DrawerSettings, highlighter::HighlightTheme, list::ListSettings,
+    notification::NotificationSettings, scroll::ScrollbarMode,
 };
 use gpui::{
     App, Global, Hsla, IsZero as _, Pixels, SharedString, Window, WindowAppearance,
@@ -242,8 +242,8 @@ pub struct Theme {
     pub notification: NotificationSettings,
     /// The list settings.
     pub list: ListSettings,
-    /// The sheet settings.
-    pub sheet: SheetSettings,
+    /// The drawer settings.
+    pub drawer: DrawerSettings,
     /// Semantic motion policy for styled components.
     #[serde(skip)]
     pub motion: MotionTokens,
@@ -832,7 +832,7 @@ impl From<&ThemeColor> for Theme {
             light_theme: Rc::new(ThemeConfig::default()),
             dark_theme: Rc::new(ThemeConfig::default()),
             highlight_theme: HighlightTheme::default_light(),
-            sheet: SheetSettings::default(),
+            drawer: DrawerSettings::default(),
             motion: MotionTokens::default(),
             cursor_blink: isonomic_ui_base::input::CursorBlink::default(),
         }

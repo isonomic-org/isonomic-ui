@@ -17,6 +17,78 @@ use std::{env, fmt::Write as _, fs, path::PathBuf};
 fn main() {
     register("extra", "extra_stories.rs");
     register("screens", "screen_stories.rs");
+    component_docs("component_docs.rs");
+}
+
+/// Writes `OUT_DIR/<target>`: the Markdown files of `docs/components/` at
+/// the root of the repository, built into the gallery. `<panel>.md` documents
+/// the panel `<panel>`; a dash in the file name stands for an underscore, so
+/// `otp-input.md` and `otp_input.md` both document `otp_input`. Each file
+/// must name a panel that has a story, and only one file may name a panel.
+fn component_docs(target: &str) {
+    let manifest = PathBuf::from(env::var("CARGO_MANIFEST_DIR").expect("set by Cargo"));
+    let docs = manifest.join("../../docs/components");
+    println!("cargo:rerun-if-changed={}", docs.display());
+
+    let mut found: Vec<(String, PathBuf)> = fs::read_dir(&docs)
+        .map(|entries| {
+            entries
+                .filter_map(|entry| {
+                    let path = entry.ok()?.path();
+                    if path.extension()? != "md" {
+                        return None;
+                    }
+                    let stem = path.file_stem()?.to_str()?;
+                    Some((stem.replace('-', "_").to_ascii_lowercase(), path))
+                })
+                .collect()
+        })
+        .unwrap_or_default();
+    found.sort();
+
+    let stories = manifest.join("src").join("stories");
+    let mut out = String::from(
+        "/// The built-in documents, as (panel, group, story file, Markdown), by panel.\n\
+         pub(crate) const COMPONENT_DOCS: &[(&str, &str, &str, &str)] = &[\n",
+    );
+    for (ix, (panel, path)) in found.iter().enumerate() {
+        if ix > 0 && found[ix - 1].0 == *panel {
+            panic!("docs/components holds two files for the panel {panel}");
+        }
+        let (group, story) = if stories.join(format!("{panel}_story.rs")).is_file() {
+            (
+                "component",
+                format!("crates/gallery/src/stories/{panel}_story.rs"),
+            )
+        } else if stories.join("extra").join(format!("{panel}.rs")).is_file() {
+            (
+                "extra",
+                format!("crates/gallery/src/stories/extra/{panel}.rs"),
+            )
+        } else if stories
+            .join("screens")
+            .join(format!("{panel}.rs"))
+            .is_file()
+        {
+            (
+                "screen",
+                format!("crates/gallery/src/stories/screens/{panel}.rs"),
+            )
+        } else {
+            panic!("{} documents {panel}, which has no story", path.display());
+        };
+        let path = path.canonicalize().expect("a readable document");
+        let path = path.to_str().expect("document paths are UTF-8");
+        writeln!(
+            out,
+            "    ({panel:?}, {group:?}, {story:?}, include_str!({path:?})),"
+        )
+        .unwrap();
+    }
+    out.push_str("];\n");
+
+    let target = PathBuf::from(env::var("OUT_DIR").expect("set by Cargo")).join(target);
+    fs::write(target, out).expect("OUT_DIR is writable");
 }
 
 /// Writes `OUT_DIR/<target>` for the stories in `src/stories/<group>/`.

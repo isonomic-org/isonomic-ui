@@ -8,7 +8,7 @@ use isonomic_ui::{
     AppContext, Context, Keystroke, TestAppContext, Window, div, prelude::*, px, size,
 };
 use isonomic_ui_component::{
-    avatar::Avatar, button::Button, kbd::Kbd, label::Label, text::TextView,
+    avatar::Avatar, button::Button, key_hint::KeyHint, label::Label, text::TextView,
 };
 
 struct Painted;
@@ -19,7 +19,7 @@ impl Render for Painted {
             .flex()
             .flex_col()
             .child(Label::new("Hello"))
-            .child(Kbd::new(Keystroke::parse("ctrl-s").unwrap()))
+            .child(KeyHint::new(Keystroke::parse("ctrl-s").unwrap()))
             .child(Avatar::new().name("Jane Doe"))
             .child(
                 Button::new("save")
@@ -51,7 +51,7 @@ fn painted_text_and_alternative_text_are_observed(cx: &mut TestAppContext) {
         assert!(label.visible());
         assert!(!label.is_alternative());
         assert!(label.path().contains(&"painted".into()));
-        find(&Kbd::format(&Keystroke::parse("ctrl-s").unwrap()));
+        find(&KeyHint::format(&Keystroke::parse("ctrl-s").unwrap()));
         find("A painted paragraph.");
         assert!(find("Jane Doe").is_alternative());
 

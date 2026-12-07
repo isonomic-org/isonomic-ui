@@ -52,27 +52,26 @@ impl Render for Host {
     }
 }
 
-/// Draws the panel of `story` with the documentation of a file written for
-/// this test, and gives the height of its paddings.
-fn panel<'a, S: Render>(
-    name: &str,
+/// Draws the panel of `story` with a document of this test's own, and gives
+/// the height of its paddings.
+fn panel<S: Render>(
     story: impl FnOnce() -> S + 'static,
-    cx: &'a mut TestAppContext,
-) -> (f32, &'a mut VisualTestContext) {
-    let dir = std::env::temp_dir().join(format!(
-        "isonomic-gallery-panel-{name}-{}",
-        std::process::id()
-    ));
-    std::fs::create_dir_all(&dir).expect("the temporary directory is writable");
-    std::fs::write(dir.join("stepper.md"), DOCS).expect("the temporary directory is writable");
+    cx: &mut TestAppContext,
+) -> (f32, &mut VisualTestContext) {
+    let docs = [(
+        "stepper",
+        "component",
+        "crates/gallery/src/stories/stepper_story.rs",
+        DOCS,
+    )];
 
     cx.update(isonomic_ui::init);
     let (host, cx) = cx.add_window_view(|window, cx| {
         let story: AnyView = cx.new(|_| story()).into();
         let container = cx.new(|cx| {
             let mut container = StoryContainer::new(window, cx);
-            container.docs = doc_sections::DocSections::from_dir(
-                &dir,
+            container.docs = doc_sections::DocSections::from_docs(
+                &docs,
                 "StepperStory",
                 &container.scroll_handle,
                 cx,
@@ -82,7 +81,6 @@ fn panel<'a, S: Render>(
         });
         Host(container)
     });
-    _ = std::fs::remove_dir_all(&dir);
     let paddings = host.read_with(cx, |host, cx| {
         let container = host.0.read(cx);
         assert!(container.docs.is_some(), "the file is read");
@@ -98,7 +96,7 @@ fn panel<'a, S: Render>(
 
 #[isonomic_ui::test]
 fn a_story_that_fills_the_panel_keeps_its_height_above_documentation(cx: &mut TestAppContext) {
-    let (paddings, cx) = panel("filling", || FillingStory, cx);
+    let (paddings, cx) = panel(|| FillingStory, cx);
 
     let story = cx
         .debug_bounds("filling-story")
@@ -116,7 +114,7 @@ fn a_story_that_fills_the_panel_keeps_its_height_above_documentation(cx: &mut Te
 
 #[isonomic_ui::test]
 fn documentation_starts_right_under_a_story_shorter_than_the_panel(cx: &mut TestAppContext) {
-    let (paddings, cx) = panel("short", || ShortStory, cx);
+    let (paddings, cx) = panel(|| ShortStory, cx);
 
     let story = cx.debug_bounds("short-story").expect("the story is drawn");
     assert_eq!(story.size.height, px(40.));

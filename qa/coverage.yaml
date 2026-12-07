@@ -34,7 +34,7 @@ stories:
   typeahead: [base-select]
   time: [base-calendar, base-datefield, base-datepicker, base-timefield, base-timepicker]
   title_bar: [base-titlebar]
-  root: [base-notification, base-dialog, base-sheet]
+  root: [base-notification, base-dialog, base-drawer]
   window_border: [base-introduction]
   touch_selection: [base-input, base-textarea]
   touch_selection/handle: [base-input, base-textarea]
@@ -50,7 +50,7 @@ stories:
 notes:
   window_border: wraps every QA window; drawn as a passthrough under server decorations
   touch_selection: shown after a long touch press; the driver sends no touch input yet, so only its absence is checked
-  root: the overlay layers (dialogs, sheets, notifications) of every window
+  root: the overlay layers (dialogs, drawers, notifications) of every window
   title_bar: window controls show only where the window draws its own decorations
 
 pieces:

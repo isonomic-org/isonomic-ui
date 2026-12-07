@@ -23,7 +23,7 @@ use isonomic_ui_base::{
 use crate::{
     ActiveTheme, ElementExt as _, Placement, StyledExt, TextRole as _,
     animation::{EffectTransition, ease_in_out_cubic, ease_out_cubic},
-    kbd::Kbd,
+    key_hint::KeyHint,
     text::Text,
 };
 
@@ -43,7 +43,7 @@ enum TooltipContext {
 pub struct Tooltip {
     style: StyleRefinement,
     content: TooltipContext,
-    key_binding: Option<Kbd>,
+    key_binding: Option<KeyHint>,
     action: Option<(Box<dyn Action>, Option<SharedString>)>,
 }
 
@@ -81,7 +81,7 @@ impl Tooltip {
     }
 
     /// Set KeyBinding information for the tooltip.
-    pub fn key_binding(mut self, key_binding: Option<Kbd>) -> Self {
+    pub fn key_binding(mut self, key_binding: Option<KeyHint>) -> Self {
         self.key_binding = key_binding;
         self
     }
@@ -122,7 +122,7 @@ impl Render for Tooltip {
             Some(key_binding.clone())
         } else {
             if let Some((action, context)) = &self.action {
-                Kbd::binding_for_action(
+                KeyHint::binding_for_action(
                     action.as_ref(),
                     context.as_ref().map(|s| s.as_ref()),
                     window,
@@ -170,12 +170,12 @@ impl Render for Tooltip {
                             }),
                     )
                 })
-                .when_some(key_binding, |this, kbd| {
+                .when_some(key_binding, |this, key_hint| {
                     this.child(
                         div()
                             .flex_shrink_0()
                             .text_color(tooltip_ink(cx).alpha(0.6))
-                            .child(kbd.appearance(false)),
+                            .child(key_hint.appearance(false)),
                     )
                 }),
         )

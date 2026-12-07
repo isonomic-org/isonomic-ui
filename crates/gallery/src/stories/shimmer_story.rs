@@ -45,7 +45,7 @@ impl Story for ShimmerStory {
     }
 
     fn description() -> &'static str {
-        "Reusable, theme-aware text loading effects with composable timing and appearance."
+        "A light that runs across text while it is still being written."
     }
 
     fn new_view(window: &mut Window, cx: &mut App) -> Entity<impl Render> {

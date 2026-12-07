@@ -158,11 +158,11 @@ fn cached_content_does_not_duplicate_automatic_layers(cx: &mut TestAppContext) {
         view
     });
     cx.update_window(handle.into(), |_, window, cx| {
-        window.open_sheet(cx, |sheet, _, _| sheet.title("Sheet"));
+        window.open_drawer(cx, |drawer, _, _| drawer.title("Drawer"));
         open_and_notify(window, cx);
         window.render_frame(cx);
         assert!(window.find("dialog").visible());
-        assert!(window.find("sheet-content").visible());
+        assert!(window.find("drawer-content").visible());
         assert!(window.find("notification").visible());
     })
     .unwrap();
@@ -172,7 +172,7 @@ fn cached_content_does_not_duplicate_automatic_layers(cx: &mut TestAppContext) {
         // Unlike render_frame, draw does not force a refresh of cached views.
         window.draw(cx).clear(cx);
         assert!(window.find("dialog").visible());
-        assert!(window.find("sheet-content").visible());
+        assert!(window.find("drawer-content").visible());
         assert!(window.find("notification").visible());
     })
     .unwrap();

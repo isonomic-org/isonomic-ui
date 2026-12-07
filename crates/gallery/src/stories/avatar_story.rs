@@ -15,17 +15,17 @@ use isonomic_ui::{
 use crate::{ChangeStorySize, section, story_toolbar};
 
 const AVATARS: [&str; 11] = [
-    "https://avatars.githubusercontent.com/u/5518?v=4",
-    "https://avatars.githubusercontent.com/u/28998859?v=4",
-    "https://avatars.githubusercontent.com/u/20092316?v=4",
-    "https://avatars.githubusercontent.com/u/22312482?v=4",
-    "https://avatars.githubusercontent.com/u/150917089?v=4",
-    "https://avatars.githubusercontent.com/u/20337280?v=4",
-    "https://avatars.githubusercontent.com/u/629429?v=4",
-    "https://avatars.githubusercontent.com/u/583231?v=4",
-    "https://avatars.githubusercontent.com/u/1264109?v=4",
-    "https://avatars.githubusercontent.com/u/2936367?v=4",
-    "https://avatars.githubusercontent.com/u/1253486?v=4",
+    "https://github.com/identicons/aster.png",
+    "https://github.com/identicons/birch.png",
+    "https://github.com/identicons/cedar.png",
+    "https://github.com/identicons/dune.png",
+    "https://github.com/identicons/ember.png",
+    "https://github.com/identicons/fern.png",
+    "https://github.com/identicons/grove.png",
+    "https://github.com/identicons/heath.png",
+    "https://github.com/identicons/iris.png",
+    "https://github.com/identicons/juniper.png",
+    "https://github.com/identicons/kestrel.png",
 ];
 
 pub struct AvatarStory {
@@ -85,7 +85,7 @@ impl Render for AvatarStory {
                     .w_128()
                     .child(
                         Avatar::new()
-                            .name("Jason Lee")
+                            .name("Aster Vale")
                             .src(AVATARS[0])
                             .with_size(self.size),
                     )
@@ -95,7 +95,7 @@ impl Render for AvatarStory {
                 section("Fallback")
                     .description("Show initials or an icon when no image is available.")
                     .w_128()
-                    .child(Avatar::new().name("Jason Lee").with_size(self.size))
+                    .child(Avatar::new().name("Aster Vale").with_size(self.size))
                     .child(Avatar::new().with_size(self.size))
                     .child(
                         Avatar::new()

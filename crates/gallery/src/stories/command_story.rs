@@ -8,7 +8,7 @@ use isonomic_ui::component::{
     button::Button,
     command::{Command, CommandEntry, CommandGroup, CommandItem, CommandState},
     h_flex,
-    kbd::Kbd,
+    key_hint::KeyHint,
     v_flex,
 };
 use isonomic_ui::prelude::FluentBuilder as _;
@@ -249,8 +249,9 @@ fn key_hint(keys: &[&'static str], label: &'static str) -> AnyElement {
         .gap_1()
         .items_center()
         .children(
-            keys.iter()
-                .map(|key| Kbd::new(Keystroke::parse(key).expect("static key hint must be valid"))),
+            keys.iter().map(|key| {
+                KeyHint::new(Keystroke::parse(key).expect("static key hint must be valid"))
+            }),
         )
         .child(label)
         .into_any_element()

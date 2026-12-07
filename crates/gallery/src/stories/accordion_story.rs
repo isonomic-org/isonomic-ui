@@ -106,7 +106,7 @@ impl super::Story for AccordionStory {
     }
 
     fn description() -> &'static str {
-        "The accordion uses collapse internally to make it collapsible."
+        "Stacked headings that each open and close the content under them."
     }
 
     fn new_view(window: &mut Window, cx: &mut App) -> Entity<impl Render> {
