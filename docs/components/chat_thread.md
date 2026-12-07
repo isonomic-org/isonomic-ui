@@ -1,0 +1,196 @@
+# Chat thread
+
+The scrolling body of a conversation: the person's turns and the
+assistant's turns in order, grouped by speaker, with a pill for each new
+day, a mark where the unread turns begin and a button back to the newest
+turn.
+
+## Overview
+
+`ChatThread` lays out a list of `ThreadMessage` values, oldest first. Turns
+from one side that come within five minutes of each other share a single
+name and avatar. The person's turns sit at the far edge in a bubble; the
+assistant's take the width of the column. While the reader is at the end,
+the thread follows new turns; once they scroll up, a "Jump to latest"
+button appears and counts what has arrived since. A turn still being
+written ends in a pulsing bar, and the time of a turn shows beside its name
+under the pointer.
+
+It comes in two densities: comfortable, with avatars, and dense, without
+them, for side panels.
+
+## Usage
+
+Turn your own records into `ThreadMessage` values and hand them to the
+thread on every render. A turn can carry any element in place of its text,
+such as a card or a table.
+
+```rust
+use isonomic_ui::*;
+use isonomic_ui_extra::chat_thread::{ChatThread, Speaker, ThreadMessage};
+
+struct Note {
+    id: SharedString,
+    from_me: bool,
+    body: SharedString,
+    sent_at: i64,
+    in_progress: bool,
+}
+
+struct Conversation {
+    notes: Vec<Note>,
+    last_seen: Option<SharedString>,
+    now: i64,
+}
+
+impl Render for Conversation {
+    fn render(&mut self, _window: &mut Window, _cx: &mut Context<Self>) -> impl IntoElement {
+        let turns = self
+            .notes
+            .iter()
+            .map(|note| {
+                let speaker = if note.from_me {
+                    Speaker::Person
+                } else {
+                    Speaker::Assistant
+                };
+                ThreadMessage::new(note.id.clone(), speaker, note.body.clone(), note.sent_at)
+                    .streaming(note.in_progress)
+            })
+            .collect();
+        let thread = ChatThread::new("support-chat", turns)
+            .assistant_name("Helpdesk")
+            .now(self.now, 0)
+            .height(px(440.));
+        match self.last_seen.clone() {
+            Some(id) => thread.unread_from(id),
+            None => thread,
+        }
+    }
+}
+```
+
+### Filling the page
+
+`bare` drops the frame so the thread is only its scrolling area and fills
+its parent. Pair it with `bottom_inset` when a composer floats over the
+end of the thread; the jump button then sits above the composer.
+
+```rust
+use isonomic_ui::*;
+use isonomic_ui_extra::chat_thread::{ChatThread, Density, Speaker, ThreadMessage};
+
+fn side_panel(now: i64) -> impl IntoElement {
+    let turns = vec![
+        ThreadMessage::new("q", Speaker::Person, "Which branch is deployed?", now - 90),
+        ThreadMessage::new(
+            "a",
+            Speaker::Assistant,
+            "release/4.2, since this morning.",
+            now - 60,
+        ),
+    ];
+    div().size_full().child(
+        ChatThread::new("panel-chat", turns)
+            .bare()
+            .density(Density::Dense)
+            .bottom_inset(px(72.))
+            .now(now, 120)
+            .twenty_four_hour(true),
+    )
+}
+```
+
+### Moving the thread yourself
+
+Give the thread a `ScrollHandle` you own to scroll it from your code, for
+example back to the first turn.
+
+```rust
+use isonomic_ui::component::button::Button;
+use isonomic_ui::component::v_flex;
+use isonomic_ui::*;
+use isonomic_ui_extra::chat_thread::{ChatThread, Speaker, ThreadMessage};
+
+struct History {
+    scroll: ScrollHandle,
+    now: i64,
+}
+
+impl Render for History {
+    fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let scroll = self.scroll.clone();
+        let turns = vec![ThreadMessage::new(
+            "hello",
+            Speaker::Assistant,
+            "Hi there.",
+            self.now,
+        )];
+        v_flex()
+            .gap_2()
+            .child(
+                Button::new("to-start")
+                    .label("Back to the start")
+                    .on_click(cx.listener(move |_, _, _, cx| {
+                        scroll.set_offset(point(px(0.), px(0.)));
+                        cx.notify();
+                    })),
+            )
+            .child(
+                ChatThread::new("history", turns)
+                    .now(self.now, 0)
+                    .track_scroll(&self.scroll),
+            )
+    }
+}
+```
+
+## Props
+
+| Method | Type | Default | Description |
+| --- | --- | --- | --- |
+| `ChatThread::new` | `impl Into<ElementId>`, `Vec<ThreadMessage>` | none | The id and the turns, oldest first. |
+| `ChatThread::unread_from` | `impl Into<SharedString>` | none | Id of the first unread turn; an Unread pill goes above it. |
+| `ChatThread::density` | `Density` | `Density::Comfortable` | `Dense` drops avatars and tightens the spacing. |
+| `ChatThread::assistant_name` | `impl Into<SharedString>` | `"Assistant"` | Name above the assistant's turns. |
+| `ChatThread::person_name` | `impl Into<SharedString>` | `"You"` | Name above the person's turns. |
+| `ChatThread::height` | `impl Into<Pixels>` | 420 px, the parent's height when bare | Height of the scrolling area. |
+| `ChatThread::bare` | none | off | No frame; the thread fills its parent. |
+| `ChatThread::footer` | `impl IntoElement` | none | Shown after the last turn, inside the scrolling area. |
+| `ChatThread::bottom_inset` | `impl Into<Pixels>` | 0 px | Room kept at the end for a floating composer. |
+| `ChatThread::now` | `i64`, `i32` | `0`, `0` | The present, in seconds since the epoch, and the reader's offset from UTC in minutes; day pills and times follow them. |
+| `ChatThread::twenty_four_hour` | `bool` | `false` | Times on a 24 hour clock. |
+| `ChatThread::track_scroll` | `&ScrollHandle` | own handle | Scrolls with a handle you own. |
+| `Styled` methods | | | Refine the thread's outer box. |
+
+Each turn is a `ThreadMessage`:
+
+| Method | Type | Default | Description |
+| --- | --- | --- | --- |
+| `ThreadMessage::new` | `impl Into<SharedString>`, `Speaker`, `impl Into<SharedString>`, `i64` | none | Id, side, text and the time it was said, in seconds since the epoch. |
+| `ThreadMessage::author` | `impl Into<SharedString>` | the side's name | A name for this turn alone. |
+| `ThreadMessage::streaming` | `bool` | `false` | Still being written: ends in a pulsing bar and keeps the thread pinned as it grows. |
+| `ThreadMessage::content` | `impl IntoElement` | the text | An element shown instead of the text. |
+
+```rust
+use isonomic_ui::component::v_flex;
+use isonomic_ui::*;
+use isonomic_ui_extra::chat_thread::{Speaker, ThreadMessage};
+
+fn invoice_turn(at: i64) -> ThreadMessage {
+    let summary = v_flex()
+        .gap_1()
+        .child("Invoice 2041")
+        .child("Due in 14 days");
+    ThreadMessage::new(
+        "invoice",
+        Speaker::Assistant,
+        "Invoice 2041, due in 14 days",
+        at,
+    )
+    .author("Billing")
+    .content(summary)
+}
+```
+
+[`ChatThread`](https://github.com/isonomic-org/isonomic-ui-kit/blob/main/crates/extra/src/chat_thread.rs)

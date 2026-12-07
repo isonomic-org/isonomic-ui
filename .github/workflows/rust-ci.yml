@@ -117,8 +117,7 @@ on:
           name in lower case, with "-" for "_" and one space for any run of
           white space, so the list never holds a name itself. A name is
           matched where a word starts, camel case included. Empty skips the
-          check. The secret BLOCKED_NAMES, in the same form, is used when it
-          is set, so a public repository need not publish its list.
+          check.
         type: string
         default: ""
       blocked-names-exempt:
@@ -139,9 +138,6 @@ on:
       HARNESS_DEPLOY_KEY:
         required: false
       INFERENCE_DEPLOY_KEY:
-        required: false
-      BLOCKED_NAMES:
-        description: The list for the blocked-name check; see the input blocked-names.
         required: false
       CHAT_DEPLOY_KEY:
         required: false
@@ -541,7 +537,7 @@ jobs:
 
       - name: No blocked names in files, commits or the pull request
         env:
-          BLOCKED_NAMES: ${{ secrets.BLOCKED_NAMES || inputs.blocked-names }}
+          BLOCKED_NAMES: ${{ inputs.blocked-names }}
           BLOCKED_NAMES_EXEMPT: ${{ inputs.blocked-names-exempt }}
           PR_TITLE: ${{ github.event.pull_request.title }}
           PR_BODY: ${{ github.event.pull_request.body }}
@@ -559,9 +555,10 @@ jobs:
                   size, digest = line.split()
                   blocked.setdefault(int(size), set()).add(digest)
           if not blocked:
-              print("::notice::no blocked-name list is set (secret BLOCKED_NAMES); the check is skipped")
+              print("::notice::the blocked-names input is empty; the check is skipped")
               sys.exit(0)
           sizes = sorted(blocked)
+          print(f"checking for {sum(map(len, blocked.values()))} blocked names")
           exempt = [p.strip() for p in os.environ.get("BLOCKED_NAMES_EXEMPT", "").split("\n") if p.strip()]
           # A name starts a word: after the start of the text or a character that
           # is not a letter or a digit.

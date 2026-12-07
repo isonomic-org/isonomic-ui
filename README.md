@@ -14,6 +14,7 @@ Shared GPUI component library and design system for Isonomic apps.
 | `isonomic-ui-macros` | `crates/macros` | Procedural macros. |
 | `isonomic-ui-gallery` | `crates/gallery` | Isonomic UI Playground, the desktop app with one story per component (binary `isonomic-ui-playground`). |
 | `isonomic-ui-fps` | `crates/fps` | Performance HUD used by the gallery. |
+| `isonomic-ui-docs` | `crates/docs` | Compiles the examples of the component pages in `docs/components`. |
 
 This is the only repository that names a GPUI version. Every other Isonomic
 repository gets GPUI through `isonomic-ui`.
@@ -37,6 +38,13 @@ holds a Markdown file for its panel: `<panel>.md`, with dashes or underscores
 (`otp-input.md` or `otp_input.md` for the OTP input story). The files are
 built into the gallery. Each document opens with the lines that add the
 library to an app. A panel without a file shows its demo alone.
+
+Every Rust example on the pages is compiled by the `isonomic-ui-docs` crate
+(`crates/docs`), and its tests check the pages themselves:
+
+```sh
+cargo test -p isonomic-ui-docs
+```
 
 ## Use it in an app
 

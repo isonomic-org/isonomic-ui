@@ -1,0 +1,566 @@
+# Settings
+
+A full settings screen: a searchable sidebar of pages on the left, and the
+chosen page's groups of settings on the right. Typing in the search box
+filters by title, description and extra keywords, so people find a setting
+without knowing which page holds it.
+
+## Import
+
+```rust
+use isonomic_ui::component::setting::{
+    SettingField, SettingGroup, SettingItem, SettingPage, Settings,
+};
+```
+
+## Usage
+
+### Building blocks
+
+- [`Settings`]: the whole screen, holding the pages and the search
+- [`SettingPage`]: one entry in the sidebar, with groups of settings
+- [`SettingGroup`]: a titled block of settings drawn as a [`GroupBox`]
+- [`SettingItem`]: one row with a title, an optional description and a field
+- [`SettingField`]: the control itself: switch, checkbox, input, dropdown,
+  number input or your own element
+
+They nest like this:
+
+```text
+Settings
+  SettingPage
+    SettingGroup
+      SettingItem
+        title, description, SettingField
+```
+
+### A first settings screen
+
+Each field takes two closures: one reads the current value from the app,
+the other stores a new one.
+
+```rust
+use isonomic_ui::component::setting::{
+    SettingField, SettingGroup, SettingItem, SettingPage, Settings,
+};
+use isonomic_ui::*;
+
+fn preferences() -> impl IntoElement {
+    let sync = SettingItem::new(
+        "Sync over mobile data",
+        SettingField::switch(|_| false, |on, _| println!("sync on mobile: {on}")),
+    );
+    Settings::new("preferences")
+        .page(SettingPage::new("Network").group(SettingGroup::new().title("Syncing").item(sync)))
+}
+```
+
+### Several pages
+
+The first page is shown until people pick another. `default_selected_index`
+opens on a different one.
+
+```rust
+use isonomic_ui::component::setting::{
+    SelectIndex, SettingGroup, SettingItem, SettingPage, Settings,
+};
+use isonomic_ui::*;
+
+fn workspace(general: Vec<SettingItem>, billing: Vec<SettingItem>) -> impl IntoElement {
+    Settings::new("workspace")
+        .pages([
+            SettingPage::new("General").group(SettingGroup::new().items(general)),
+            SettingPage::new("Billing").group(SettingGroup::new().items(billing)),
+        ])
+        .default_selected_index(SelectIndex {
+            page_ix: 1,
+            group_ix: None,
+        })
+}
+```
+
+### Searching
+
+- While a search runs, the page on display stays selected as long as it
+  still holds a match; otherwise the first page with a match is shown
+- A chosen group stays chosen while it matches, and falls back to its page
+  when it does not
+- With no matches no page is shown, and the earlier selection comes back
+  once results do
+- Escape clears a query that is not empty; with an empty box it goes on to
+  the dialog or window around the settings
+
+### Group look
+
+All groups share the variant set with `with_group_variant`. One group can
+choose its own, for instance `Normal` to show its rows without a card.
+
+```rust
+use isonomic_ui::component::group_box::GroupBoxVariant;
+use isonomic_ui::component::setting::{SettingGroup, SettingPage, Settings};
+use isonomic_ui::*;
+
+fn outlined(pages: Vec<SettingPage>) -> Settings {
+    Settings::new("outlined")
+        .with_group_variant(GroupBoxVariant::Outline)
+        .pages(pages)
+}
+
+fn bare_group(group: SettingGroup) -> SettingGroup {
+    group.variant(GroupBoxVariant::Normal)
+}
+```
+
+[`Settings`]: https://github.com/isonomic-org/isonomic-ui-kit/blob/main/crates/component/src/setting/settings.rs
+[`SettingPage`]: https://github.com/isonomic-org/isonomic-ui-kit/blob/main/crates/component/src/setting/page.rs
+[`SettingGroup`]: https://github.com/isonomic-org/isonomic-ui-kit/blob/main/crates/component/src/setting/group.rs
+[`SettingItem`]: https://github.com/isonomic-org/isonomic-ui-kit/blob/main/crates/component/src/setting/item.rs
+[`SettingField`]: https://github.com/isonomic-org/isonomic-ui-kit/blob/main/crates/component/src/setting/fields/mod.rs
+[`GroupBox`]: https://github.com/isonomic-org/isonomic-ui-kit/blob/main/crates/component/src/group_box.rs
+
+## Setting Page
+
+### Basic page
+
+```rust
+use isonomic_ui::component::setting::{SettingGroup, SettingPage};
+
+fn privacy(group: SettingGroup) -> SettingPage {
+    SettingPage::new("Privacy").group(group)
+}
+```
+
+### Several groups
+
+```rust
+use isonomic_ui::component::setting::{SettingGroup, SettingPage};
+
+fn editor(text: SettingGroup, cursor: SettingGroup) -> SettingPage {
+    SettingPage::new("Editor").groups([text, cursor])
+}
+```
+
+### Icon and description
+
+```rust
+use isonomic_ui::component::IconName;
+use isonomic_ui::component::setting::SettingPage;
+
+fn alerts() -> SettingPage {
+    SettingPage::new("Alerts")
+        .icon(IconName::Bell)
+        .description("What reaches you, and when.")
+}
+```
+
+### After the title
+
+`title_suffix` draws an element after the page title, such as a help
+button.
+
+```rust
+use isonomic_ui::component::button::{Button, ButtonVariants as _};
+use isonomic_ui::component::setting::SettingPage;
+use isonomic_ui::component::{IconName, Sizable as _};
+
+fn with_help() -> SettingPage {
+    SettingPage::new("Backups").title_suffix(|_window, _cx| {
+        Button::new("backup-help")
+            .icon(IconName::Info)
+            .ghost()
+            .xsmall()
+            .on_click(|_, _window, cx| cx.open_url("https://example.com/backups"))
+    })
+}
+```
+
+### Open in the sidebar
+
+`default_open(true)` shows the page's groups under its entry in the sidebar
+from the start.
+
+```rust
+use isonomic_ui::component::setting::SettingPage;
+
+fn expanded() -> SettingPage {
+    SettingPage::new("Accounts").default_open(true)
+}
+```
+
+### Reset
+
+Pages offer a reset button once a field with a default has changed. Turn it
+off with `resettable(false)`.
+
+```rust
+use isonomic_ui::component::setting::SettingPage;
+
+fn no_reset() -> SettingPage {
+    SettingPage::new("About").resettable(false)
+}
+```
+
+## Setting Group
+
+### Basic group
+
+```rust
+use isonomic_ui::component::setting::{SettingGroup, SettingItem};
+
+fn display(brightness: SettingItem, night: SettingItem) -> SettingGroup {
+    SettingGroup::new()
+        .title("Display")
+        .description("Applies to every window.")
+        .items([brightness, night])
+}
+```
+
+### One item, or no title
+
+```rust
+use isonomic_ui::component::setting::{SettingGroup, SettingItem};
+
+fn single(item: SettingItem) -> SettingGroup {
+    SettingGroup::new().title("Language").item(item)
+}
+
+fn untitled(items: Vec<SettingItem>) -> SettingGroup {
+    SettingGroup::new().items(items)
+}
+```
+
+### Footer below the group
+
+`footer` puts small muted text under the group's card, lined up with its
+title. It scrolls and filters with the group but is not searched on its own,
+and a group still needs one item to be shown.
+
+```rust
+use isonomic_ui::component::setting::{SettingField, SettingGroup, SettingItem};
+
+fn storage() -> SettingGroup {
+    SettingGroup::new()
+        .item(SettingItem::new(
+            "Cache location",
+            SettingField::render(|_, _, _| "~/Library/Caches"),
+        ))
+        .footer(|_window, _cx| "Clearing the cache signs nobody out.")
+}
+```
+
+## Setting Item
+
+### Basic item
+
+```rust
+use isonomic_ui::component::setting::{SettingField, SettingItem};
+
+fn reminders() -> SettingItem {
+    SettingItem::new("Daily reminder", SettingField::switch(|_| true, |_, _| {}))
+        .description("A nudge at nine in the morning.")
+}
+```
+
+### A row of your own
+
+`SettingItem::render` draws the whole row. `RenderOptions` carries the size
+and disabled state to pass on.
+
+```rust
+use isonomic_ui::component::button::Button;
+use isonomic_ui::component::setting::SettingItem;
+use isonomic_ui::component::{Disableable as _, Sizable as _, h_flex};
+use isonomic_ui::*;
+
+fn export_row() -> SettingItem {
+    SettingItem::render(|options, _window, _cx| {
+        h_flex()
+            .w_full()
+            .justify_between()
+            .child("Export all data")
+            .child(
+                Button::new("export")
+                    .label("Export")
+                    .with_size(options.size())
+                    .disabled(options.is_disabled()),
+            )
+    })
+    .keywords(["download", "archive"])
+}
+```
+
+### Stacked layout
+
+Rows put the field beside the title. `layout(Axis::Vertical)` puts it
+underneath, which suits wide inputs.
+
+```rust
+use isonomic_ui::component::setting::{SettingField, SettingItem};
+use isonomic_ui::*;
+
+fn home_folder() -> SettingItem {
+    SettingItem::new(
+        "Projects folder",
+        SettingField::input(|_| "~/Projects".into(), |path, _| println!("{path}")),
+    )
+    .layout(Axis::Vertical)
+    .description("New projects are created here.")
+}
+```
+
+### Markdown description
+
+```rust
+use isonomic_ui::component::setting::{SettingField, SettingItem};
+use isonomic_ui::component::text::markdown;
+
+fn telemetry() -> SettingItem {
+    SettingItem::new("Crash reports", SettingField::checkbox(|_| true, |_, _| {}))
+        .description(markdown("Sent **without** file names or contents."))
+}
+```
+
+### Disabled
+
+A disabled row is dimmed and its built-in field stops responding. A row
+drawn with `render` is dimmed too; read `options.is_disabled()` to turn its
+own controls off.
+
+```rust
+use isonomic_ui::component::setting::{SettingField, SettingItem};
+
+fn managed() -> SettingItem {
+    SettingItem::new(
+        "Automatic updates",
+        SettingField::switch(|_| true, |_, _| {}),
+    )
+    .description("Set by your organisation.")
+    .disabled(true)
+}
+```
+
+### Search keywords
+
+`keywords` adds words that search matches but the screen never shows.
+
+```rust
+use isonomic_ui::component::setting::{SettingField, SettingItem};
+
+fn passkeys() -> SettingItem {
+    SettingItem::new(
+        "Sign in with a passkey",
+        SettingField::switch(|_| false, |_, _| {}),
+    )
+    .keywords(["webauthn", "fido", "biometric"])
+}
+```
+
+## Setting Fields
+
+### Switch
+
+An on or off value. `default_value` is what reset returns to.
+
+```rust
+use isonomic_ui::component::setting::SettingField;
+
+fn compact_mode() -> SettingField<bool> {
+    SettingField::switch(|_| false, |on, _| println!("compact: {on}")).default_value(false)
+}
+```
+
+### Checkbox
+
+The same value as a switch, drawn as a checkbox.
+
+```rust
+use isonomic_ui::component::setting::SettingField;
+
+fn spell_check() -> SettingField<bool> {
+    SettingField::checkbox(|_| true, |on, _| println!("spelling: {on}")).default_value(true)
+}
+```
+
+### Input
+
+A single line of text.
+
+```rust
+use isonomic_ui::component::setting::SettingField;
+use isonomic_ui::*;
+
+fn display_name() -> SettingField<SharedString> {
+    SettingField::input(|_| "Sam".into(), |name, _| println!("name: {name}")).default_value("Sam")
+}
+```
+
+### Dropdown
+
+Options are pairs of a stored value and a label. Use `scrollable_dropdown`
+for long lists, so the menu scrolls.
+
+```rust
+use isonomic_ui::component::setting::SettingField;
+use isonomic_ui::*;
+
+fn week_start() -> SettingField<SharedString> {
+    SettingField::dropdown(
+        vec![
+            ("mon".into(), "Monday".into()),
+            ("sat".into(), "Saturday".into()),
+            ("sun".into(), "Sunday".into()),
+        ],
+        |_| "mon".into(),
+        |day, _| println!("week starts {day}"),
+    )
+}
+```
+
+### Number input
+
+```rust
+use isonomic_ui::component::setting::{NumberFieldOptions, SettingField};
+
+fn tab_width() -> SettingField<f64> {
+    let limits = NumberFieldOptions {
+        min: 1.0,
+        max: 16.0,
+        step: 1.0,
+    };
+    SettingField::number_input(limits, |_| 4.0, |width, _| println!("tabs: {width}"))
+        .default_value(4.0)
+}
+```
+
+### Field from a closure
+
+`SettingField::render` builds the field from a closure that returns any
+element.
+
+```rust
+use isonomic_ui::component::Sizable as _;
+use isonomic_ui::component::button::{Button, ButtonVariants as _};
+use isonomic_ui::component::setting::{SettingField, SettingItem};
+
+fn licences() -> SettingItem {
+    SettingItem::new(
+        "Open-source licences",
+        SettingField::render(|options, _window, _cx| {
+            Button::new("licences")
+                .outline()
+                .label("View")
+                .with_size(options.size())
+                .on_click(|_, _window, _cx| println!("show licences"))
+        }),
+    )
+}
+```
+
+### A reusable field
+
+For a field you use in several places, implement `SettingFieldElement` on a
+struct of your own and pass it to `SettingField::element`.
+
+```rust
+use isonomic_ui::component::Sizable as _;
+use isonomic_ui::component::button::{Button, ButtonVariants as _};
+use isonomic_ui::component::setting::{RenderOptions, SettingField, SettingFieldElement};
+use isonomic_ui::*;
+
+struct LinkField {
+    caption: SharedString,
+    address: SharedString,
+}
+
+impl SettingFieldElement for LinkField {
+    type Element = Button;
+
+    fn render_field(&self, options: &RenderOptions, _: &mut Window, _: &mut App) -> Button {
+        let address = self.address.clone();
+        Button::new(self.caption.clone())
+            .outline()
+            .label(self.caption.clone())
+            .with_size(options.size())
+            .on_click(move |_, _window, cx| cx.open_url(&address))
+    }
+}
+
+fn status_page() -> SettingField<SharedString> {
+    SettingField::element(LinkField {
+        caption: "Service status".into(),
+        address: "https://example.com/status".into(),
+    })
+}
+```
+
+## API Reference
+
+- [`Settings`], [`SettingPage`], [`SettingGroup`], [`SettingItem`],
+  [`SettingField`]
+- `NumberFieldOptions`: `min`, `max` and `step` for a number input
+- `SelectIndex`: a page index and an optional group index
+- `Settings` also takes `sidebar_width` (250px by default),
+  `sidebar_size_range` (160px to 360px, the sidebar can be dragged),
+  `sidebar_style` and `header_style`
+
+### Sizing
+
+`Settings` implements `Sizable`:
+
+- `xsmall()`, `small()`, `medium()` (the default) and `large()`
+- `with_size(Size)` for a size chosen at run time
+
+## Examples
+
+### A complete screen
+
+Keep the values in a global of your own so every field reads and writes the
+same place.
+
+```rust
+use isonomic_ui::component::setting::{
+    NumberFieldOptions, SettingField, SettingGroup, SettingItem, SettingPage, Settings,
+};
+use isonomic_ui::component::{Sizable as _, group_box::GroupBoxVariant};
+use isonomic_ui::*;
+
+#[derive(Default)]
+struct Reader {
+    serif: bool,
+    font_size: f64,
+}
+
+impl Global for Reader {}
+
+fn reader_settings() -> impl IntoElement {
+    let serif = SettingItem::new(
+        "Serif type",
+        SettingField::switch(
+            |cx: &App| cx.global::<Reader>().serif,
+            |on, cx: &mut App| cx.global_mut::<Reader>().serif = on,
+        )
+        .default_value(false),
+    );
+    let size = SettingItem::new(
+        "Text size",
+        SettingField::number_input(
+            NumberFieldOptions {
+                min: 10.0,
+                max: 32.0,
+                step: 1.0,
+            },
+            |cx: &App| cx.global::<Reader>().font_size,
+            |value, cx: &mut App| cx.global_mut::<Reader>().font_size = value,
+        )
+        .default_value(16.0),
+    );
+    Settings::new("reader")
+        .small()
+        .with_group_variant(GroupBoxVariant::Outline)
+        .page(
+            SettingPage::new("Reading")
+                .default_open(true)
+                .group(SettingGroup::new().title("Type").items([serif, size])),
+        )
+}
+```
