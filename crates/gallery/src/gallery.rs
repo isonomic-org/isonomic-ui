@@ -11,11 +11,11 @@ use isonomic_ui::component::{
     h_flex,
     input::{Input, InputEvent, InputState},
     separator::Separator,
-    sidebar::{Sidebar, SidebarCollapsible, SidebarMenu, SidebarMenuItem},
+    sidebar::{Sidebar, SidebarCollapsible, SidebarGroup, SidebarMenu, SidebarMenuItem},
     status_bar::StatusBar,
     v_flex,
 };
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 fn component_command(name: impl Into<SharedString>) -> CommandEntry {
     CommandItem::new().label(name).into()
@@ -25,6 +25,41 @@ fn component_command(name: impl Into<SharedString>) -> CommandEntry {
 /// which is already lower case.
 fn story_matches(name: &str, query: &str) -> bool {
     name.to_lowercase().contains(query)
+}
+
+/// Where a section stands in the sidebar: the catalog's categories in its
+/// order, then any story the table does not place, then the duplicate sets.
+fn section_rank(category: Option<Category>) -> usize {
+    match category {
+        Some(Category::DuplicateSets) => Category::ALL.len() + 1,
+        Some(category) => Category::ALL
+            .iter()
+            .position(|c| *c == category)
+            .unwrap_or(Category::ALL.len()),
+        None => Category::ALL.len(),
+    }
+}
+
+/// Sorts `items` into the sidebar's sections, each item under its category.
+/// The sections come in [`section_rank`] order, empty ones left out, and
+/// the items keep their order inside each.
+fn into_sections<T>(
+    items: impl IntoIterator<Item = (Option<Category>, T)>,
+) -> Vec<(Option<Category>, Vec<T>)> {
+    let mut sections: Vec<(Option<Category>, Vec<T>)> = Vec::new();
+    for (category, item) in items {
+        match sections.iter_mut().find(|(c, _)| *c == category) {
+            Some((_, section)) => section.push(item),
+            None => sections.push((category, vec![item])),
+        }
+    }
+    sections.sort_by_key(|(category, _)| section_rank(*category));
+    sections
+}
+
+/// The label a section shows over its stories.
+fn section_label(category: Option<Category>) -> &'static str {
+    category.map_or("Other", Category::label)
 }
 
 fn find_story_index<'a>(
@@ -51,6 +86,9 @@ pub struct Gallery {
     search_input: Entity<InputState>,
     /// The catalog category of each story, by its panel.
     categories: HashMap<EntityId, Category>,
+    /// The sidebar sections folded away under their labels. `None` is the
+    /// section of the stories no category holds.
+    folded: HashSet<Option<Category>>,
     _subscriptions: Vec<Subscription>,
 }
 
@@ -68,6 +106,8 @@ impl Gallery {
         let search_input = cx.new(|cx| InputState::new(window, cx).placeholder("Search…"));
         let _subscriptions = vec![cx.subscribe(&search_input, |this, _, e, cx| match e {
             InputEvent::Change => {
+                // What the search finds shows, whatever was folded.
+                this.folded.clear();
                 this.active_group_index = Some(0);
                 this.active_index = Some(0);
                 cx.notify()
@@ -196,6 +236,7 @@ impl Gallery {
         let mut this = Self {
             search_input,
             categories,
+            folded: HashSet::new(),
             stories,
             active_group_index: Some(0),
             active_index: Some(0),
@@ -206,6 +247,10 @@ impl Gallery {
 
         if let Some(init_story) = init_story {
             this.set_active_story(init_story, window, cx);
+        } else if let Some(first) = this.stories.first().and_then(|(_, items)| items.first()) {
+            // The first story of the gallery, wherever its section stands.
+            let name = first.read(cx).name.clone();
+            this.select_story(&name, window, cx);
         }
 
         this
@@ -213,40 +258,57 @@ impl Gallery {
 
     fn set_active_story(&mut self, name: &str, window: &mut Window, cx: &mut App) {
         let name = name.trim().to_string();
-        let exact_index = self
-            .stories
-            .iter()
-            .flat_map(|(_, stories)| stories)
-            .filter(|story| {
-                story
-                    .read(cx)
-                    .name
-                    .to_lowercase()
-                    .contains(&name.to_lowercase())
-            })
-            .position(|story| story.read(cx).name.eq_ignore_ascii_case(&name));
         self.search_input.update(cx, |this, cx| {
             this.set_value(&name, window, cx);
         });
-        self.active_group_index = Some(0);
-        self.active_index = Some(exact_index.unwrap_or(0));
+        self.folded.clear();
+        let (group_ix, story_ix) = self.locate(&name, cx).unwrap_or((0, 0));
+        self.active_group_index = Some(group_ix);
+        self.active_index = Some(story_ix);
     }
 
-    /// The stories the sidebar lists: those the search text keeps.
-    /// `active_index` counts along this list.
-    fn visible_stories(&self, cx: &App) -> Vec<(&'static str, Vec<Entity<StoryContainer>>)> {
-        let query = self.search_input.read(cx).value().trim().to_lowercase();
-        self.stories
-            .iter()
-            .filter_map(|(name, items)| {
-                let kept: Vec<_> = items
+    /// The section and the place in it of the story called `name`, among
+    /// the stories the sidebar lists now.
+    fn locate(&self, name: &str, cx: &App) -> Option<(usize, usize)> {
+        let names = self
+            .visible_stories(cx)
+            .into_iter()
+            .map(|(_, stories)| {
+                stories
                     .iter()
-                    .filter(|story| story_matches(&story.read(cx).name, &query))
-                    .cloned()
-                    .collect();
-                (!kept.is_empty()).then_some((*name, kept))
+                    .map(|story| story.read(cx).name.clone())
+                    .collect::<Vec<_>>()
             })
-            .collect()
+            .collect::<Vec<_>>();
+        find_story_index(
+            names
+                .iter()
+                .map(|group| group.iter().map(|name| name.as_ref())),
+            name,
+        )
+    }
+
+    /// The stories the sidebar lists, in their sections: those the search
+    /// text keeps. `active_group_index` counts the sections and
+    /// `active_index` the stories in one.
+    fn visible_stories(&self, cx: &App) -> Vec<(Option<Category>, Vec<Entity<StoryContainer>>)> {
+        let query = self.search_input.read(cx).value().trim().to_lowercase();
+        into_sections(
+            self.stories
+                .iter()
+                .flat_map(|(_, items)| items)
+                .filter(|story| story_matches(&story.read(cx).name, &query))
+                .map(|story| (self.categories.get(&story.entity_id()).copied(), story.clone())),
+        )
+    }
+
+    /// Folds the section of `category` away, or opens it again.
+    fn set_section_open(&mut self, category: Option<Category>, open: bool) {
+        if open {
+            self.folded.remove(&category);
+        } else {
+            self.folded.insert(category);
+        }
     }
 
     pub(crate) fn command_entries(&self, cx: &App) -> Vec<CommandEntry> {
@@ -290,27 +352,21 @@ impl Gallery {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> bool {
-        let names = self
-            .stories
+        if !self
+            .page_names(cx)
             .iter()
-            .map(|(_, stories)| {
-                stories
-                    .iter()
-                    .map(|story| story.read(cx).name.clone())
-                    .collect::<Vec<_>>()
-            })
-            .collect::<Vec<_>>();
-        let Some((group_ix, story_ix)) = find_story_index(
-            names
-                .iter()
-                .map(|group| group.iter().map(|name| name.as_ref())),
-            name,
-        ) else {
+            .any(|page| page.eq_ignore_ascii_case(name))
+        {
             return false;
-        };
-
+        }
         self.search_input
             .update(cx, |input, cx| input.set_value("", window, cx));
+        let Some((group_ix, story_ix)) = self.locate(name, cx) else {
+            return false;
+        };
+        // The story shows in the sidebar, its section open.
+        let section = self.visible_stories(cx)[group_ix].0;
+        self.folded.remove(&section);
         self.active_group_index = Some(group_ix);
         self.active_index = Some(story_ix);
         cx.notify();
@@ -436,6 +492,8 @@ impl Render for Gallery {
                     .border_r_0()
                     .collapsible(SidebarCollapsible::Offcanvas)
                     .collapsed(self.collapsed)
+                    // A little air above each section's label.
+                    .content_gap(px(8.))
                     .header(
                         v_flex()
                             .w_full()
@@ -459,23 +517,32 @@ impl Render for Gallery {
                             ),
                     )
                     .children(stories.clone().into_iter().enumerate().map(
-                        |(group_ix, (_, sub_stories))| {
-                            SidebarMenu::new().children(sub_stories.iter().enumerate().map(
-                                |(ix, story)| {
-                                    SidebarMenuItem::new(story.read(cx).name.clone())
-                                        .active(
-                                            self.active_group_index == Some(group_ix)
-                                                && self.active_index == Some(ix),
-                                        )
-                                        .on_click(cx.listener(
-                                            move |this, _: &ClickEvent, _, cx| {
-                                                this.active_group_index = Some(group_ix);
-                                                this.active_index = Some(ix);
-                                                cx.notify();
-                                            },
-                                        ))
-                                },
-                            ))
+                        |(group_ix, (category, sub_stories))| {
+                            // The kit's foldable label: a chevron that
+                            // points down while open, the pointing hand,
+                            // and the wash under the pointer and held.
+                            SidebarGroup::new(section_label(category))
+                                .open(!self.folded.contains(&category))
+                                .on_toggle(cx.listener(move |this, open: &bool, _, cx| {
+                                    this.set_section_open(category, *open);
+                                    cx.notify();
+                                }))
+                                .child(SidebarMenu::new().children(
+                                    sub_stories.iter().enumerate().map(|(ix, story)| {
+                                        SidebarMenuItem::new(story.read(cx).name.clone())
+                                            .active(
+                                                self.active_group_index == Some(group_ix)
+                                                    && self.active_index == Some(ix),
+                                            )
+                                            .on_click(cx.listener(
+                                                move |this, _: &ClickEvent, _, cx| {
+                                                    this.active_group_index = Some(group_ix);
+                                                    this.active_index = Some(ix);
+                                                    cx.notify();
+                                                },
+                                            ))
+                                    }),
+                                ))
                         },
                     )),
             )
@@ -543,7 +610,10 @@ impl Render for Gallery {
 
 #[cfg(test)]
 mod tests {
-    use super::{component_command, find_story_index, story_matches};
+    use super::{
+        component_command, find_story_index, into_sections, section_label, story_matches,
+    };
+    use crate::categories::Category;
     use isonomic_ui::component::command::CommandEntry;
 
     #[test]
@@ -559,6 +629,29 @@ mod tests {
         assert!(story_matches("Button", "butt"));
         assert!(story_matches("Dropdown Button", "button"));
         assert!(!story_matches("Button", "input"));
+    }
+
+    #[test]
+    fn stories_fall_into_sections_in_catalog_order() {
+        let sections = into_sections([
+            (Some(Category::DuplicateSets), "Duplicates buttons"),
+            (Some(Category::TextEntry), "Input"),
+            (None, "Unplaced"),
+            (Some(Category::ButtonsActions), "Button"),
+            (Some(Category::TextEntry), "Textarea"),
+        ]);
+
+        assert_eq!(
+            sections,
+            vec![
+                (Some(Category::ButtonsActions), vec!["Button"]),
+                (Some(Category::TextEntry), vec!["Input", "Textarea"]),
+                (None, vec!["Unplaced"]),
+                (Some(Category::DuplicateSets), vec!["Duplicates buttons"]),
+            ]
+        );
+        assert_eq!(section_label(Some(Category::TextEntry)), "Text entry");
+        assert_eq!(section_label(None), "Other");
     }
 
     #[test]
@@ -622,6 +715,44 @@ mod window_tests {
 
         let total = gallery.read_with(cx, |gallery, cx| gallery.page_names(cx).len());
         assert_eq!(visible(&gallery, cx), total);
+
+        // The sidebar lists the stories under their categories, in catalog
+        // order, and opens on the first story of the gallery.
+        let (sections, active) = gallery.read_with(cx, |gallery, cx| {
+            let sections = gallery
+                .visible_stories(cx)
+                .into_iter()
+                .map(|(category, _)| category)
+                .collect::<Vec<_>>();
+            let active = gallery
+                .active_group_index
+                .zip(gallery.active_index)
+                .map(|(group, ix)| {
+                    gallery.visible_stories(cx)[group].1[ix]
+                        .read(cx)
+                        .name
+                        .clone()
+                });
+            (sections, active)
+        });
+        let mut expected = Category::ALL.map(Some).to_vec();
+        expected.push(Some(Category::DuplicateSets));
+        assert_eq!(sections, expected);
+        assert_eq!(active.as_deref(), Some("Introduction"));
+
+        // A section folds under its label and opens again; going to a story
+        // by name opens the section it is in.
+        gallery.update(cx, |gallery, _| {
+            gallery.set_section_open(Some(Category::ButtonsActions), false)
+        });
+        assert!(gallery.read_with(cx, |gallery, _| {
+            gallery.folded.contains(&Some(Category::ButtonsActions))
+        }));
+        cx.run_until_parked();
+        gallery.update_in(cx, |gallery, window, cx| {
+            assert!(gallery.select_story("Button", window, cx));
+        });
+        assert!(gallery.read_with(cx, |gallery, _| gallery.folded.is_empty()));
 
         // The QA list is the stories alone: a duplicate-set page shows
         // stories that are already on it.

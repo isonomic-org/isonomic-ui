@@ -178,6 +178,18 @@ impl TextViewStyle {
         self
     }
 
+    /// Refines every heading level over the refinements already set, as
+    /// [`Self::with_heading`] does for one level at a time: a heading font
+    /// family, for one, without touching the sizes the levels already have.
+    pub fn with_heading_style(self, style: StyleRefinement) -> Self {
+        let levels = self.heading.clone();
+        self.with_heading(move |level| {
+            let mut heading = levels(level);
+            gpui::Refineable::refine(&mut heading, &style);
+            heading
+        })
+    }
+
     /// Sets the style refinement for code blocks.
     ///
     /// Set `overflow.y` to `Overflow::Scroll` together with a max height to

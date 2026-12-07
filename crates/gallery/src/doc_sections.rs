@@ -34,6 +34,16 @@ include!(concat!(env!("OUT_DIR"), "/component_docs.rs"));
 /// Where this library's code is published.
 pub(crate) const REPOSITORY: &str = "https://github.com/isonomic-org/isonomic-ui-kit";
 
+/// The face of the documentation's headings: the parts' titles and the
+/// headings in their text. The demo above keeps the components' own faces.
+pub(crate) const HEADING_FONT: &str = isonomic_ui::assets::SANS;
+
+/// The face of the documentation's text.
+pub(crate) const BODY_FONT: &str = isonomic_ui::assets::SERIF;
+
+/// The face of the documentation's code, in blocks and inline.
+pub(crate) const CODE_FONT: &str = isonomic_ui::assets::MONO;
+
 /// The room left above a part the page has jumped to.
 const JUMP_MARGIN: f32 = 8.;
 
@@ -309,15 +319,15 @@ impl DocSections {
         cx.notify();
     }
 
-    /// Markdown drawn with the library's text view; every fenced code block has
-    /// a button that copies its code.
-    /// A part's Markdown: its text in the serif, its headings in the sans of
-    /// the rest of the app. Code blocks and inline code set their own
-    /// monospace family.
-    fn markdown(&self, id: ElementId, source: &SharedString, cx: &App) -> TextView {
+    /// Markdown drawn with the library's text view, in the documentation's
+    /// faces: headings in [`HEADING_FONT`], text in [`BODY_FONT`] and code in
+    /// [`CODE_FONT`]. Every fenced code block has a button that copies its code.
+    fn markdown(&self, id: ElementId, source: &SharedString) -> TextView {
         TextView::markdown(id, source.clone())
-            .font_family(cx.theme().serif_font_family.clone())
-            .heading_style(StyleRefinement::default().font_family(cx.theme().font_family.clone()))
+            .font_family(BODY_FONT)
+            .heading_style(StyleRefinement::default().font_family(HEADING_FONT))
+            .inline_code_style(StyleRefinement::default().font_family(CODE_FONT))
+            .code_block_style(StyleRefinement::default().font_family(CODE_FONT))
             .selectable(true)
             .code_block_actions(|block, _, _| {
                 // The text view gives every block its own scope for ids, so
@@ -426,7 +436,13 @@ impl DocSections {
                             } else {
                                 format!("{title}, collapsed")
                             })
-                            .child(div().text_base().font_semibold().child(title.clone()))
+                            .child(
+                                div()
+                                    .font_family(HEADING_FONT)
+                                    .text_base()
+                                    .font_semibold()
+                                    .child(title.clone()),
+                            )
                             // A spacer takes the free width, so the chevron sits at the end.
                             .child(div().flex_1())
                             .child(
@@ -451,7 +467,7 @@ impl DocSections {
                             .when(cfg!(test), |this| {
                                 this.debug_selector(move || format!("doc-body-{ix}"))
                             })
-                            .child(self.markdown(self.id("body", ix), &section.body, cx)),
+                            .child(self.markdown(self.id("body", ix), &section.body)),
                     ),
             )
     }
@@ -515,11 +531,13 @@ impl Render for DocSections {
             .border_t_1()
             .border_color(cx.theme().border)
             .when(!self.document.lead.is_empty(), |this| {
-                this.child(v_flex().w_full().min_w_0().px_3().child(self.markdown(
-                    self.id("lead", 0),
-                    &self.document.lead,
-                    cx,
-                )))
+                this.child(
+                    v_flex()
+                        .w_full()
+                        .min_w_0()
+                        .px_3()
+                        .child(self.markdown(self.id("lead", 0), &self.document.lead)),
+                )
             })
             .when(sections > 0, |this| this.child(self.contents_row(cx)))
             .children(

@@ -199,11 +199,18 @@ impl TextView {
         self.inner = self.inner.blockquote_style(style);
         self
     }
-    /// Refines every heading over the resolved theme or explicit style, for
-    /// example to set headings in another family than the body text.
-    /// Unspecified properties are inherited.
+    /// Refines the headings of every level over the resolved theme or
+    /// explicit style, for example to draw them in another font family than
+    /// the body text. Unspecified properties are inherited.
     pub fn heading_style(mut self, style: StyleRefinement) -> Self {
         self.inner = self.inner.heading_style(style);
+        self
+    }
+    /// Refines fenced code blocks over the resolved theme or explicit style,
+    /// for example to draw their code in another font family. Unspecified
+    /// properties are inherited.
+    pub fn code_block_style(mut self, style: StyleRefinement) -> Self {
+        self.inner = self.inner.code_block_style(style);
         self
     }
     /// Sets whether a copied selection carries Markdown source or plain text.
