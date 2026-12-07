@@ -1,8 +1,7 @@
 // Copyright 2026 Anud Inc.
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! The category of every gallery panel, for the filter beside the sidebar's
-//! search box. The twenty component categories are the [`Category`] enum
+//! The category of every gallery panel. The twenty component categories are the [`Category`] enum
 //! below, and [`PANEL_CATEGORIES`] is the one table that places each panel. One
 //! more entry, [`Category::DuplicateSets`], lists the pages that each show one
 //! set of similar components side by side.
@@ -55,6 +54,9 @@ pub(crate) enum Category {
     DuplicateSets,
 }
 
+// The order and the names are the catalog's, for grouping the sidebar; until
+// the app groups by them, only the tests read them.
+#[allow(dead_code)]
 impl Category {
     /// Every catalog category, in catalog order.
     pub(crate) const ALL: [Category; 20] = [

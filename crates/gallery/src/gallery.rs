@@ -5,14 +5,11 @@ use crate::categories::Category;
 use crate::*;
 use isonomic_ui::base::LogicalStyledExt as _;
 use isonomic_ui::component::{
-    Icon, IconName, IndexPath,
+    Icon, IconName,
     button::{Button, ButtonVariants as _},
     command::{CommandEntry, CommandItem},
     h_flex,
     input::{Input, InputEvent, InputState},
-    press_fills,
-    searchable_list::{SearchableVec, SelectOption},
-    select::{Select, SelectEvent, SelectState},
     separator::Separator,
     sidebar::{Sidebar, SidebarCollapsible, SidebarHeader, SidebarMenu, SidebarMenuItem},
     status_bar::StatusBar,
@@ -24,31 +21,10 @@ fn component_command(name: impl Into<SharedString>) -> CommandEntry {
     CommandItem::new().label(name).into()
 }
 
-/// The filter's options: "All", the catalog's categories in its order, then
-/// the duplicate sets.
-type CategoryOptions = SearchableVec<SelectOption<Option<Category>>>;
-
-fn category_options() -> CategoryOptions {
-    let mut options = vec![SelectOption::new(None, "All")];
-    options.extend(
-        Category::ALL
-            .into_iter()
-            .chain([Category::DuplicateSets])
-            .map(|category| SelectOption::new(Some(category), category.label())),
-    );
-    SearchableVec::new(options)
-}
-
-/// Whether a story stays in the sidebar: its name holds the search text
-/// (already lower case) and, with a category chosen, it is in that category.
-fn story_matches(
-    name: &str,
-    story_category: Option<Category>,
-    query: &str,
-    filter: Option<Category>,
-) -> bool {
-    filter.is_none_or(|filter| story_category == Some(filter))
-        && name.to_lowercase().contains(query)
+/// Whether a story stays in the sidebar: its name holds the search text,
+/// which is already lower case.
+fn story_matches(name: &str, query: &str) -> bool {
+    name.to_lowercase().contains(query)
 }
 
 fn find_story_index<'a>(
@@ -75,11 +51,6 @@ pub struct Gallery {
     search_input: Entity<InputState>,
     /// The catalog category of each story, by its panel.
     categories: HashMap<EntityId, Category>,
-    category_select: Entity<SelectState<CategoryOptions>>,
-    /// The category the sidebar is narrowed to; `None` is "All".
-    category: Option<Category>,
-    category_hovered: bool,
-    category_pressed: bool,
     _subscriptions: Vec<Subscription>,
 }
 
@@ -95,34 +66,14 @@ impl Gallery {
         cx: &mut Context<Self>,
     ) -> Self {
         let search_input = cx.new(|cx| InputState::new(window, cx).placeholder("Search…"));
-        let category_select =
-            cx.new(|cx| SelectState::new(category_options(), Some(IndexPath::new(0)), window, cx));
-        let _subscriptions = vec![
-            cx.subscribe(&search_input, |this, _, e, cx| match e {
-                InputEvent::Change => {
-                    this.active_group_index = Some(0);
-                    this.active_index = Some(0);
-                    cx.notify()
-                }
-                _ => {}
-            }),
-            cx.subscribe(
-                &category_select,
-                |this, _, event: &SelectEvent<CategoryOptions>, cx| {
-                    let SelectEvent::Confirm(value) = event;
-                    this.category = value.flatten();
-                    this.active_group_index = Some(0);
-                    this.active_index = Some(0);
-                    cx.notify()
-                },
-            ),
-            // The press ends on the list when the menu opens under the
-            // pointer, so the trigger never sees the button come up.
-            cx.subscribe(&category_select, |this, _, _: &DismissEvent, cx| {
-                this.category_pressed = false;
+        let _subscriptions = vec![cx.subscribe(&search_input, |this, _, e, cx| match e {
+            InputEvent::Change => {
+                this.active_group_index = Some(0);
+                this.active_index = Some(0);
                 cx.notify()
-            }),
-        ];
+            }
+            _ => {}
+        })];
         let mut stories = vec![(
             "",
             vec![
@@ -245,10 +196,6 @@ impl Gallery {
         let mut this = Self {
             search_input,
             categories,
-            category_select,
-            category: None,
-            category_hovered: false,
-            category_pressed: false,
             stories,
             active_group_index: Some(0),
             active_index: Some(0),
@@ -281,22 +228,12 @@ impl Gallery {
         self.search_input.update(cx, |this, cx| {
             this.set_value(&name, window, cx);
         });
-        self.show_all_categories(window, cx);
         self.active_group_index = Some(0);
         self.active_index = Some(exact_index.unwrap_or(0));
     }
 
-    /// Puts the category filter back on "All", so an index into the whole
-    /// list is an index into the sidebar again.
-    fn show_all_categories(&mut self, window: &mut Window, cx: &mut App) {
-        self.category = None;
-        self.category_select.update(cx, |select, cx| {
-            select.set_selected_index(Some(IndexPath::new(0)), window, cx);
-        });
-    }
-
-    /// The stories the sidebar lists: those the search text and the chosen
-    /// category both keep. `active_index` counts along this list.
+    /// The stories the sidebar lists: those the search text keeps.
+    /// `active_index` counts along this list.
     fn visible_stories(&self, cx: &App) -> Vec<(&'static str, Vec<Entity<StoryContainer>>)> {
         let query = self.search_input.read(cx).value().trim().to_lowercase();
         self.stories
@@ -304,14 +241,7 @@ impl Gallery {
             .filter_map(|(name, items)| {
                 let kept: Vec<_> = items
                     .iter()
-                    .filter(|story| {
-                        story_matches(
-                            &story.read(cx).name,
-                            self.categories.get(&story.entity_id()).copied(),
-                            &query,
-                            self.category,
-                        )
-                    })
+                    .filter(|story| story_matches(&story.read(cx).name, &query))
                     .cloned()
                     .collect();
                 (!kept.is_empty()).then_some((*name, kept))
@@ -381,7 +311,6 @@ impl Gallery {
 
         self.search_input
             .update(cx, |input, cx| input.set_value("", window, cx));
-        self.show_all_categories(window, cx);
         self.active_group_index = Some(group_ix);
         self.active_index = Some(story_ix);
         cx.notify();
@@ -451,22 +380,20 @@ impl Render for Gallery {
                 .into_any_element();
         }
 
-        // The filter's trigger is the kit's field. Under the pointer its fill
-        // takes the wash and, held, the stronger one, over the ring the kit
-        // already firms.
-        let (hover_fill, held_fill) = press_fills(cx.theme().input_background(), cx);
-        let category_fill = if self.category_pressed {
-            Some(held_fill)
-        } else if self.category_hovered {
-            Some(hover_fill)
-        } else {
-            None
-        };
-
+        // The story sits on a panel of its own: inset from the window's
+        // edges, its corners rounded, lifted off the chrome by a soft shadow.
         let content = v_flex()
-            .flex_1()
-            .h_full()
-            .overflow_x_hidden()
+            .id("content-panel")
+            .when(cfg!(test), |this| {
+                this.debug_selector(|| "content-panel".into())
+            })
+            .size_full()
+            .overflow_hidden()
+            .bg(cx.theme().background)
+            .rounded(cx.theme().radius_lg)
+            .border_1()
+            .border_color(cx.theme().border)
+            .shadow(cx.theme().shadow_tokens().md)
             .child(
                 h_flex()
                     .flex_row_dir(cx)
@@ -505,6 +432,8 @@ impl Render for Gallery {
             .child(
                 Sidebar::new("gallery-sidebar")
                     .w(px(255.))
+                    // The panel's inset parts it from the sidebar.
+                    .border_r_0()
                     .collapsible(SidebarCollapsible::Offcanvas)
                     .collapsed(self.collapsed)
                     .header(
@@ -538,60 +467,17 @@ impl Render for Gallery {
                                     ),
                             )
                             .child(
-                                h_flex()
-                                    .flex_row_dir(cx)
+                                // The kit's search field across the sidebar:
+                                // its standard radius, the search icon
+                                // leading, a clear button while there is text.
+                                div()
                                     .w_full()
                                     .px_1()
-                                    .gap_2()
+                                    .when(cfg!(test), |this| {
+                                        this.debug_selector(|| "sidebar-search".into())
+                                    })
                                     .child(
-                                        // The kit's search field: its standard
-                                        // radius, the search icon leading, a
-                                        // clear button while there is text.
-                                        div().flex_1().min_w_0().child(
-                                            Input::new(&self.search_input)
-                                                .search(true)
-                                                .cursor_text(),
-                                        ),
-                                    )
-                                    .child(
-                                        div()
-                                            .id("category-filter")
-                                            .w(px(104.))
-                                            .flex_shrink_0()
-                                            .cursor_pointer()
-                                            .on_hover(cx.listener(|this, hovered: &bool, _, cx| {
-                                                this.category_hovered = *hovered;
-                                                cx.notify();
-                                            }))
-                                            .capture_any_mouse_down(cx.listener(
-                                                |this, _, _, cx| {
-                                                    this.category_pressed = true;
-                                                    cx.notify();
-                                                },
-                                            ))
-                                            .on_mouse_up(
-                                                MouseButton::Left,
-                                                cx.listener(|this, _, _, cx| {
-                                                    this.category_pressed = false;
-                                                    cx.notify();
-                                                }),
-                                            )
-                                            .on_mouse_up_out(
-                                                MouseButton::Left,
-                                                cx.listener(|this, _, _, cx| {
-                                                    this.category_pressed = false;
-                                                    cx.notify();
-                                                }),
-                                            )
-                                            .child(
-                                                Select::new(&self.category_select)
-                                                    .accessibility_label("Category")
-                                                    .menu_width(px(280.))
-                                                    .cursor_pointer()
-                                                    .when_some(category_fill, |this, fill| {
-                                                        this.bg(fill)
-                                                    }),
-                                            ),
+                                        Input::new(&self.search_input).search(true).cursor_text(),
                                     ),
                             ),
                     )
@@ -616,13 +502,18 @@ impl Render for Gallery {
                         },
                     )),
             )
-            .child(content);
+            .child(div().flex_1().min_w_0().h_full().p_2().child(content));
 
+        // The sidebar's color runs behind the panel and on into the status
+        // bar, which has no rule of its own along its top.
         v_flex()
             .size_full()
+            .bg(cx.theme().sidebar)
             .child(div().flex_1().min_h_0().child(body))
             .child(
                 StatusBar::new()
+                    .border_t_0()
+                    .bg(cx.theme().sidebar)
                     .child(
                         Button::new("toggle-sidebar")
                             .ghost()
@@ -665,10 +556,8 @@ impl Render for Gallery {
 
 #[cfg(test)]
 mod tests {
-    use super::{category_options, component_command, find_story_index, story_matches};
-    use crate::categories::Category;
+    use super::{component_command, find_story_index, story_matches};
     use isonomic_ui::component::command::CommandEntry;
-    use isonomic_ui::component::searchable_list::SearchableListDelegate as _;
 
     #[test]
     fn component_command_uses_story_name() {
@@ -678,21 +567,11 @@ mod tests {
     }
 
     #[test]
-    fn the_filter_offers_all_the_twenty_categories_and_the_duplicate_sets() {
-        assert_eq!(category_options().items_count(0), 22);
-    }
-
-    #[test]
-    fn the_category_and_the_search_text_narrow_together() {
-        let buttons = Some(Category::ButtonsActions);
-        let entry = Some(Category::TextEntry);
-
-        assert!(story_matches("Button", buttons, "", None));
-        assert!(story_matches("Button", buttons, "butt", buttons));
-        assert!(!story_matches("Button", buttons, "butt", entry));
-        assert!(!story_matches("Button", buttons, "input", buttons));
-        assert!(!story_matches("Unplaced", None, "", buttons));
-        assert!(story_matches("Unplaced", None, "", None));
+    fn the_search_text_narrows_by_name_in_any_case() {
+        assert!(story_matches("Button", ""));
+        assert!(story_matches("Button", "butt"));
+        assert!(story_matches("Dropdown Button", "button"));
+        assert!(!story_matches("Button", "input"));
     }
 
     #[test]
@@ -730,7 +609,7 @@ mod window_tests {
     /// a debug build, so the test runs on a thread with the room an
     /// application's main thread has.
     #[test]
-    fn the_category_filter_narrows_the_sidebar_with_the_search() {
+    fn the_search_narrows_the_sidebar() {
         std::thread::Builder::new()
             .stack_size(64 * 1024 * 1024)
             .spawn(|| {
@@ -777,51 +656,31 @@ mod window_tests {
             "every panel has a category",
         );
 
-        // Choosing a category keeps only its panels.
-        let select = gallery.read_with(cx, |gallery, _| gallery.category_select.clone());
-        select.update(cx, |_, cx| {
-            cx.emit(SelectEvent::Confirm(Some(Some(Category::DateTime))))
-        });
+        // The search box spans the sidebar: no filter sits beside it.
         cx.run_until_parked();
-        let in_category = visible(&gallery, cx);
-        assert_eq!(
-            in_category, 8,
-            "five kit and three extra date and time panels"
+        let search = cx
+            .debug_bounds("sidebar-search")
+            .expect("the search box is drawn");
+        assert!(
+            search.size.width > px(220.),
+            "the search box spans the sidebar, {:?} wide",
+            search.size.width,
         );
 
-        // The duplicate sets have their own entry: one page per set.
-        select.update(cx, |_, cx| {
-            cx.emit(SelectEvent::Confirm(Some(Some(Category::DuplicateSets))))
-        });
-        cx.run_until_parked();
-        assert_eq!(visible(&gallery, cx), 66, "one page per duplicate set");
-        select.update(cx, |_, cx| {
-            cx.emit(SelectEvent::Confirm(Some(Some(Category::DateTime))))
-        });
-        cx.run_until_parked();
-        assert_eq!(visible(&gallery, cx), in_category);
-
-        // The search text narrows inside the category.
+        // The search text narrows the list.
         gallery.update_in(cx, |gallery, window, cx| {
             gallery
                 .search_input
                 .update(cx, |input, cx| input.set_value("picker", window, cx));
         });
         cx.run_until_parked();
-        let both = visible(&gallery, cx);
-        assert!(0 < both && both < in_category);
+        let found = visible(&gallery, cx);
+        assert!(0 < found && found < total);
 
         // Going to a story by name shows the whole list again.
         gallery.update_in(cx, |gallery, window, cx| {
             assert!(gallery.select_story("Button", window, cx));
         });
         assert_eq!(visible(&gallery, cx), total);
-        assert_eq!(
-            gallery.read_with(cx, |gallery, cx| {
-                gallery.category_select.read(cx).selected_value().cloned()
-            }),
-            Some(None),
-            "the filter reads All again",
-        );
     }
 }

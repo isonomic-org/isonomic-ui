@@ -421,7 +421,7 @@ impl DocSections {
                             } else {
                                 format!("{title}, collapsed")
                             })
-                            .child(div().text_base().font_semibold().child(title.clone()))
+                            .child(div().text_base().font_medium().child(title.clone()))
                             // A spacer takes the free width, so the chevron sits at the end.
                             .child(div().flex_1())
                             .child(
@@ -509,6 +509,10 @@ impl Render for DocSections {
             .pt_6()
             .border_t_1()
             .border_color(cx.theme().border)
+            // The page reads in the serif, its headings in its medium weight,
+            // which it has in place of a semibold. Code blocks and inline code
+            // set their own monospace family, so they keep it.
+            .font_family(cx.theme().serif_font_family.clone())
             .when(!self.document.lead.is_empty(), |this| {
                 this.child(
                     v_flex()
