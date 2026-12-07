@@ -37,6 +37,13 @@ Stays in its section.
 ";
 
 #[test]
+fn the_documentation_draws_headings_in_sans_text_in_serif_and_code_in_mono() {
+    assert_eq!(HEADING_FONT, "IBM Plex Sans");
+    assert_eq!(BODY_FONT, "IBM Plex Serif");
+    assert_eq!(CODE_FONT, "IBM Plex Mono");
+}
+
+#[test]
 fn a_document_is_cut_at_its_sections_under_the_title() {
     let document = parse(SAMPLE);
 

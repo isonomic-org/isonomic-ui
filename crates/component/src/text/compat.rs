@@ -199,6 +199,13 @@ impl TextView {
         self.inner = self.inner.blockquote_style(style);
         self
     }
+    /// Refines the headings of every level over the resolved theme or
+    /// explicit style, for example to draw them in another font family than
+    /// the body text. Unspecified properties are inherited.
+    pub fn heading_style(mut self, style: StyleRefinement) -> Self {
+        self.inner = self.inner.heading_style(style);
+        self
+    }
     /// Sets whether a copied selection carries Markdown source or plain text.
     pub fn selection_format(mut self, value: SelectionFormat) -> Self {
         self.inner = self.inner.selection_format(value);
