@@ -837,7 +837,10 @@ impl VoiceCallMonitor {
             ));
         }
         if let (Some(live), Some((_, from))) = (self.live_ms(), self.thinking_since)
-            && let Some(x) = live_label_x((x_of(self.last_voice.min(from), ticks) + track_w) / 2., track_w)
+            && let Some(x) = live_label_x(
+                (x_of(self.last_voice.min(from), ticks) + track_w) / 2.,
+                track_w,
+            )
         {
             labels.push(self.render_pause_label(
                 usize::MAX,
