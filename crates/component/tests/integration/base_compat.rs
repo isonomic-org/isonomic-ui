@@ -72,9 +72,9 @@ fn base_avatar_uses_application_owned_image_and_fallback_slots() {
 }
 
 #[test]
-fn base_sheet_accepts_application_owned_overlay_and_surface() {
+fn base_drawer_accepts_application_owned_overlay_and_surface() {
     fn build(cx: &mut gpui::App) {
-        let _ = isonomic_ui_base::Sheet::new(cx)
+        let _ = isonomic_ui_base::Drawer::new(cx)
             .overlay(gpui::div())
             .surface(gpui::div())
             .overlay_closable(false)

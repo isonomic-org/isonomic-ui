@@ -110,6 +110,23 @@ on:
         description: Fail if an older product name appears in files or commit history.
         type: boolean
         default: true
+      blocked-names:
+        description: >-
+          Names no tracked file, commit message or pull request text may
+          hold, one per line as "<length> <sha256>". The digest is of the
+          name in lower case, with "-" for "_" and one space for any run of
+          white space, so the list never holds a name itself. A name is
+          matched where a word starts, camel case included. Empty skips the
+          check. The secret BLOCKED_NAMES, in the same form, is used when it
+          is set, so a public repository need not publish its list.
+        type: string
+        default: ""
+      blocked-names-exempt:
+        description: >-
+          Files or folders, one per line, that the blocked-name check skips,
+          such as a licence notice that must name the work it credits.
+        type: string
+        default: ""
       licences:
         description: Check every dependency's licence against the allow-list.
         type: boolean
@@ -122,6 +139,9 @@ on:
       HARNESS_DEPLOY_KEY:
         required: false
       INFERENCE_DEPLOY_KEY:
+        required: false
+      BLOCKED_NAMES:
+        description: The list for the blocked-name check; see the input blocked-names.
         required: false
       CHAT_DEPLOY_KEY:
         required: false
@@ -516,5 +536,82 @@ jobs:
           if found(log):
               print("::error::an older name appears in the commit history")
               bad = True
+          sys.exit(1 if bad else 0)
+          PY
+
+      - name: No blocked names in files, commits or the pull request
+        env:
+          BLOCKED_NAMES: ${{ secrets.BLOCKED_NAMES || inputs.blocked-names }}
+          BLOCKED_NAMES_EXEMPT: ${{ inputs.blocked-names-exempt }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+          PR_BRANCH: ${{ github.head_ref }}
+        run: |
+          python3 -I - <<'PY'
+          import hashlib, os, re, subprocess, sys
+
+          def norm(text):
+              return re.sub(r"\s+", " ", text.lower().replace("_", "-"))
+
+          blocked = {}
+          for line in os.environ.get("BLOCKED_NAMES", "").split("\n"):
+              if line.strip():
+                  size, digest = line.split()
+                  blocked.setdefault(int(size), set()).add(digest)
+          if not blocked:
+              print("::notice::no blocked-name list is set (secret BLOCKED_NAMES); the check is skipped")
+              sys.exit(0)
+          sizes = sorted(blocked)
+          exempt = [p.strip() for p in os.environ.get("BLOCKED_NAMES_EXEMPT", "").split("\n") if p.strip()]
+          # A name starts a word: after the start of the text or a character that
+          # is not a letter or a digit.
+          starts = re.compile(r"(?<![a-z0-9])[a-z0-9]")
+
+          def found(text):
+              # A name may also start inside a word written in camel case.
+              split = re.sub(r"(?<=[a-z0-9])(?=[A-Z])", " ", text)
+              return found_in(norm(text)) or (split != text and found_in(norm(split)))
+
+          def found_in(text):
+              for m in starts.finditer(text):
+                  at = m.start()
+                  for size in sizes:
+                      part = text[at:at + size]
+                      if len(part) == size and hashlib.sha256(part.encode()).hexdigest() in blocked[size]:
+                          return True
+              return False
+
+          bad = False
+          listed = subprocess.run(["git", "ls-files", "-z"], capture_output=True, check=True).stdout
+          for raw in listed.split(b"\0"):
+              if not raw:
+                  continue
+              path = raw.decode("utf-8", "replace")
+              if any(path == p or path.startswith(p.rstrip("/") + "/") for p in exempt):
+                  continue
+              try:
+                  with open(raw, "rb") as f:
+                      data = f.read()
+              except (IsADirectoryError, FileNotFoundError):
+                  continue
+              if b"\0" in data[:8000]:
+                  continue
+              text = data.decode("utf-8", "replace")
+              if not found(text):
+                  continue
+              for number, line in enumerate(text.splitlines(), 1):
+                  if found(line):
+                      print(f"::error file={path},line={number}::a blocked name appears here")
+                      bad = True
+
+          log = subprocess.run(["git", "log", "--format=%an <%ae>%n%s%n%b"],
+                               capture_output=True, check=True).stdout.decode("utf-8", "replace")
+          if found(log):
+              print("::error::a blocked name appears in the commit history")
+              bad = True
+          for part in ("PR_TITLE", "PR_BODY", "PR_BRANCH"):
+              if found(os.environ.get(part, "")):
+                  print(f"::error::a blocked name appears in the pull request ({part.lower()[3:]})")
+                  bad = True
           sys.exit(1 if bad else 0)
           PY

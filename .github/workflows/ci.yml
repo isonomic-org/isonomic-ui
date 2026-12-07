@@ -30,3 +30,9 @@ jobs:
       apt-packages: libgtk-3-dev
       # Some existing files exceed 20 KB; new files still keep to 20 KB.
       max-file-bytes: 1048576
+      # The blocked-name check reads its list from the repository or
+      # organisation secret BLOCKED_NAMES (see rust-ci.yml) and is skipped
+      # where that is not set. The notices file must credit the work the code
+      # derives from by name.
+      blocked-names-exempt: |
+        THIRD_PARTY_NOTICES.md

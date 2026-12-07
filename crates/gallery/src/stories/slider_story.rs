@@ -4,7 +4,7 @@
 use isonomic_ui::component::{
     ActiveTheme, Colorize as _, StyledExt, WindowExt,
     button::Button,
-    clipboard::Clipboard,
+    copy_button::CopyButton,
     h_flex,
     slider::{
         Slider, SliderEvent, SliderMark, SliderScale, SliderState, SliderValue, SliderValueLabel,
@@ -49,7 +49,7 @@ impl super::Story for SliderStory {
     }
 
     fn description() -> &'static str {
-        "Displays a slider control for selecting a value within a range."
+        "Drag a handle along a track to set a value or a range."
     }
 
     fn new_view(window: &mut Window, cx: &mut App) -> Entity<impl Render> {
@@ -505,7 +505,7 @@ impl Render for SliderStory {
                                     .text_color(self.slider_hsl_value)
                                     .child(rgb.clone()),
                             )
-                            .child(Clipboard::new("copy-hsl").value(rgb).on_copied(
+                            .child(CopyButton::new("copy-hsl").value(rgb).on_copied(
                                 |_, window, cx| {
                                     window.push_notification("Color copied to clipboard.", cx)
                                 },

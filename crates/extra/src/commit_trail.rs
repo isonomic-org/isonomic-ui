@@ -22,7 +22,7 @@ use std::collections::HashSet;
 use isonomic_ui::assets::IconName as AssetIcon;
 use isonomic_ui::base::TestSupportExt as _;
 use isonomic_ui::component::button::{Button, ButtonVariants as _};
-use isonomic_ui::component::clipboard::Clipboard;
+use isonomic_ui::component::copy_button::CopyButton;
 use isonomic_ui::component::menu::{DropdownMenu as _, PopupMenuItem};
 use isonomic_ui::component::shimmer::ShimmerText;
 use isonomic_ui::component::spinner::Spinner;
@@ -667,7 +667,7 @@ impl CommitTrail {
                                 .child(commit.sha.clone()),
                         )
                         .child(
-                            Clipboard::new(self.key(format!("{}-copy", commit.id)))
+                            CopyButton::new(self.key(format!("{}-copy", commit.id)))
                                 .value(commit.sha.clone())
                                 .tooltip("Copy hash")
                                 .accessibility_label(format!("Copy hash {}", commit.sha)),

@@ -35,8 +35,8 @@ impl super::Story for GroupBoxStory {
     }
 
     fn description() -> &'static str {
-        "A styled container element that with an optional title \
-        to groups related content together."
+        "A framed area, with an optional title, that keeps related \
+        controls together."
     }
 
     fn new_view(window: &mut Window, cx: &mut App) -> Entity<impl Render> {

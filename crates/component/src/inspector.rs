@@ -20,7 +20,7 @@ use crate::{
     ActiveTheme, IconName, Selectable, Sizable, TITLE_BAR_HEIGHT,
     alert::Alert,
     button::{Button, ButtonVariants},
-    clipboard::Clipboard,
+    copy_button::CopyButton,
     description_list::DescriptionList,
     h_flex,
     input::{CompletionProvider, Editor, EditorState, InputEvent, RopeExt, TabSize},
@@ -557,7 +557,7 @@ fn render_inspector(
                                     .flex_1()
                                     .overflow_x_hidden(),
                             )
-                            .child(Clipboard::new("copy-source-location").value(source_location)),
+                            .child(CopyButton::new("copy-source-location").value(source_location)),
                     )
                 })
                 .children(element_global_id)

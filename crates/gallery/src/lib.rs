@@ -27,6 +27,8 @@ use std::{cell::Cell, rc::Rc};
 
 mod app_menus;
 mod categories;
+#[cfg(test)]
+mod doc_index;
 mod doc_sections;
 mod embedded_themes;
 mod gallery;
@@ -286,7 +288,7 @@ pub fn init(cx: &mut App) {
                         window.defer(cx, |window, cx| {
                             window.open_alert_dialog(cx, |alert, _, _| {
                                 alert.title("About").description(markdown(
-                                    "Isonomic UI Gallery\n\n\
+                                    "Isonomic UI Playground\n\n\
                                     Version 0.1.0\n\n\
                                     https://isonomic.com",
                                 ))
@@ -640,6 +642,10 @@ pub struct StoryContainer {
     /// its documentation too, and stops once it is seen to be as tall as
     /// what it shows instead.
     story_fills: Rc<Cell<bool>>,
+    /// Whether a frame was already asked for to learn the panel's height.
+    /// A panel that stays 0 high, such as a hidden one, asks only once until
+    /// it has a height again.
+    measure_retried: Rc<Cell<bool>>,
 }
 
 #[derive(Debug)]
@@ -669,6 +675,7 @@ impl StoryContainer {
             scroll_handle: ScrollHandle::default(),
             docs: None,
             story_fills: Rc::new(Cell::new(true)),
+            measure_retried: Rc::new(Cell::new(false)),
         }
     }
 
@@ -925,21 +932,43 @@ impl Render for StoryContainer {
                 // documentation starts right under it.
                 let measured = self.docs.is_some() && self.story_fills.get();
                 let fills = self.docs.is_none() || measured;
+                let viewport = Some(self.scroll_handle.bounds().size.height)
+                    .filter(|height| self.docs.is_some() && *height > px(0.));
                 let bottom = Rc::new(Cell::new(px(0.)));
                 this.child(
                     div()
                         .p(self.paddings)
-                        .map(|this| match fills {
-                            true => this.size_full(),
-                            false => this.w_full().flex_none(),
+                        .map(|this| match (fills, viewport) {
+                            // Under documentation, the room is the height
+                            // the panel shows, as a length: a share of the
+                            // scrolled content would grow with the
+                            // documentation.
+                            (true, Some(height)) => this.w_full().flex_none().h(height),
+                            (true, None) => this.size_full(),
+                            (false, _) => this.w_full().flex_none(),
                         })
                         .when(measured, |this| {
                             // Where the room given to the story ends.
                             let bottom = bottom.clone();
                             let paddings = self.paddings;
+                            // The panel's height is known after the first
+                            // frame; the next one gives the story that room.
+                            // One more frame is enough: a panel still 0 high
+                            // is not shown, and is drawn again when it is.
+                            let unmeasured = if viewport.is_some() {
+                                self.measure_retried.set(false);
+                                false
+                            } else {
+                                !self.measure_retried.replace(true)
+                            };
                             this.relative().child(
                                 canvas(
-                                    move |bounds, _, _| bottom.set(bounds.bottom() - paddings),
+                                    move |bounds, window, _| {
+                                        bottom.set(bounds.bottom() - paddings);
+                                        if unmeasured {
+                                            window.request_animation_frame();
+                                        }
+                                    },
                                     |_, _, _, _| {},
                                 )
                                 .absolute()

@@ -410,7 +410,7 @@ impl<T: 'static, E: 'static + Render> Element for ResizeHandle<T, E> {
         // hit test stops at the first hitbox that does, so a hitbox inserted
         // before it would sit underneath and never read as hovered. Inserted
         // here it sits directly on top of the band and directly under whatever
-        // is painted after this handle -- a sheet's overlay, a toast -- which
+        // is painted after this handle -- a drawer's overlay, a toast -- which
         // is exactly the ordering `is_hovered_at` should answer from.
         window.insert_hitbox(bounds, HitboxBehavior::Normal)
     }
@@ -429,8 +429,8 @@ impl<T: 'static, E: 'static + Render> Element for ResizeHandle<T, E> {
 
         // Hovered and pressed are answered by the hitbox, not by the bounds.
         // Bounds containment reads true through anything painted over the
-        // handle, so a divider under a sheet lit up as the pointer crossed
-        // where it lay; the hitbox is occluded by that sheet and says no.
+        // handle, so a divider under a drawer lit up as the pointer crossed
+        // where it lay; the hitbox is occluded by that drawer and says no.
         let hitbox = hitbox.clone();
 
         window.with_element_state(id.unwrap(), |state: Option<SharedHandleState>, window| {

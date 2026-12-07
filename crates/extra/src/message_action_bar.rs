@@ -26,7 +26,7 @@ use isonomic_ui::component::{
     ActiveTheme as _, Disableable as _, Icon, IconName, Selectable as _, Sizable as _, Size,
     StyledExt as _,
     button::{Button, ButtonVariants as _},
-    clipboard::Clipboard,
+    copy_button::CopyButton,
     h_flex,
     input::{Input, InputState},
     look, v_flex,
@@ -911,7 +911,7 @@ impl RenderOnce for MessageActionBar {
         for action in &self.actions {
             bar = match action {
                 MessageAction::Copy => bar.child(
-                    Clipboard::new((self.id.clone(), "copy"))
+                    CopyButton::new((self.id.clone(), "copy"))
                         .value(self.text.clone())
                         .with_size(size)
                         .when_some(icon_size, |this, icon| this.icon_size(icon))

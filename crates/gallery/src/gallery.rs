@@ -149,7 +149,7 @@ impl Gallery {
                 StoryContainer::panel::<CarouselStory>(window, cx),
                 StoryContainer::panel::<ChartStory>(window, cx),
                 StoryContainer::panel::<CheckboxStory>(window, cx),
-                StoryContainer::panel::<ClipboardStory>(window, cx),
+                StoryContainer::panel::<CopyButtonStory>(window, cx),
                 StoryContainer::panel::<CollapsibleStory>(window, cx),
                 StoryContainer::panel::<ColorPickerStory>(window, cx),
                 StoryContainer::panel::<ComboboxStory>(window, cx),
@@ -172,7 +172,7 @@ impl Gallery {
                 StoryContainer::panel::<ImageStory>(window, cx),
                 StoryContainer::panel::<InputStory>(window, cx),
                 StoryContainer::panel::<InputGroupStory>(window, cx),
-                StoryContainer::panel::<KbdStory>(window, cx),
+                StoryContainer::panel::<KeyHintStory>(window, cx),
                 StoryContainer::panel::<LabelStory>(window, cx),
                 StoryContainer::panel::<LayoutDirectionStory>(window, cx),
                 StoryContainer::panel::<ListStory>(window, cx),
@@ -197,7 +197,7 @@ impl Gallery {
                 StoryContainer::panel::<SelectStory>(window, cx),
                 StoryContainer::panel::<SeparatorStory>(window, cx),
                 StoryContainer::panel::<SettingsStory>(window, cx),
-                StoryContainer::panel::<SheetStory>(window, cx),
+                StoryContainer::panel::<DrawerStory>(window, cx),
                 StoryContainer::panel::<ShimmerStory>(window, cx),
                 StoryContainer::panel::<SidebarStory>(window, cx),
                 StoryContainer::panel::<SkeletonStory>(window, cx),
@@ -528,7 +528,7 @@ impl Render for Gallery {
                                             .line_height(relative(1.25))
                                             .overflow_hidden()
                                             .text_ellipsis()
-                                            .child("Isonomic UI")
+                                            .child("Isonomic UI Playground")
                                             .child(
                                                 div()
                                                     .text_color(cx.theme().muted_foreground)
@@ -656,7 +656,7 @@ impl Render for Gallery {
                             .xsmall()
                             .icon(IconName::Github)
                             .tooltip("Isonomic UI GitHub repository")
-                            .on_click(|_, _, cx| cx.open_url("https://isonomic.com")),
+                            .on_click(|_, _, cx| cx.open_url(crate::doc_sections::REPOSITORY)),
                     ),
             )
             .into_any_element()

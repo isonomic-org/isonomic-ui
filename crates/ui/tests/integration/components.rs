@@ -7,7 +7,7 @@ use isonomic_ui::{AppContext, Context, Entity, TestAppContext, Window, div, prel
 use isonomic_ui_component::{
     Disableable, TitleBar,
     button::{Button, DropdownButton},
-    clipboard::Clipboard,
+    copy_button::CopyButton,
     input::{Input, InputState, Textarea, TextareaState},
     popover::Popover,
     progress::{Progress, ProgressCircle},
@@ -184,18 +184,18 @@ fn button_reports_accessibility_name_without_claiming_visible_text(cx: &mut Test
     .unwrap();
 }
 
-struct NamedClipboard;
-impl Render for NamedClipboard {
+struct NamedCopyButton;
+impl Render for NamedCopyButton {
     fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
         div()
             .child(
-                Clipboard::new("copy-key")
+                CopyButton::new("copy-key")
                     .value("sk-1234")
                     .tooltip("Copy")
                     .accessibility_label("Copy API key"),
             )
             .child(
-                Clipboard::new("copy-plain")
+                CopyButton::new("copy-plain")
                     .value("sk-1234")
                     .tooltip("Copy"),
             )
@@ -205,14 +205,14 @@ impl Render for NamedClipboard {
 #[isonomic_ui::test]
 fn clipboard_reports_default_and_explicit_accessibility_names(cx: &mut TestAppContext) {
     cx.update(isonomic_ui_component::init);
-    let (handle, _) = common::open_window(cx, None, |_, cx| cx.new(|_| NamedClipboard));
+    let (handle, _) = common::open_window(cx, None, |_, cx| cx.new(|_| NamedCopyButton));
     cx.update_window(handle.into(), |_, window, cx| {
         window.draw(cx).clear(cx);
         assert_eq!(window.find("copy-key").label(), Some("Copy API key"));
         assert_eq!(
             window.find("copy-plain").label(),
             Some("Copy"),
-            "an icon-only Clipboard needs a name without a caller-provided label"
+            "an icon-only CopyButton needs a name without a caller-provided label"
         );
     })
     .unwrap();

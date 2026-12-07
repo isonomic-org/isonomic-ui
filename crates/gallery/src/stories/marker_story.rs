@@ -42,7 +42,7 @@ impl Story for MarkerStory {
     }
 
     fn description() -> &'static str {
-        "A compact row for conversation status, notifications, and separators."
+        "A small line in a conversation for a change of state, a notice or a break."
     }
 
     fn new_view(window: &mut Window, cx: &mut App) -> Entity<impl Render> {

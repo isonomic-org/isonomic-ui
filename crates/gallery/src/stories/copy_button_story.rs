@@ -8,7 +8,7 @@ use isonomic_ui::{
 
 use isonomic_ui::component::{
     WindowExt,
-    clipboard::Clipboard,
+    copy_button::CopyButton,
     h_flex,
     input::{Input, InputState},
     v_flex,
@@ -16,19 +16,19 @@ use isonomic_ui::component::{
 
 use crate::section;
 
-pub struct ClipboardStory {
+pub struct CopyButtonStory {
     focus_handle: isonomic_ui::FocusHandle,
     url_state: Entity<InputState>,
     masked: bool,
 }
 
-impl super::Story for ClipboardStory {
+impl super::Story for CopyButtonStory {
     fn title() -> &'static str {
-        "Clipboard"
+        "CopyButton"
     }
 
     fn description() -> &'static str {
-        "Copy text or generated values to the clipboard."
+        "A button that copies a value and confirms it did."
     }
 
     fn new_view(window: &mut Window, cx: &mut App) -> Entity<impl Render> {
@@ -36,7 +36,7 @@ impl super::Story for ClipboardStory {
     }
 }
 
-impl ClipboardStory {
+impl CopyButtonStory {
     pub(crate) fn new(window: &mut Window, cx: &mut App) -> Self {
         let url_state =
             cx.new(|cx| InputState::new(window, cx).default_value("https://github.com"));
@@ -52,12 +52,12 @@ impl ClipboardStory {
         cx.new(|cx| Self::new(window, cx))
     }
 }
-impl Focusable for ClipboardStory {
+impl Focusable for CopyButtonStory {
     fn focus_handle(&self, _: &isonomic_ui::App) -> isonomic_ui::FocusHandle {
         self.focus_handle.clone()
     }
 }
-impl Render for ClipboardStory {
+impl Render for CopyButtonStory {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         v_flex()
             .size_full()
@@ -69,7 +69,7 @@ impl Render for ClipboardStory {
                     .w(px(480.))
                     .child(
                         h_flex().child(
-                            Clipboard::new("clipboard1")
+                            CopyButton::new("clipboard1")
                                 .label("Copy value")
                                 .value_fn({
                                     let view = cx.entity();
@@ -93,7 +93,7 @@ impl Render for ClipboardStory {
                     .child(
                         h_flex().child(
                             isonomic_ui::component::Sizable::with_size(
-                                Clipboard::new("clipboard-icon-size"),
+                                CopyButton::new("clipboard-icon-size"),
                                 px(28.),
                             )
                             .value("A copied value")
@@ -108,7 +108,7 @@ impl Render for ClipboardStory {
                     .w(px(480.))
                     .child(
                         Input::new(&self.url_state).suffix(
-                            Clipboard::new("clipboard2")
+                            CopyButton::new("clipboard2")
                                 .value_fn({
                                     let state = self.url_state.clone();
                                     move |_, cx| state.read(cx).value()

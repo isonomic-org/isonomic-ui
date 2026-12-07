@@ -19,7 +19,7 @@ pub trait FocusTrapElement: InteractiveElement + Sized {
     ///
     /// When enabled, focus will automatically cycle within this container
     /// instead of escaping to parent elements. This is useful for modal dialogs,
-    /// sheets, and other overlay components.
+    /// drawers, and other overlay components.
     ///
     /// The focus trap works by:
     /// 1. Registering this element as a focus trap container

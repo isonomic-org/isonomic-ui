@@ -14,7 +14,7 @@ use crate::{ActiveTheme, StyledExt};
 
 /// A tag for displaying keyboard keybindings.
 #[derive(IntoElement, Clone, Debug)]
-pub struct Kbd {
+pub struct KeyHint {
     style: StyleRefinement,
     stroke: Keystroke,
     appearance: bool,
@@ -23,7 +23,7 @@ pub struct Kbd {
     text: Option<SharedString>,
 }
 
-impl From<Keystroke> for Kbd {
+impl From<Keystroke> for KeyHint {
     fn from(stroke: Keystroke) -> Self {
         Self {
             style: StyleRefinement::default(),
@@ -36,8 +36,8 @@ impl From<Keystroke> for Kbd {
     }
 }
 
-impl Kbd {
-    /// Create a new Kbd element with the given [`Keystroke`].
+impl KeyHint {
+    /// Create a new KeyHint element with the given [`Keystroke`].
     pub fn new(stroke: Keystroke) -> Self {
         Self {
             style: StyleRefinement::default(),
@@ -225,7 +225,7 @@ impl Kbd {
     }
 }
 
-/// Which platform's way of writing keys a [`Kbd`] follows.
+/// Which platform's way of writing keys a [`KeyHint`] follows.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum KeyPlatform {
     /// Symbols run together: ⌃⌥⇧⌘.
@@ -248,7 +248,7 @@ impl KeyPlatform {
         }
     }
 
-    /// What [`Kbd::format`] has always written: the Mac's symbols on a Mac,
+    /// What [`KeyHint::format`] has always written: the Mac's symbols on a Mac,
     /// the Windows words everywhere else.
     fn legacy() -> Self {
         if cfg!(target_os = "macos") {
@@ -349,13 +349,13 @@ fn spoken_key(key: &str) -> String {
     }
 }
 
-impl Styled for Kbd {
+impl Styled for KeyHint {
     fn style(&mut self) -> &mut StyleRefinement {
         &mut self.style
     }
 }
 
-impl RenderOnce for Kbd {
+impl RenderOnce for KeyHint {
     fn render(self, _: &mut gpui::Window, cx: &mut gpui::App) -> impl gpui::IntoElement {
         let label = self.label();
         if !self.appearance {
@@ -366,10 +366,12 @@ impl RenderOnce for Kbd {
         div()
             // Lets a test ask whether a given shortcut hint was painted this
             // frame; a no-op outside test-support builds.
-            .debug_selector(|| format!("kbd:{}", self.stroke.unparse(cx.platform_info().os)))
+            .debug_selector(|| format!("key_hint:{}", self.stroke.unparse(cx.platform_info().os)))
             // Named by the keystroke, so the same shortcut shown twice side by
             // side is the only clash.
-            .id(ElementId::Name(SharedString::from(format!("kbd-{spoken}"))))
+            .id(ElementId::Name(SharedString::from(format!(
+                "key_hint-{spoken}"
+            ))))
             // A `Label` node is named by its value.
             .role(Role::Label)
             .aria_value(spoken)
@@ -433,7 +435,7 @@ impl RenderOnce for Kbd {
 
 #[cfg(test)]
 mod tests {
-    use super::{Kbd, KeyPlatform, spoken_keystroke_for};
+    use super::{KeyHint, KeyPlatform, spoken_keystroke_for};
     use gpui::Keystroke;
 
     fn key(text: &'static str) -> Keystroke {
@@ -443,25 +445,31 @@ mod tests {
     #[test]
     fn every_platform_writes_its_own_keys_on_any_build() {
         assert_eq!(
-            Kbd::format_for(&key("cmd-shift-p"), KeyPlatform::Mac),
+            KeyHint::format_for(&key("cmd-shift-p"), KeyPlatform::Mac),
             "⇧⌘P"
         );
         assert_eq!(
-            Kbd::format_for(&key("cmd-shift-p"), KeyPlatform::Windows),
+            KeyHint::format_for(&key("cmd-shift-p"), KeyPlatform::Windows),
             "Shift+Win+P"
         );
         assert_eq!(
-            Kbd::format_for(&key("cmd-shift-p"), KeyPlatform::Linux),
+            KeyHint::format_for(&key("cmd-shift-p"), KeyPlatform::Linux),
             "Shift+Super+P"
         );
-        assert_eq!(Kbd::format_for(&key("ctrl-alt-a"), KeyPlatform::Mac), "⌃⌥A");
         assert_eq!(
-            Kbd::format_for(&key("ctrl-alt-a"), KeyPlatform::Linux),
+            KeyHint::format_for(&key("ctrl-alt-a"), KeyPlatform::Mac),
+            "⌃⌥A"
+        );
+        assert_eq!(
+            KeyHint::format_for(&key("ctrl-alt-a"), KeyPlatform::Linux),
             "Ctrl+Alt+A"
         );
-        assert_eq!(Kbd::format_for(&key("escape"), KeyPlatform::Mac), "⎋");
-        assert_eq!(Kbd::format_for(&key("escape"), KeyPlatform::Windows), "Esc");
-        assert_eq!(Kbd::format_for(&key("f12"), KeyPlatform::Mac), "F12");
+        assert_eq!(KeyHint::format_for(&key("escape"), KeyPlatform::Mac), "⎋");
+        assert_eq!(
+            KeyHint::format_for(&key("escape"), KeyPlatform::Windows),
+            "Esc"
+        );
+        assert_eq!(KeyHint::format_for(&key("f12"), KeyPlatform::Mac), "F12");
     }
 
     #[test]
@@ -482,10 +490,10 @@ mod tests {
 
     #[test]
     fn a_text_cap_shows_and_says_its_own_words() {
-        let cap = Kbd::text("⌘", "Command");
+        let cap = KeyHint::text("⌘", "Command");
         assert_eq!(cap.label(), "⌘");
         assert_eq!(cap.spoken(), "Command");
-        let cap = Kbd::new(key("cmd-k")).platform(KeyPlatform::Windows);
+        let cap = KeyHint::new(key("cmd-k")).platform(KeyPlatform::Windows);
         assert_eq!(cap.label(), "Win+K");
         assert_eq!(cap.spoken(), "Windows K");
     }
@@ -493,7 +501,7 @@ mod tests {
     #[test]
     fn test_format() {
         if cfg!(target_os = "macos") {
-            assert_eq!(Kbd::format(&Keystroke::parse("cmd-a").unwrap()), "⌘A");
+            assert_eq!(KeyHint::format(&Keystroke::parse("cmd-a").unwrap()), "⌘A");
             assert_eq!(
                 super::spoken_keystroke(&Keystroke::parse("cmd-shift-p").unwrap(), true),
                 "Shift Command P"
@@ -502,68 +510,80 @@ mod tests {
                 super::spoken_keystroke(&Keystroke::parse("ctrl-alt-enter").unwrap(), false),
                 "Control Alt Enter"
             );
-            assert_eq!(Kbd::format(&Keystroke::parse("cmd--").unwrap()), "⌘-");
-            assert_eq!(Kbd::format(&Keystroke::parse("cmd-+").unwrap()), "⌘+");
-            assert_eq!(Kbd::format(&Keystroke::parse("cmd-enter").unwrap()), "⌘⏎");
-            assert_eq!(Kbd::format(&Keystroke::parse("cmd-f12").unwrap()), "⌘F12");
+            assert_eq!(KeyHint::format(&Keystroke::parse("cmd--").unwrap()), "⌘-");
+            assert_eq!(KeyHint::format(&Keystroke::parse("cmd-+").unwrap()), "⌘+");
             assert_eq!(
-                Kbd::format(&Keystroke::parse("shift-pagedown").unwrap()),
+                KeyHint::format(&Keystroke::parse("cmd-enter").unwrap()),
+                "⌘⏎"
+            );
+            assert_eq!(
+                KeyHint::format(&Keystroke::parse("cmd-f12").unwrap()),
+                "⌘F12"
+            );
+            assert_eq!(
+                KeyHint::format(&Keystroke::parse("shift-pagedown").unwrap()),
                 "⇧Page Down"
             );
             assert_eq!(
-                Kbd::format(&Keystroke::parse("shift-pageup").unwrap()),
+                KeyHint::format(&Keystroke::parse("shift-pageup").unwrap()),
                 "⇧Page Up"
             );
             assert_eq!(
-                Kbd::format(&Keystroke::parse("shift-space").unwrap()),
+                KeyHint::format(&Keystroke::parse("shift-space").unwrap()),
                 "⇧Space"
             );
-            assert_eq!(Kbd::format(&Keystroke::parse("cmd-ctrl-a").unwrap()), "⌃⌘A");
             assert_eq!(
-                Kbd::format(&Keystroke::parse("cmd-alt-backspace").unwrap()),
+                KeyHint::format(&Keystroke::parse("cmd-ctrl-a").unwrap()),
+                "⌃⌘A"
+            );
+            assert_eq!(
+                KeyHint::format(&Keystroke::parse("cmd-alt-backspace").unwrap()),
                 "⌥⌘⌫"
             );
             assert_eq!(
-                Kbd::format(&Keystroke::parse("shift-delete").unwrap()),
+                KeyHint::format(&Keystroke::parse("shift-delete").unwrap()),
                 "⇧⌫"
             );
             assert_eq!(
-                Kbd::format(&Keystroke::parse("cmd-ctrl-shift-a").unwrap()),
+                KeyHint::format(&Keystroke::parse("cmd-ctrl-shift-a").unwrap()),
                 "⌃⇧⌘A"
             );
             assert_eq!(
-                Kbd::format(&Keystroke::parse("cmd-ctrl-shift-alt-a").unwrap()),
+                KeyHint::format(&Keystroke::parse("cmd-ctrl-shift-alt-a").unwrap()),
                 "⌃⌥⇧⌘A"
             );
         } else {
-            assert_eq!(Kbd::format(&Keystroke::parse("a").unwrap()), "A");
-            assert_eq!(Kbd::format(&Keystroke::parse("ctrl-a").unwrap()), "Ctrl+A");
+            assert_eq!(KeyHint::format(&Keystroke::parse("a").unwrap()), "A");
             assert_eq!(
-                Kbd::format(&Keystroke::parse("shift-space").unwrap()),
+                KeyHint::format(&Keystroke::parse("ctrl-a").unwrap()),
+                "Ctrl+A"
+            );
+            assert_eq!(
+                KeyHint::format(&Keystroke::parse("shift-space").unwrap()),
                 "Shift+Space"
             );
             assert_eq!(
-                Kbd::format(&Keystroke::parse("ctrl-alt-a").unwrap()),
+                KeyHint::format(&Keystroke::parse("ctrl-alt-a").unwrap()),
                 "Ctrl+Alt+A"
             );
             assert_eq!(
-                Kbd::format(&Keystroke::parse("ctrl-alt-shift-a").unwrap()),
+                KeyHint::format(&Keystroke::parse("ctrl-alt-shift-a").unwrap()),
                 "Ctrl+Alt+Shift+A"
             );
             assert_eq!(
-                Kbd::format(&Keystroke::parse("ctrl-alt-shift-win-a").unwrap()),
+                KeyHint::format(&Keystroke::parse("ctrl-alt-shift-win-a").unwrap()),
                 "Ctrl+Alt+Shift+Win+A"
             );
             assert_eq!(
-                Kbd::format(&Keystroke::parse("ctrl-shift-backspace").unwrap()),
+                KeyHint::format(&Keystroke::parse("ctrl-shift-backspace").unwrap()),
                 "Ctrl+Shift+Backspace"
             );
             assert_eq!(
-                Kbd::format(&Keystroke::parse("alt-delete").unwrap()),
+                KeyHint::format(&Keystroke::parse("alt-delete").unwrap()),
                 "Alt+Delete"
             );
             assert_eq!(
-                Kbd::format(&Keystroke::parse("alt-tab").unwrap()),
+                KeyHint::format(&Keystroke::parse("alt-tab").unwrap()),
                 "Alt+Tab"
             );
         }

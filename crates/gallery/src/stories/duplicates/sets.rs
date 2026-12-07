@@ -23,7 +23,6 @@ pub(crate) enum Kind {
 /// The gallery story that draws a member.
 #[derive(Clone, Copy)]
 pub(crate) struct MemberStory {
-    pub(crate) title: fn() -> &'static str,
     /// The story's type name, which says which component it shows. Only
     /// the tests read it, to check the story against the member's source.
     #[cfg_attr(not(test), allow(dead_code))]
@@ -36,7 +35,6 @@ pub(crate) struct MemberStory {
 impl MemberStory {
     const fn of<S: Story + 'static>() -> Self {
         Self {
-            title: S::title,
             klass: S::klass,
             build: story_view::<S>,
             on_active: S::on_active_any,
@@ -57,8 +55,13 @@ pub(crate) enum Shown {
 pub(crate) struct Member {
     /// The component's name as its column is headed.
     pub(crate) name: &'static str,
+    /// Which crate it is in. Only the tests read it, to check it against
+    /// the source.
+    #[cfg_attr(not(test), allow(dead_code))]
     pub(crate) crate_kind: Kind,
-    /// Its file or folder, from the repository root.
+    /// Its file or folder, from the repository root. Only the tests read
+    /// it, to check that it exists and holds the component.
+    #[cfg_attr(not(test), allow(dead_code))]
     pub(crate) source: &'static str,
     pub(crate) shown_by: Shown,
 }
@@ -602,7 +605,7 @@ pub(crate) static SETS: &[DuplicateSet] = &[
         "W3",
         "key hints",
         [
-            kit!("Kbd", "crates/component/src/kbd.rs", KbdStory),
+            kit!("KeyHint", "crates/component/src/key_hint.rs", KeyHintStory),
             extra!(
                 "shortcut_keys",
                 "crates/extra/src/shortcut_keys.rs",

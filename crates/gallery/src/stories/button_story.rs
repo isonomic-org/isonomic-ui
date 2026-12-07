@@ -65,7 +65,7 @@ impl super::Story for ButtonStory {
     }
 
     fn description() -> &'static str {
-        "Displays a button or a component that looks like a button."
+        "Runs an action when pressed: variants, sizes, icons and states."
     }
 
     fn closable() -> bool {

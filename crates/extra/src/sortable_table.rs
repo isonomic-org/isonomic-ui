@@ -20,7 +20,7 @@ use isonomic_ui::component::TextRole as _;
 use isonomic_ui::component::{
     ActiveTheme as _, Icon, IconName, Sizable as _, StyledExt as _,
     checkbox::Checkbox,
-    clipboard::Clipboard,
+    copy_button::CopyButton,
     h_flex,
     input::{Input, InputState},
     look,
@@ -655,7 +655,7 @@ impl RenderOnce for SortableTable {
                 })
                 .when(self.copy, |this| {
                     this.child(
-                        Clipboard::new(part("copy-csv"))
+                        CopyButton::new(part("copy-csv"))
                             .label(if over_selection {
                                 "Copy selected as CSV"
                             } else {

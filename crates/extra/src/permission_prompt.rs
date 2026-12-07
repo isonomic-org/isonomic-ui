@@ -22,7 +22,7 @@ use isonomic_ui::component::{
     ActiveTheme as _, Icon, IconName, Sizable as _, StyledExt as _,
     button::{Button, ButtonCustomVariant, ButtonVariants as _},
     h_flex,
-    kbd::{Kbd, spoken_keystroke},
+    key_hint::{KeyHint, spoken_keystroke},
     v_flex,
 };
 use isonomic_ui::{
@@ -727,7 +727,7 @@ impl RenderOnce for PermissionPrompt {
                 })
             }
         };
-        let hint = |keys: &str| Keystroke::parse_with_os(keys, os).ok().map(Kbd::new);
+        let hint = |keys: &str| Keystroke::parse_with_os(keys, os).ok().map(KeyHint::new);
         let shown = if show_all {
             self.items.len()
         } else {
@@ -1075,8 +1075,9 @@ impl RenderOnce for PermissionPrompt {
                                         // The hint takes the filled button's
                                         // own ink so it sits on the colour
                                         // instead of punching a grey hole in it.
-                                        .children(hint(allow_keys).map(|kbd| {
-                                            kbd.bg(on_fill.opacity(0.16))
+                                        .children(hint(allow_keys).map(|key_hint| {
+                                            key_hint
+                                                .bg(on_fill.opacity(0.16))
                                                 .text_color(on_fill.opacity(0.72))
                                         })),
                                 )

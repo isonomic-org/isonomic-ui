@@ -5,7 +5,6 @@
 use super::*;
 use core::prelude::v1::test;
 use isonomic_ui::component::scroll::ScrollableElement as _;
-use std::path::PathBuf;
 
 const SAMPLE: &str = "\
 # Stepper
@@ -80,40 +79,86 @@ fn the_shallowest_headings_cut_when_there_is_no_title() {
     assert!(document.sections.is_empty());
 }
 
-/// A directory of this test's own, removed when the test ends.
-struct TempDir(PathBuf);
-
-impl TempDir {
-    fn new(name: &str) -> Self {
-        let dir = std::env::temp_dir().join(format!(
-            "isonomic-gallery-docs-{name}-{}",
-            std::process::id()
-        ));
-        std::fs::create_dir_all(&dir).expect("the temporary directory is writable");
-        Self(dir)
-    }
-
-    fn write(&self, file: &str, text: &str) {
-        std::fs::write(self.0.join(file), text).expect("the temporary directory is writable");
-    }
-}
-
-impl Drop for TempDir {
-    fn drop(&mut self) {
-        _ = std::fs::remove_dir_all(&self.0);
-    }
+/// `files` as built-in documents: `<panel>.md` documents `<panel>`, a
+/// panel of the kit with its demo in the usual place.
+fn docs<'a>(files: &[(&'a str, &'a str)]) -> Vec<(&'a str, bool, &'static str, &'a str)> {
+    files
+        .iter()
+        .map(|(file, text)| {
+            let panel = file.strip_suffix(".md").expect("a Markdown file");
+            (
+                panel,
+                false,
+                "crates/gallery/src/stories/stepper_story.rs",
+                *text,
+            )
+        })
+        .collect()
 }
 
 #[test]
 fn a_panel_without_a_file_or_with_an_empty_one_has_no_document() {
-    let dir = TempDir::new("read");
-    dir.write("stepper.md", SAMPLE);
-    dir.write("blank.md", " \n\n");
+    let docs = docs(&[("stepper.md", SAMPLE), ("blank.md", " \n\n")]);
 
-    assert_eq!(read(&dir.0, "stepper").map(|d| d.sections.len()), Some(3));
-    assert_eq!(read(&dir.0, "blank"), None);
-    assert_eq!(read(&dir.0, "missing"), None);
-    assert_eq!(read(&dir.0.join("nowhere"), "stepper"), None);
+    assert_eq!(read(&docs, "stepper").map(|d| d.sections.len()), Some(4));
+    assert_eq!(read(&docs, "blank"), None);
+    assert_eq!(read(&docs, "missing"), None);
+    assert_eq!(read(&[], "stepper"), None);
+}
+
+#[test]
+fn a_document_opens_with_the_lines_that_install_this_library() {
+    let docs = docs(&[("stepper.md", SAMPLE)]);
+    let document = read(&docs, "stepper").expect("the file is read");
+    let install = &document.sections[0];
+    assert_eq!(install.title.as_ref(), "Install");
+    assert!(
+        install
+            .body
+            .contains(&format!("isonomic-ui = {{ git = \"{REPOSITORY}\" }}"))
+    );
+    assert!(
+        install
+            .body
+            .contains(&format!("cargo add isonomic-ui --git {REPOSITORY}"))
+    );
+    assert!(install.body.contains("gpui-pre-macros"));
+    assert!(!install.body.contains("isonomic-ui-extra"));
+    assert!(install.body.contains(&format!(
+        "{REPOSITORY}/blob/main/crates/gallery/src/stories/stepper_story.rs"
+    )));
+
+    // A component of the extra crate needs that crate too.
+    let body = super::install(true, "crates/gallery/src/stories/extra/usage_meter.rs");
+    assert!(body.contains(&format!("cargo add isonomic-ui-extra --git {REPOSITORY}")));
+    assert!(body.contains(&format!("isonomic-ui-extra = {{ git = \"{REPOSITORY}\" }}")));
+
+    // So does a screen built from them, and a screen built from the kit
+    // alone does not.
+    let body = super::install(true, "crates/gallery/src/stories/screens/chat_screen.rs");
+    assert!(body.contains("isonomic-ui-extra"));
+    let body = super::install(
+        false,
+        "crates/gallery/src/stories/screens/data_answer_screen.rs",
+    );
+    assert!(!body.contains("isonomic-ui-extra"));
+}
+
+#[test]
+fn every_built_in_document_names_a_demo_that_exists() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    for (panel, extra, story, text) in COMPONENT_DOCS {
+        let source = std::fs::read_to_string(root.join(story))
+            .unwrap_or_else(|_| panic!("{panel}: {story} is missing"));
+        // The extra crate is asked for exactly when the demo uses it.
+        assert_eq!(
+            *extra,
+            story.contains("/stories/extra/") || source.contains("isonomic_ui_extra"),
+            "{panel}"
+        );
+        assert!(read(COMPONENT_DOCS, panel).is_some(), "{panel} is empty");
+        assert!(!text.contains("ISONOMIC_COMPONENT_DOCS_DIR"));
+    }
 }
 
 /// A panel in small: a demo's worth of room, then the documentation, in one
@@ -149,22 +194,17 @@ fn click(selector: &str, cx: &mut VisualTestContext) {
     draw(cx);
 }
 
-/// Opens a window on the documentation of `klass` out of a directory that
-/// holds `files`.
+/// Opens a window on the documentation of `klass` out of `files`.
 fn host<'a>(
-    name: &str,
     files: &[(&str, &str)],
     klass: &str,
     cx: &'a mut TestAppContext,
 ) -> (Entity<Host>, &'a mut VisualTestContext) {
-    let dir = TempDir::new(name);
-    for (file, text) in files {
-        dir.write(file, text);
-    }
+    let docs = docs(files);
     cx.update(isonomic_ui::init);
     let (host, cx) = cx.add_window_view(|_, cx| {
         let scroll_handle = ScrollHandle::default();
-        let docs = DocSections::from_dir(&dir.0, klass, &scroll_handle, cx);
+        let docs = DocSections::from_docs(&docs, klass, &scroll_handle, cx);
         Host {
             scroll_handle,
             docs,
@@ -182,7 +222,7 @@ fn long_document() -> String {
 
 #[isonomic_ui::test]
 fn a_panel_without_a_file_draws_nothing(cx: &mut TestAppContext) {
-    let (host, cx) = host("none", &[("other.md", SAMPLE)], "StepperStory", cx);
+    let (host, cx) = host(&[("other.md", SAMPLE)], "StepperStory", cx);
 
     assert!(host.read_with(cx, |host, _| host.docs.is_none()));
     assert!(cx.debug_bounds("doc-toggle-0").is_none());
@@ -190,11 +230,11 @@ fn a_panel_without_a_file_draws_nothing(cx: &mut TestAppContext) {
 
 #[isonomic_ui::test]
 fn a_section_closes_and_opens_from_its_heading(cx: &mut TestAppContext) {
-    let (host, cx) = host("toggle", &[("otp_input.md", SAMPLE)], "OtpInputStory", cx);
+    let (host, cx) = host(&[("otp_input.md", SAMPLE)], "OtpInputStory", cx);
     let docs = host.read_with(cx, |host, _| host.docs.clone().expect("the file is read"));
 
     // Every section starts open, under its own heading.
-    assert_eq!(docs.read_with(cx, |docs, _| docs.open.clone()), [true; 3]);
+    assert_eq!(docs.read_with(cx, |docs, _| docs.open.clone()), [true; 4]);
     let heading = cx
         .debug_bounds("doc-toggle-0")
         .expect("the heading is drawn");
@@ -205,23 +245,23 @@ fn a_section_closes_and_opens_from_its_heading(cx: &mut TestAppContext) {
     click("doc-toggle-0", cx);
     assert_eq!(
         docs.read_with(cx, |docs, _| docs.open.clone()),
-        [false, true, true]
+        [false, true, true, true]
     );
 
     click("doc-toggle-0", cx);
-    assert_eq!(docs.read_with(cx, |docs, _| docs.open.clone()), [true; 3]);
+    assert_eq!(docs.read_with(cx, |docs, _| docs.open.clone()), [true; 4]);
 
     // The button at the end of the row closes them all, then opens them all.
     click("doc-all", cx);
-    assert_eq!(docs.read_with(cx, |docs, _| docs.open.clone()), [false; 3]);
+    assert_eq!(docs.read_with(cx, |docs, _| docs.open.clone()), [false; 4]);
     click("doc-all", cx);
-    assert_eq!(docs.read_with(cx, |docs, _| docs.open.clone()), [true; 3]);
+    assert_eq!(docs.read_with(cx, |docs, _| docs.open.clone()), [true; 4]);
 }
 
 #[isonomic_ui::test]
 fn a_name_in_the_row_brings_its_section_to_the_top(cx: &mut TestAppContext) {
     let long = long_document();
-    let (host, cx) = host("jump", &[("stepper.md", &long)], "StepperStory", cx);
+    let (host, cx) = host(&[("stepper.md", &long)], "StepperStory", cx);
     let (docs, scroll_handle) = host.read_with(cx, |host, _| {
         (
             host.docs.clone().expect("the file is read"),
@@ -231,12 +271,12 @@ fn a_name_in_the_row_brings_its_section_to_the_top(cx: &mut TestAppContext) {
     assert_eq!(scroll_handle.offset().y, px(0.));
     let view_top = scroll_handle.bounds().top();
 
-    click("doc-jump-1", cx);
+    click("doc-jump-2", cx);
     for _ in 0..3 {
         draw(cx);
     }
     let heading = cx
-        .debug_bounds("doc-toggle-1")
+        .debug_bounds("doc-toggle-2")
         .expect("the heading is drawn");
     assert_eq!(heading.top(), view_top + px(JUMP_MARGIN));
     assert!(scroll_handle.offset().y < px(0.));
@@ -247,11 +287,11 @@ fn a_name_in_the_row_brings_its_section_to_the_top(cx: &mut TestAppContext) {
     cx.update(|window, _| window.refresh());
     draw(cx);
     click("doc-all", cx);
-    assert_eq!(docs.read_with(cx, |docs, _| docs.open.clone()), [false; 3]);
-    click("doc-jump-2", cx);
+    assert_eq!(docs.read_with(cx, |docs, _| docs.open.clone()), [false; 4]);
+    click("doc-jump-3", cx);
     assert_eq!(
         docs.read_with(cx, |docs, _| docs.open.clone()),
-        [false, false, true]
+        [false, false, false, true]
     );
 }
 
@@ -297,24 +337,10 @@ fn a_heading_keeps_a_hash_that_is_part_of_its_text() {
     assert_eq!(heading("    # code"), None);
 }
 
-#[test]
-fn an_unset_or_empty_variable_names_no_directory() {
-    assert_eq!(docs_dir(None), None);
-    assert_eq!(docs_dir(Some(OsString::new())), None);
-    assert_eq!(
-        docs_dir(Some(OsString::from("/docs"))),
-        Some(PathBuf::from("/docs"))
-    );
-}
-
 #[isonomic_ui::test]
-fn a_story_has_no_documentation_without_a_directory(cx: &mut TestAppContext) {
-    // The variable is the developer's to set; this holds when it is not.
-    if std::env::var_os(DOCS_DIR_VAR).is_some_and(|dir| !dir.is_empty()) {
-        return;
-    }
+fn a_story_without_a_built_in_document_has_none(cx: &mut TestAppContext) {
     cx.update(|cx| {
-        assert!(DocSections::for_story("StepperStory", &ScrollHandle::default(), cx).is_none());
+        assert!(DocSections::for_story("NoSuchStory", &ScrollHandle::default(), cx).is_none());
     });
 }
 
@@ -326,7 +352,12 @@ fn clipboard_text(cx: &mut VisualTestContext) -> Option<String> {
 fn every_code_block_copies_its_own_code(cx: &mut TestAppContext) {
     // Two blocks of the same length and the same characters.
     let source = "## Usage\n\n```rust\na.b()\n```\n\nThen:\n\n```rust\nb.a()\n```\n";
-    let (_, cx) = host("copy", &[("stepper.md", source)], "StepperStory", cx);
+    let (_, cx) = host(&[("stepper.md", source)], "StepperStory", cx);
+    // The "Install" part comes first: the page jumps to the blocks.
+    click("doc-jump-1", cx);
+    for _ in 0..3 {
+        draw(cx);
+    }
 
     click("doc-copy-a.b()", cx);
     assert_eq!(clipboard_text(cx).as_deref(), Some("a.b()"));
@@ -340,7 +371,7 @@ fn every_code_block_copies_its_own_code(cx: &mut TestAppContext) {
 fn a_jump_that_cannot_reach_the_top_gives_the_page_back(cx: &mut TestAppContext) {
     let body = "A line of text.\n\n".repeat(30);
     let source = format!("## First\n\n{body}## Last\n\nShort.\n");
-    let (host, cx) = host("stuck", &[("stepper.md", &source)], "StepperStory", cx);
+    let (host, cx) = host(&[("stepper.md", &source)], "StepperStory", cx);
     let (docs, scroll_handle) = host.read_with(cx, |host, _| {
         (
             host.docs.clone().expect("the file is read"),
@@ -349,13 +380,13 @@ fn a_jump_that_cannot_reach_the_top_gives_the_page_back(cx: &mut TestAppContext)
     });
     let view_top = scroll_handle.bounds().top();
 
-    click("doc-jump-1", cx);
+    click("doc-jump-2", cx);
     for _ in 0..(JUMP_STILL_FRAMES + 2) {
         draw(cx);
     }
     // The page is at its end, the heading short of the top, and the jump over.
     let heading = cx
-        .debug_bounds("doc-toggle-1")
+        .debug_bounds("doc-toggle-2")
         .expect("the heading is drawn");
     assert!(heading.top() > view_top + px(JUMP_MARGIN));
     let end = scroll_handle.offset().y;

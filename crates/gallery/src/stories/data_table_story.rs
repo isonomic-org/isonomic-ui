@@ -1043,7 +1043,7 @@ impl super::Story for DataTableStory {
     }
 
     fn description() -> &'static str {
-        "A complex data table with selection, sorting, column moving, and loading more."
+        "A large grid of rows: selection, sorting, columns that move and rows that load as it scrolls."
     }
 
     fn new_view(window: &mut Window, cx: &mut App) -> Entity<impl Render> {

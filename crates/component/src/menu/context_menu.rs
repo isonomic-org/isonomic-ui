@@ -874,7 +874,7 @@ mod tests {
             "the press must be followed by exactly one frame for this to test the first one"
         );
         assert!(
-            cx.debug_bounds("kbd:ctrl-c").is_some(),
+            cx.debug_bounds("key_hint:ctrl-c").is_some(),
             "the shortcut hint must be painted on the same frame as its item"
         );
     }

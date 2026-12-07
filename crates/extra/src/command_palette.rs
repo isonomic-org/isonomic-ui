@@ -14,7 +14,7 @@ use isonomic_ui::component::TextRole as _;
 use isonomic_ui::component::{
     ActiveTheme as _, Icon, IconName, IconNamed, Sizable as _, Size, h_flex,
     input::{Input, InputEvent, InputState},
-    kbd::Kbd,
+    key_hint::KeyHint,
     v_flex,
 };
 use isonomic_ui::{
@@ -493,7 +493,7 @@ impl Render for CommandPalette {
                                     .text_color(quiet)
                                     .child(meta)
                             }))
-                            .children(command.keys.clone().map(|keys| Kbd::new(keys))),
+                            .children(command.keys.clone().map(|keys| KeyHint::new(keys))),
                     )
             })
             .collect();

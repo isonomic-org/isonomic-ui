@@ -4,10 +4,10 @@
 use crate::{
     ActiveTheme, ElementExt, Placement,
     dialog::{ANIMATION_DURATION, Dialog, DialogMotion},
+    drawer::Drawer,
     input::AnyInputState,
     native_menu::FallbackMenuOverlay,
     notification::{Notification, NotificationList},
-    sheet::Sheet,
     tooltip::tooltip_renderer,
     touch_selection::WindowTouchSelectionOverlay,
     window_border,
@@ -27,11 +27,11 @@ pub(crate) fn init(cx: &mut App) {
 
 /// Component-owned window state and presentation; Base owns the actual root.
 pub(crate) struct WindowState {
-    pub(crate) active_sheet: Option<ActiveSheet>,
-    /// A sheet that was closed and is still sliding out; it takes no input.
-    closing_sheet: Option<ActiveSheet>,
-    /// Source of stable sheet identities, so each opening slides in afresh.
-    next_sheet_id: usize,
+    pub(crate) active_drawer: Option<ActiveDrawer>,
+    /// A drawer that was closed and is still sliding out; it takes no input.
+    closing_drawer: Option<ActiveDrawer>,
+    /// Source of stable drawer identities, so each opening slides in afresh.
+    next_drawer_id: usize,
     pub(crate) active_dialogs: Vec<ActiveDialog>,
     pub(super) focused_input: Option<AnyInputState>,
     pub notification: Entity<NotificationList>,
@@ -43,24 +43,24 @@ pub(crate) struct WindowState {
     tooltip_pressed_trigger: Option<Bounds<Pixels>>,
     pub(crate) native_menu_overlay: Entity<FallbackMenuOverlay>,
     touch_selection_overlay: Entity<WindowTouchSelectionOverlay>,
-    sheet_size: Option<DefiniteLength>,
+    drawer_size: Option<DefiniteLength>,
     pending_focus_restore: Option<WeakFocusHandle>,
     /// Source of stable dialog identities, including their rendered subtrees.
     next_dialog_id: usize,
 }
 
 #[derive(Clone)]
-pub(crate) struct ActiveSheet {
-    /// Stable for the sheet's lifetime; keys its entrance and exit.
+pub(crate) struct ActiveDrawer {
+    /// Stable for the drawer's lifetime; keys its entrance and exit.
     id: usize,
     /// Whether closing plays an exit transition, refreshed on every render.
     exit_enabled: Rc<Cell<bool>>,
     focus_handle: FocusHandle,
-    /// The previous focused handle before opening the Sheet.
+    /// The previous focused handle before opening the Drawer.
     previous_focused_handle: Option<WeakFocusHandle>,
     placement: Placement,
     selection_scope: TextSelectionScopeId,
-    builder: Rc<dyn Fn(Sheet, &mut Window, &mut App) -> Sheet + 'static>,
+    builder: Rc<dyn Fn(Drawer, &mut Window, &mut App) -> Drawer + 'static>,
 }
 
 #[derive(Clone)]
@@ -114,9 +114,9 @@ fn dialog_presence_id(id: usize) -> ElementId {
 impl WindowState {
     fn new(window: &mut Window, cx: &mut Context<Self>) -> Self {
         Self {
-            active_sheet: None,
-            closing_sheet: None,
-            next_sheet_id: 0,
+            active_drawer: None,
+            closing_drawer: None,
+            next_drawer_id: 0,
             active_dialogs: Vec::new(),
             focused_input: None,
             notification: cx.new(|cx| NotificationList::new(window, cx)),
@@ -127,7 +127,7 @@ impl WindowState {
             tooltip_pressed_trigger: None,
             native_menu_overlay: cx.new(|_| FallbackMenuOverlay::new()),
             touch_selection_overlay: cx.new(|cx| WindowTouchSelectionOverlay::new(window, cx)),
-            sheet_size: None,
+            drawer_size: None,
             pending_focus_restore: None,
             next_dialog_id: 0,
         }
@@ -151,9 +151,9 @@ impl WindowState {
             .find(|dialog| !dialog.closing)
             .map(|dialog| dialog.selection_scope)
             .or_else(|| {
-                self.active_sheet
+                self.active_drawer
                     .as_ref()
-                    .map(|sheet| sheet.selection_scope)
+                    .map(|drawer| drawer.selection_scope)
             })
             .unwrap_or_default()
     }
@@ -188,19 +188,19 @@ impl WindowState {
         window: &Window,
         cx: &App,
     ) -> Option<impl IntoElement + use<>> {
-        let active_sheet_placement = root.read(cx).active_sheet.clone().map(|d| {
-            crate::sheet::physical_placement(
+        let active_drawer_placement = root.read(cx).active_drawer.clone().map(|d| {
+            crate::drawer::physical_placement(
                 d.placement,
                 isonomic_ui_base::LayoutDirection::global(cx),
             )
         });
 
-        let sheet_size = root.read(cx).sheet_size;
-        let (mt, mr, mb, ml) = match active_sheet_placement {
-            Some(Placement::Top) => (sheet_size, None, None, None),
-            Some(Placement::Right) => (None, sheet_size, None, None),
-            Some(Placement::Bottom) => (None, None, sheet_size, None),
-            Some(Placement::Left) => (None, None, None, sheet_size),
+        let drawer_size = root.read(cx).drawer_size;
+        let (mt, mr, mb, ml) = match active_drawer_placement {
+            Some(Placement::Top) => (drawer_size, None, None, None),
+            Some(Placement::Right) => (None, drawer_size, None, None),
+            Some(Placement::Bottom) => (None, None, drawer_size, None),
+            Some(Placement::Left) => (None, None, None, drawer_size),
             _ => (None, None, None, None),
         };
 
@@ -227,82 +227,82 @@ impl WindowState {
         )
     }
 
-    /// Builds one sheet with its entrance or exit sampled.
+    /// Builds one drawer with its entrance or exit sampled.
     ///
-    /// Returns `None` for a closing sheet whose exit has finished, after
+    /// Returns `None` for a closing drawer whose exit has finished, after
     /// scheduling its removal.
-    fn build_sheet(
+    fn build_drawer(
         root: &Entity<WindowState>,
-        active_sheet: &ActiveSheet,
+        active_drawer: &ActiveDrawer,
         closing: bool,
         window: &mut Window,
         cx: &mut App,
-    ) -> Option<Sheet> {
-        let mut sheet = Sheet::new(window, cx);
-        sheet = (active_sheet.builder)(sheet, window, cx);
-        sheet.focus_handle = active_sheet.focus_handle.clone();
-        sheet.placement = crate::sheet::physical_placement(
-            active_sheet.placement,
+    ) -> Option<Drawer> {
+        let mut drawer = Drawer::new(window, cx);
+        drawer = (active_drawer.builder)(drawer, window, cx);
+        drawer.focus_handle = active_drawer.focus_handle.clone();
+        drawer.placement = crate::drawer::physical_placement(
+            active_drawer.placement,
             isonomic_ui_base::LayoutDirection::global(cx),
         );
-        sheet.selection_scope = active_sheet.selection_scope;
+        drawer.selection_scope = active_drawer.selection_scope;
 
-        let transition = crate::sheet::sheet_transition(cx);
-        active_sheet
+        let transition = crate::drawer::drawer_transition(cx);
+        active_drawer
             .exit_enabled
-            .set(!crate::sheet::sheet_motion_duration(cx).is_zero());
+            .set(!crate::drawer::drawer_motion_duration(cx).is_zero());
         let sample = Presence::new(
-            ElementId::NamedInteger("sheet-presence".into(), active_sheet.id as u64),
+            ElementId::NamedInteger("drawer-presence".into(), active_drawer.id as u64),
             !closing,
         )
         .transition(transition)
         .sample(window, cx);
         if closing && !sample.should_render() {
             let root = root.clone();
-            let id = active_sheet.id;
+            let id = active_drawer.id;
             window.defer(cx, move |_, cx| {
                 root.update(cx, |state, cx| {
-                    if state.closing_sheet.as_ref().is_some_and(|s| s.id == id) {
-                        state.closing_sheet = None;
+                    if state.closing_drawer.as_ref().is_some_and(|s| s.id == id) {
+                        state.closing_drawer = None;
                         cx.notify();
                     }
                 });
             });
             return None;
         }
-        sheet.visibility = sample.progress;
-        sheet.closing = closing;
-        Some(sheet)
+        drawer.visibility = sample.progress;
+        drawer.closing = closing;
+        Some(drawer)
     }
 
-    fn sheet_layer(
+    fn drawer_layer(
         root: Entity<WindowState>,
         window: &mut Window,
         cx: &mut App,
     ) -> Option<impl IntoElement + use<>> {
         let leaving = root
             .read(cx)
-            .closing_sheet
+            .closing_drawer
             .clone()
-            .and_then(|sheet| Self::build_sheet(&root, &sheet, true, window, cx));
+            .and_then(|drawer| Self::build_drawer(&root, &drawer, true, window, cx));
         let open = root
             .read(cx)
-            .active_sheet
+            .active_drawer
             .clone()
-            .and_then(|sheet| Self::build_sheet(&root, &sheet, false, window, cx));
+            .and_then(|drawer| Self::build_drawer(&root, &drawer, false, window, cx));
         if leaving.is_none() && open.is_none() {
             return None;
         }
-        let size = open.as_ref().map(|sheet| sheet.size);
+        let size = open.as_ref().map(|drawer| drawer.size);
 
         Some(
             div()
                 .relative()
-                .children(leaving.map(|sheet| div().id("sheet-leaving").child(sheet)))
+                .children(leaving.map(|drawer| div().id("drawer-leaving").child(drawer)))
                 .children(open)
                 .when_some(size, |this, size| {
                     this.on_prepaint(move |_, _, cx| {
-                        root.update(cx, |r, _| r.sheet_size = Some(size))
+                        root.update(cx, |r, _| r.drawer_size = Some(size))
                     })
                 }),
         )
@@ -594,17 +594,17 @@ impl WindowState {
         cx.notify();
     }
 
-    pub fn open_sheet_at<F>(
+    pub fn open_drawer_at<F>(
         &mut self,
         placement: Placement,
         build: F,
         window: &mut Window,
         cx: &mut Context<'_, WindowState>,
     ) where
-        F: Fn(Sheet, &mut Window, &mut App) -> Sheet + 'static,
+        F: Fn(Drawer, &mut Window, &mut App) -> Drawer + 'static,
     {
         let previous_focused_handle = self
-            .active_sheet
+            .active_drawer
             .take()
             .and_then(|s| s.previous_focused_handle)
             .or_else(|| window.focused(cx).map(|h| h.downgrade()));
@@ -612,9 +612,9 @@ impl WindowState {
         let focus_handle = cx.focus_handle();
         focus_handle.focus(window, cx);
         let selection_scope = self.allocate_text_selection_scope();
-        let id = self.next_sheet_id;
-        self.next_sheet_id += 1;
-        self.active_sheet = Some(ActiveSheet {
+        let id = self.next_drawer_id;
+        self.next_drawer_id += 1;
+        self.active_drawer = Some(ActiveDrawer {
             id,
             exit_enabled: Rc::new(Cell::new(false)),
             focus_handle,
@@ -629,24 +629,24 @@ impl WindowState {
         cx.notify();
     }
 
-    pub fn close_sheet(&mut self, window: &mut Window, cx: &mut Context<'_, WindowState>) {
+    pub fn close_drawer(&mut self, window: &mut Window, cx: &mut Context<'_, WindowState>) {
         self.focused_input = None;
         if let Some(previous_handle) = self
-            .active_sheet
+            .active_drawer
             .as_ref()
             .and_then(|s| s.previous_focused_handle.as_ref())
             .and_then(|h| h.upgrade())
         {
             window.focus(&previous_handle, cx);
         }
-        // A sheet with an exit transition slides back out before it unmounts;
+        // A drawer with an exit transition slides back out before it unmounts;
         // it gives up focus, Escape and the backdrop at once.
-        if let Some(sheet) = self.active_sheet.take() {
-            if sheet.exit_enabled.get() {
-                if sheet.focus_handle.contains_focused(window, cx) {
+        if let Some(drawer) = self.active_drawer.take() {
+            if drawer.exit_enabled.get() {
+                if drawer.focus_handle.contains_focused(window, cx) {
                     window.blur(cx);
                 }
-                self.closing_sheet = Some(sheet);
+                self.closing_drawer = Some(drawer);
             }
         }
         isonomic_ui_base::TextSelection::clear(window, cx);
@@ -877,7 +877,7 @@ impl RenderOnce for WindowStateLayers {
             .absolute()
             .inset_0()
             .debug_selector(|| "root-layers".to_string())
-            .children(WindowState::sheet_layer(root.clone(), window, cx))
+            .children(WindowState::drawer_layer(root.clone(), window, cx))
             .children(WindowState::dialog_layer(&root, window, cx))
             .children(WindowState::notification_layer(&root, window, cx))
     }
@@ -909,7 +909,7 @@ mod tests {
         }
     }
 
-    /// #3857: with every component layer installed (window border, overlay
+    /// With every component layer installed (window border, overlay
     /// layers), a `size_full` view still fills the window height.
     #[gpui::test]
     fn size_full_view_fills_window_height(cx: &mut TestAppContext) {

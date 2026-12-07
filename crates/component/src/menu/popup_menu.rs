@@ -7,7 +7,7 @@ use crate::actions::{SelectLeft, SelectRight};
 use crate::menu::menu_item::MenuItemElement;
 use crate::scroll::ScrollableElement;
 use crate::{ActiveTheme, ElementExt, Icon, IconName, Sizable as _, h_flex, v_flex};
-use crate::{Side, Size, TextRole as _, kbd::Kbd};
+use crate::{Side, Size, TextRole as _, key_hint::KeyHint};
 use gpui::{
     Action, Anchor, AnyElement, App, AppContext, Bounds, Context, DismissEvent, Edges, Entity,
     EventEmitter, FocusHandle, Focusable, InteractiveElement, IntoElement, KeyBinding,
@@ -1324,7 +1324,7 @@ impl PopupMenu {
         action: Option<Box<dyn Action>>,
         window: &mut Window,
         cx: &mut Context<Self>,
-    ) -> Option<Kbd> {
+    ) -> Option<KeyHint> {
         let action = action?;
 
         // Each handle names a dispatch path GPUI can resolve in the previously
@@ -1344,8 +1344,8 @@ impl PopupMenu {
         ]
         .into_iter()
         .flatten()
-        .find_map(|handle| Kbd::binding_for_action_in(action.as_ref(), handle, window))
-        .or_else(|| Kbd::global_binding_for_action(action.as_ref(), window))
+        .find_map(|handle| KeyHint::binding_for_action_in(action.as_ref(), handle, window))
+        .or_else(|| KeyHint::global_binding_for_action(action.as_ref(), window))
         .map(|this| {
             this.p_0()
                 .flex_nowrap()
@@ -1546,7 +1546,7 @@ impl PopupMenu {
                 let action = action.as_ref().map(|action| action.boxed_clone());
                 let key = self.render_key_binding(action, window, cx).or_else(|| {
                     shortcut.clone().map(|stroke| {
-                        Kbd::new(stroke)
+                        KeyHint::new(stroke)
                             .p_0()
                             .flex_nowrap()
                             .border_0()

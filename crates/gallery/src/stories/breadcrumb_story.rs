@@ -37,7 +37,7 @@ impl super::Story for BreadcrumbStory {
     }
 
     fn description() -> &'static str {
-        "A breadcrumb navigation element that shows the current location in a hierarchy."
+        "The path from the top of a hierarchy down to the page that is open."
     }
 
     fn new_view(window: &mut Window, cx: &mut App) -> Entity<impl Render> {

@@ -40,7 +40,7 @@ impl super::Story for TableStory {
     }
 
     fn description() -> &'static str {
-        "A basic table component for directly rendering tabular data."
+        "Rows and columns drawn straight from data, with a head and a foot."
     }
 
     fn new_view(window: &mut Window, cx: &mut App) -> Entity<impl Render> {

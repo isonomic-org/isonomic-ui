@@ -302,7 +302,7 @@ impl ThemeColorsStory {
         isolated_theme: &ThemeColor,
         cx: &App,
     ) -> impl IntoElement {
-        use isonomic_ui::component::{WindowExt as _, clipboard::Clipboard};
+        use isonomic_ui::component::{WindowExt as _, copy_button::CopyButton};
 
         let rgb_str = format!("#{}", hex);
         let swatch_group = format!("swatch-{}", name);
@@ -365,7 +365,7 @@ impl ThemeColorsStory {
                                     .invisible()
                                     .group_hover(swatch_group, |this| this.visible())
                                     .child(
-                                        Clipboard::new(format!("copy-{}", name))
+                                        CopyButton::new(format!("copy-{}", name))
                                             .value(rgb_str)
                                             .on_copied(move |value, window, cx| {
                                                 window.push_notification(

@@ -53,7 +53,7 @@ impl super::Story for MenuStory {
     }
 
     fn description() -> &'static str {
-        "Popup menu and context menu"
+        "Menus that open from a button or a right click."
     }
 
     fn new_view(window: &mut Window, cx: &mut App) -> Entity<impl Render> {

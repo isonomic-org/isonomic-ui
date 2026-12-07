@@ -45,7 +45,7 @@ impl super::Story for TabsStory {
     }
 
     fn description() -> &'static str {
-        "A set of layered sections of content—known as tab panels—that are displayed one at a time."
+        "Switches between views that share one place, one at a time."
     }
 
     fn new_view(window: &mut Window, cx: &mut App) -> Entity<impl Render> {

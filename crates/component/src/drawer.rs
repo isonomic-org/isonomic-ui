@@ -10,7 +10,7 @@ use gpui::{
     StyleRefinement, Styled, Window, div, prelude::FluentBuilder as _, px,
 };
 use isonomic_ui_base::{
-    ElementExt as _, LayoutDirection, LogicalStyledExt as _, Sheet as BaseSheet,
+    Drawer as BaseDrawer, ElementExt as _, LayoutDirection, LogicalStyledExt as _,
     TextSelectionScopeId, actions::Cancel, motion::Transition,
 };
 use schemars::JsonSchema;
@@ -28,9 +28,9 @@ use crate::{
 
 pub(crate) fn init(_: &mut App) {}
 
-/// How long a sheet takes to slide in or out: the theme's normal duration,
+/// How long a drawer takes to slide in or out: the theme's normal duration,
 /// nothing under reduced motion.
-pub(crate) fn sheet_motion_duration(cx: &App) -> Duration {
+pub(crate) fn drawer_motion_duration(cx: &App) -> Duration {
     if cx.reduce_motion() {
         Duration::ZERO
     } else {
@@ -38,23 +38,24 @@ pub(crate) fn sheet_motion_duration(cx: &App) -> Duration {
     }
 }
 
-/// The entrance and exit a sheet rides: the same curve both ways, so closing
+/// The entrance and exit a drawer rides: the same curve both ways, so closing
 /// mid-entrance reverses from where it is.
-pub(crate) fn sheet_transition(cx: &App) -> Transition {
+pub(crate) fn drawer_transition(cx: &App) -> Transition {
     let easing = cx.theme().motion_tokens().easing_enter.clone();
-    Transition::new(sheet_motion_duration(cx)).ease(move |delta| easing.sample(delta).clamp(0., 1.))
+    Transition::new(drawer_motion_duration(cx))
+        .ease(move |delta| easing.sample(delta).clamp(0., 1.))
 }
 
-/// How far a sheet of `extent` sits past its edge at `visibility` (0 hidden,
+/// How far a drawer of `extent` sits past its edge at `visibility` (0 hidden,
 /// 1 at rest).
 pub(crate) fn slide_offset(extent: Pixels, visibility: f32) -> Pixels {
     extent.max(px(0.)) * (1. - visibility.clamp(0., 1.))
 }
 
-/// The physical side a sheet opened at `placement` slides in from.
+/// The physical side a drawer opened at `placement` slides in from.
 ///
 /// Left and right are written for left-to-right layout, so `Right` (the
-/// default) is the end edge: in RTL the sheet slides in from the left.
+/// default) is the end edge: in RTL the drawer slides in from the left.
 pub(crate) fn physical_placement(placement: Placement, direction: LayoutDirection) -> Placement {
     match (placement, direction) {
         (Placement::Left, LayoutDirection::Rtl) => Placement::Right,
@@ -63,15 +64,15 @@ pub(crate) fn physical_placement(placement: Placement, direction: LayoutDirectio
     }
 }
 
-/// The settings for sheets.
+/// The settings for drawers.
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
 #[non_exhaustive]
-pub struct SheetSettings {
-    /// The margin top for the sheet, default is [`TITLE_BAR_HEIGHT`].
+pub struct DrawerSettings {
+    /// The margin top for the drawer, default is [`TITLE_BAR_HEIGHT`].
     pub margin_top: Pixels,
 }
 
-impl Default for SheetSettings {
+impl Default for DrawerSettings {
     fn default() -> Self {
         Self {
             margin_top: TITLE_BAR_HEIGHT,
@@ -79,9 +80,9 @@ impl Default for SheetSettings {
     }
 }
 
-/// Sheet component that slides in from the side of the window.
+/// Drawer component that slides in from the side of the window.
 #[derive(IntoElement)]
-pub struct Sheet {
+pub struct Drawer {
     pub(crate) focus_handle: FocusHandle,
     pub(crate) placement: Placement,
     pub(crate) size: DefiniteLength,
@@ -94,14 +95,14 @@ pub struct Sheet {
     children: Vec<AnyElement>,
     overlay: bool,
     overlay_closable: bool,
-    /// How far through its entrance (or exit) the sheet is, 0 to 1.
+    /// How far through its entrance (or exit) the drawer is, 0 to 1.
     pub(crate) visibility: f32,
-    /// Set while the sheet slides out after closing; it takes no input.
+    /// Set while the drawer slides out after closing; it takes no input.
     pub(crate) closing: bool,
 }
 
-impl Sheet {
-    /// Creates a new Sheet.
+impl Drawer {
+    /// Creates a new Drawer.
     pub fn new(_: &mut Window, cx: &mut App) -> Self {
         Self {
             focus_handle: cx.focus_handle(),
@@ -121,43 +122,43 @@ impl Sheet {
         }
     }
 
-    /// Sets the title of the sheet.
+    /// Sets the title of the drawer.
     pub fn title(mut self, title: impl IntoElement) -> Self {
         self.title = Some(title.into_any_element());
         self
     }
 
-    /// Set the footer of the sheet.
+    /// Set the footer of the drawer.
     pub fn footer(mut self, footer: impl IntoElement) -> Self {
         self.footer = Some(footer.into_any_element());
         self
     }
 
-    /// Sets the size of the sheet, default is 350px.
+    /// Sets the size of the drawer, default is 350px.
     pub fn size(mut self, size: impl Into<DefiniteLength>) -> Self {
         self.size = size.into();
         self
     }
 
-    /// Sets whether the sheet is resizable, default is `true`.
+    /// Sets whether the drawer is resizable, default is `true`.
     pub fn resizable(mut self, resizable: bool) -> Self {
         self.resizable = resizable;
         self
     }
 
-    /// Set whether the sheet should have an overlay, default is `true`.
+    /// Set whether the drawer should have an overlay, default is `true`.
     pub fn overlay(mut self, overlay: bool) -> Self {
         self.overlay = overlay;
         self
     }
 
-    /// Set whether the sheet should be closable by clicking the overlay, default is `true`.
+    /// Set whether the drawer should be closable by clicking the overlay, default is `true`.
     pub fn overlay_closable(mut self, overlay_closable: bool) -> Self {
         self.overlay_closable = overlay_closable;
         self
     }
 
-    /// Listen to the close event of the sheet.
+    /// Listen to the close event of the drawer.
     pub fn on_close(
         mut self,
         on_close: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static,
@@ -167,19 +168,19 @@ impl Sheet {
     }
 }
 
-impl EventEmitter<DismissEvent> for Sheet {}
-impl ParentElement for Sheet {
+impl EventEmitter<DismissEvent> for Drawer {}
+impl ParentElement for Drawer {
     fn extend(&mut self, elements: impl IntoIterator<Item = AnyElement>) {
         self.children.extend(elements);
     }
 }
-impl Styled for Sheet {
+impl Styled for Drawer {
     fn style(&mut self) -> &mut gpui::StyleRefinement {
         &mut self.style
     }
 }
 
-impl RenderOnce for Sheet {
+impl RenderOnce for Drawer {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let placement = self.placement;
         let selection_scope = self.selection_scope;
@@ -196,7 +197,7 @@ impl RenderOnce for Sheet {
                 frame_insets.left + frame_insets.right,
                 frame_insets.top + frame_insets.bottom,
             );
-        let top = cx.theme().sheet.margin_top;
+        let top = cx.theme().drawer.margin_top;
         let base_size = window.text_style().font_size;
         let rem_size = window.rem_size();
         let mut paddings = Edges::all(px(16.));
@@ -216,7 +217,7 @@ impl RenderOnce for Sheet {
         let visibility = self.visibility.clamp(0., 1.);
         let closing = self.closing;
         let scrim = overlay_color(self.overlay, cx);
-        // A leaving sheet's backdrop no longer blocks the page beneath it.
+        // A leaving drawer's backdrop no longer blocks the page beneath it.
         let overlay = div()
             .when(!closing, |this| this.occlude())
             .w(size.width)
@@ -233,7 +234,7 @@ impl RenderOnce for Sheet {
         let offset = -slide_offset(extent, visibility);
 
         let surface = v_flex()
-            .id("sheet-content")
+            .id("drawer-content")
             .test_support()
             .absolute()
             .occlude()
@@ -244,7 +245,7 @@ impl RenderOnce for Sheet {
             .shadow(crate::dialog::dialog_shadow(1.))
             .refine_style(&self.style)
             .map(|this| {
-                // Set the size of the sheet.
+                // Set the size of the drawer.
                 if placement.is_horizontal() {
                     this.w(self.size)
                 } else {
@@ -322,7 +323,7 @@ impl RenderOnce for Sheet {
         let surface = surface.text_selection_scope(selection_scope);
 
         if closing {
-            // No focus trap, Escape or backdrop press: the sheet is already
+            // No focus trap, Escape or backdrop press: the drawer is already
             // closed and only finishing its slide.
             return div()
                 .absolute()
@@ -335,7 +336,7 @@ impl RenderOnce for Sheet {
                 .into_any_element();
         }
 
-        BaseSheet::new(cx)
+        BaseDrawer::new(cx)
             .top(frame_insets.top)
             .left(frame_insets.left)
             .w(size.width)
@@ -343,7 +344,7 @@ impl RenderOnce for Sheet {
             .focus_handle(self.focus_handle)
             .overlay_interactive(self.overlay)
             .overlay_closable(self.overlay && self.overlay_closable)
-            .request_close(|window, cx| window.close_sheet(cx))
+            .request_close(|window, cx| window.close_drawer(cx))
             .on_close(move |event, window, cx| (self.on_close)(event, window, cx))
             .overlay(overlay)
             .surface(surface)
@@ -356,7 +357,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn a_sheet_slides_its_whole_extent() {
+    fn a_drawer_slides_its_whole_extent() {
         assert_eq!(slide_offset(px(350.), 0.), px(350.));
         assert_eq!(slide_offset(px(350.), 0.5), px(175.));
         assert_eq!(slide_offset(px(350.), 1.), px(0.));
@@ -365,7 +366,7 @@ mod tests {
     }
 
     #[test]
-    fn rtl_mirrors_left_and_right_sheets() {
+    fn rtl_mirrors_left_and_right_drawers() {
         let rtl = LayoutDirection::Rtl;
         assert_eq!(physical_placement(Placement::Right, rtl), Placement::Left);
         assert_eq!(physical_placement(Placement::Left, rtl), Placement::Right);

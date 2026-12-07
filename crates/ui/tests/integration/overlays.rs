@@ -68,8 +68,8 @@ impl Render for Workspace {
                 Button::new("inspect")
                     .label("Inspect…")
                     .on_click(|_, window, cx| {
-                        window.open_sheet(cx, |sheet, _, _| {
-                            sheet.title("Inspector").child("Details")
+                        window.open_drawer(cx, |drawer, _, _| {
+                            drawer.title("Inspector").child("Details")
                         });
                     }),
             )
@@ -180,7 +180,7 @@ async fn find_all_counts_stacked_notifications(cx: &mut TestAppContext) {
 }
 
 #[isonomic_ui::test]
-async fn escape_dismisses_dialog_and_sheet_and_restores_focus(cx: &mut TestAppContext) {
+async fn escape_dismisses_dialog_and_drawer_and_restores_focus(cx: &mut TestAppContext) {
     cx.update(isonomic_ui::init);
     let (handle, _) = common::open_window(cx, Some(size(px(800.), px(700.))), |window, cx| {
         let view = cx.new(|cx| Workspace {
@@ -213,7 +213,7 @@ async fn escape_dismisses_dialog_and_sheet_and_restores_focus(cx: &mut TestAppCo
     })
     .unwrap();
     cx.wait_for(handle.into(), Duration::from_secs(1), |window, _| {
-        window.try_find("sheet-content").is_some()
+        window.try_find("drawer-content").is_some()
     })
     .await;
     // GPUI Animation runs on the test clock; advance it past
@@ -221,16 +221,16 @@ async fn escape_dismisses_dialog_and_sheet_and_restores_focus(cx: &mut TestAppCo
     cx.executor().advance_clock(Duration::from_millis(240));
     cx.update_window(handle.into(), |_, window, cx| {
         window.render_frame(cx);
-        let sheet = window.find("sheet-content").bounds();
+        let drawer = window.find("drawer-content").bounds();
         assert!(
-            sheet.size.width > px(0.) && sheet.right() <= window.viewport_size().width,
-            "{sheet:?}"
+            drawer.size.width > px(0.) && drawer.right() <= window.viewport_size().width,
+            "{drawer:?}"
         );
         window.press("escape", cx);
     })
     .unwrap();
     cx.wait_for(handle.into(), Duration::from_secs(1), |window, _| {
-        window.try_find("sheet").is_none() && window.try_find("sheet-content").is_none()
+        window.try_find("drawer").is_none() && window.try_find("drawer-content").is_none()
     })
     .await;
     cx.update_window(handle.into(), |_, window, _| {
@@ -240,7 +240,7 @@ async fn escape_dismisses_dialog_and_sheet_and_restores_focus(cx: &mut TestAppCo
 }
 
 #[isonomic_ui::test]
-async fn sheet_and_notifications_stay_in_the_fully_visible_area(cx: &mut TestAppContext) {
+async fn drawer_and_notifications_stay_in_the_fully_visible_area(cx: &mut TestAppContext) {
     cx.update(isonomic_ui::init);
     let (handle, _) = common::open_window(cx, Some(size(px(400.), px(800.))), |window, cx| {
         cx.new(|cx| Workspace {
@@ -259,17 +259,17 @@ async fn sheet_and_notifications_stay_in_the_fully_visible_area(cx: &mut TestApp
     })
     .unwrap();
     cx.wait_for(handle.into(), Duration::from_secs(1), |window, _| {
-        window.try_find("sheet-content").is_some() && window.try_find("notification").is_some()
+        window.try_find("drawer-content").is_some() && window.try_find("notification").is_some()
     })
     .await;
-    // Let the sheet's 200 ms entrance finish (see above).
+    // Let the drawer's 200 ms entrance finish (see above).
     cx.executor().advance_clock(Duration::from_millis(240));
     cx.update_window(handle.into(), |_, window, cx| {
         window.render_frame(cx);
-        let sheet = window.find("sheet-content").bounds();
+        let drawer = window.find("drawer-content").bounds();
         assert!(
-            sheet.top() >= visible.top() && sheet.bottom() <= visible.bottom(),
-            "sheet {sheet:?} outside {visible:?}"
+            drawer.top() >= visible.top() && drawer.bottom() <= visible.bottom(),
+            "drawer {drawer:?} outside {visible:?}"
         );
         let toast = window.find("notification").bounds();
         assert!(
@@ -465,7 +465,7 @@ impl Render for LongPage {
 }
 
 #[isonomic_ui::test]
-async fn an_open_sheet_or_dialog_locks_the_page_scroll(cx: &mut TestAppContext) {
+async fn an_open_drawer_or_dialog_locks_the_page_scroll(cx: &mut TestAppContext) {
     use isonomic_ui::ScrollDelta;
     cx.update(|cx| {
         isonomic_ui::init(cx);
@@ -487,7 +487,7 @@ async fn an_open_sheet_or_dialog_locks_the_page_scroll(cx: &mut TestAppContext) 
     assert!(scrolled < px(0.), "{scrolled:?}");
 
     cx.update_window(handle.into(), |_, window, cx| {
-        window.open_sheet(cx, |sheet, _, _| sheet.title("Filters"));
+        window.open_drawer(cx, |drawer, _, _| drawer.title("Filters"));
         window.render_frame(cx);
         window.scroll("page", wheel, cx);
     })
@@ -495,11 +495,11 @@ async fn an_open_sheet_or_dialog_locks_the_page_scroll(cx: &mut TestAppContext) 
     assert_eq!(
         scroll.offset().y,
         scrolled,
-        "the sheet's backdrop lets the page scroll"
+        "the drawer's backdrop lets the page scroll"
     );
 
     cx.update_window(handle.into(), |_, window, cx| {
-        window.close_sheet(cx);
+        window.close_drawer(cx);
         window.render_frame(cx);
         window.open_dialog(cx, |dialog, _, _| dialog.title("Rename"));
         window.render_frame(cx);
@@ -514,7 +514,7 @@ async fn an_open_sheet_or_dialog_locks_the_page_scroll(cx: &mut TestAppContext) 
 }
 
 #[isonomic_ui::test]
-async fn a_closed_sheet_slides_out_without_taking_input(cx: &mut TestAppContext) {
+async fn a_closed_drawer_slides_out_without_taking_input(cx: &mut TestAppContext) {
     cx.update(isonomic_ui::init);
     let (handle, _) = common::open_window(cx, Some(size(px(800.), px(700.))), |window, cx| {
         cx.new(|cx| Workspace {
@@ -531,9 +531,9 @@ async fn a_closed_sheet_slides_out_without_taking_input(cx: &mut TestAppContext)
     let rest = cx
         .update_window(handle.into(), |_, window, cx| {
             window.render_frame(cx);
-            let rest = window.find("sheet-content").bounds();
-            window.close_sheet(cx);
-            assert!(!window.has_active_sheet(cx));
+            let rest = window.find("drawer-content").bounds();
+            window.close_drawer(cx);
+            assert!(!window.has_active_drawer(cx));
             rest
         })
         .unwrap();
@@ -541,14 +541,14 @@ async fn a_closed_sheet_slides_out_without_taking_input(cx: &mut TestAppContext)
     cx.update_window(handle.into(), |_, window, cx| {
         window.render_frame(cx);
         // Partway out: still drawn, further right than at rest.
-        let leaving = window.find("sheet-content").bounds();
+        let leaving = window.find("drawer-content").bounds();
         assert!(leaving.left() > rest.left(), "{leaving:?} vs {rest:?}");
         // The page under the leaving backdrop already takes a press.
         window.click("notify", cx);
     })
     .unwrap();
     cx.wait_for(handle.into(), Duration::from_secs(1), |window, _| {
-        window.try_find("sheet-content").is_none() && window.try_find("notification").is_some()
+        window.try_find("drawer-content").is_none() && window.try_find("notification").is_some()
     })
     .await;
 }

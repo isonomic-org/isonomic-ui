@@ -23,7 +23,7 @@ impl super::Story for TagStory {
     }
 
     fn description() -> &'static str {
-        "A short item that can be used to categorize or label content."
+        "A short label that sorts or marks content."
     }
 
     fn new_view(window: &mut Window, cx: &mut App) -> Entity<impl Render> {

@@ -12,7 +12,7 @@ Shared GPUI component library and design system for Isonomic apps.
 | `isonomic-ui-extra` | `crates/extra` | Components for agent and assistant apps, built on the ones above. |
 | `isonomic-ui-assets` | `crates/assets` | The IBM Carbon icon set and the IBM Plex typefaces. |
 | `isonomic-ui-macros` | `crates/macros` | Procedural macros. |
-| `isonomic-ui-gallery` | `crates/gallery` | The gallery application: one story per component. |
+| `isonomic-ui-gallery` | `crates/gallery` | Isonomic UI Playground, the desktop app with one story per component (binary `isonomic-ui-playground`). |
 | `isonomic-ui-fps` | `crates/fps` | Performance HUD used by the gallery. |
 
 This is the only repository that names a GPUI version. Every other Isonomic
@@ -22,7 +22,7 @@ repository gets GPUI through `isonomic-ui`.
 
 ```sh
 script/bootstrap          # Linux system packages; a no-op on macOS
-cargo run                 # the gallery
+cargo run                 # Isonomic UI Playground
 cargo test --workspace --features isonomic-ui-gallery/test-support
 ```
 
@@ -32,14 +32,27 @@ Render every story to `crates/gallery/target/screenshots/` in light and dark:
 cargo test -p isonomic-ui-gallery --features test-support --test screenshots
 ```
 
-Show documentation under each story's demo by naming a directory of Markdown
-files, one `<panel>.md` per panel (`otp_input.md` for the OTP input story):
+Isonomic UI Playground shows documentation under a story's demo when `docs/components/`
+holds a Markdown file for its panel: `<panel>.md`, with dashes or underscores
+(`otp-input.md` or `otp_input.md` for the OTP input story). The files are
+built into the gallery. Each document opens with the lines that add the
+library to an app. A panel without a file shows its demo alone.
 
-```sh
-ISONOMIC_COMPONENT_DOCS_DIR=path/to/docs cargo run
+## Use it in an app
+
+```toml
+[dependencies]
+isonomic-ui = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
+# The components for agent and assistant apps, when the app uses them.
+isonomic-ui-extra = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
+
+# GPUI's macros look for the `isonomic-ui` crate through this copy of them.
+[patch.crates-io]
+gpui-pre-macros = { git = "https://github.com/isonomic-org/isonomic-ui-kit" }
 ```
 
-A panel without a file shows its demo alone.
+Or `cargo add isonomic-ui --git https://github.com/isonomic-org/isonomic-ui-kit`,
+then add the patch by hand.
 
 ## Design
 

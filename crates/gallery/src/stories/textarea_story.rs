@@ -112,7 +112,7 @@ impl super::Story for TextareaStory {
     }
 
     fn description() -> &'static str {
-        "Input with multi-line mode."
+        "A text field for several lines."
     }
 
     fn closable() -> bool {

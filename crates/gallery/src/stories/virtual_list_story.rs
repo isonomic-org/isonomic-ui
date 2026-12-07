@@ -185,8 +185,8 @@ impl super::Story for VirtualListStory {
     }
 
     fn description() -> &'static str {
-        "Add vertical or horizontal, or both scrollbars to a container, \
-        and use `virtual_list` to render a large number of items."
+        "Draws only the rows and columns in view, so a list of any length \
+        scrolls as fast as a short one."
     }
 
     fn new_view(window: &mut Window, cx: &mut App) -> Entity<impl Render> {

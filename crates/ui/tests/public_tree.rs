@@ -5,7 +5,9 @@
 //! the library needs, and nothing else.
 //!
 //! The check reads the files git tracks. `docs/` may hold only the documents
-//! listed in [`DOCS`]: a new document is added there on purpose. The folders
+//! listed in [`DOCS`], and the component documents the gallery shows, one
+//! Markdown file per panel directly in [`COMPONENT_DOCS`]: a new document is
+//! added there on purpose. The folders
 //! in [`INPUT_FOLDERS`] and the files in [`INPUT_FILES`] are optional inputs
 //! of the QA tools (see `qa/README.md`) and are never tracked. `qa/ci/` holds
 //! the scripts the workflows run and the files in [`CI_DATA`], and no compiled
@@ -18,6 +20,16 @@ use std::{fs, path::Path, process::Command};
 
 /// The documents `docs/` holds.
 const DOCS: &[&str] = &["docs/brand.md", "docs/design-language.md"];
+
+/// The folder of the component documents the gallery builds in.
+const COMPONENT_DOCS: &str = "docs/components";
+
+/// A component document: a Markdown file directly in [`COMPONENT_DOCS`].
+fn is_component_doc(path: &str) -> bool {
+    path.strip_prefix(COMPONENT_DOCS)
+        .and_then(|rest| rest.strip_prefix('/'))
+        .is_some_and(|name| !name.contains('/') && name.ends_with(".md") && name.len() > 3)
+}
 
 /// Folders of optional QA inputs: no file in them is tracked.
 const INPUT_FOLDERS: &[&str] = &["qa/review", "qa/parity/specs"];
@@ -45,7 +57,7 @@ fn is_untracked_kind(path: &str) -> bool {
     let in_folder = INPUT_FOLDERS
         .iter()
         .any(|folder| path.starts_with(&format!("{folder}/")));
-    let stray_doc = path.starts_with("docs/") && !DOCS.contains(&path);
+    let stray_doc = path.starts_with("docs/") && !DOCS.contains(&path) && !is_component_doc(path);
     in_folder
         || stray_doc
         || INPUT_FILES.contains(&path)
@@ -114,7 +126,9 @@ fn the_root_documents_name_only_listed_documents() {
         read += 1;
         for doc in docs_named(&text) {
             assert!(
-                DOCS.contains(&doc),
+                DOCS.contains(&doc)
+                    || is_component_doc(doc)
+                    || doc.trim_end_matches('/') == COMPONENT_DOCS,
                 "{name} names {doc}, which docs/ may not hold: list it in DOCS or drop the mention"
             );
         }
@@ -144,6 +158,9 @@ fn the_rule_tells_what_may_be_tracked() {
         "docs/catalog.md",
         "docs/guide.md",
         "docs/sample.md",
+        "docs/components/nested/button.md",
+        "docs/components/button.txt",
+        "docs/components/.md",
         "qa/review/notes.yaml",
         "qa/review/issues.json",
         "qa/parity/specs/card.yaml",
@@ -160,6 +177,8 @@ fn the_rule_tells_what_may_be_tracked() {
     for path in [
         "docs/brand.md",
         "docs/design-language.md",
+        "docs/components/otp-input.md",
+        "docs/components/stepper.md",
         "crates/component/src/diff/review_tests.rs",
         "crates/component/src/review/mod.rs",
         "crates/gallery/src/stories/duplicates/sets.rs",

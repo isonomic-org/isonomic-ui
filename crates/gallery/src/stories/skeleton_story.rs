@@ -20,7 +20,7 @@ impl super::Story for SkeletonStory {
     }
 
     fn description() -> &'static str {
-        "Use to show a placeholder while content is loading."
+        "Grey shapes that hold the place of content still loading."
     }
 
     fn new_view(window: &mut Window, cx: &mut App) -> Entity<impl Render> {

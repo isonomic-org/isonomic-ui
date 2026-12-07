@@ -41,7 +41,7 @@ impl super::Story for DatePickerStory {
     }
 
     fn description() -> &'static str {
-        "A date picker to select a date or date range."
+        "A field that opens a calendar, for one day or a span of days."
     }
 
     fn new_view(window: &mut Window, cx: &mut App) -> Entity<impl Render> {
