@@ -1324,6 +1324,7 @@ impl Focusable for StoryRoot {
 impl Render for StoryRoot {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let show_fps = AppState::global(cx).show_fps_monitor;
+        let overlay_title_bar = !self.embedded && self.gallery.is_some();
 
         div()
             .id("story-root")
@@ -1335,7 +1336,9 @@ impl Render for StoryRoot {
             .child(
                 v_flex()
                     .size_full()
-                    .when(!self.embedded, |this| this.child(self.title_bar.clone()))
+                    .when(!self.embedded && !overlay_title_bar, |this| {
+                        this.child(self.title_bar.clone())
+                    })
                     .child(
                         div()
                             .track_focus(&self.focus_handle)
@@ -1345,6 +1348,19 @@ impl Render for StoryRoot {
                             .child(self.view.clone()),
                     ),
             )
+            // The gallery runs its sidebar up to the window's top edge, so its
+            // title bar lies over the view instead of above it; the gallery
+            // keeps its own content clear of the bar.
+            .when(overlay_title_bar, |this| {
+                this.child(
+                    div()
+                        .absolute()
+                        .top_0()
+                        .left_0()
+                        .right_0()
+                        .child(self.title_bar.clone()),
+                )
+            })
             .relative()
             .when(show_fps, |this| {
                 this.child(
