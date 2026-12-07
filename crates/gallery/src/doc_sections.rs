@@ -311,8 +311,13 @@ impl DocSections {
 
     /// Markdown drawn with the library's text view; every fenced code block has
     /// a button that copies its code.
-    fn markdown(&self, id: ElementId, source: &SharedString) -> TextView {
+    /// A part's Markdown: its text in the serif, its headings in the sans of
+    /// the rest of the app. Code blocks and inline code set their own
+    /// monospace family.
+    fn markdown(&self, id: ElementId, source: &SharedString, cx: &App) -> TextView {
         TextView::markdown(id, source.clone())
+            .font_family(cx.theme().serif_font_family.clone())
+            .heading_style(StyleRefinement::default().font_family(cx.theme().font_family.clone()))
             .selectable(true)
             .code_block_actions(|block, _, _| {
                 // The text view gives every block its own scope for ids, so
@@ -421,7 +426,7 @@ impl DocSections {
                             } else {
                                 format!("{title}, collapsed")
                             })
-                            .child(div().text_base().font_medium().child(title.clone()))
+                            .child(div().text_base().font_semibold().child(title.clone()))
                             // A spacer takes the free width, so the chevron sits at the end.
                             .child(div().flex_1())
                             .child(
@@ -446,7 +451,7 @@ impl DocSections {
                             .when(cfg!(test), |this| {
                                 this.debug_selector(move || format!("doc-body-{ix}"))
                             })
-                            .child(self.markdown(self.id("body", ix), &section.body)),
+                            .child(self.markdown(self.id("body", ix), &section.body, cx)),
                     ),
             )
     }
@@ -509,18 +514,12 @@ impl Render for DocSections {
             .pt_6()
             .border_t_1()
             .border_color(cx.theme().border)
-            // The page reads in the serif, its headings in its medium weight,
-            // which it has in place of a semibold. Code blocks and inline code
-            // set their own monospace family, so they keep it.
-            .font_family(cx.theme().serif_font_family.clone())
             .when(!self.document.lead.is_empty(), |this| {
-                this.child(
-                    v_flex()
-                        .w_full()
-                        .min_w_0()
-                        .px_3()
-                        .child(self.markdown(self.id("lead", 0), &self.document.lead)),
-                )
+                this.child(v_flex().w_full().min_w_0().px_3().child(self.markdown(
+                    self.id("lead", 0),
+                    &self.document.lead,
+                    cx,
+                )))
             })
             .when(sections > 0, |this| this.child(self.contents_row(cx)))
             .children(

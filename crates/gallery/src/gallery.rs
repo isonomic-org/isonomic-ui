@@ -5,13 +5,13 @@ use crate::categories::Category;
 use crate::*;
 use isonomic_ui::base::LogicalStyledExt as _;
 use isonomic_ui::component::{
-    Icon, IconName,
+    Icon, IconName, TITLE_BAR_HEIGHT,
     button::{Button, ButtonVariants as _},
     command::{CommandEntry, CommandItem},
     h_flex,
     input::{Input, InputEvent, InputState},
     separator::Separator,
-    sidebar::{Sidebar, SidebarCollapsible, SidebarHeader, SidebarMenu, SidebarMenuItem},
+    sidebar::{Sidebar, SidebarCollapsible, SidebarMenu, SidebarMenuItem},
     status_bar::StatusBar,
     v_flex,
 };
@@ -439,33 +439,10 @@ impl Render for Gallery {
                     .header(
                         v_flex()
                             .w_full()
-                            .gap_4()
-                            .child(
-                                SidebarHeader::new()
-                                    .w_full()
-                                    .child(
-                                        Icon::new(IconName::Isonomic)
-                                            .size_8()
-                                            .flex_shrink_0()
-                                            .text_color(cx.theme().foreground),
-                                    )
-                                    .child(
-                                        v_flex()
-                                            .gap_0()
-                                            .text_sm()
-                                            .flex_1()
-                                            .line_height(relative(1.25))
-                                            .overflow_hidden()
-                                            .text_ellipsis()
-                                            .child("Isonomic UI Playground")
-                                            .child(
-                                                div()
-                                                    .text_color(cx.theme().muted_foreground)
-                                                    .child("Component showcase")
-                                                    .text_xs(),
-                                            ),
-                                    ),
-                            )
+                            // The window's title bar lies over the top of the
+                            // sidebar; the search starts below it, clear of
+                            // the window buttons.
+                            .pt(TITLE_BAR_HEIGHT)
                             .child(
                                 // The kit's search field across the sidebar:
                                 // its standard radius, the search icon
@@ -502,7 +479,17 @@ impl Render for Gallery {
                         },
                     )),
             )
-            .child(div().flex_1().min_w_0().h_full().p_2().child(content));
+            // Room above the panel for the window's title bar, which lies over
+            // the top edge.
+            .child(
+                div()
+                    .flex_1()
+                    .min_w_0()
+                    .h_full()
+                    .p_2()
+                    .pt(TITLE_BAR_HEIGHT)
+                    .child(content),
+            );
 
         // The sidebar's color runs behind the panel and on into the status
         // bar, which has no rule of its own along its top.

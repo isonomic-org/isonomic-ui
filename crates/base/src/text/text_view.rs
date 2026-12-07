@@ -245,6 +245,7 @@ pub struct TextView {
     bullet_list_style: Option<StyleRefinement>,
     ordered_list_style: Option<StyleRefinement>,
     blockquote_style: Option<StyleRefinement>,
+    heading_style: Option<StyleRefinement>,
     style: StyleRefinement,
     selectable: bool,
     selection_format: SelectionFormat,
@@ -300,6 +301,7 @@ impl TextView {
             bullet_list_style: None,
             ordered_list_style: None,
             blockquote_style: None,
+            heading_style: None,
             style: StyleRefinement::default(),
             selectable: true,
             selection_format: SelectionFormat::default(),
@@ -331,6 +333,7 @@ impl TextView {
             bullet_list_style: None,
             ordered_list_style: None,
             blockquote_style: None,
+            heading_style: None,
             style: StyleRefinement::default(),
             state: None,
             selectable: true,
@@ -363,6 +366,7 @@ impl TextView {
             bullet_list_style: None,
             ordered_list_style: None,
             blockquote_style: None,
+            heading_style: None,
             style: StyleRefinement::default(),
             state: None,
             selectable: true,
@@ -429,6 +433,15 @@ impl TextView {
     /// Unspecified properties are inherited.
     pub fn blockquote_style(mut self, style: StyleRefinement) -> Self {
         self.blockquote_style = Some(style);
+        self
+    }
+
+    /// Refines every heading over the resolved style, at each level on top of
+    /// that level's own refinement: a family set here, for one, sets the
+    /// headings apart from the body text. Unspecified properties are
+    /// inherited.
+    pub fn heading_style(mut self, style: StyleRefinement) -> Self {
+        self.heading_style = Some(style);
         self
     }
 
@@ -895,6 +908,7 @@ impl Element for TextView {
             || self.bullet_list_style.is_some()
             || self.ordered_list_style.is_some()
             || self.blockquote_style.is_some()
+            || self.heading_style.is_some()
         {
             let mut style = text_view_style.clone();
             if let Some(refinement) = &self.list_style {
@@ -916,6 +930,15 @@ impl Element for TextView {
                 let mut quote = style.blockquote_style().clone();
                 quote.refine(refinement);
                 style = style.with_blockquote_style(quote);
+            }
+            if let Some(refinement) = &self.heading_style {
+                let resolved = style.clone();
+                let refinement = refinement.clone();
+                style = style.with_heading(move |level| {
+                    let mut heading = resolved.heading(level);
+                    heading.refine(&refinement);
+                    heading
+                });
             }
             block_style = style;
             text_view_style = &block_style;
@@ -2029,6 +2052,42 @@ mod tests {
             let quote = style.blockquote_style();
             assert_eq!(quote.border_color, Some(gpui::blue()));
             assert_eq!(quote.border_widths.left, Some(px(4.).into()));
+        });
+    }
+
+    #[gpui::test]
+    fn heading_view_refinement_applies_at_every_level_over_the_resolved_style(
+        cx: &mut TestAppContext,
+    ) {
+        use super::{TextViewDefaults, TextViewStyle};
+        struct StyledHeadings(Entity<TextViewState>);
+        impl Render for StyledHeadings {
+            fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+                TextView::new(&self.0)
+                    .heading_style(StyleRefinement::default().font_family("Heading Sans"))
+                    .into_any_element()
+            }
+        }
+        cx.update(crate::init);
+        cx.update(|cx| {
+            cx.set_global(TextViewDefaults::default().with_style(
+                TextViewStyle::default().with_heading(|level| {
+                    StyleRefinement::default().text_size(px(10. * level as f32))
+                }),
+            ))
+        });
+        let (root, cx) = cx.add_window_view(|_, cx| {
+            StyledHeadings(cx.new(|cx| TextViewState::markdown("# One\n\n## Two", cx)))
+        });
+        cx.run_until_parked();
+        cx.update(|window, cx| window.draw(cx).clear(cx));
+        root.read_with(cx, |root, cx| {
+            let style = &root.0.read(cx).text_view_style;
+            for level in 1..=6 {
+                let heading = style.heading(level);
+                assert_eq!(heading.text.font_family, Some("Heading Sans".into()));
+                assert_eq!(heading.text.font_size, Some(px(10. * level as f32).into()));
+            }
         });
     }
 

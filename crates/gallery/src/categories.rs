@@ -1,10 +1,10 @@
 // Copyright 2026 Anud Inc.
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! The category of every gallery panel. The twenty component categories are the [`Category`] enum
-//! below, and [`PANEL_CATEGORIES`] is the one table that places each panel. One
-//! more entry, [`Category::DuplicateSets`], lists the pages that each show one
-//! set of similar components side by side.
+//! The category of every gallery panel. The twenty component categories are
+//! the [`Category`] enum below, and [`PANEL_CATEGORIES`] is the one table that
+//! places each panel. One more entry, [`Category::DuplicateSets`], lists the
+//! pages that each show one set of similar components side by side.
 
 /// A category of the component catalog.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
