@@ -7,21 +7,29 @@ place, is dimmed, and cannot be pressed until the work is done.
 
 ```rust
 use isonomic_ui::component::loading_overlay::LoadingOverlay;
+use isonomic_ui::*;
 
-LoadingOverlay::new("saving-overlay")
-    .loading(true)
-    .label("Saving")
-    .child(div().child("Invoice INV-2041"))
+fn saving_invoice() -> impl IntoElement {
+    LoadingOverlay::new("saving-overlay")
+        .loading(true)
+        .label("Saving")
+        .child(div().child("Invoice INV-2041"))
+}
 ```
 
 For data that stays readable while it reloads, such as a table refreshed in
 place, turn the dimming off:
 
 ```rust
-LoadingOverlay::new("refresh-overlay")
-    .loading(true)
-    .dim_content(false)
-    .child(div().child("Rows"))
+use isonomic_ui::component::loading_overlay::LoadingOverlay;
+use isonomic_ui::*;
+
+fn refreshing_rows() -> impl IntoElement {
+    LoadingOverlay::new("refresh-overlay")
+        .loading(true)
+        .dim_content(false)
+        .child(div().child("Rows"))
+}
 ```
 
 ## Options

@@ -8,22 +8,25 @@ fill it.
 
 ```rust
 use isonomic_ui::component::image_grid::{ImageGrid, ImageGridItem};
+use isonomic_ui::*;
 
-ImageGrid::new("attachments")
-    .accessibility_label("Attachments")
-    .columns(2)
-    .ratio(4. / 3.)
-    .max_visible(4)
-    .items([
-        ImageGridItem::image("images/one.png", "A bar chart"),
-        ImageGridItem::image("images/two.png", "A receipt"),
-        ImageGridItem::image("images/three.png", "A contract"),
-        ImageGridItem::image("images/four.png", "A site plan"),
-        ImageGridItem::image("images/five.png", "A signature"),
-    ])
-    .on_click(|ix, _window, _cx| {
-        println!("opened tile {ix}");
-    })
+fn attachments() -> impl IntoElement {
+    ImageGrid::new("attachments")
+        .accessibility_label("Attachments")
+        .columns(2)
+        .ratio(4. / 3.)
+        .max_visible(4)
+        .items([
+            ImageGridItem::image("images/one.png", "A bar chart"),
+            ImageGridItem::image("images/two.png", "A receipt"),
+            ImageGridItem::image("images/three.png", "A contract"),
+            ImageGridItem::image("images/four.png", "A site plan"),
+            ImageGridItem::image("images/five.png", "A signature"),
+        ])
+        .on_click(|ix, _window, _cx| {
+            println!("opened tile {ix}");
+        })
+}
 ```
 
 With `max_visible` set, the last tile shown carries a count of the images that

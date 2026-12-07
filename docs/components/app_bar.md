@@ -11,15 +11,18 @@ use isonomic_ui::component::{
     IconName,
     app_bar::{AppBar, AppBarAction},
 };
+use isonomic_ui::*;
 
-AppBar::new("projects-bar")
-    .title("Projects")
-    .subtitle("12 open")
-    .action(AppBarAction::new("search", "Search").icon(IconName::Search))
-    .action(AppBarAction::new("new", "New project").on_click(|_, _window, _cx| {
-        println!("new project");
-    }))
-    .max_visible_actions(1)
+fn projects_bar() -> impl IntoElement {
+    AppBar::new("projects-bar")
+        .title("Projects")
+        .subtitle("12 open")
+        .action(AppBarAction::new("search", "Search").icon(IconName::Search))
+        .action(AppBarAction::new("new", "New project").on_click(|_, _window, _cx| {
+            println!("new project");
+        }))
+        .max_visible_actions(1)
+}
 ```
 
 An action with an icon shows as an icon button named by its label; one

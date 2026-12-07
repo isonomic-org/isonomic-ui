@@ -8,11 +8,14 @@ Markdown view from the text module.
 
 ```rust
 use isonomic_ui::component::text::markdown;
+use isonomic_ui::*;
 
-markdown("# Isonomic UI\n\nThe components and theme of Isonomic's desktop apps.")
-    .px_4()
-    .scrollable(true)
-    .selectable(true)
+fn intro() -> impl IntoElement {
+    markdown("# Isonomic UI\n\nThe components and theme of Isonomic's desktop apps.")
+        .px_4()
+        .scrollable(true)
+        .selectable(true)
+}
 ```
 
 `markdown` takes the source text and returns a view that can be styled like

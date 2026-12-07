@@ -9,16 +9,30 @@ Create it as an entity and listen for its events.
 
 ```rust
 use isonomic_ui::component::inline_edit::{InlineEdit, InlineEditEvent};
+use isonomic_ui::*;
 
-let title = cx.new(|cx| {
-    InlineEdit::new("doc-title", "Q3 launch plan", "Document title", window, cx)
-        .placeholder("Untitled")
-});
-cx.subscribe(&title, |this, _, event: &InlineEditEvent, cx| match event {
-    InlineEditEvent::Commit(value) => this.title = value.clone(),
-    InlineEditEvent::Cancel => {}
-})
-.detach();
+struct Document {
+    title: SharedString,
+    title_edit: Entity<InlineEdit>,
+}
+
+impl Document {
+    fn new(window: &mut Window, cx: &mut Context<Self>) -> Self {
+        let title_edit = cx.new(|cx| {
+            InlineEdit::new("doc-title", "Q3 launch plan", "Document title", window, cx)
+                .placeholder("Untitled")
+        });
+        cx.subscribe(&title_edit, |this, _, event: &InlineEditEvent, _cx| match event {
+            InlineEditEvent::Commit(value) => this.title = value.clone(),
+            InlineEditEvent::Cancel => {}
+        })
+        .detach();
+        Self {
+            title: "Q3 launch plan".into(),
+            title_edit,
+        }
+    }
+}
 ```
 
 Pressing the text, or Enter or Space while it has focus, opens the field with

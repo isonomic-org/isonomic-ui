@@ -7,21 +7,24 @@ history such as an order, a document or an account.
 
 ```rust
 use isonomic_ui::component::timeline::{Timeline, TimelineItem, TimelineTone};
+use isonomic_ui::*;
 
-Timeline::new("order")
-    .accessibility_label("Order history")
-    .item(
-        TimelineItem::new("Out for delivery")
-            .time("Today, 09:14")
-            .description("Expected by 18:00")
-            .tone(TimelineTone::Current),
-    )
-    .item(
-        TimelineItem::new("Payment received")
-            .time("Yesterday, 16:02")
-            .tone(TimelineTone::Success),
-    )
-    .item(TimelineItem::new("Order placed").time("Yesterday, 15:31"))
+fn order_history() -> impl IntoElement {
+    Timeline::new("order")
+        .accessibility_label("Order history")
+        .item(
+            TimelineItem::new("Out for delivery")
+                .time("Today, 09:14")
+                .description("Expected by 18:00")
+                .tone(TimelineTone::Current),
+        )
+        .item(
+            TimelineItem::new("Payment received")
+                .time("Yesterday, 16:02")
+                .tone(TimelineTone::Success),
+        )
+        .item(TimelineItem::new("Order placed").time("Yesterday, 15:31"))
+}
 ```
 
 Items are shown in the order they are added. The tones are `Neutral`,

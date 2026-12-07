@@ -7,12 +7,15 @@ bar would not fit.
 ## Usage
 
 ```rust
+use isonomic_ui::*;
 use isonomic_ui_extra::progress_ring::{ProgressRing, RingSize};
 
-ProgressRing::new("upload")
-    .share(0.4)
-    .size(RingSize::Large)
-    .label("Uploading receipts, 10 of 24")
+fn upload() -> impl IntoElement {
+    ProgressRing::new("upload")
+        .share(0.4)
+        .size(RingSize::Large)
+        .label("Uploading receipts, 10 of 24")
+}
 ```
 
 Give it a share from 0 to 1 and the ring fills clockwise from the top. The
@@ -21,7 +24,12 @@ success colour. Leave the share out and a short arc circles instead, which
 holds still when the system asks for less motion:
 
 ```rust
-ProgressRing::new("sync").label("Syncing the bank feed")
+use isonomic_ui::*;
+use isonomic_ui_extra::progress_ring::ProgressRing;
+
+fn syncing() -> impl IntoElement {
+    ProgressRing::new("sync").label("Syncing the bank feed")
+}
 ```
 
 ## Options

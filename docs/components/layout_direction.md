@@ -12,8 +12,11 @@ language setting instead, set it; every window redraws.
 
 ```rust
 use isonomic_ui::base::LayoutDirection;
+use isonomic_ui::*;
 
-LayoutDirection::from_locale("ar-EG").set_global(cx);
+fn follow_locale(cx: &mut App) {
+    LayoutDirection::from_locale("ar-EG").set_global(cx);
+}
 ```
 
 Read it back with `LayoutDirection::global(cx)`. In layout code, use the
@@ -23,17 +26,20 @@ left-to-right and the right edge in right-to-left:
 ```rust
 use isonomic_ui::base::{LayoutDirection, LogicalStyledExt as _};
 use isonomic_ui::component::{IconName, h_flex};
+use isonomic_ui::*;
 
-h_flex()
-    .flex_row_dir(cx)
-    .ps(px(8.), cx)
-    .gap_2()
-    .child("Next")
-    .child(if LayoutDirection::global(cx).is_rtl() {
-        IconName::ChevronLeft
-    } else {
-        IconName::ChevronRight
-    })
+fn next_link(cx: &App) -> impl IntoElement {
+    h_flex()
+        .flex_row_dir(cx)
+        .ps(px(8.), cx)
+        .gap_2()
+        .child("Next")
+        .child(if LayoutDirection::global(cx).is_rtl() {
+            IconName::ChevronLeft
+        } else {
+            IconName::ChevronRight
+        })
+}
 ```
 
 The physical helpers (`pl`, `left`, `flex_row`, `justify_start`) keep their

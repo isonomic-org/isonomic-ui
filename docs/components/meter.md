@@ -8,24 +8,32 @@ thresholds you set. For work moving towards done, use a progress bar instead.
 
 ```rust
 use isonomic_ui::component::meter::Meter;
+use isonomic_ui::*;
 
-Meter::new("storage", 72.)
-    .label("Storage")
-    .max(100.)
-    .value_text("72 GB of 100 GB")
-    .warning_at(80.)
-    .critical_at(95.)
+fn storage() -> impl IntoElement {
+    Meter::new("storage", 72.)
+        .label("Storage")
+        .max(100.)
+        .value_text("72 GB of 100 GB")
+        .warning_at(80.)
+        .critical_at(95.)
+}
 ```
 
 By default higher values are worse, as for disk use. For something like a
 battery, where low is the problem, read the thresholds downwards:
 
 ```rust
-Meter::new("battery", 18.)
-    .label("Battery")
-    .higher_is_better(true)
-    .warning_at(20.)
-    .critical_at(10.)
+use isonomic_ui::component::meter::Meter;
+use isonomic_ui::*;
+
+fn battery() -> impl IntoElement {
+    Meter::new("battery", 18.)
+        .label("Battery")
+        .higher_is_better(true)
+        .warning_at(20.)
+        .critical_at(10.)
+}
 ```
 
 ## Options

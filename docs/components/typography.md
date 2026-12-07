@@ -9,27 +9,29 @@ them on the text you want.
 
 ```rust
 use isonomic_ui::component::{ActiveTheme as _, v_flex};
-use isonomic_ui::{FontWeight, ParentElement as _, Styled as _, div, relative};
+use isonomic_ui::*;
 
-v_flex()
-    .gap_3()
-    .child(
-        div()
-            .font_family(cx.theme().font_family.clone())
-            .font_weight(FontWeight::MEDIUM)
-            .child("Interface text"),
-    )
-    .child(
-        div()
-            .font_family(cx.theme().mono_font_family.clone())
-            .child("1,204.50"),
-    )
-    .child(
-        div()
-            .font_family(cx.theme().serif_font_family.clone())
-            .line_height(relative(1.6))
-            .child("A ledger is a record kept so that someone else can check it."),
-    )
+fn type_samples(cx: &App) -> impl IntoElement {
+    v_flex()
+        .gap_3()
+        .child(
+            div()
+                .font_family(cx.theme().font_family.clone())
+                .font_weight(FontWeight::MEDIUM)
+                .child("Interface text"),
+        )
+        .child(
+            div()
+                .font_family(cx.theme().mono_font_family.clone())
+                .child("1,204.50"),
+        )
+        .child(
+            div()
+                .font_family(cx.theme().serif_font_family.clone())
+                .line_height(relative(1.6))
+                .child("A ledger is a record kept so that someone else can check it."),
+        )
+}
 ```
 
 The bundled family names are also available as `isonomic_ui::assets::SANS`,

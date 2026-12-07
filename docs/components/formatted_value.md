@@ -8,26 +8,28 @@ readers hear the full one.
 
 ```rust
 use isonomic_ui::component::formatted_value::{FormattedValue, format_compact};
+use isonomic_ui::*;
 
-FormattedValue::new("followers", format_compact(12_345.))
-    .full_text("12,345 followers")
+fn followers() -> impl IntoElement {
+    FormattedValue::new("followers", format_compact(12_345.)).full_text("12,345 followers")
+}
 ```
 
 The functions return a `String`, so the same text works in labels, cells and
 tooltips:
 
 ```rust
-use std::time::Duration;
 use isonomic_ui::component::formatted_value::*;
+use std::time::Duration;
 
-let now = chrono::Utc::now();
-let texts = [
-    format_number(1_234_567.891, 2),
-    format_bytes(1536),
-    format_percent(0.4251, 1),
-    format_duration(Duration::from_secs(3_840)),
-    format_relative_time(now - chrono::Duration::minutes(5), now),
-];
+fn texts() -> [String; 4] {
+    [
+        format_number(1_234_567.891, 2),
+        format_bytes(1536),
+        format_percent(0.4251, 1),
+        format_duration(Duration::from_secs(3_840)),
+    ]
+}
 ```
 
 ## Options

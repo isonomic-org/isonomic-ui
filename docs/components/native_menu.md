@@ -10,14 +10,19 @@ position in the window. The action is dispatched when the item is chosen.
 
 ```rust
 use isonomic_ui::component::native_menu::NativeMenu;
+use isonomic_ui::*;
 
-NativeMenu::new()
-    .menu("Copy", Box::new(CopyItem))
-    .menu("Paste", Box::new(PasteItem))
-    .separator()
-    .menu_with_check("Word wrap", true, Box::new(ToggleWrap))
-    .menu_with_disabled("Delete", true, Box::new(DeleteItem))
-    .show(position, window, cx);
+actions!(editor, [CopyItem, PasteItem, ToggleWrap, DeleteItem]);
+
+fn show_edit_menu(position: Point<Pixels>, window: &mut Window, cx: &mut App) {
+    NativeMenu::new()
+        .menu("Copy", Box::new(CopyItem))
+        .menu("Paste", Box::new(PasteItem))
+        .separator()
+        .menu_with_check("Word wrap", true, Box::new(ToggleWrap))
+        .menu_with_disabled("Delete", true, Box::new(DeleteItem))
+        .show(position, window, cx);
+}
 ```
 
 An existing menu definition from the application menu bar can be reused with

@@ -13,21 +13,35 @@ its target.
 ```rust
 use isonomic_ui::component::button::Button;
 use isonomic_ui::component::tour::{Tour, TourState, TourStep, TourTarget};
+use isonomic_ui::*;
 
-let tour = cx.new(|cx| {
-    TourState::new(
-        vec![
-            TourStep::new("search", "Search everything", "Find chats, files and people."),
-            TourStep::new("new", "Start a new chat", "Each chat keeps its own history."),
-        ],
-        cx,
-    )
-});
+struct Home {
+    tour: Entity<TourState>,
+}
 
-div()
-    .child(TourTarget::new(&tour, "search").child(Button::new("search").label("Search")))
-    .child(TourTarget::new(&tour, "new").child(Button::new("new").label("New chat")))
-    .child(Tour::new(&tour))
+impl Home {
+    fn new(cx: &mut Context<Self>) -> Self {
+        let tour = cx.new(|cx| {
+            TourState::new(
+                vec![
+                    TourStep::new("search", "Search everything", "Find chats, files and people."),
+                    TourStep::new("new", "Start a new chat", "Each chat keeps its own history."),
+                ],
+                cx,
+            )
+        });
+        Self { tour }
+    }
+}
+
+impl Render for Home {
+    fn render(&mut self, _window: &mut Window, _cx: &mut Context<Self>) -> impl IntoElement {
+        div()
+            .child(TourTarget::new(&self.tour, "search").child(Button::new("search").label("Search")))
+            .child(TourTarget::new(&self.tour, "new").child(Button::new("new").label("New chat")))
+            .child(Tour::new(&self.tour))
+    }
+}
 ```
 
 Start it from a button with `tour.update(cx, |tour, cx| tour.start(window, cx))`.

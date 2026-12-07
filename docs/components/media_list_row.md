@@ -8,16 +8,19 @@ tools.
 
 ```rust
 use isonomic_ui::component::IconName;
+use isonomic_ui::*;
 use isonomic_ui_extra::media_list_row::{MediaListRow, RowMedia};
 
-MediaListRow::new("statement-row", "March statement.csv")
-    .media(RowMedia::Icon(IconName::FileText))
-    .secondary("18 KB, added by you")
-    .picked(true)
-    .compact()
-    .on_click(|_event, _window, _cx| {
-        println!("row pressed");
-    })
+fn statement_row() -> impl IntoElement {
+    MediaListRow::new("statement-row", "March statement.csv")
+        .media(RowMedia::Icon(IconName::FileText))
+        .secondary("18 KB, added by you")
+        .picked(true)
+        .compact()
+        .on_click(|_event, _window, _cx| {
+            println!("row pressed");
+        })
+}
 ```
 
 `RowMedia::Image` takes a path or address for a small picture instead of an

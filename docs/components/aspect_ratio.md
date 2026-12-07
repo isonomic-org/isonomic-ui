@@ -8,22 +8,30 @@ the box.
 
 ```rust
 use isonomic_ui::component::aspect_ratio::AspectRatio;
+use isonomic_ui::*;
 
-AspectRatio::widescreen().child(
-    div()
-        .size_full()
-        .flex()
-        .items_center()
-        .justify_center()
-        .child("16:9"),
-)
+fn video_frame() -> impl IntoElement {
+    AspectRatio::widescreen().child(
+        div()
+            .size_full()
+            .flex()
+            .items_center()
+            .justify_center()
+            .child("16:9"),
+    )
+}
 ```
 
 The box fills the width it is given, so put it in a container that sets the
 width. For another shape, pass the width divided by the height:
 
 ```rust
-AspectRatio::new(3. / 2.).rounded(false)
+use isonomic_ui::component::aspect_ratio::AspectRatio;
+use isonomic_ui::*;
+
+fn photo_frame() -> impl IntoElement {
+    AspectRatio::new(3. / 2.).rounded(false)
+}
 ```
 
 A ratio that is not a positive, finite number is treated as square.

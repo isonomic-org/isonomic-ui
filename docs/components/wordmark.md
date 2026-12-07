@@ -6,10 +6,12 @@ brand allows: the name in regular weight, the product in light.
 ## Usage
 
 ```rust
-use isonomic_ui::px;
+use isonomic_ui::*;
 use isonomic_ui_extra::wordmark::Wordmark;
 
-Wordmark::product("Chat").size(px(24.))
+fn chat_wordmark() -> impl IntoElement {
+    Wordmark::product("Chat").size(px(24.))
+}
 ```
 
 `Wordmark::new()` writes the name alone. Both words share one size and one
