@@ -202,6 +202,32 @@ fn archived() -> SidebarGroup<SidebarMenu> {
 }
 ```
 
+To keep whether a group is open yourself, for instance to open the group
+of a row picked from a search, pass `open` and handle `on_toggle`. Pressing
+the label then calls `on_toggle` with the state it asks for, and the group
+changes when you render it again.
+
+```rust
+use isonomic_ui::component::sidebar::{SidebarGroup, SidebarMenu, SidebarMenuItem};
+use isonomic_ui::*;
+
+struct Nav {
+    archived_open: bool,
+}
+
+impl Nav {
+    fn archived(&self, cx: &mut Context<Self>) -> SidebarGroup<SidebarMenu> {
+        SidebarGroup::new("Archived")
+            .open(self.archived_open)
+            .on_toggle(cx.listener(|nav, open: &bool, _, cx| {
+                nav.archived_open = *open;
+                cx.notify();
+            }))
+            .child(SidebarMenu::new().child(SidebarMenuItem::new("Spring campaign")))
+    }
+}
+```
+
 ### With badges and suffixes
 
 `suffix` takes a closure that builds the element at the end of the row: a
