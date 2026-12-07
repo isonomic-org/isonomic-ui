@@ -11,6 +11,11 @@ use gpui::{
     prelude::FluentBuilder as _,
 };
 use isonomic_ui_base::{LogicalStyledExt as _, PressableExt as _};
+use std::rc::Rc;
+
+/// What a foldable group's label calls when pressed: whether the group is
+/// to be open now.
+type ToggleHandler = Rc<dyn Fn(&bool, &mut Window, &mut App)>;
 
 /// A group of items in the [`super::Sidebar`].
 #[derive(Clone)]
@@ -21,6 +26,8 @@ pub struct SidebarGroup<E: SidebarItem + 'static> {
     padding: Option<Edges<Pixels>>,
     foldable: bool,
     default_open: bool,
+    open: Option<bool>,
+    on_toggle: Option<ToggleHandler>,
 }
 
 impl<E: SidebarItem> SidebarGroup<E> {
@@ -33,6 +40,8 @@ impl<E: SidebarItem> SidebarGroup<E> {
             padding: None,
             foldable: false,
             default_open: true,
+            open: None,
+            on_toggle: None,
         }
     }
 
@@ -70,6 +79,31 @@ impl<E: SidebarItem> SidebarGroup<E> {
         self.default_open = open;
         self
     }
+
+    /// Keep a foldable group's open state in the caller's hands: the group
+    /// is open when `open` is true, and pressing the label calls
+    /// [`SidebarGroup::on_toggle`] instead of folding by itself. Makes the
+    /// group foldable.
+    pub fn open(mut self, open: bool) -> Self {
+        self.foldable = true;
+        self.open = Some(open);
+        self
+    }
+
+    /// Called when the label of a group given [`SidebarGroup::open`] is
+    /// pressed, with the open state the group asks for.
+    pub fn on_toggle(mut self, handler: impl Fn(&bool, &mut Window, &mut App) + 'static) -> Self {
+        self.on_toggle = Some(Rc::new(handler));
+        self
+    }
+}
+
+/// Where a foldable group keeps whether it is open.
+enum OpenState {
+    /// The group keeps it in the window, keyed by its id.
+    Own(gpui::Entity<bool>),
+    /// The caller keeps it and hears of each press.
+    Held(bool, Option<ToggleHandler>),
 }
 
 impl<E: SidebarItem> Collapsible for SidebarGroup<E> {
@@ -92,15 +126,20 @@ impl<E: SidebarItem> SidebarItem for SidebarGroup<E> {
     ) -> impl IntoElement {
         let id = id.into();
         let default_open = self.default_open;
-        let open_state = self.foldable.then(|| {
-            window.use_keyed_state(
+        let open_state = self.foldable.then(|| match self.open {
+            Some(open) => OpenState::Held(open, self.on_toggle.clone()),
+            None => OpenState::Own(window.use_keyed_state(
                 SharedString::from(format!("{id}-group-open")),
                 cx,
                 |_, _| default_open,
-            )
+            )),
         });
         // Collapsed to icons there is no label to press, so the children show.
-        let is_open = self.collapsed || open_state.as_ref().is_none_or(|open| *open.read(cx));
+        let is_open = self.collapsed
+            || open_state.as_ref().is_none_or(|open| match open {
+                OpenState::Own(open) => *open.read(cx),
+                OpenState::Held(open, _) => *open,
+            });
         let ring = cx.theme().ring;
         let label = self.label.clone();
 
@@ -134,11 +173,16 @@ impl<E: SidebarItem> SidebarItem for SidebarGroup<E> {
                                 .tab_index(0)
                                 .focus_visible(move |style| style.border_1().border_color(ring))
                                 .on_key_down(super::menu::arrow_keys_move_focus)
-                                .on_click(move |_, _, cx| {
-                                    open_state.update(cx, |open, cx| {
+                                .on_click(move |_, window, cx| match &open_state {
+                                    OpenState::Own(open) => open.update(cx, |open, cx| {
                                         *open = !*open;
                                         cx.notify();
-                                    })
+                                    }),
+                                    OpenState::Held(_, on_toggle) => {
+                                        if let Some(on_toggle) = on_toggle {
+                                            on_toggle(&!is_open, window, cx);
+                                        }
+                                    }
                                 })
                                 .child(
                                     Icon::new(if is_open {
