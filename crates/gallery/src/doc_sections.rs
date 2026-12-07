@@ -32,7 +32,7 @@ use isonomic_ui::*;
 include!(concat!(env!("OUT_DIR"), "/component_docs.rs"));
 
 /// Where this library's code is published.
-pub(crate) const REPOSITORY: &str = "https://github.com/isonomic-org/isonomic-ui";
+pub(crate) const REPOSITORY: &str = "https://github.com/isonomic-org/isonomic-ui-kit";
 
 /// The room left above a part the page has jumped to.
 const JUMP_MARGIN: f32 = 8.;
@@ -185,11 +185,11 @@ fn parse(source: &str) -> Document {
     }
 }
 
-/// The document of `panel` among `docs`, as (panel, group, story file,
-/// Markdown), with its "Install" part first; `None` when there is no such
+/// The document of `panel` among `docs`, as (panel, whether its demo needs
+/// `isonomic-ui-extra`, story file, Markdown), with its "Install" part first; `None` when there is no such
 /// document or it holds nothing.
-fn read(docs: &[(&str, &str, &str, &str)], panel: &str) -> Option<Document> {
-    let (_, group, story, source) = docs.iter().find(|(name, ..)| *name == panel)?;
+fn read(docs: &[(&str, bool, &str, &str)], panel: &str) -> Option<Document> {
+    let (_, extra, story, source) = docs.iter().find(|(name, ..)| *name == panel)?;
     let mut document = parse(source);
     if document.lead.is_empty() && document.sections.is_empty() {
         return None;
@@ -198,16 +198,15 @@ fn read(docs: &[(&str, &str, &str, &str)], panel: &str) -> Option<Document> {
         0,
         Section {
             title: "Install".into(),
-            body: install(group, story).into(),
+            body: install(*extra, story).into(),
         },
     );
     Some(document)
 }
 
-/// The "Install" part of a panel of `group` (`component`, `extra` or
-/// `screen`) whose demo is in the file `story`.
-fn install(group: &str, story: &str) -> String {
-    let extra = group != "component";
+/// The "Install" part of a panel whose demo is in the file `story`; `extra`
+/// when the demo needs `isonomic-ui-extra` too.
+fn install(extra: bool, story: &str) -> String {
     let mut lines = format!("[dependencies]\nisonomic-ui = {{ git = \"{REPOSITORY}\" }}\n");
     let mut add = format!("cargo add isonomic-ui --git {REPOSITORY}\n");
     if extra {
@@ -268,7 +267,7 @@ impl DocSections {
 
     /// [`Self::for_story`] out of the documents given.
     pub(crate) fn from_docs(
-        docs: &[(&str, &str, &str, &str)],
+        docs: &[(&str, bool, &str, &str)],
         klass: &str,
         scroll_handle: &ScrollHandle,
         cx: &mut App,

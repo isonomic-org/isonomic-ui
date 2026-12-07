@@ -14,11 +14,11 @@ fn main() {
         init(cx);
         // Required for system notifications on Windows; macOS only shows them
         // when running from a bundled .app.
-        cx.set_app_identity("com.isonomic.ui.gallery", "Isonomic UI");
+        cx.set_app_identity("com.isonomic.ui.gallery", "Isonomic UI Playground");
         cx.activate(true);
 
         create_new_window(
-            "Isonomic UI",
+            "Isonomic UI Playground",
             move |window, cx| Gallery::view(name.as_deref(), window, cx),
             cx,
         );

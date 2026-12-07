@@ -528,7 +528,7 @@ impl Render for Gallery {
                                             .line_height(relative(1.25))
                                             .overflow_hidden()
                                             .text_ellipsis()
-                                            .child("Isonomic UI")
+                                            .child("Isonomic UI Playground")
                                             .child(
                                                 div()
                                                     .text_color(cx.theme().muted_foreground)

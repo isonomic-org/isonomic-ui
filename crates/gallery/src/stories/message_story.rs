@@ -268,7 +268,7 @@ impl Render for MessageStory {
                                             .axis(Axis::Vertical)
                                             .media(
                                                 AttachmentMedia::new().src(
-                                                    "https://raw.githubusercontent.com/isonomic-org/isonomic-ui/main/crates/assets/assets/icons/data-vis-1.svg",
+                                                    "https://raw.githubusercontent.com/isonomic-org/isonomic-ui-kit/main/crates/assets/assets/icons/data-vis-1.svg",
                                                 ),
                                             ),
                                     )

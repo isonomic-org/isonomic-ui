@@ -44,11 +44,11 @@ impl Render for ShortStory {
 }
 
 /// A panel of a fixed height.
-struct Host(Entity<StoryContainer>);
+struct Host(Entity<StoryContainer>, f32);
 
 impl Render for Host {
     fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
-        div().w(px(600.)).h(px(PANEL_HEIGHT)).child(self.0.clone())
+        div().w(px(600.)).h(px(self.1)).child(self.0.clone())
     }
 }
 
@@ -58,9 +58,18 @@ fn panel<S: Render>(
     story: impl FnOnce() -> S + 'static,
     cx: &mut TestAppContext,
 ) -> (f32, &mut VisualTestContext) {
+    panel_of_height(PANEL_HEIGHT, story, cx)
+}
+
+/// [`panel`], `height` high.
+fn panel_of_height<S: Render>(
+    height: f32,
+    story: impl FnOnce() -> S + 'static,
+    cx: &mut TestAppContext,
+) -> (f32, &mut VisualTestContext) {
     let docs = [(
         "stepper",
-        "component",
+        false,
         "crates/gallery/src/stories/stepper_story.rs",
         DOCS,
     )];
@@ -79,7 +88,7 @@ fn panel<S: Render>(
             container.story = Some(story);
             container
         });
-        Host(container)
+        Host(container, height)
     });
     let paddings = host.read_with(cx, |host, cx| {
         let container = host.0.read(cx);
@@ -125,4 +134,21 @@ fn documentation_starts_right_under_a_story_shorter_than_the_panel(cx: &mut Test
     // Under the story: its padding, then the documentation's own and its rule.
     assert!(heading.top() < story.bottom() + px(2. * paddings + 100.));
     assert!(heading.top() < px(PANEL_HEIGHT));
+}
+
+#[isonomic_ui::test]
+fn a_panel_with_no_height_stops_asking_for_frames(cx: &mut TestAppContext) {
+    // A hidden panel is 0 high: its height never becomes known.
+    let (_, cx) = panel_of_height(0., || FillingStory, cx);
+
+    let pending = cx.update(|window, cx| {
+        for _ in 0..3 {
+            window.simulate_next_frame(cx);
+            window.draw(cx).clear(cx);
+        }
+        window.simulate_next_frame(cx);
+        window.draw(cx).clear(cx);
+        window.simulate_next_frame(cx)
+    });
+    assert_eq!(pending, 0, "a frame is asked for on every frame");
 }

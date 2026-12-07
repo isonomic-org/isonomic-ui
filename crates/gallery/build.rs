@@ -14,6 +14,9 @@
 
 use std::{env, fmt::Write as _, fs, path::PathBuf};
 
+#[path = "src/doc_index.rs"]
+mod doc_index;
+
 fn main() {
     register("extra", "extra_stories.rs");
     register("screens", "screen_stories.rs");
@@ -24,64 +27,54 @@ fn main() {
 /// the root of the repository, built into the gallery. `<panel>.md` documents
 /// the panel `<panel>`; a dash in the file name stands for an underscore, so
 /// `otp-input.md` and `otp_input.md` both document `otp_input`. Each file
-/// must name a panel that has a story, and only one file may name a panel.
+/// must name a panel that has a story, and only one file may name a panel
+/// (see `src/doc_index.rs`).
 fn component_docs(target: &str) {
     let manifest = PathBuf::from(env::var("CARGO_MANIFEST_DIR").expect("set by Cargo"));
     let docs = manifest.join("../../docs/components");
     println!("cargo:rerun-if-changed={}", docs.display());
 
-    let mut found: Vec<(String, PathBuf)> = fs::read_dir(&docs)
+    let files = fs::read_dir(&docs)
         .map(|entries| {
             entries
-                .filter_map(|entry| {
-                    let path = entry.ok()?.path();
-                    if path.extension()? != "md" {
-                        return None;
-                    }
-                    let stem = path.file_stem()?.to_str()?;
-                    Some((stem.replace('-', "_").to_ascii_lowercase(), path))
-                })
+                .filter_map(|entry| entry.ok()?.file_name().into_string().ok())
                 .collect()
         })
-        .unwrap_or_default();
-    found.sort();
+        .unwrap_or_else(|_| Vec::new());
 
     let stories = manifest.join("src").join("stories");
+    let story = |panel: &str| {
+        [
+            format!("{panel}_story.rs"),
+            format!("extra/{panel}.rs"),
+            format!("screens/{panel}.rs"),
+        ]
+        .into_iter()
+        .find_map(|file| {
+            let source = fs::read_to_string(stories.join(&file)).ok()?;
+            Some((format!("crates/gallery/src/stories/{file}"), source))
+        })
+    };
+    let entries = doc_index::index(files, story).unwrap_or_else(|error| panic!("{error}"));
+
     let mut out = String::from(
-        "/// The built-in documents, as (panel, group, story file, Markdown), by panel.\n\
-         pub(crate) const COMPONENT_DOCS: &[(&str, &str, &str, &str)] = &[\n",
+        "/// The built-in documents, as (panel, whether it needs `isonomic-ui-extra`,\n\
+         /// story file, Markdown), by panel.\n\
+         pub(crate) const COMPONENT_DOCS: &[(&str, bool, &str, &str)] = &[\n",
     );
-    for (ix, (panel, path)) in found.iter().enumerate() {
-        if ix > 0 && found[ix - 1].0 == *panel {
-            panic!("docs/components holds two files for the panel {panel}");
-        }
-        let (group, story) = if stories.join(format!("{panel}_story.rs")).is_file() {
-            (
-                "component",
-                format!("crates/gallery/src/stories/{panel}_story.rs"),
-            )
-        } else if stories.join("extra").join(format!("{panel}.rs")).is_file() {
-            (
-                "extra",
-                format!("crates/gallery/src/stories/extra/{panel}.rs"),
-            )
-        } else if stories
-            .join("screens")
-            .join(format!("{panel}.rs"))
-            .is_file()
-        {
-            (
-                "screen",
-                format!("crates/gallery/src/stories/screens/{panel}.rs"),
-            )
-        } else {
-            panic!("{} documents {panel}, which has no story", path.display());
-        };
-        let path = path.canonicalize().expect("a readable document");
-        let path = path.to_str().expect("document paths are UTF-8");
+    for doc_index::Entry {
+        panel,
+        extra,
+        story,
+        file,
+    } in &entries
+    {
+        // By the manifest's directory, so no path of the machine that built
+        // the gallery is written into it.
+        let path = format!("/../../docs/components/{file}");
         writeln!(
             out,
-            "    ({panel:?}, {group:?}, {story:?}, include_str!({path:?})),"
+            "    ({panel:?}, {extra}, {story:?}, include_str!(concat!(env!(\"CARGO_MANIFEST_DIR\"), {path:?}))),"
         )
         .unwrap();
     }

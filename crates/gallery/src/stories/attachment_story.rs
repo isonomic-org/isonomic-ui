@@ -57,7 +57,7 @@ impl Focusable for AttachmentStory {
 
 impl Render for AttachmentStory {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        const PREVIEW: &str = "https://raw.githubusercontent.com/isonomic-org/isonomic-ui/main/crates/assets/assets/icons/data-vis-1.svg";
+        const PREVIEW: &str = "https://raw.githubusercontent.com/isonomic-org/isonomic-ui-kit/main/crates/assets/assets/icons/data-vis-1.svg";
         let image_tile = |id: &'static str, status: AttachmentStatus| {
             Attachment::new()
                 .id(id)

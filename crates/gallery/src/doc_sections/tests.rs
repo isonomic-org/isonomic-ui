@@ -81,14 +81,14 @@ fn the_shallowest_headings_cut_when_there_is_no_title() {
 
 /// `files` as built-in documents: `<panel>.md` documents `<panel>`, a
 /// panel of the kit with its demo in the usual place.
-fn docs<'a>(files: &[(&'a str, &'a str)]) -> Vec<(&'a str, &'static str, &'static str, &'a str)> {
+fn docs<'a>(files: &[(&'a str, &'a str)]) -> Vec<(&'a str, bool, &'static str, &'a str)> {
     files
         .iter()
         .map(|(file, text)| {
             let panel = file.strip_suffix(".md").expect("a Markdown file");
             (
                 panel,
-                "component",
+                false,
                 "crates/gallery/src/stories/stepper_story.rs",
                 *text,
             )
@@ -129,16 +129,33 @@ fn a_document_opens_with_the_lines_that_install_this_library() {
     )));
 
     // A component of the extra crate needs that crate too.
-    let body = super::install("extra", "crates/gallery/src/stories/extra/usage_meter.rs");
+    let body = super::install(true, "crates/gallery/src/stories/extra/usage_meter.rs");
     assert!(body.contains(&format!("cargo add isonomic-ui-extra --git {REPOSITORY}")));
+    assert!(body.contains(&format!("isonomic-ui-extra = {{ git = \"{REPOSITORY}\" }}")));
+
+    // So does a screen built from them, and a screen built from the kit
+    // alone does not.
+    let body = super::install(true, "crates/gallery/src/stories/screens/chat_screen.rs");
+    assert!(body.contains("isonomic-ui-extra"));
+    let body = super::install(
+        false,
+        "crates/gallery/src/stories/screens/data_answer_screen.rs",
+    );
+    assert!(!body.contains("isonomic-ui-extra"));
 }
 
 #[test]
 fn every_built_in_document_names_a_demo_that_exists() {
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-    for (panel, group, story, text) in COMPONENT_DOCS {
-        assert!(root.join(story).is_file(), "{panel}: {story} is missing");
-        assert!(["component", "extra", "screen"].contains(group));
+    for (panel, extra, story, text) in COMPONENT_DOCS {
+        let source = std::fs::read_to_string(root.join(story))
+            .unwrap_or_else(|_| panic!("{panel}: {story} is missing"));
+        // The extra crate is asked for exactly when the demo uses it.
+        assert_eq!(
+            *extra,
+            story.contains("/stories/extra/") || source.contains("isonomic_ui_extra"),
+            "{panel}"
+        );
         assert!(read(COMPONENT_DOCS, panel).is_some(), "{panel} is empty");
         assert!(!text.contains("ISONOMIC_COMPONENT_DOCS_DIR"));
     }

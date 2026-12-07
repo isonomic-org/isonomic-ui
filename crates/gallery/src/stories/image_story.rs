@@ -65,7 +65,7 @@ impl Render for ImageStory {
                         .border_1()
                         .border_color(cx.theme().border)
                         .child(
-                            img("https://raw.githubusercontent.com/isonomic-org/isonomic-ui/main/crates/assets/assets/icons/data-vis-1.svg")
+                            img("https://raw.githubusercontent.com/isonomic-org/isonomic-ui-kit/main/crates/assets/assets/icons/data-vis-1.svg")
                                 .h_24(),
                         ),
                 ),
