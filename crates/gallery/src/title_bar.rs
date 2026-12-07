@@ -12,9 +12,9 @@ use isonomic_ui::component::{
     scroll::ScrollbarMode,
 };
 use isonomic_ui::{
-    Anchor, AnyElement, App, AppContext, Context, Entity, FocusHandle, FontWeight,
-    InteractiveElement as _, IntoElement, MouseButton, ParentElement as _, Render, SharedString,
-    Styled as _, Subscription, Window, div, prelude::FluentBuilder as _, px,
+    Anchor, AnyElement, App, AppContext, Context, Entity, FocusHandle, InteractiveElement as _,
+    IntoElement, MouseButton, ParentElement as _, Render, SharedString, Styled as _, Subscription,
+    Window, div, prelude::FluentBuilder as _, px, transparent_black,
 };
 
 use crate::{
@@ -23,7 +23,6 @@ use crate::{
 };
 
 pub struct AppTitleBar {
-    title: SharedString,
     app_menu_bar: Entity<AppMenuBar>,
     font_size_selector: Entity<FontSizeSelector>,
     child: Rc<dyn Fn(&mut Window, &mut App) -> AnyElement>,
@@ -37,11 +36,10 @@ impl AppTitleBar {
         cx: &mut Context<Self>,
     ) -> Self {
         let title: SharedString = title.into();
-        let app_menu_bar = app_menus::init(title.clone(), cx);
+        let app_menu_bar = app_menus::init(title, cx);
         let font_size_selector = cx.new(|cx| FontSizeSelector::new(window, cx));
 
         Self {
-            title,
             app_menu_bar,
             font_size_selector,
             child: Rc::new(|_, _| div().into_any_element()),
@@ -64,21 +62,13 @@ impl Render for AppTitleBar {
         let notifications_count = window.notifications(cx).len();
         let show_app_menu_bar = AppState::global(cx).show_app_menu_bar;
 
+        // The bar blends into the window: no fill, no rule under it and no
+        // title, leaving only the window buttons and the controls on the end.
         TitleBar::new()
-            // left side
-            .child(div().flex().items_center().map(|this| {
-                if show_app_menu_bar {
-                    this.child(self.app_menu_bar.clone())
-                } else {
-                    // The system menu bar owns the menus, so the freed up left
-                    // side names the window the way a Mac app does.
-                    this.child(
-                        div()
-                            .text_sm()
-                            .font_weight(FontWeight::MEDIUM)
-                            .child(self.title.clone()),
-                    )
-                }
+            .bg(transparent_black())
+            .border_b_0()
+            .child(div().flex().items_center().when(show_app_menu_bar, |this| {
+                this.child(self.app_menu_bar.clone())
             }))
             .child(
                 div()
