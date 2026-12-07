@@ -246,6 +246,7 @@ pub struct TextView {
     ordered_list_style: Option<StyleRefinement>,
     blockquote_style: Option<StyleRefinement>,
     heading_style: Option<StyleRefinement>,
+    code_block_style: Option<StyleRefinement>,
     style: StyleRefinement,
     selectable: bool,
     selection_format: SelectionFormat,
@@ -302,6 +303,7 @@ impl TextView {
             ordered_list_style: None,
             blockquote_style: None,
             heading_style: None,
+            code_block_style: None,
             style: StyleRefinement::default(),
             selectable: true,
             selection_format: SelectionFormat::default(),
@@ -334,6 +336,7 @@ impl TextView {
             ordered_list_style: None,
             blockquote_style: None,
             heading_style: None,
+            code_block_style: None,
             style: StyleRefinement::default(),
             state: None,
             selectable: true,
@@ -367,6 +370,7 @@ impl TextView {
             ordered_list_style: None,
             blockquote_style: None,
             heading_style: None,
+            code_block_style: None,
             style: StyleRefinement::default(),
             state: None,
             selectable: true,
@@ -441,6 +445,15 @@ impl TextView {
     /// Unspecified properties are inherited.
     pub fn heading_style(mut self, style: StyleRefinement) -> Self {
         self.heading_style = Some(style);
+        self
+    }
+
+    /// Refines fenced code blocks over the resolved style, for example to
+    /// draw their code in another font family. See
+    /// [`TextViewStyle::with_code_block`] for what applies. Unspecified
+    /// properties are inherited.
+    pub fn code_block_style(mut self, style: StyleRefinement) -> Self {
+        self.code_block_style = Some(style);
         self
     }
 
@@ -908,6 +921,7 @@ impl Element for TextView {
             || self.ordered_list_style.is_some()
             || self.blockquote_style.is_some()
             || self.heading_style.is_some()
+            || self.code_block_style.is_some()
         {
             let mut style = text_view_style.clone();
             if let Some(refinement) = &self.list_style {
@@ -932,6 +946,11 @@ impl Element for TextView {
             }
             if let Some(refinement) = &self.heading_style {
                 style = style.with_heading_style(refinement.clone());
+            }
+            if let Some(refinement) = &self.code_block_style {
+                let mut block = style.code_block().clone();
+                block.refine(refinement);
+                style = style.with_code_block(block);
             }
             block_style = style;
             text_view_style = &block_style;
@@ -2079,6 +2098,39 @@ mod tests {
                 assert_eq!(heading.text.font_family.as_deref(), Some("Headings"));
                 assert_eq!(heading.text.font_size, Some(px(40. - level as f32).into()));
             }
+        });
+    }
+
+    #[gpui::test]
+    fn code_block_view_refinement_keeps_the_resolved_block_style(cx: &mut TestAppContext) {
+        use super::{TextViewDefaults, TextViewStyle};
+        struct StyledCode(Entity<TextViewState>);
+        impl Render for StyledCode {
+            fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+                TextView::new(&self.0)
+                    .code_block_style(StyleRefinement::default().font_family("Code"))
+                    .into_any_element()
+            }
+        }
+        cx.update(crate::init);
+        cx.update(|cx| {
+            cx.set_global(
+                TextViewDefaults::default().with_style(
+                    TextViewStyle::default()
+                        .with_code_block(StyleRefinement::default().bg(gpui::blue()).p(px(9.))),
+                ),
+            )
+        });
+        let (root, cx) = cx.add_window_view(|_, cx| {
+            StyledCode(cx.new(|cx| TextViewState::markdown("```\nlet a = 1;\n```", cx)))
+        });
+        cx.run_until_parked();
+        cx.update(|window, cx| window.draw(cx).clear(cx));
+        root.read_with(cx, |root, cx| {
+            let block = root.0.read(cx).text_view_style.code_block().clone();
+            assert_eq!(block.text.font_family.as_deref(), Some("Code"));
+            assert_eq!(block.background, Some(gpui::blue().into()));
+            assert_eq!(block.padding.top, Some(px(9.).into()));
         });
     }
 

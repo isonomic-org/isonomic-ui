@@ -23,7 +23,7 @@ use isonomic_ui::component::{
     collapsible::Collapsible,
     copy_button::CopyButton,
     h_flex,
-    text::{TextView, TextViewStyle},
+    text::TextView,
     v_flex,
 };
 use isonomic_ui::prelude::FluentBuilder as _;
@@ -327,10 +327,7 @@ impl DocSections {
             .font_family(BODY_FONT)
             .heading_style(StyleRefinement::default().font_family(HEADING_FONT))
             .inline_code_style(StyleRefinement::default().font_family(CODE_FONT))
-            .style(
-                TextViewStyle::default()
-                    .code_block(StyleRefinement::default().font_family(CODE_FONT)),
-            )
+            .code_block_style(StyleRefinement::default().font_family(CODE_FONT))
             .selectable(true)
             .code_block_actions(|block, _, _| {
                 // The text view gives every block its own scope for ids, so
