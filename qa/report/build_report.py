@@ -211,7 +211,7 @@ def main():
 
     data = {"run": run_info, "components": components, "history": history, "visual": visual,
             "checkNames": CHECK_NAMES, "checks": CHECKS,
-            "repo": "https://github.com/isonomic-org/isonomic-ui"}
+            "repo": "https://github.com/isonomic-org/isonomic-ui-kit"}
     page = TEMPLATE.replace("/*DATA*/null", json.dumps(data).replace("</", "<\\/"))
     (dest / "index.html").write_text(page)
     print(f"wrote {dest/'index.html'}: {len(components)} components, {sum(1 for _ in dest.rglob('*.jpg'))} images")

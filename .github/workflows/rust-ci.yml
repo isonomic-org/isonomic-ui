@@ -64,9 +64,10 @@ on:
         default: false
       ui:
         description: >-
-          Check out isonomic-ui next to this repository, at the commit in
-          UI_REF, or in the SDK checkout's UI_REF when this repository has
-          none. Needs the UI_DEPLOY_KEY secret.
+          Check out isonomic-ui-kit next to this repository, in the
+          directory isonomic-ui, at the commit in UI_REF, or in the SDK
+          checkout's UI_REF when this repository has none. Needs the
+          UI_DEPLOY_KEY secret.
         type: boolean
         default: false
       harness:
@@ -195,7 +196,7 @@ jobs:
           KEY: ${{ secrets.UI_DEPLOY_KEY }}
         run: |
           if [ -z "$KEY" ]; then
-            echo "::error::Secret UI_DEPLOY_KEY is not set, so the private isonomic-ui repo cannot be checked out."
+            echo "::error::Secret UI_DEPLOY_KEY is not set, so the private isonomic-ui-kit repo cannot be checked out."
             exit 1
           fi
           # A repository that gets Isonomic UI through the SDK keeps no UI_REF
@@ -205,7 +206,7 @@ jobs:
           elif [ -f ../isonomic-sdk/UI_REF ]; then
             file=../isonomic-sdk/UI_REF
           else
-            echo "::error::No UI_REF here or in the isonomic-sdk checkout, so the isonomic-ui commit is unknown."
+            echo "::error::No UI_REF here or in the isonomic-sdk checkout, so the isonomic-ui-kit commit is unknown."
             exit 1
           fi
           echo "ref=$(tr -d '[:space:]' < "$file")" >> "$GITHUB_OUTPUT"
@@ -213,7 +214,7 @@ jobs:
       - uses: actions/checkout@v4
         if: inputs.ui
         with:
-          repository: isonomic-org/isonomic-ui
+          repository: isonomic-org/isonomic-ui-kit
           ref: ${{ steps.ui.outputs.ref }}
           path: isonomic-ui
           ssh-key: ${{ secrets.UI_DEPLOY_KEY }}
