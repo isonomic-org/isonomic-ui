@@ -183,7 +183,6 @@ impl CollapsibleStory {
         cx: &mut Context<Self>,
     ) -> impl IntoElement {
         let open = self.is_open(key);
-        let accent = cx.theme().accent;
         let muted_foreground = cx.theme().muted_foreground;
         let radius = cx.theme().radius;
 
@@ -192,7 +191,6 @@ impl CollapsibleStory {
             .px_2()
             .gap_2()
             .rounded(radius)
-            .hover(|this| this.bg(accent))
             .text_sm()
             .child(chevron(open, cx))
             .child(

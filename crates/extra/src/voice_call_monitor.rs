@@ -572,6 +572,14 @@ impl VoiceCallMonitor {
     }
 }
 
+/// Where the live pause label sits on a track `track_w` wide: at `mid`, kept
+/// between 30 and the end of the track. A track narrower than 30, as it is
+/// before it is measured, has no room for it, so it is not drawn, the same as
+/// the labels of earlier pauses that fall outside the track.
+fn live_label_x(mid: f32, track_w: f32) -> Option<f32> {
+    (track_w >= 30.).then(|| mid.clamp(30., track_w))
+}
+
 fn badge(word: impl Into<SharedString>, tone: Option<Hsla>, cx: &App) -> impl IntoElement {
     let (bg, fg) = match tone {
         Some(c) => (c.opacity(0.16), c),
@@ -828,11 +836,15 @@ impl VoiceCallMonitor {
                 cx,
             ));
         }
-        if let (Some(live), Some((_, from))) = (self.live_ms(), self.thinking_since) {
-            let mid = (x_of(self.last_voice.min(from), ticks) + track_w) / 2.;
+        if let (Some(live), Some((_, from))) = (self.live_ms(), self.thinking_since)
+            && let Some(x) = live_label_x(
+                (x_of(self.last_voice.min(from), ticks) + track_w) / 2.,
+                track_w,
+            )
+        {
             labels.push(self.render_pause_label(
                 usize::MAX,
-                mid.clamp(30., track_w),
+                x,
                 live,
                 None,
                 live > self.budget,
@@ -1500,6 +1512,7 @@ impl Render for VoiceCallMonitor {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use isonomic_ui::{AppContext as _, Entity, TestAppContext};
 
     fn lat(model: u32) -> VoiceLatency {
         VoiceLatency {
@@ -1539,6 +1552,50 @@ mod tests {
             spoken_pause(&lat(645), 800),
             "The agent took 1,060 ms, 260 ms over; most of it in model"
         );
+    }
+
+    #[test]
+    fn the_live_pause_label_stays_on_the_track() {
+        assert_eq!(live_label_x(80., 200.), Some(80.));
+        assert_eq!(live_label_x(10., 200.), Some(30.));
+        assert_eq!(live_label_x(250., 200.), Some(200.));
+        assert_eq!(live_label_x(15., 30.), Some(30.));
+        // Before the track is measured it is 0 wide, and a narrow monitor
+        // leaves it under 30: no room for the label.
+        assert_eq!(live_label_x(0., 0.), None);
+        assert_eq!(live_label_x(12., 24.), None);
+    }
+
+    /// A monitor `width` wide whose agent is thinking.
+    struct Narrow(Entity<VoiceCallMonitor>, f32);
+
+    impl Render for Narrow {
+        fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+            div().w(px(self.1)).h(px(400.)).child(self.0.clone())
+        }
+    }
+
+    /// The first frames of a thinking agent: the track is 0 wide on the
+    /// first, and stays under 30 in a monitor that narrow.
+    #[isonomic_ui::test]
+    fn a_thinking_agent_draws_before_the_track_is_wide_enough(cx: &mut TestAppContext) {
+        cx.update(isonomic_ui::init);
+        for width in [0., 60., 90., 400.] {
+            let (_, cx) = cx.add_window_view(|_, cx| {
+                let monitor = cx.new(|cx| {
+                    let mut monitor = VoiceCallMonitor::new("agent", "Agent", cx)
+                        .status(VoiceStatus::Listening)
+                        .turns(vec![VoiceTurn::person("1", "Hi")]);
+                    monitor.set_status(VoiceStatus::Thinking, cx);
+                    monitor
+                });
+                Narrow(monitor, width)
+            });
+            for _ in 0..3 {
+                cx.run_until_parked();
+                cx.update(|window, cx| window.draw(cx).clear(cx));
+            }
+        }
     }
 
     #[test]

@@ -1360,6 +1360,9 @@ impl Render for StoryRoot {
 }
 
 #[cfg(test)]
+mod every_story_tests;
+
+#[cfg(test)]
 mod story_container_tests;
 
 #[cfg(test)]
