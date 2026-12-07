@@ -54,9 +54,8 @@ pub(crate) enum Category {
     DuplicateSets,
 }
 
-// The order and the names are the catalog's, for grouping the sidebar; until
-// the app groups by them, only the tests read them.
-#[allow(dead_code)]
+// The order and the names are the catalog's; the sidebar groups its stories
+// by them.
 impl Category {
     /// Every catalog category, in catalog order.
     pub(crate) const ALL: [Category; 20] = [
@@ -623,7 +622,7 @@ mod tests {
     }
 
     #[test]
-    fn the_filter_lists_every_category_once() {
+    fn the_sections_list_every_category_once() {
         let listed: HashSet<_> = PANEL_CATEGORIES.iter().map(|(c, _)| *c).collect();
         assert_eq!(listed.len(), PANEL_CATEGORIES.len());
         assert_eq!(listed.len(), Category::ALL.len());

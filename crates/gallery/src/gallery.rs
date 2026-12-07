@@ -298,7 +298,12 @@ impl Gallery {
                 .iter()
                 .flat_map(|(_, items)| items)
                 .filter(|story| story_matches(&story.read(cx).name, &query))
-                .map(|story| (self.categories.get(&story.entity_id()).copied(), story.clone())),
+                .map(|story| {
+                    (
+                        self.categories.get(&story.entity_id()).copied(),
+                        story.clone(),
+                    )
+                }),
         )
     }
 
@@ -610,9 +615,7 @@ impl Render for Gallery {
 
 #[cfg(test)]
 mod tests {
-    use super::{
-        component_command, find_story_index, into_sections, section_label, story_matches,
-    };
+    use super::{component_command, find_story_index, into_sections, section_label, story_matches};
     use crate::categories::Category;
     use isonomic_ui::component::command::CommandEntry;
 
@@ -800,5 +803,114 @@ mod window_tests {
             assert!(gallery.select_story("Button", window, cx));
         });
         assert_eq!(visible(&gallery, cx), total);
+    }
+
+    /// The quads painted in the window, in window pixels, each with its
+    /// background and whether it draws a border; a border comes as a quad of
+    /// its own over the bounds it rules.
+    fn painted(window: &Window) -> Vec<(Bounds<Pixels>, Background, bool)> {
+        let scale = window.scale_factor();
+        let to_px = |v: ScaledPixels| px(v.as_f32() / scale);
+        window
+            .painted_quads()
+            .into_iter()
+            .map(|quad| {
+                let b = quad.bounds;
+                let w = quad.border_widths;
+                let bordered = [w.top, w.right, w.bottom, w.left]
+                    .iter()
+                    .any(|w| w.as_f32() > 0.);
+                (
+                    Bounds::new(
+                        point(to_px(b.origin.x), to_px(b.origin.y)),
+                        size(to_px(b.size.width), to_px(b.size.height)),
+                    ),
+                    quad.background,
+                    bordered,
+                )
+            })
+            .collect()
+    }
+
+    /// The whole gallery draws deeper than a test thread's stack allows in
+    /// a debug build; see `the_search_narrows_the_sidebar`.
+    #[test]
+    fn the_panel_is_inset_on_the_sidebar_color() {
+        std::thread::Builder::new()
+            .stack_size(64 * 1024 * 1024)
+            .spawn(|| {
+                let mut cx = TestAppContext::single();
+                panel_is_inset(&mut cx);
+                cx.quit();
+            })
+            .expect("the test thread starts")
+            .join()
+            .expect("the test passes");
+    }
+
+    fn panel_is_inset(cx: &mut TestAppContext) {
+        cx.update(|cx| {
+            isonomic_ui::init(cx);
+            crate::AppState::init(cx);
+            crate::themes::init(cx);
+            crate::stories::init(cx);
+        });
+        let (_gallery, cx) = cx.add_window_view(|window, cx| Gallery::new(None, window, cx));
+        cx.run_until_parked();
+        cx.update(|window, cx| window.draw(cx).clear(cx));
+        let panel = cx
+            .debug_bounds("content-panel")
+            .expect("the panel is drawn");
+        let search = cx
+            .debug_bounds("sidebar-search")
+            .expect("the search box is drawn");
+        let (window_size, sidebar_color, quads) = cx.update(|window, cx| {
+            (
+                window.viewport_size(),
+                Background::from(cx.theme().sidebar),
+                painted(window),
+            )
+        });
+        let full = Bounds::new(point(px(0.), px(0.)), window_size);
+        let sidebar_width = px(255.);
+        let inset = px(8.);
+        let on_sidebar_color = |found: &dyn Fn(&Bounds<Pixels>) -> bool| {
+            quads
+                .iter()
+                .find(|(b, bg, _)| *bg == sidebar_color && found(b))
+                .map(|(b, _, _)| *b)
+        };
+        let ruled =
+            |bounds: Bounds<Pixels>| quads.iter().any(|(b, _, ruled)| *b == bounds && *ruled);
+
+        // The sidebar's color fills the window behind the panel, and the
+        // sidebar and the status bar draw it too, neither with a rule.
+        assert!(on_sidebar_color(&|b| *b == full).is_some());
+        let sidebar =
+            on_sidebar_color(&|b| b.origin == full.origin && b.size.width == sidebar_width)
+                .expect("the sidebar is on its color");
+        let status_bar = on_sidebar_color(&|b| {
+            b.size.width == window_size.width && b.bottom() == full.bottom() && *b != full
+        })
+        .expect("the status bar is on the sidebar's color");
+        assert!(
+            !ruled(sidebar),
+            "the sidebar draws no rule beside the panel"
+        );
+        assert!(
+            !ruled(status_bar),
+            "the status bar draws no rule along its top"
+        );
+        assert_eq!(sidebar.bottom(), status_bar.top());
+
+        // The panel stands off the sidebar, the window's right edge and the
+        // status bar by the same inset, and starts below the title bar.
+        assert_eq!(panel.left(), sidebar_width + inset);
+        assert_eq!(panel.right(), window_size.width - inset);
+        assert_eq!(panel.bottom(), status_bar.top() - inset);
+        assert_eq!(panel.top(), TITLE_BAR_HEIGHT);
+
+        // The sidebar's search, too, starts below the title bar.
+        assert!(search.top() >= TITLE_BAR_HEIGHT, "{search:?}");
     }
 }
