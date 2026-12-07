@@ -177,6 +177,7 @@ fn the_rule_tells_what_may_be_tracked() {
     for path in [
         "docs/brand.md",
         "docs/design-language.md",
+        "docs/components/accordion.md",
         "docs/components/otp-input.md",
         "docs/components/stepper.md",
         "crates/component/src/diff/review_tests.rs",

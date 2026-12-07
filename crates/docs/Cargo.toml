@@ -1,0 +1,14 @@
+[package]
+name = "isonomic-ui-docs"
+version = "0.1.0"
+publish = false
+edition.workspace = true
+license = "GPL-3.0-or-later"
+description = "Compiles every Rust example in docs/components and checks the pages."
+
+[dependencies]
+isonomic-ui = { workspace = true }
+isonomic-ui-extra = { workspace = true }
+
+[lints]
+workspace = true

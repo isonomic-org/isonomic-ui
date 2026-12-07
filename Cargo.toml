@@ -9,6 +9,7 @@ members = [
     "crates/assets",
     "crates/fps",
     "crates/extra",
+    "crates/docs",
 ]
 exclude = ["vendor"]
 resolver = "2"
