@@ -832,7 +832,8 @@ impl VoiceCallMonitor {
             let mid = (x_of(self.last_voice.min(from), ticks) + track_w) / 2.;
             labels.push(self.render_pause_label(
                 usize::MAX,
-                mid.clamp(30., track_w),
+                // Before the track is measured it is 0 wide.
+                mid.clamp(30., track_w.max(30.)),
                 live,
                 None,
                 live > self.budget,
