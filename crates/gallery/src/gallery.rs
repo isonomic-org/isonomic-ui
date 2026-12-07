@@ -5,7 +5,7 @@ use crate::categories::Category;
 use crate::*;
 use isonomic_ui::base::LogicalStyledExt as _;
 use isonomic_ui::component::{
-    Icon, IconName, IndexPath,
+    Icon, IconName, IndexPath, TITLE_BAR_HEIGHT,
     button::{Button, ButtonVariants as _},
     command::{CommandEntry, CommandItem},
     h_flex,
@@ -14,9 +14,7 @@ use isonomic_ui::component::{
     searchable_list::{SearchableVec, SelectOption},
     select::{Select, SelectEvent, SelectState},
     separator::Separator,
-    sidebar::{
-        Sidebar, SidebarCollapsible, SidebarGroup, SidebarHeader, SidebarMenu, SidebarMenuItem,
-    },
+    sidebar::{Sidebar, SidebarCollapsible, SidebarGroup, SidebarMenu, SidebarMenuItem},
     status_bar::StatusBar,
     v_flex,
 };
@@ -521,6 +519,8 @@ impl Render for Gallery {
         let content = v_flex()
             .flex_1()
             .h_full()
+            // Room for the window's title bar, which lies over the top edge.
+            .pt(TITLE_BAR_HEIGHT)
             .overflow_x_hidden()
             .child(
                 h_flex()
@@ -567,33 +567,10 @@ impl Render for Gallery {
                     .header(
                         v_flex()
                             .w_full()
-                            .gap_4()
-                            .child(
-                                SidebarHeader::new()
-                                    .w_full()
-                                    .child(
-                                        Icon::new(IconName::Isonomic)
-                                            .size_8()
-                                            .flex_shrink_0()
-                                            .text_color(cx.theme().foreground),
-                                    )
-                                    .child(
-                                        v_flex()
-                                            .gap_0()
-                                            .text_sm()
-                                            .flex_1()
-                                            .line_height(relative(1.25))
-                                            .overflow_hidden()
-                                            .text_ellipsis()
-                                            .child("Isonomic UI Playground")
-                                            .child(
-                                                div()
-                                                    .text_color(cx.theme().muted_foreground)
-                                                    .child("Component showcase")
-                                                    .text_xs(),
-                                            ),
-                                    ),
-                            )
+                            // The window's title bar lies over the top of the
+                            // sidebar; the search starts below it, clear of
+                            // the window buttons.
+                            .pt(TITLE_BAR_HEIGHT)
                             .child(
                                 h_flex()
                                     .flex_row_dir(cx)
