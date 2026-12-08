@@ -99,7 +99,9 @@ impl Render for StepTrailStory {
                     .step(
                         TrailStep::new("sync", "Sync the bank feed")
                             .icon(IconName::RefreshCw)
-                            .done(secs(12)),
+                            .done(secs(12))
+                            // A line of detail that starts no timer.
+                            .status("Two accounts, up to this morning"),
                     )
                     .step(
                         TrailStep::new("match", "Match payments to invoices")
@@ -111,7 +113,8 @@ impl Render for StepTrailStory {
                     .step(chase)
                     .step(
                         TrailStep::new("note", "Write the weekly cash note")
-                            .icon(IconName::FileText),
+                            .icon(IconName::FileText)
+                            .status("Waits for the reminders"),
                     )
                     .step(pay)
                     .on_approve(move |id, _, cx| {

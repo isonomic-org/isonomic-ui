@@ -174,6 +174,7 @@ fn bare_trail() -> impl IntoElement {
 | `TrailStep::state` | `TrailState` | `Pending` | `Done`, `Running`, `Pending`, `Waiting`, `Failed` or `Declined`. |
 | `TrailStep::done` | `Duration` | none | Marks it done with its time, shown as "<1s", "8s", "1m 4s", "1h 2m". |
 | `TrailStep::running` | `(impl Into<SharedString>, Instant)` | none | Marks it running, with a one-word status and its start for the live timer. |
+| `TrailStep::status` | `impl Into<SharedString>` | none | A one-line status under the title, in any state, with no timer: a step set running with `state` and a status shows its marker and the line, and no elapsed time. |
 | `TrailStep::gate` | `bool` | `false` | Needs approval before it runs; reads "Approval" until reached. |
 | `TrailStep::ask` | `impl Into<SharedString>` | none | What a waiting step asks a person to approve. |
 | `TrailStep::icon` | `IconName` | none | The tool or system it works in, before the title; faded while still to come. |

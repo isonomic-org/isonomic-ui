@@ -107,6 +107,8 @@ pub struct TrailStep {
     took: Option<Duration>,
     status: Option<SharedString>,
     started: Option<Instant>,
+    /// A line of detail under the title, in any state.
+    line: Option<SharedString>,
     gate: bool,
     ask: Option<SharedString>,
     icon: Option<IconName>,
@@ -123,6 +125,7 @@ impl TrailStep {
             took: None,
             status: None,
             started: None,
+            line: None,
             gate: false,
             ask: None,
             icon: None,
@@ -150,6 +153,22 @@ impl TrailStep {
         self.status = Some(status.into());
         self.started = Some(started);
         self
+    }
+
+    /// A one-line status under the title, such as where a plan stands on a
+    /// step: "Use a USB drive or the local network". It shows in any state
+    /// and starts no timer; a running step without [`Self::running`]'s start
+    /// shows its marker and this line, and no elapsed time.
+    pub fn status(mut self, line: impl Into<SharedString>) -> Self {
+        self.line = Some(line.into());
+        self
+    }
+
+    /// The elapsed time the step shows: only a running step with a start.
+    fn elapsed(&self) -> Option<Duration> {
+        self.started
+            .filter(|_| self.state == TrailState::Running)
+            .map(|at| at.elapsed())
     }
 
     /// Say the step needs approval before it runs.
@@ -450,8 +469,8 @@ impl RenderOnce for StepTrail {
                                 .map(|status| div().text_color(accent).font_medium().child(status)),
                         )
                         .children(
-                            step.started
-                                .map(|at| div().text_color(quiet).child(took_words(at.elapsed()))),
+                            step.elapsed()
+                                .map(|took| div().text_color(quiet).child(took_words(took))),
                         )
                         .into_any_element(),
                 ),
@@ -685,6 +704,22 @@ impl RenderOnce for StepTrail {
                         .flex_1()
                         .min_w_0()
                         .child(head)
+                        .children(step.line.clone().map(|line| {
+                            div()
+                                .mt(px(-6.))
+                                .mb_1()
+                                .min_w_0()
+                                .text_caption()
+                                .text_color(if step.state == TrailState::Running {
+                                    ink
+                                } else {
+                                    quiet
+                                })
+                                .when(step.state == TrailState::Failed, |this| {
+                                    this.text_color(danger)
+                                })
+                                .child(line)
+                        }))
                         .children(substeps)
                         .children(answer),
                 )
@@ -737,6 +772,27 @@ mod tests {
         assert_eq!(took_words(Duration::from_secs(64)), "1m 4s");
         assert_eq!(took_words(Duration::from_secs(3720)), "1h 2m");
         assert_eq!(took_words(Duration::from_secs(273_600)), "3d 4h");
+    }
+
+    #[test]
+    fn a_status_line_starts_no_timer() {
+        let running = TrailStep::new("copy", "Copy the files")
+            .state(TrailState::Running)
+            .status("Use a USB drive or the local network");
+        assert_eq!(
+            running.line.as_deref(),
+            Some("Use a USB drive or the local network")
+        );
+        assert_eq!(running.elapsed(), None);
+        let done = TrailStep::new("plan", "Plan")
+            .done(Duration::from_secs(3))
+            .status("Three files to move");
+        assert_eq!(done.line.as_deref(), Some("Three files to move"));
+        assert_eq!(done.elapsed(), None);
+        // The live timer is still the running start's.
+        let timed = TrailStep::new("sync", "Sync").running("Copying", Instant::now());
+        assert!(timed.elapsed().is_some());
+        assert_eq!(timed.line, None);
     }
 
     #[test]
