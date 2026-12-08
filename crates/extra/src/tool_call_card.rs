@@ -860,6 +860,7 @@ impl RenderOnce for ToolCallCard {
                 None => ", returned a result".to_string(),
             });
         }
+        let asks = self.question.is_some();
         let head = Pressable::new((self.id.clone(), "head"))
             .accessibility_label(head_words)
             .aria_expanded(open)
@@ -892,7 +893,7 @@ impl RenderOnce for ToolCallCard {
             .rounded(px(14.))
             .bg(look::mix(wash.opacity(0.), wash.opacity(0.6), lit))
             .when(is_focused, |this| this.focus_ring_style(window, cx))
-            .when(self.question.is_some(), |this| this.items_start())
+            .when(asks, |this| this.items_start())
             .child(mark)
             .map(|this| match self.question.clone() {
                 // A question and its answer, on two lines or more.
@@ -940,6 +941,9 @@ impl RenderOnce for ToolCallCard {
             .children(time.map(|time| {
                 div()
                     .flex_none()
+                    // Beside a question, level with the disc's middle.
+                    .when(asks, |this| this.mt(px(2.)))
+                    .debug_selector(|| "tool-call-time".into())
                     .font_family(mono.clone())
                     .text_size(px(12.))
                     .text_color(if status == ToolCallStatus::Failed {
@@ -953,6 +957,7 @@ impl RenderOnce for ToolCallCard {
                 Icon::new(IconName::ChevronRight)
                     .size(px(16.))
                     .flex_none()
+                    .when(asks, |this| this.mt(px(4.)))
                     .text_color(quiet)
                     .rotate(percentage(turn * 0.5)),
             );

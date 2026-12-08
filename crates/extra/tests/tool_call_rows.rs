@@ -22,7 +22,8 @@ impl Render for Question {
                 .question(
                     "Which account should the March hours be booked to, the client's retainer or the open project?",
                 )
-                .summary("The open project"),
+                .summary("The open project")
+                .duration(std::time::Duration::from_secs(41)),
         )
     }
 }
@@ -33,6 +34,7 @@ fn an_answered_question_wraps_with_its_answer_under_it(cx: &mut TestAppContext) 
     let (_, cx) = cx.add_window_view(|_, _| Question);
     cx.update(|window, cx| window.draw(cx).clear(cx));
     let question = cx.debug_bounds("tool-call-question").expect("the question");
+    let time = cx.debug_bounds("tool-call-time").expect("the time");
     let answer = cx.debug_bounds("tool-call-answer").expect("the answer");
     // More than one line: it wraps rather than clips.
     assert!(
@@ -41,6 +43,12 @@ fn an_answered_question_wraps_with_its_answer_under_it(cx: &mut TestAppContext) 
     );
     assert!(answer.top() >= question.bottom(), "{question:?} {answer:?}");
     assert!(question.right() <= px(320.));
+    // The time sits level with the question's first line.
+    let first_line_middle = question.top() + px(10.);
+    assert!(
+        (time.center().y - first_line_middle).abs() <= px(1.),
+        "{time:?} {question:?}"
+    );
 }
 
 struct Detail {
@@ -100,10 +108,12 @@ fn a_read_only_review_offers_nothing_to_decide(cx: &mut TestAppContext) {
             let id = ElementId::from((ElementId::from("terms"), button));
             assert!(window.try_find(id).is_none(), "{button}");
         }
-        assert!(
-            window
-                .try_find_by_label("Suggested edits, 1 change")
-                .is_some()
-        );
+        assert!(window.try_find_by_label("Changes, 1 change").is_some());
+        // No Tab stop: Tab never lands on it.
+        window.focus_next(cx);
+        let focused = window
+            .try_find_by_label("Changes, 1 change")
+            .and_then(|e| e.focused());
+        assert_ne!(focused, Some(true));
     });
 }
