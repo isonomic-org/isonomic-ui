@@ -74,6 +74,8 @@ fn agent_samples() -> Vec<Question> {
         Question::new("checks", "Which checks should run before the close?")
             .task("Month-end close")
             .multiple(true)
+            // Ticked options only: Send stands alone under them.
+            .own_words(false)
             .option(
                 QuestionOption::new("bank", "Match the bank feed")
                     .summary("214 lines since the last match")

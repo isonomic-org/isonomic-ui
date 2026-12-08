@@ -138,3 +138,31 @@ fn several_picks_without_own_words_send_with_enter(cx: &mut TestAppContext) {
         );
     });
 }
+
+#[isonomic_ui::test]
+fn cards_without_own_words_keep_the_keyboard_on_the_last_line(cx: &mut TestAppContext) {
+    use isonomic_ui_extra::question_card::QuestionLayout;
+    let (window, view) = open(cx, three().layout(QuestionLayout::Cards).own_words(false));
+    // Two across: Euro, Dollar / Pound. Down twice reaches Pound and stays.
+    for _ in 0..3 {
+        press(window, "down", cx);
+    }
+    press(window, "enter", cx);
+    cx.update(|cx| {
+        assert_eq!(
+            view.read(cx).answers,
+            [QuestionAnswer::Option("gbp".into())]
+        );
+    });
+}
+
+#[isonomic_ui::test]
+fn an_approval_without_own_words_answers_with_its_two_rows(cx: &mut TestAppContext) {
+    let (window, view) = open(cx, Question::approval("send", "Send it?").own_words(false));
+    for _ in 0..3 {
+        press(window, "down", cx);
+    }
+    press(window, "3", cx);
+    press(window, "enter", cx);
+    cx.update(|cx| assert_eq!(view.read(cx).answers, [QuestionAnswer::Decline]));
+}

@@ -558,8 +558,9 @@ impl QuestionCard {
         } else if on_card && matches!(key, "enter" | "space") {
             match rows.get(selected) {
                 Some(row) => self.answer(row.answer.clone(), window, cx),
-                None if field => self.go(Target::Field, window, cx),
-                None => {}
+                // Only a question without options has no row, and it keeps
+                // its field.
+                None => self.go(Target::Field, window, cx),
             }
         } else if let Some(target) = arrows {
             self.go(target, window, cx);

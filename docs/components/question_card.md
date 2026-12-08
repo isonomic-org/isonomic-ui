@@ -2,8 +2,8 @@
 
 An assistant's question in a card of its own, sitting above the chat
 composer. It offers numbered options or Approve and Decline, can mark the
-answer it would pick, and ends with a row where people can answer in their
-own words. One click or one number key answers and brings up the next
+answer it would pick, and by default ends with a row where people can
+answer in their own words. One click or one number key answers and brings up the next
 question.
 
 ## When to use
@@ -183,6 +183,9 @@ fn ask_now(card: &Entity<QuestionCard>, window: &mut Window, cx: &mut App) {
 | `Home` or `End` | Selects the first or the last row |
 | `Up` or `Down` | Moves between rows; Down from the last row enters the field (or stays on the row without one), Up from an empty field comes back. On cards the arrows also move across |
 | `Enter` or `Space` | Answers with the selected row; in the field, Enter sends the typed answer |
+| `1` to `9`, on a question with several picks | Ticks or unticks that row instead of answering |
+| `Space`, on a question with several picks | Ticks or unticks the selected row |
+| `Enter`, on a question with several picks | Sends the ticked rows; with none ticked, goes to the field, or does nothing without one |
 | `Escape` | Folds the card to one line, as "Not now" does |
 
 ## Accessibility
