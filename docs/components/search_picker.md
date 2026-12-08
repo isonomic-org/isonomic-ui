@@ -188,8 +188,9 @@ The tests replay recorded reference outputs against these rules
 reference on purpose, the case is listed with the rule below that it
 follows. Three groups of inputs are recorded but not compared, since the
 reference reads them differently by design: white space in what is typed,
-typed characters outside the Basic Multilingual Plane or lone surrogates,
-and U+0130; the library's own tests pin the picker's rules for those.
+typed characters outside the Basic Multilingual Plane or lone surrogates
+(which reach the picker as U+FFFD), and U+0130; the library's own tests
+pin the picker's rules for those.
 
 ### Letters
 

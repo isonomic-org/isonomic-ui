@@ -403,6 +403,19 @@ mod tests {
     }
 
     #[test]
+    fn a_character_outside_the_basic_plane_matches_whole() {
+        // The crab is four bytes; "c" follows the space after it.
+        assert_eq!(fuzzy_positions("🦀 crab", "🦀c"), Some(vec![0, 5]));
+        // A flag is two characters: the French flag's first letter is the
+        // third character of these two flags.
+        assert_eq!(fuzzy_positions("🇯🇵🇫🇷", "🇫"), Some(vec![8]));
+        // Never half of one: a replacement character, where a lone
+        // surrogate would have been, matches only itself.
+        assert_eq!(fuzzy_positions("👍", "\u{FFFD}"), None);
+        assert_eq!(fuzzy_positions("a\u{FFFD}b", "\u{FFFD}"), Some(vec![1]));
+    }
+
+    #[test]
     fn spaces_in_what_is_typed_are_skipped() {
         assert_eq!(
             fuzzy_positions("Northwind Dental", "north dental"),
