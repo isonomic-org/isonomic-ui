@@ -136,6 +136,9 @@ impl Gallery {
                     h_flex()
                         .id("window-buttons")
                         .group("window-buttons")
+                        // Covers the strip's drag area, so that a press is
+                        // a button's; the buttons' signs still show on hover.
+                        .occlude()
                         .absolute()
                         .left(DOTS_LEFT)
                         .top(px(10.))
@@ -196,9 +199,8 @@ fn window_dot(dot: Dot, chrome: &Chrome) -> impl IntoElement {
         .border_color(edge)
         .cursor_pointer()
         .active(|this| this.opacity(0.8))
-        // Covers the strip's drag area; on Windows the button is its own
-        // control area, which the system presses.
-        .occlude()
+        // On Windows the button is its own control area, which the system
+        // presses.
         .when(cfg!(target_os = "windows"), |this| {
             this.window_control_area(dot.control_area())
         })
