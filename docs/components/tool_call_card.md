@@ -143,6 +143,8 @@ fn calendar_turn() -> impl IntoElement {
 | `open_on_error` | `bool` | `true` | Opens a failed call by itself and shuts it again when the call reruns, as long as nobody opened or closed it manually. |
 | `on_retry` | `Fn(&mut Window, &mut App)` | none | Adds a Retry button beside the error message. |
 | `result_preview` | `bool` | `false` | Shows the start of the result, and how much came back, on one line under the folded card. |
+| `question` | `impl Into<SharedString>` | none | Draws the line as a question the person answered: the question in the body face, wrapping as it needs, with the `summary` under it as the answer in the muted colour. The name gives way; status, time and fold stay. |
+| `detail` | `impl IntoElement` | none | An element shown above the result while the card is open, such as a read-only `InlineDiffReview` for a file change or a `TerminalOutput` for a command. |
 | `foldable_arguments` | `bool` | off | Lets the arguments fold on their own inside the open card, down to the names of their fields; the value is how they start. |
 | `Styled` methods | `StyleRefinement` | | Size and spacing of the card. |
 

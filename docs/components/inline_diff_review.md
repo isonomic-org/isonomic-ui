@@ -168,6 +168,7 @@ impl Render for ShippingCopy {
 | `decisions` | `Vec<Option<bool>>` | kept by the review | One entry per change: `Some(true)` accepted, `Some(false)` rejected, `None` open. |
 | `on_decide` | `Fn(usize, Option<bool>, &mut Window, &mut App)` | none | Runs with a change's index and its new decision; `None` when reopened. |
 | `on_decide_all` | `Fn(bool, &mut Window, &mut App)` | none | Runs with `true` for Accept all and `false` for Reject all. |
+| `read_only` | `bool` | `false` | Shows the changes only: no Accept or Reject, no Accept all or Reject all, no keys that decide, and no change marked as current. For a change already made, such as the detail of a tool call card. |
 | `Styled` methods | | | Refine the card; it is at most 560 pixels wide. |
 
 ## More API reference
