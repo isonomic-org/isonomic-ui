@@ -58,14 +58,14 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 120
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - name: System packages
         run: |
           script/bootstrap
           sudo apt-get install -y --no-install-recommends $QA_PACKAGES
       - name: Rust toolchain
         run: rustup toolchain install 1.98 --profile minimal -c clippy,rustfmt && rustup default 1.98
-      - uses: actions/cache@v4
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: |
             ~/.cargo/registry
@@ -80,11 +80,12 @@ jobs:
         id: ref
         if: env.HAS_REF == 'true'
         continue-on-error: true
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           repository: ${{ secrets.PARITY_REF_REPO }}
           ref: ${{ vars.PARITY_REF_BRANCH || 'main' }}
           token: ${{ secrets.PARITY_REF_TOKEN }}
+          persist-credentials: false
           sparse-checkout: ${{ secrets.PARITY_REF_PATH }}
           path: .parity-ref
       - name: Point the tools at them
@@ -100,7 +101,7 @@ jobs:
           # The exit code only says whether a check failed; the status table carries the verdicts.
           cargo run -q -p qa-runner -- run $QA_STORIES || true
           python3 -I report/status.py --run out --issues "${QA_REVIEW:-review}/issues.json" >> "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: qa-stories-${{ github.run_id }}
           path: qa/out
@@ -112,14 +113,14 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - name: System packages
         run: |
           script/bootstrap
           sudo apt-get install -y --no-install-recommends $QA_PACKAGES
       - name: Rust toolchain
         run: rustup toolchain install 1.98 --profile minimal -c clippy,rustfmt && rustup default 1.98
-      - uses: actions/cache@v4
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: |
             ~/.cargo/registry
@@ -131,11 +132,12 @@ jobs:
         id: ref
         if: env.HAS_REF == 'true'
         continue-on-error: true
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           repository: ${{ secrets.PARITY_REF_REPO }}
           ref: ${{ vars.PARITY_REF_BRANCH || 'main' }}
           token: ${{ secrets.PARITY_REF_TOKEN }}
+          persist-credentials: false
           sparse-checkout: ${{ secrets.PARITY_REF_PATH }}
           path: .parity-ref
       - name: Point the tools at them
@@ -150,7 +152,7 @@ jobs:
           sleep 1
           cargo build -p qa-gallery
           python3 -I runner/retest.py --issues "${QA_REVIEW:-review}/issues.json" --out out-retest --sha "$GITHUB_SHA" | tee -a "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with:
           name: qa-retest-${{ github.run_id }}
@@ -164,7 +166,7 @@ jobs:
     runs-on: [self-hosted, macOS, isonomic-parity]
     timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - name: Rust toolchain
         run: rustup toolchain install 1.98 --profile minimal && rustup default 1.98
       - name: Build the QA gallery for macOS
