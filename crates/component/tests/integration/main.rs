@@ -15,4 +15,5 @@ mod legacy_language_config_compat;
 mod sidebar_group_open;
 mod table_dump_range;
 mod table_fit_column;
+mod table_keys;
 mod theme_compat;

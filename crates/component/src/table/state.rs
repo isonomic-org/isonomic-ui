@@ -995,21 +995,26 @@ where
         if rows_count < 1 {
             return;
         }
+        let last_row = rows_count - 1;
 
         // Cell selection mode: move up within the same column
         if self.selection_mode.is_cell() {
-            if let Some((row_ix, col_ix)) = self.selected_cell {
-                let new_row = if row_ix > 0 {
-                    row_ix.saturating_sub(1)
-                } else if self.loop_selection {
-                    rows_count.saturating_sub(1)
-                } else {
-                    row_ix
-                };
-                self.set_selected_cell(new_row, col_ix, cx);
-            } else {
-                // No cell selected, select first cell
-                self.set_selected_cell(0, 0, cx);
+            match self.selected_cell {
+                Some((row_ix, col_ix)) => {
+                    let Some(col_ix) = self.clamp_col(col_ix) else {
+                        return;
+                    };
+                    let row_ix = row_ix.min(last_row);
+                    let new_row = if row_ix > 0 {
+                        row_ix - 1
+                    } else if self.loop_selection {
+                        last_row
+                    } else {
+                        row_ix
+                    };
+                    self.set_selected_cell(new_row, col_ix, cx);
+                }
+                None => self.select_first_cell(0, cx),
             }
             return;
         }
@@ -1018,13 +1023,11 @@ where
         if !self.row_selectable {
             return;
         }
-        let mut selected_row = self.selected_row.unwrap_or(0);
+        let mut selected_row = self.selected_row.unwrap_or(0).min(last_row);
         if selected_row > 0 {
-            selected_row = selected_row.saturating_sub(1);
-        } else {
-            if self.loop_selection {
-                selected_row = rows_count.saturating_sub(1);
-            }
+            selected_row -= 1;
+        } else if self.loop_selection {
+            selected_row = last_row;
         }
 
         self.set_selected_row(selected_row, cx);
@@ -1040,21 +1043,26 @@ where
         if rows_count < 1 {
             return;
         }
+        let last_row = rows_count - 1;
 
         // Cell selection mode: move down within the same column
         if self.selection_mode.is_cell() {
-            if let Some((row_ix, col_ix)) = self.selected_cell {
-                let new_row = if row_ix < rows_count.saturating_sub(1) {
-                    row_ix + 1
-                } else if self.loop_selection {
-                    0
-                } else {
-                    row_ix
-                };
-                self.set_selected_cell(new_row, col_ix, cx);
-            } else {
-                // No cell selected, select first cell
-                self.set_selected_cell(0, 0, cx);
+            match self.selected_cell {
+                Some((row_ix, col_ix)) => {
+                    let Some(col_ix) = self.clamp_col(col_ix) else {
+                        return;
+                    };
+                    let row_ix = row_ix.min(last_row);
+                    let new_row = if row_ix < last_row {
+                        row_ix + 1
+                    } else if self.loop_selection {
+                        0
+                    } else {
+                        row_ix
+                    };
+                    self.set_selected_cell(new_row, col_ix, cx);
+                }
+                None => self.select_first_cell(0, cx),
             }
             return;
         }
@@ -1063,8 +1071,8 @@ where
         if !self.row_selectable {
             return;
         }
-        let selected_row = match self.selected_row {
-            Some(selected_row) if selected_row < rows_count.saturating_sub(1) => selected_row + 1,
+        let selected_row = match self.selected_row.map(|row_ix| row_ix.min(last_row)) {
+            Some(selected_row) if selected_row < last_row => selected_row + 1,
             Some(selected_row) => {
                 if self.loop_selection {
                     0
@@ -1072,7 +1080,7 @@ where
                     selected_row
                 }
             }
-            _ => 0,
+            None => 0,
         };
 
         self.set_selected_row(selected_row, cx);
@@ -1084,27 +1092,35 @@ where
         _: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        let rows_count = self.delegate.rows_count(cx);
+
         // Cell selection mode: move to first cell in current row
         if self.selection_mode.is_cell() {
-            if let Some((row_ix, _)) = self.selected_cell {
-                self.set_selected_cell(row_ix, 0, cx);
-            } else {
-                // No cell selected, select first cell of first row
-                self.set_selected_cell(0, 0, cx);
+            if rows_count == 0 {
+                return;
             }
+            let row_ix = self
+                .selected_cell
+                .map_or(0, |(row_ix, _)| row_ix.min(rows_count - 1));
+            self.select_first_cell(row_ix, cx);
             return;
         }
 
         // Row selection mode: Home goes to the first row, as in a list
         if self.selection_mode.is_row() && self.row_selectable {
-            if self.delegate.rows_count(cx) > 0 {
+            if rows_count > 0 {
                 self.set_selected_row(0, cx);
             }
             return;
         }
 
         // Column selection mode
-        self.set_selected_col(0, cx);
+        if !self.col_selectable {
+            return;
+        }
+        if let Some(col_ix) = self.first_selectable_col() {
+            self.set_selected_col(col_ix, cx);
+        }
     }
 
     pub(super) fn action_select_last_column(
@@ -1113,22 +1129,24 @@ where
         _: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let columns_count = self.delegate.columns_count(cx);
+        let rows_count = self.delegate.rows_count(cx);
 
         // Cell selection mode: move to last cell in current row
         if self.selection_mode.is_cell() {
-            if let Some((row_ix, _)) = self.selected_cell {
-                self.set_selected_cell(row_ix, columns_count.saturating_sub(1), cx);
-            } else {
-                // No cell selected, select last cell of first row
-                self.set_selected_cell(0, columns_count.saturating_sub(1), cx);
+            if rows_count == 0 {
+                return;
+            }
+            let row_ix = self
+                .selected_cell
+                .map_or(0, |(row_ix, _)| row_ix.min(rows_count - 1));
+            if let Some(col_ix) = self.last_selectable_col() {
+                self.set_selected_cell(row_ix, col_ix, cx);
             }
             return;
         }
 
         // Row selection mode: End goes to the last row, as in a list
         if self.selection_mode.is_row() && self.row_selectable {
-            let rows_count = self.delegate.rows_count(cx);
             if rows_count > 0 {
                 self.set_selected_row(rows_count - 1, cx);
             }
@@ -1136,7 +1154,12 @@ where
         }
 
         // Column selection mode
-        self.set_selected_col(columns_count.saturating_sub(1), cx);
+        if !self.col_selectable {
+            return;
+        }
+        if let Some(col_ix) = self.last_selectable_col() {
+            self.set_selected_col(col_ix, cx);
+        }
     }
 
     pub(super) fn action_select_page_up(
@@ -1145,16 +1168,24 @@ where
         _: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        let rows_count = self.delegate.rows_count(cx);
+        if rows_count == 0 {
+            return;
+        }
+        let last_row = rows_count - 1;
         let step = self.page_item_count();
 
         // Cell selection mode: move up by page within the same column
         if self.selection_mode.is_cell() {
-            if let Some((row_ix, col_ix)) = self.selected_cell {
-                let target = row_ix.saturating_sub(step);
-                self.set_selected_cell(target, col_ix, cx);
-            } else {
-                // No cell selected, select first cell
-                self.set_selected_cell(0, 0, cx);
+            match self.selected_cell {
+                Some((row_ix, col_ix)) => {
+                    let Some(col_ix) = self.clamp_col(col_ix) else {
+                        return;
+                    };
+                    let target = row_ix.min(last_row).saturating_sub(step);
+                    self.set_selected_cell(target, col_ix, cx);
+                }
+                None => self.select_first_cell(0, cx),
             }
             return;
         }
@@ -1163,7 +1194,7 @@ where
         if !self.row_selectable {
             return;
         }
-        let current = self.selected_row.unwrap_or(0);
+        let current = self.selected_row.unwrap_or(0).min(last_row);
         let target = current.saturating_sub(step);
         self.set_selected_row(target, cx);
     }
@@ -1178,18 +1209,20 @@ where
         if rows_count == 0 {
             return;
         }
-
+        let last_row = rows_count - 1;
         let step = self.page_item_count();
 
         // Cell selection mode: move down by page within the same column
         if self.selection_mode.is_cell() {
-            if let Some((row_ix, col_ix)) = self.selected_cell {
-                let max_row = rows_count.saturating_sub(1);
-                let target = (row_ix + step).min(max_row);
-                self.set_selected_cell(target, col_ix, cx);
-            } else {
-                // No cell selected, select first cell
-                self.set_selected_cell(0, 0, cx);
+            match self.selected_cell {
+                Some((row_ix, col_ix)) => {
+                    let Some(col_ix) = self.clamp_col(col_ix) else {
+                        return;
+                    };
+                    let target = row_ix.min(last_row).saturating_add(step).min(last_row);
+                    self.set_selected_cell(target, col_ix, cx);
+                }
+                None => self.select_first_cell(0, cx),
             }
             return;
         }
@@ -1198,9 +1231,8 @@ where
         if !self.row_selectable {
             return;
         }
-        let current = self.selected_row.unwrap_or(0);
-        let max_row = rows_count.saturating_sub(1);
-        let target = (current + step).min(max_row);
+        let current = self.selected_row.unwrap_or(0).min(last_row);
+        let target = current.saturating_add(step).min(last_row);
         self.set_selected_row(target, cx);
     }
 
@@ -1210,36 +1242,7 @@ where
         _: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let columns_count = self.delegate.columns_count(cx);
-
-        // Cell selection mode: move left within the same row
-        if self.selection_mode.is_cell() {
-            if let Some((row_ix, col_ix)) = self.selected_cell {
-                let new_col = if col_ix > 0 {
-                    col_ix.saturating_sub(1)
-                } else if self.loop_selection {
-                    columns_count.saturating_sub(1)
-                } else {
-                    col_ix
-                };
-                self.set_selected_cell(row_ix, new_col, cx);
-            } else {
-                // No cell selected, select first cell
-                self.set_selected_cell(0, 0, cx);
-            }
-            return;
-        }
-
-        // Column selection mode
-        let mut selected_col = self.selected_col.unwrap_or(0);
-        if selected_col > 0 {
-            selected_col = selected_col.saturating_sub(1);
-        } else {
-            if self.loop_selection {
-                selected_col = columns_count.saturating_sub(1);
-            }
-        }
-        self.set_selected_col(selected_col, cx);
+        self.step_col_selection(false, cx);
     }
 
     pub(super) fn action_select_next_col(
@@ -1248,37 +1251,101 @@ where
         _: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let columns_count = self.delegate.columns_count(cx);
+        self.step_col_selection(true, cx);
+    }
 
-        // Cell selection mode: move right within the same row
+    /// Left and Right: move the selected cell along its row, or the selected
+    /// column, to the next column that can be selected.
+    fn step_col_selection(&mut self, forward: bool, cx: &mut Context<Self>) {
+        // Cell selection mode: move within the same row
         if self.selection_mode.is_cell() {
-            if let Some((row_ix, col_ix)) = self.selected_cell {
-                let new_col = if col_ix < columns_count.saturating_sub(1) {
-                    col_ix + 1
-                } else if self.loop_selection {
-                    0
-                } else {
-                    col_ix
-                };
-                self.set_selected_cell(row_ix, new_col, cx);
-            } else {
-                // No cell selected, select first cell
-                self.set_selected_cell(0, 0, cx);
+            let rows_count = self.delegate.rows_count(cx);
+            if rows_count == 0 {
+                return;
+            }
+            match self.selected_cell {
+                Some((row_ix, col_ix)) => {
+                    if let Some(new_col) = self.step_selectable_col(col_ix, forward) {
+                        self.set_selected_cell(row_ix.min(rows_count - 1), new_col, cx);
+                    }
+                }
+                None => self.select_first_cell(0, cx),
             }
             return;
         }
 
         // Column selection mode
-        let mut selected_col = self.selected_col.unwrap_or(0);
-        if selected_col < columns_count.saturating_sub(1) {
-            selected_col += 1;
-        } else {
-            if self.loop_selection {
-                selected_col = 0;
+        if !self.col_selectable {
+            return;
+        }
+        let from = self.selected_col.unwrap_or(0);
+        if let Some(col_ix) = self.step_selectable_col(from, forward) {
+            self.set_selected_col(col_ix, cx);
+        }
+    }
+
+    /// Whether the column at `col_ix` exists and it and its cells can be
+    /// selected ([`Column::selectable`]).
+    fn is_col_selectable_at(&self, col_ix: usize) -> bool {
+        self.col_groups
+            .get(col_ix)
+            .is_some_and(|col_group| col_group.column.selectable)
+    }
+
+    fn first_selectable_col(&self) -> Option<usize> {
+        (0..self.col_groups.len()).find(|&col_ix| self.is_col_selectable_at(col_ix))
+    }
+
+    fn last_selectable_col(&self) -> Option<usize> {
+        (0..self.col_groups.len())
+            .rev()
+            .find(|&col_ix| self.is_col_selectable_at(col_ix))
+    }
+
+    /// `col_ix` brought into the table: an index past the last column counts
+    /// as the last column. `None` for a table without columns.
+    fn clamp_col(&self, col_ix: usize) -> Option<usize> {
+        let last_col = self.col_groups.len().checked_sub(1)?;
+        Some(col_ix.min(last_col))
+    }
+
+    /// The column a Left (`forward == false`) or Right key moves to from
+    /// `from`: the nearest one that can be selected, wrapping round with
+    /// `loop_selection`. When there is none, `from` itself if it can be
+    /// selected, otherwise `None`. A `from` past the last column counts as
+    /// the last column.
+    fn step_selectable_col(&self, from: usize, forward: bool) -> Option<usize> {
+        let from = self.clamp_col(from)?;
+        let count = self.col_groups.len();
+        let mut col_ix = from;
+        for _ in 1..count {
+            col_ix = if forward {
+                if col_ix + 1 < count {
+                    col_ix + 1
+                } else if self.loop_selection {
+                    0
+                } else {
+                    break;
+                }
+            } else if col_ix > 0 {
+                col_ix - 1
+            } else if self.loop_selection {
+                count - 1
+            } else {
+                break;
+            };
+            if self.is_col_selectable_at(col_ix) {
+                return Some(col_ix);
             }
         }
+        self.is_col_selectable_at(from).then_some(from)
+    }
 
-        self.set_selected_col(selected_col, cx);
+    /// Select the first cell of row `row_ix` that can be selected, if any.
+    fn select_first_cell(&mut self, row_ix: usize, cx: &mut Context<Self>) {
+        if let Some(col_ix) = self.first_selectable_col() {
+            self.set_selected_cell(row_ix, col_ix, cx);
+        }
     }
 
     /// Scroll table when mouse position is near the edge of the table bounds.
