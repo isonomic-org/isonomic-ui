@@ -154,6 +154,7 @@ impl Gallery {
                                 .text_color(chrome.ink),
                             )
                             .child(label("GitHub", chrome.ink))
+                            .cursor_pointer()
                             .on_click(|_, _, cx| cx.open_url(crate::doc_sections::REPOSITORY)),
                     ),
             )
@@ -321,10 +322,12 @@ impl Gallery {
                             tab == Tab::Preview,
                             chrome,
                         )
+                        .cursor_pointer()
                         .on_click(cx.listener(|this, _, _, cx| this.show_code(false, cx))),
                     )
                     .child(
                         tab_item("tab-code", Glyph::Code, "Code", tab == Tab::Code, chrome)
+                            .cursor_pointer()
                             .on_click(cx.listener(|this, _, _, cx| this.show_code(true, cx))),
                     ),
             )
@@ -345,6 +348,7 @@ impl Gallery {
                                         style_open,
                                         chrome,
                                     )
+                                    .cursor_pointer()
                                     .on_click(cx.listener(
                                         |this, _, _, cx| this.toggle_menu(Menu::PreviewStyle, cx),
                                     )),
@@ -365,6 +369,7 @@ impl Gallery {
                                         !dark,
                                         chrome,
                                     )
+                                    .cursor_pointer()
                                     .on_click(
                                         |_, window, cx| {
                                             Gallery::set_mode(ThemeMode::Light, window, cx)
@@ -380,6 +385,7 @@ impl Gallery {
                                         dark,
                                         chrome,
                                     )
+                                    .cursor_pointer()
                                     .on_click(
                                         |_, window, cx| {
                                             Gallery::set_mode(ThemeMode::Dark, window, cx)
@@ -394,6 +400,7 @@ impl Gallery {
                                     isonomic_ui::component::tooltip::Tooltip::new("Reset the demo")
                                         .build(window, cx)
                                 })
+                                .cursor_pointer()
                                 .on_click(cx.listener(move |this, _, window, cx| {
                                     this.reset_story(ix, window, cx)
                                 })),

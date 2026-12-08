@@ -179,12 +179,14 @@ impl Gallery {
                 page == Page::Library,
                 chrome,
             )
+            .cursor_pointer()
             .on_click(cx.listener(|this, _, _, cx| this.show_library(cx)))
             .into_any_element(),
         );
         rows.push(
             nav_row("nav-docs", Glyph::BookOpen, "Docs", false, chrome)
                 .child(chevron(docs_open, chrome))
+                .cursor_pointer()
                 .on_click(cx.listener(|this, _, _, cx| this.toggle_fold(Fold::Docs, cx)))
                 .into_any_element(),
         );
@@ -197,6 +199,7 @@ impl Gallery {
                         page == Page::Doc(doc),
                         chrome,
                     )
+                    .cursor_pointer()
                     .on_click(cx.listener(move |this, _, _, cx| this.show_doc(doc, cx)))
                     .into_any_element(),
                 );
@@ -206,6 +209,7 @@ impl Gallery {
         rows.push(
             nav_row("nav-design", Glyph::Palette, "Design System", false, chrome)
                 .child(chevron(design_open, chrome))
+                .cursor_pointer()
                 .on_click(cx.listener(|this, _, _, cx| this.toggle_fold(Fold::DesignSystem, cx)))
                 .into_any_element(),
         );
@@ -234,6 +238,7 @@ impl Gallery {
                         chrome,
                     )
                     .gap(px(8.))
+                    .cursor_pointer()
                     .on_click(
                         cx.listener(|this, _, _, cx| this.toggle_menu(Menu::SidebarStyle, cx)),
                     ),
@@ -284,6 +289,7 @@ impl Gallery {
                         .child(members.len().to_string()),
                 )
                 .child(chevron(open, chrome))
+                .cursor_pointer()
                 .on_click(cx.listener(move |this, _, _, cx| this.toggle_fold(fold, cx)))
                 .into_any_element(),
             );
@@ -328,6 +334,7 @@ impl Gallery {
             self.page == Page::Story(ix),
             chrome,
         )
+        .cursor_pointer()
         .on_click(cx.listener(move |this, _, _, cx| this.show_story(ix, cx)))
         .into_any_element()
     }
@@ -559,6 +566,7 @@ impl Gallery {
                                     style == current,
                                     chrome,
                                 )
+                                .cursor_pointer()
                                 .on_click(
                                     cx.listener(move |this, _, _, cx| this.set_style(style, cx)),
                                 )

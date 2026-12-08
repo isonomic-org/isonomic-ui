@@ -147,6 +147,7 @@ impl Gallery {
                             .on_mouse_down(MouseButton::Left, |_, window, _| {
                                 window.prevent_default()
                             })
+                            .cursor_pointer()
                             .on_click(cx.listener(|this, _, _, cx| {
                                 this.collapsed = !this.collapsed;
                                 cx.notify();

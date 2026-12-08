@@ -124,6 +124,7 @@ impl Gallery {
                                             section_open,
                                             chrome,
                                         )
+                                        .cursor_pointer()
                                         .on_click(
                                             cx.listener(|this, _, _, cx| {
                                                 this.toggle_menu(Menu::LibrarySection, cx)
@@ -147,6 +148,7 @@ impl Gallery {
                                             style_open,
                                             chrome,
                                         )
+                                        .cursor_pointer()
                                         .on_click(
                                             cx.listener(|this, _, _, cx| {
                                                 this.toggle_menu(Menu::LibraryStyle, cx)
@@ -366,6 +368,7 @@ impl Gallery {
                                         choice == current,
                                         chrome,
                                     )
+                                    .cursor_pointer()
                                     .on_click(cx.listener(
                                         move |this, _, _, cx| {
                                             match choice {
