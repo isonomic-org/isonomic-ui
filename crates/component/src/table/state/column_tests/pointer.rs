@@ -274,3 +274,44 @@ fn a_table_draws_after_its_columns_shrink_under_a_selection(cx: &mut TestAppCont
     // The last column is in view after the scroll, so its header is drawn.
     assert_eq!(table.header(39).size.width, px(90.));
 }
+
+#[gpui::test]
+fn a_refresh_to_fewer_columns_during_a_resize_drag_is_safe(cx: &mut TestAppContext) {
+    let mut table = Pointer::new(cx, abcd());
+    let start = table.handle(3);
+    table.press(start);
+    table.drag_to(right(start, 10.));
+    table.drag_to(right(start, 20.));
+    assert_eq!(table.read(|table| table.col_width(3)), Some(px(100.)));
+
+    table.update(|table, cx| {
+        table.delegate_mut().columns.truncate(2);
+        table.refresh(cx);
+        cx.notify();
+    });
+    table.drag_to(right(start, 30.));
+    table.release(right(start, 30.));
+    assert_eq!(table.read(widths), [px(50.), px(60.)]);
+}
+
+#[gpui::test]
+fn a_refresh_to_fewer_columns_during_a_header_drag_is_safe(cx: &mut TestAppContext) {
+    let mut table = Pointer::new(cx, abcd());
+    let start = table.header(3).center();
+    let end = right(table.header(0).center(), -5.);
+    table.press(start);
+    table.drag_to(right(start, -10.));
+    table.drag_to(end);
+    assert_eq!(table.read(|table| table.col_drag_gap), Some(0));
+
+    table.update(|table, cx| {
+        table.delegate_mut().columns.truncate(2);
+        table.refresh(cx);
+        cx.notify();
+    });
+    table.release(end);
+    assert_eq!(table.read(keys), ["a", "b"]);
+    // Nothing was moved, in the table or in the delegate.
+    assert!(table.read(|table| table.delegate().moves.is_empty()));
+    assert_eq!(table.events.take(), []);
+}

@@ -448,6 +448,8 @@ where
 
     /// When we update columns or rows, we need to refresh the table.
     pub fn refresh(&mut self, cx: &mut Context<Self>) {
+        // A header drag in progress points into the old columns.
+        self.col_drag_gap = None;
         self.prepare_col_groups(cx);
     }
 
@@ -1777,11 +1779,11 @@ where
                             }
                             view.resizing_col = Some(ix);
 
-                            let col_group = view
-                                .col_groups
-                                .get(ix)
-                                .expect("BUG: invalid col index")
-                                .clone();
+                            // A refresh during the drag can leave fewer
+                            // columns than the drag started with.
+                            let Some(col_group) = view.col_groups.get(ix).cloned() else {
+                                return;
+                            };
 
                             // The width at the press, plus how far the pointer
                             // has moved since. The column's left edge isn't a
@@ -2171,6 +2173,10 @@ where
                 let Some(gap) = table.col_drag_gap.take() else {
                     return;
                 };
+                // The columns may have changed since the drag started.
+                if drag.col_ix >= table.col_groups.len() || gap > table.col_groups.len() {
+                    return;
+                }
                 let to_ix = if drag.col_ix < gap { gap - 1 } else { gap };
                 table.move_column(drag.col_ix, to_ix, window, cx);
             }))
