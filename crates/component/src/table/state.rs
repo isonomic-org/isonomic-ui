@@ -1774,13 +1774,13 @@ where
                             if view.fitted_col == Some(ix) {
                                 return;
                             }
-                            view.resizing_col = Some(ix);
-
                             // A refresh during the drag can leave fewer
-                            // columns than the drag started with.
+                            // columns than the drag started with; then the
+                            // drag resizes nothing.
                             let Some(col_group) = view.col_groups.get(ix).cloned() else {
                                 return;
                             };
+                            view.resizing_col = Some(ix);
 
                             // The width at the press, plus how far the pointer
                             // has moved since. The column's left edge isn't a
