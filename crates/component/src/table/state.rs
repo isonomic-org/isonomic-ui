@@ -1001,7 +1001,7 @@ where
         if self.selection_mode.is_cell() {
             match self.selected_cell {
                 Some((row_ix, col_ix)) => {
-                    let Some(col_ix) = self.clamp_col(col_ix) else {
+                    let Some(col_ix) = self.cell_col(col_ix) else {
                         return;
                     };
                     let row_ix = row_ix.min(last_row);
@@ -1049,7 +1049,7 @@ where
         if self.selection_mode.is_cell() {
             match self.selected_cell {
                 Some((row_ix, col_ix)) => {
-                    let Some(col_ix) = self.clamp_col(col_ix) else {
+                    let Some(col_ix) = self.cell_col(col_ix) else {
                         return;
                     };
                     let row_ix = row_ix.min(last_row);
@@ -1179,7 +1179,7 @@ where
         if self.selection_mode.is_cell() {
             match self.selected_cell {
                 Some((row_ix, col_ix)) => {
-                    let Some(col_ix) = self.clamp_col(col_ix) else {
+                    let Some(col_ix) = self.cell_col(col_ix) else {
                         return;
                     };
                     let target = row_ix.min(last_row).saturating_sub(step);
@@ -1216,7 +1216,7 @@ where
         if self.selection_mode.is_cell() {
             match self.selected_cell {
                 Some((row_ix, col_ix)) => {
-                    let Some(col_ix) = self.clamp_col(col_ix) else {
+                    let Some(col_ix) = self.cell_col(col_ix) else {
                         return;
                     };
                     let target = row_ix.min(last_row).saturating_add(step).min(last_row);
@@ -1279,7 +1279,15 @@ where
             return;
         }
         let from = self.selected_col.unwrap_or(0);
-        if let Some(col_ix) = self.step_selectable_col(from, forward) {
+        let col_ix = self.step_selectable_col(from, forward).or_else(|| {
+            // With nothing selected yet, a key that finds no column past
+            // the first starts on the first one that can be selected.
+            self.selected_col
+                .is_none()
+                .then(|| self.first_selectable_col())
+                .flatten()
+        });
+        if let Some(col_ix) = col_ix {
             self.set_selected_col(col_ix, cx);
         }
     }
@@ -1307,6 +1315,22 @@ where
     fn clamp_col(&self, col_ix: usize) -> Option<usize> {
         let last_col = self.col_groups.len().checked_sub(1)?;
         Some(col_ix.min(last_col))
+    }
+
+    /// The column an Up, Down or Page key keeps a selected cell in: its own,
+    /// brought into the table, or the nearest one that can be selected when
+    /// its own cannot. `None` when no column can be selected.
+    fn cell_col(&self, col_ix: usize) -> Option<usize> {
+        let col_ix = self.clamp_col(col_ix)?;
+        if self.is_col_selectable_at(col_ix) {
+            return Some(col_ix);
+        }
+        (0..col_ix)
+            .rev()
+            .find(|&ix| self.is_col_selectable_at(ix))
+            .or_else(|| {
+                (col_ix + 1..self.col_groups.len()).find(|&ix| self.is_col_selectable_at(ix))
+            })
     }
 
     /// The column a Left (`forward == false`) or Right key moves to from

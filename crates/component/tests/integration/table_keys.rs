@@ -190,14 +190,9 @@ fn row_keys_bring_a_stale_row_back_into_the_table(cx: &mut TestAppContext) {
     draw(cx);
     let up = press("up", &table, cx);
     let down = press("down", &table, cx);
-    assert!(
-        matches!(up, TableSelection::Row(row) if row < 3),
-        "up: {up:?}"
-    );
-    assert!(
-        matches!(down, TableSelection::Row(row) if row < 3),
-        "down: {down:?}"
-    );
+    // Row 50 counts as the last row, 2: Up goes to 1, Down back to 2.
+    assert_eq!(up, TableSelection::Row(1));
+    assert_eq!(down, TableSelection::Row(2));
 }
 
 #[gpui::test]
@@ -218,4 +213,30 @@ fn cell_keys_bring_a_stale_cell_back_into_the_table(cx: &mut TestAppContext) {
     assert_eq!(press("up", &table, cx), TableSelection::Cell(1, 2));
     table.update(cx, |table, cx| table.set_selected_cell(50, 50, cx));
     assert_eq!(press("left", &table, cx), TableSelection::Cell(2, 1));
+}
+
+#[gpui::test]
+fn row_keys_keep_a_stale_cell_out_of_a_column_that_is_not_selectable(cx: &mut TestAppContext) {
+    let grid = Grid {
+        unselectable: vec![2],
+        ..grid(3, 3)
+    };
+    let (table, cx) = open(cx, grid, |table| table.cell_selectable(true));
+    for key in ["down", "up", "pagedown", "pageup"] {
+        table.update(cx, |table, cx| table.set_selected_cell(0, 5, cx));
+        assert!(
+            matches!(press(key, &table, cx), TableSelection::Cell(_, 1)),
+            "`{key}`"
+        );
+    }
+}
+
+#[gpui::test]
+fn left_from_nothing_starts_on_a_selectable_column(cx: &mut TestAppContext) {
+    let grid = Grid {
+        unselectable: vec![0],
+        ..grid(3, 3)
+    };
+    let (table, cx) = open(cx, grid, |table| table.loop_selection(false));
+    assert_eq!(press("left", &table, cx), TableSelection::Column(1));
 }
