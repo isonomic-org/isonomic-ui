@@ -38,7 +38,9 @@ mod title_bar;
 use crate::themes::SelectTheme;
 pub use crate::themes::keep_no_settings;
 pub use crate::title_bar::AppTitleBar;
-pub use gallery::Gallery;
+pub use gallery::{DocPage, Gallery, Style};
+
+include!(concat!(env!("OUT_DIR"), "/story_sources.rs"));
 pub use stories::*;
 
 rust_i18n::i18n!("locales", fallback = "en");
@@ -647,6 +649,8 @@ pub struct StoryContainer {
     /// its documentation too, and stops once it is seen to be as tall as
     /// what it shows instead.
     story_fills: Rc<Cell<bool>>,
+    /// Builds the story's demo again, for the Reset button.
+    make_story: Option<fn(&mut Window, &mut App) -> AnyView>,
     /// Whether a frame was already asked for to learn the panel's height.
     /// A panel that stays 0 high, such as a hidden one, asks only once until
     /// it has a height again.
@@ -679,6 +683,7 @@ impl StoryContainer {
             on_active: None,
             scroll_handle: ScrollHandle::default(),
             docs: None,
+            make_story: None,
             story_fills: Rc::new(Cell::new(true)),
             measure_retried: Rc::new(Cell::new(false)),
         }
@@ -701,6 +706,7 @@ impl StoryContainer {
             story.description = description.into();
             story.title_bg = S::title_bg();
             story.paddings = S::paddings();
+            story.make_story = Some(|window, cx| S::new_view(window, cx).into());
             story
         });
 
@@ -1329,7 +1335,9 @@ impl Focusable for StoryRoot {
 impl Render for StoryRoot {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let show_fps = AppState::global(cx).show_fps_monitor;
-        let overlay_title_bar = !self.embedded && self.gallery.is_some();
+        // The gallery draws its own strip along the window's top; other
+        // views get the app's title bar above them.
+        let own_title_bar = self.embedded || self.gallery.is_some();
 
         div()
             .id("story-root")
@@ -1341,9 +1349,7 @@ impl Render for StoryRoot {
             .child(
                 v_flex()
                     .size_full()
-                    .when(!self.embedded && !overlay_title_bar, |this| {
-                        this.child(self.title_bar.clone())
-                    })
+                    .when(!own_title_bar, |this| this.child(self.title_bar.clone()))
                     .child(
                         div()
                             .track_focus(&self.focus_handle)
@@ -1353,19 +1359,6 @@ impl Render for StoryRoot {
                             .child(self.view.clone()),
                     ),
             )
-            // The gallery runs its sidebar up to the window's top edge, so its
-            // title bar lies over the view instead of above it; the gallery
-            // keeps its own content clear of the bar.
-            .when(overlay_title_bar, |this| {
-                this.child(
-                    div()
-                        .absolute()
-                        .top_0()
-                        .left_0()
-                        .right_0()
-                        .child(self.title_bar.clone()),
-                )
-            })
             .relative()
             .when(show_fps, |this| {
                 this.child(

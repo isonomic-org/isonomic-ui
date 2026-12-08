@@ -86,5 +86,14 @@ test = false
 harness = false
 required-features = ["test-support"]
 
+[[test]]
+name = "window"
+# Renders the Playground's whole window offscreen at 1280 by 832, one PNG per
+# page and state, light and dark, to target/window/. Select explicitly with
+# --test window.
+test = false
+harness = false
+required-features = ["test-support"]
+
 [lints]
 workspace = true
