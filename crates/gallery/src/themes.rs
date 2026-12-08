@@ -14,7 +14,20 @@ use crate::AppState;
 #[cfg(target_family = "wasm")]
 use crate::embedded_themes;
 
-const STATE_FILE: &str = "target/state.json";
+/// The file that keeps the theme, radius and scrollbar choices between
+/// sessions: `state.json` in the app's own data folder (on macOS
+/// `~/Library/Application Support/com.isonomic.ui.gallery`). It is the only
+/// file the Playground reads or writes without the user picking one, and it
+/// never resolves against the working directory, which is `/` when the app is
+/// opened from the Finder. Test builds keep no state, so a run never depends
+/// on an earlier one.
+#[cfg(not(target_family = "wasm"))]
+fn state_file() -> Option<std::path::PathBuf> {
+    if cfg!(any(test, feature = "test-support")) {
+        return None;
+    }
+    Some(dirs::data_dir()?.join(crate::APP_ID).join("state.json"))
+}
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 struct State {
@@ -55,9 +68,15 @@ fn save_state(cx: &mut App) {
         show_fps_monitor: Some(AppState::global(cx).show_fps_monitor),
     };
 
+    let Some(path) = state_file() else {
+        return;
+    };
     if let Ok(json) = serde_json::to_string_pretty(&state) {
-        // Ignore write errors - if STATE_FILE doesn't exist or can't be written, do nothing
-        let _ = std::fs::write(STATE_FILE, json);
+        // A setting that cannot be saved is not worth interrupting the user for.
+        if let Some(dir) = path.parent() {
+            let _ = std::fs::create_dir_all(dir);
+        }
+        let _ = std::fs::write(path, json);
     }
 }
 
@@ -100,29 +119,22 @@ pub fn init(cx: &mut App) {
         }
     }
 
-    let state = if cfg!(not(target_family = "wasm")) {
-        let json = std::fs::read_to_string(STATE_FILE).unwrap_or(String::default());
-        serde_json::from_str::<State>(&json).unwrap_or_default()
-    } else {
-        State::default()
-    };
+    // Only the built-in themes: the Playground loads no theme files from disk.
+    #[cfg(not(target_family = "wasm"))]
+    let state = state_file()
+        .and_then(|path| std::fs::read_to_string(path).ok())
+        .and_then(|json| serde_json::from_str::<State>(&json).ok())
+        .unwrap_or_default();
+    #[cfg(target_family = "wasm")]
+    let state = State::default();
 
     #[cfg(not(target_family = "wasm"))]
-    let watched_state = state.clone();
-    #[cfg(not(target_family = "wasm"))]
-    if let Err(err) =
-        ThemeRegistry::watch_dir(std::path::PathBuf::from("./themes"), cx, move |cx| {
-            if let Some(theme) = ThemeRegistry::global(cx)
-                .themes()
-                .get(&watched_state.theme)
-                .cloned()
-            {
-                apply_theme_config(theme, cx);
-                apply_persisted_radius(&watched_state, cx);
-            }
-        })
+    if let Some(theme) = ThemeRegistry::global(cx)
+        .themes()
+        .get(&state.theme)
+        .cloned()
     {
-        tracing::error!("Failed to watch themes directory: {}", err);
+        apply_theme_config(theme, cx);
     }
 
     if let Some(scrollbar_mode) = state.scrollbar_mode {

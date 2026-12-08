@@ -1,8 +1,6 @@
 // Copyright 2026 Anud Inc.
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-use std::path::PathBuf;
-
 use isonomic_ui::prelude::FluentBuilder as _;
 use isonomic_ui::*;
 
@@ -18,11 +16,6 @@ use isonomic_ui::component::{
 };
 use rand::seq::SliceRandom as _;
 
-#[cfg(not(target_family = "wasm"))]
-use autocorrect::ignorer::Ignorer;
-#[cfg(not(target_family = "wasm"))]
-use std::path::Path;
-
 use crate::{Story, section};
 
 actions!(story, [Rename, OpenFile, Delete]);
@@ -37,93 +30,85 @@ pub struct TreeStory {
     items: Vec<TreeItem>,
 }
 
-#[cfg(target_family = "wasm")]
-fn example_file_items() -> Vec<TreeItem> {
+/// A folder in the sample tree: `path` is its id, the last part its label.
+fn folder(path: &str, children: impl IntoIterator<Item = TreeItem>) -> TreeItem {
+    TreeItem::new(path.to_string(), label_of(path)).children(children)
+}
+
+/// A file in the sample tree.
+fn file(path: &str) -> TreeItem {
+    TreeItem::new(path.to_string(), label_of(path))
+}
+
+fn label_of(path: &str) -> String {
+    path.rsplit('/').next().unwrap_or(path).to_string()
+}
+
+/// The files the demo shows: a made-up project, built into the app. The story
+/// never lists a real folder, so opening the Playground reads nothing from the
+/// disk of the machine it runs on.
+fn sample_file_items() -> Vec<TreeItem> {
     vec![
-        TreeItem::new("isonomic-ui-component", "isonomic-ui-component")
-            .expanded(true)
-            .children([
-                TreeItem::new("isonomic-ui-component/crates", "crates")
-                    .expanded(true)
-                    .children([
-                        TreeItem::new("isonomic-ui-component/crates/component", "ui")
-                            .expanded(true)
-                            .children([
-                                TreeItem::new("isonomic-ui-component/crates/component/src", "src")
-                                    .children([
-                                        TreeItem::new(
-                                            "isonomic-ui-component/crates/component/src/tree.rs",
-                                            "tree.rs",
-                                        ),
-                                        TreeItem::new(
-                                            "isonomic-ui-component/crates/component/src/list/mod.rs",
-                                            "mod.rs",
-                                        ),
-                                    ]),
-                                TreeItem::new(
-                                    "isonomic-ui-component/crates/component/Cargo.toml",
-                                    "Cargo.toml",
-                                ),
-                            ]),
-                        TreeItem::new("isonomic-ui-component/crates/gallery", "story").children([
-                            TreeItem::new(
-                                "isonomic-ui-component/crates/gallery/src/stories/tree_story.rs",
-                                "tree_story.rs",
-                            ),
-                            TreeItem::new(
-                                "isonomic-ui-component/crates/gallery/src/gallery.rs",
-                                "gallery.rs",
-                            ),
-                        ]),
-                    ]),
-                TreeItem::new("isonomic-ui-component/README.md", "README.md"),
-            ]),
+        folder(
+            "acme-app/crates",
+            [
+                folder(
+                    "acme-app/crates/core",
+                    [
+                        folder(
+                            "acme-app/crates/core/src",
+                            [
+                                file("acme-app/crates/core/src/lib.rs"),
+                                file("acme-app/crates/core/src/model.rs"),
+                                file("acme-app/crates/core/src/store.rs"),
+                            ],
+                        ),
+                        file("acme-app/crates/core/Cargo.toml"),
+                    ],
+                )
+                .expanded(true),
+                folder(
+                    "acme-app/crates/app",
+                    [
+                        folder(
+                            "acme-app/crates/app/src",
+                            [
+                                file("acme-app/crates/app/src/main.rs"),
+                                file("acme-app/crates/app/src/window.rs"),
+                                file("acme-app/crates/app/src/sidebar.rs"),
+                            ],
+                        ),
+                        file("acme-app/crates/app/Cargo.toml"),
+                    ],
+                ),
+            ],
+        )
+        .expanded(true),
+        folder(
+            "acme-app/docs",
+            [
+                file("acme-app/docs/getting-started.md"),
+                file("acme-app/docs/architecture.md"),
+            ],
+        ),
+        folder(
+            "acme-app/assets",
+            [
+                folder(
+                    "acme-app/assets/icons",
+                    [
+                        file("acme-app/assets/icons/app.svg"),
+                        file("acme-app/assets/icons/folder.svg"),
+                    ],
+                ),
+                file("acme-app/assets/logo.png"),
+            ],
+        ),
+        file("acme-app/.gitignore"),
+        file("acme-app/Cargo.toml"),
+        file("acme-app/LICENSE"),
+        file("acme-app/README.md"),
     ]
-}
-
-#[cfg(not(target_family = "wasm"))]
-fn build_file_items(ignorer: &Ignorer, root: &Path, path: &Path) -> Vec<TreeItem> {
-    let mut items = Vec::new();
-    if let Ok(entries) = std::fs::read_dir(path) {
-        for entry in entries.flatten() {
-            let path = entry.path();
-            let relative_path = path.strip_prefix(root).unwrap_or(&path);
-            if ignorer.is_ignored(&relative_path.to_string_lossy())
-                || relative_path.ends_with(".git")
-            {
-                continue;
-            }
-            let file_name = path
-                .file_name()
-                .and_then(|n| n.to_str())
-                .unwrap_or("Unknown")
-                .to_string();
-            let id = path.to_string_lossy().to_string();
-            if path.is_dir() {
-                let children = build_file_items(ignorer, root, &path);
-                items.push(TreeItem::new(id, file_name).children(children));
-            } else {
-                items.push(TreeItem::new(id, file_name));
-            }
-        }
-    }
-    items.sort_by(|a, b| {
-        b.is_folder()
-            .cmp(&a.is_folder())
-            .then(a.label.cmp(&b.label))
-    });
-    items
-}
-
-#[cfg(target_family = "wasm")]
-fn load_tree_items(_: PathBuf) -> Vec<TreeItem> {
-    example_file_items()
-}
-
-#[cfg(not(target_family = "wasm"))]
-fn load_tree_items(path: PathBuf) -> Vec<TreeItem> {
-    let ignorer = Ignorer::new(&path.to_string_lossy());
-    build_file_items(&ignorer, &path, &path)
 }
 
 impl TreeStory {
@@ -131,30 +116,15 @@ impl TreeStory {
         cx.new(|cx| Self::new(window, cx))
     }
 
-    fn load_files(state: Entity<TreeState>, path: PathBuf, cx: &mut Context<Self>) {
-        cx.spawn(async move |weak_self, cx| {
-            let items = load_tree_items(path);
-            _ = state.update(cx, |state, cx| {
-                state.set_items(items.clone(), cx);
-            });
-
-            _ = weak_self.update(cx, |this, cx| {
-                this.items = items;
-                cx.notify();
-            })
-        })
-        .detach();
-    }
-
     fn new(_: &mut Window, cx: &mut Context<Self>) -> Self {
-        let tree_state = cx.new(|cx| TreeState::new(cx));
+        let items = sample_file_items();
+        let tree_state = cx.new(|cx| {
+            let mut state = TreeState::new(cx);
+            state.set_items(items.clone(), cx);
+            state
+        });
 
-        Self::load_files(tree_state.clone(), PathBuf::from("./"), cx);
-
-        Self {
-            tree_state,
-            items: Vec::new(),
-        }
+        Self { tree_state, items }
     }
 
     fn on_action_rename(

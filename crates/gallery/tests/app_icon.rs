@@ -7,6 +7,7 @@
 const ICNS: &[u8] = include_bytes!("../resources/macos/AppIcon.icns");
 const INFO_PLIST: &str = include_str!("../resources/macos/Info.plist");
 const MAIN: &str = include_str!("../src/main.rs");
+const LIB: &str = include_str!("../src/lib.rs");
 
 fn be32(bytes: &[u8]) -> usize {
     u32::from_be_bytes(bytes[..4].try_into().unwrap()) as usize
@@ -82,5 +83,10 @@ fn info_plist_names_the_icon_binary_and_identity() {
     assert!(
         MAIN.contains(&identity),
         "the bundle and the app agree on {identity}"
+    );
+    let app_id = format!("APP_ID: &str = {:?};", value("CFBundleIdentifier"));
+    assert!(
+        LIB.contains(&app_id),
+        "the data folder is named after the bundle: {app_id}"
     );
 }

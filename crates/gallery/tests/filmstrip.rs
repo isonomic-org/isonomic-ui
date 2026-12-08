@@ -38,7 +38,6 @@ mod filmstrip {
 
     const WIDTH: f32 = 1200.;
     const HEIGHT: f32 = 900.;
-    const GALLERY_STATE_FILE: &str = "target/state.json";
 
     fn slug(name: &str) -> String {
         let mut slug = String::new();
@@ -81,7 +80,6 @@ mod filmstrip {
             return;
         };
         let steps: Vec<String> = args.collect();
-        let _ = std::fs::remove_file(GALLERY_STATE_FILE);
         std::fs::create_dir_all(&out).expect("failed to create the filmstrip directory");
 
         let mut cx = HeadlessAppContext::with_platform(
@@ -187,7 +185,6 @@ mod filmstrip {
             }
         }
 
-        let _ = std::fs::remove_file(GALLERY_STATE_FILE);
         println!("filmstrip: {frame} frames of `{name}` in {}", out.display());
     }
 }

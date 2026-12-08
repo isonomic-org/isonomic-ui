@@ -42,6 +42,10 @@ pub use stories::*;
 
 rust_i18n::i18n!("locales", fallback = "en");
 
+/// The bundle identifier of Isonomic UI Playground, also the name of its data
+/// folder.
+pub const APP_ID: &str = "com.isonomic.ui.gallery";
+
 #[derive(Action, Clone, PartialEq, Eq, Deserialize)]
 #[action(namespace = story, no_json)]
 pub struct SelectScrollbarMode(ScrollbarMode);
