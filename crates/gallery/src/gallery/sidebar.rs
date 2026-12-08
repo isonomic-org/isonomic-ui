@@ -9,7 +9,6 @@ use super::*;
 use crate::categories::Category;
 use isonomic_ui::assets::IconName;
 use isonomic_ui::component::Icon;
-use isonomic_ui::component::input::Input;
 
 /// The room between the sidebar's edges and its rows.
 const SIDEBAR_PADDING: Pixels = px(10.);
@@ -22,14 +21,29 @@ const ROW_GAP: Pixels = px(2.);
 /// so that it lines up with the label of the row above.
 const CHILD_INDENT: Pixels = px(32.);
 
-/// The shortcut shown in the search field.
-fn search_shortcut() -> &'static str {
-    if cfg!(target_os = "macos") {
-        "⌘K"
-    } else {
-        "Ctrl K"
-    }
+use super::library::LibraryTab;
+
+/// A row under Design System: a page of the documentation, or a story by
+/// its panel key, under a title of its own.
+#[derive(Clone, Copy)]
+enum DesignEntry {
+    Doc(DocPage),
+    Story(&'static str, &'static str),
 }
+
+/// The rows under Design System, in order.
+const DESIGN_ENTRIES: [DesignEntry; 10] = [
+    DesignEntry::Doc(DocPage::Overview),
+    DesignEntry::Story("theme_colors", "Colors"),
+    DesignEntry::Story("typography", "Typography"),
+    DesignEntry::Doc(DocPage::Radius),
+    DesignEntry::Doc(DocPage::Shadows),
+    DesignEntry::Doc(DocPage::Spacing),
+    DesignEntry::Doc(DocPage::Motion),
+    DesignEntry::Story("icon", "Iconography"),
+    DesignEntry::Doc(DocPage::Focus),
+    DesignEntry::Doc(DocPage::Layers),
+];
 
 /// A row of the sidebar's first groups: its icon, its label and what comes
 /// after it.
@@ -170,19 +184,63 @@ impl Gallery {
         let docs_open = self.open.contains(&Fold::Docs);
         let design_open = self.open.contains(&Fold::DesignSystem);
 
+        let library_open = self.open.contains(&Fold::Library);
+        let ch = *chrome;
         let mut rows: Vec<AnyElement> = Vec::new();
         rows.push(
             nav_row(
                 "nav-library",
                 Glyph::Library,
                 "Library",
-                page == Page::Library,
+                page == Page::Library && self.library_tab() == LibraryTab::All,
                 chrome,
             )
+            .child(
+                div()
+                    .id("nav-library-fold")
+                    .size(px(20.))
+                    .flex()
+                    .items_center()
+                    .justify_center()
+                    .rounded(px(4.))
+                    .cursor_pointer()
+                    .hover(move |this| this.bg(ch.hover))
+                    .active(move |this| this.bg(ch.pressed))
+                    .child(chevron(library_open, chrome))
+                    .on_click(cx.listener(|this, _, _, cx| {
+                        cx.stop_propagation();
+                        this.toggle_fold(Fold::Library, cx)
+                    })),
+            )
             .cursor_pointer()
-            .on_click(cx.listener(|this, _, _, cx| this.show_library(cx)))
+            .on_click(cx.listener(|this, _, _, cx| {
+                this.set_library_tab(LibraryTab::All, cx);
+                this.open.insert(Fold::Library);
+            }))
             .into_any_element(),
         );
+        if library_open {
+            for tab in LibraryTab::ALL.into_iter().skip(1) {
+                let count = self.library_tab_count(tab, cx);
+                rows.push(
+                    child_row(
+                        SharedString::from(format!("nav-library-{}", tab.label())),
+                        tab.label().into(),
+                        page == Page::Library && self.library_tab() == tab,
+                        chrome,
+                    )
+                    .child(
+                        text(12., 16., FontWeight::NORMAL, chrome.chevron)
+                            .ml(px(6.))
+                            .child(count.to_string()),
+                    )
+                    .cursor_pointer()
+                    .on_click(cx.listener(move |this, _, _, cx| this.set_library_tab(tab, cx)))
+                    .into_any_element(),
+                );
+            }
+            rows.push(group_end());
+        }
         rows.push(
             nav_row("nav-docs", Glyph::BookOpen, "Docs", false, chrome)
                 .child(chevron(docs_open, chrome))
@@ -191,18 +249,8 @@ impl Gallery {
                 .into_any_element(),
         );
         if docs_open {
-            for doc in DocPage::ALL {
-                rows.push(
-                    child_row(
-                        SharedString::from(format!("nav-doc-{}", doc.title())),
-                        doc.title().into(),
-                        page == Page::Doc(doc),
-                        chrome,
-                    )
-                    .cursor_pointer()
-                    .on_click(cx.listener(move |this, _, _, cx| this.show_doc(doc, cx)))
-                    .into_any_element(),
-                );
+            for doc in DocPage::DOCS {
+                rows.push(self.doc_row(doc, chrome, cx));
             }
             rows.push(group_end());
         }
@@ -214,11 +262,16 @@ impl Gallery {
                 .into_any_element(),
         );
         if design_open {
-            rows.extend(
-                self.shelf_stories(Shelf::DesignSystem, cx)
-                    .into_iter()
-                    .map(|ix| self.story_row(ix, chrome, cx)),
-            );
+            for entry in DESIGN_ENTRIES {
+                match entry {
+                    DesignEntry::Doc(doc) => rows.push(self.doc_row(doc, chrome, cx)),
+                    DesignEntry::Story(key, title) => {
+                        if let Some(ix) = self.story_of_key(key, cx) {
+                            rows.push(self.story_row_titled(ix, title.into(), chrome, cx));
+                        }
+                    }
+                }
+            }
             rows.push(group_end());
         }
 
@@ -325,9 +378,33 @@ impl Gallery {
             )
     }
 
+    /// The row of a page of the documentation.
+    fn doc_row(&self, doc: DocPage, chrome: &Chrome, cx: &mut Context<Self>) -> AnyElement {
+        child_row(
+            SharedString::from(format!("nav-doc-{}", doc.title())),
+            doc.title().into(),
+            self.page == Page::Doc(doc),
+            chrome,
+        )
+        .cursor_pointer()
+        .on_click(cx.listener(move |this, _, _, cx| this.show_doc(doc, cx)))
+        .into_any_element()
+    }
+
     /// The row of the story at `ix`.
     fn story_row(&self, ix: usize, chrome: &Chrome, cx: &mut Context<Self>) -> AnyElement {
         let name = self.stories[ix].read(cx).name.clone();
+        self.story_row_titled(ix, name, chrome, cx)
+    }
+
+    /// The row of the story at `ix`, under the title `name`.
+    fn story_row_titled(
+        &self,
+        ix: usize,
+        name: SharedString,
+        chrome: &Chrome,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
         child_row(
             ElementId::NamedInteger("nav-story".into(), ix as u64),
             name,
@@ -337,207 +414,6 @@ impl Gallery {
         .cursor_pointer()
         .on_click(cx.listener(move |this, _, _, cx| this.show_story(ix, cx)))
         .into_any_element()
-    }
-
-    /// The search across the sidebar: a white field with the search icon
-    /// leading and the shortcut that reaches it at its end.
-    fn render_search(
-        &self,
-        chrome: &Chrome,
-        _: &mut Window,
-        cx: &mut Context<Self>,
-    ) -> impl IntoElement {
-        let results = self.search_results(cx);
-        let searching = !self.search_input.read(cx).value().trim().is_empty();
-        let chrome = *chrome;
-        h_flex()
-            .id("sidebar-search")
-            .relative()
-            .capture_key_down(cx.listener(|this, event: &KeyDownEvent, window, cx| {
-                match event.keystroke.key.as_str() {
-                    "up" => this.move_search_highlight(-1, cx),
-                    "down" => this.move_search_highlight(1, cx),
-                    "escape" => this
-                        .search_input
-                        .update(cx, |input, cx| input.set_value("", window, cx)),
-                    _ => return,
-                }
-                cx.stop_propagation();
-            }))
-            .when(searching, |this| {
-                this.child(
-                    div()
-                        .absolute()
-                        .top(px(32.))
-                        .left(px(-0.5))
-                        .child(self.search_results_panel(results, &chrome, cx)),
-                )
-            })
-            .when(cfg!(test), |this| {
-                this.debug_selector(|| "sidebar-search".into())
-            })
-            .h(px(32.))
-            .w_full()
-            .pl(px(10.))
-            .pr(px(4.))
-            .gap(px(6.))
-            .rounded(px(7.))
-            .bg(chrome.raised)
-            .border(px(0.5))
-            .border_color(chrome.raised_border)
-            .shadow(chrome.raised_shadow())
-            .cursor_text()
-            .hover(move |this| this.border_color(chrome.raised_border_hover))
-            .child(Glyph::Search.icon(16., chrome.icon_soft))
-            .child(
-                div().flex_1().min_w_0().child(
-                    Input::new(&self.search_input)
-                        .appearance(false)
-                        .cleanable(false)
-                        .px_0()
-                        .text_size(px(13.))
-                        .text_color(chrome.ink),
-                ),
-            )
-            .child(
-                div()
-                    .h(px(20.))
-                    .px(px(5.))
-                    .flex_none()
-                    .flex()
-                    .items_center()
-                    .rounded(px(5.))
-                    .bg(hsla(0., 0., 0., if chrome.dark { 0.10 } else { 0.07 }))
-                    .border(px(0.5))
-                    .border_color(hsla(0., 0., 0., if chrome.dark { 0.08 } else { 0.06 }))
-                    .child(text(12., 14., FontWeight::MEDIUM, chrome.ink).child(search_shortcut())),
-            )
-    }
-
-    /// The list of what the search finds, under the search field: the scope
-    /// it searches, then each story found with its category.
-    fn search_results_panel(
-        &self,
-        results: Vec<usize>,
-        chrome: &Chrome,
-        cx: &mut Context<Self>,
-    ) -> impl IntoElement {
-        let chrome = *chrome;
-        let highlight = self.search_highlight;
-        let nothing = results.is_empty();
-        let items = results.into_iter().enumerate().map(|(row, ix)| {
-            let story = &self.stories[ix];
-            let name = story.read(cx).name.clone();
-            let place = match self.shelf(story) {
-                Shelf::DesignSystem => "Design System",
-                _ => self.category_of(story).map_or("Other", Category::label),
-            };
-            let on = row == highlight;
-            div()
-                .id(ElementId::NamedInteger("search-result".into(), ix as u64))
-                .h(px(49.))
-                .flex_none()
-                .px(px(10.))
-                .pt(px(6.))
-                .rounded(px(8.))
-                .cursor_pointer()
-                .when(on, |this| this.bg(chrome.tray))
-                .hover(move |this| this.bg(chrome.tray))
-                .active(move |this| this.bg(chrome.pressed))
-                .on_hover(cx.listener(move |this, hovered: &bool, _, cx| {
-                    if *hovered && this.search_highlight != row {
-                        this.search_highlight = row;
-                        cx.notify();
-                    }
-                }))
-                .on_click(cx.listener(move |this, _, window, cx| {
-                    this.open_search_result(Some(row), window, cx)
-                }))
-                .child(
-                    text(
-                        13.,
-                        20.,
-                        FontWeight::NORMAL,
-                        if on { chrome.strong } else { chrome.soft },
-                    )
-                    .whitespace_nowrap()
-                    .overflow_hidden()
-                    .text_ellipsis()
-                    .child(name),
-                )
-                .child(
-                    text(12., 16., FontWeight::NORMAL, chrome.dim)
-                        .mt(px(1.))
-                        .whitespace_nowrap()
-                        .child(place),
-                )
-        });
-        deferred(
-            anchored().snap_to_window().child(
-                v_flex()
-                    .id("search-results")
-                    .occlude()
-                    .mt(px(6.))
-                    .w(px(236.))
-                    .max_h(px(600.))
-                    .overflow_y_scroll()
-                    .pt(px(5.))
-                    .pb(px(6.))
-                    .pl(px(5.))
-                    .pr(px(1.))
-                    .bg(chrome.raised)
-                    .border_1()
-                    .border_color(chrome.raised_border)
-                    .rounded(px(12.))
-                    .shadow(vec![BoxShadow {
-                        color: hsla(0., 0., 0., if chrome.dark { 0.4 } else { 0.10 }),
-                        offset: point(px(0.), px(8.)),
-                        blur_radius: px(24.),
-                        spread_radius: px(0.),
-                        inset: false,
-                    }])
-                    .child(
-                        div()
-                            .h(px(30.))
-                            .flex_none()
-                            .flex()
-                            .pl(px(2.))
-                            .pt(px(2.))
-                            .child(
-                                div()
-                                    .h(px(24.))
-                                    .px(px(7.5))
-                                    .flex()
-                                    .items_center()
-                                    .flex_none()
-                                    .rounded(px(6.))
-                                    .bg(chrome.selected)
-                                    .border(px(0.5))
-                                    .border_color(chrome.rule)
-                                    .child(
-                                        text(12., 16., FontWeight::MEDIUM, chrome.strong)
-                                            .child("All"),
-                                    ),
-                            ),
-                    )
-                    .child(
-                        v_flex()
-                            .pt(px(8.))
-                            .pl(px(6.))
-                            .gap(px(12.))
-                            .children(items)
-                            .when(nothing, |this| {
-                                this.child(
-                                    text(13., 20., FontWeight::NORMAL, chrome.faint)
-                                        .px(px(10.))
-                                        .pb(px(6.))
-                                        .child("Nothing found"),
-                                )
-                            }),
-                    ),
-            ),
-        )
-        .with_priority(1)
     }
 
     /// The Style menu, under the control `menu` belongs to.
@@ -550,7 +426,7 @@ impl Gallery {
         let current = self.style;
         deferred(
             anchored().snap_to_window().child(
-                menu_panel(170., chrome)
+                menu_panel(230., chrome)
                     .id(SharedString::from(format!("{menu:?}-menu")))
                     .mt(px(7.))
                     .occlude()
@@ -560,12 +436,24 @@ impl Gallery {
                         v_flex()
                             .gap(px(1.))
                             .children(Style::ALL.into_iter().map(|style| {
+                                let on = style == current;
                                 menu_item(
                                     SharedString::from(format!("style-{}", style.label())),
                                     style.label(),
-                                    style == current,
+                                    on,
                                     chrome,
                                 )
+                                .h(px(48.))
+                                .child(
+                                    text(12., 16., FontWeight::NORMAL, chrome.faint)
+                                        .absolute()
+                                        .left(px(10.))
+                                        .bottom(px(6.))
+                                        .whitespace_nowrap()
+                                        .child(style.description()),
+                                )
+                                .relative()
+                                .pb(px(16.))
                                 .cursor_pointer()
                                 .on_click(
                                     cx.listener(move |this, _, _, cx| this.set_style(style, cx)),

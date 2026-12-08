@@ -1,13 +1,23 @@
 // Copyright 2026 Anud Inc.
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! The documentation's pages: what the library is, how to add it to an app,
-//! and how its theme works.
+//! The documentation's pages, under Docs and under Design System: each page
+//! a list of [`Block`]s, drawn in one column under its path and its title,
+//! and closed by cards that lead on to the next pages.
 
-use super::chrome::{Chrome, Glyph, MONO, body, label, text};
+use super::chrome::{Chrome, Glyph, body, label, text};
+use super::doc_blocks::{
+    code_box, corner_samples, file_head, heading, paragraph, swatch_grid, table,
+};
 use super::page::{COLUMN_WIDTH, breadcrumb, page_title};
 use super::*;
-use isonomic_ui::component::notification::Notification;
+
+/// The group of the sidebar a page of the documentation is listed under.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum DocGroup {
+    Docs,
+    DesignSystem,
+}
 
 /// A page of the documentation.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -15,13 +25,41 @@ pub enum DocPage {
     Introduction,
     Installation,
     Theming,
+    Accessibility,
+    UsingWithAi,
+    AgentComponents,
+    Changelog,
+    Overview,
+    Radius,
+    Shadows,
+    Spacing,
+    Motion,
+    Focus,
+    Layers,
 }
 
 impl DocPage {
-    pub const ALL: [DocPage; 3] = [
+    /// The pages under Docs, in the sidebar's order.
+    pub const DOCS: [DocPage; 7] = [
         DocPage::Introduction,
         DocPage::Installation,
         DocPage::Theming,
+        DocPage::Accessibility,
+        DocPage::UsingWithAi,
+        DocPage::AgentComponents,
+        DocPage::Changelog,
+    ];
+
+    /// The pages of the design system the documentation writes; the
+    /// colours, the type and the icons are stories of their own.
+    pub const DESIGN: [DocPage; 7] = [
+        DocPage::Overview,
+        DocPage::Radius,
+        DocPage::Shadows,
+        DocPage::Spacing,
+        DocPage::Motion,
+        DocPage::Focus,
+        DocPage::Layers,
     ];
 
     pub fn title(self) -> &'static str {
@@ -29,136 +67,105 @@ impl DocPage {
             DocPage::Introduction => "Introduction",
             DocPage::Installation => "Installation",
             DocPage::Theming => "Theming",
+            DocPage::Accessibility => "Accessibility",
+            DocPage::UsingWithAi => "Using with AI",
+            DocPage::AgentComponents => "Agent components",
+            DocPage::Changelog => "Changelog",
+            DocPage::Overview => "Overview",
+            DocPage::Radius => "Radius",
+            DocPage::Shadows => "Shadows",
+            DocPage::Spacing => "Spacing",
+            DocPage::Motion => "Motion",
+            DocPage::Focus => "Focus",
+            DocPage::Layers => "Layers",
         }
     }
 
-    fn description(self) -> &'static str {
+    pub fn description(self) -> &'static str {
         match self {
             DocPage::Introduction => {
                 "What Isonomic UI is, how it is organized and how to read a component page."
             }
-            DocPage::Installation => "Add the library to an app with Cargo.",
-            DocPage::Theming => "One theme sets the look of every component.",
+            DocPage::Installation => {
+                "Add the library to an app with Cargo, from its repository or a local copy."
+            }
+            DocPage::Theming => {
+                "Change the colours, type, corners and motion of every component with one theme, in light and dark."
+            }
+            DocPage::Accessibility => "Keyboard support, focus handling and reduced motion.",
+            DocPage::UsingWithAi => {
+                "Give a coding assistant the component pages and the sources, so it finds the right part and uses it well."
+            }
+            DocPage::AgentComponents => {
+                "The components for agent and assistant apps – which part fits where, how to wire it to a run, and a review checklist."
+            }
+            DocPage::Changelog => "How changes reach the library, and where to read them.",
+            DocPage::Overview => "The tokens and primitives behind every Isonomic UI component.",
+            DocPage::Radius => {
+                "The two radius tokens of Isonomic UI: controls, and the containers they sit in."
+            }
+            DocPage::Shadows => {
+                "The levels of elevation: cards and fields on the page, menus and dialogs above it."
+            }
+            DocPage::Spacing => {
+                "The steps Isonomic UI spaces with – gaps and padding on a 2px grid – and the heights of its controls."
+            }
+            DocPage::Motion => {
+                "How Isonomic UI moves: the easing curves, the durations, and the few patterns every component reuses."
+            }
+            DocPage::Focus => {
+                "The one keyboard focus ring of Isonomic UI – colour, width and gap – and where it sits inside or outside."
+            }
+            DocPage::Layers => {
+                "How Isonomic UI stacks things: deferred overlays above the page, and nothing else that competes."
+            }
         }
     }
-}
 
-/// A run of a paragraph: plain, or a name in full ink.
-enum Run {
-    Plain(&'static str),
-    Strong(&'static str),
-}
-
-use Run::{Plain, Strong};
-
-/// A heading of a page's part.
-fn heading(title: &'static str, first: bool, chrome: &Chrome) -> impl IntoElement {
-    text(20., 24., FontWeight::SEMIBOLD, chrome.strong)
-        .mt(px(if first { 47. } else { 81. }))
-        .child(title)
-}
-
-/// A paragraph of runs.
-fn paragraph(runs: Vec<Run>, gap: f32, chrome: &Chrome) -> impl IntoElement {
-    let mut content = String::new();
-    let mut highlights = Vec::new();
-    for run in runs {
-        let (words, strong) = match run {
-            Plain(words) => (words, false),
-            Strong(words) => (words, true),
-        };
-        let start = content.len();
-        content.push_str(words);
-        if strong {
-            highlights.push((
-                start..content.len(),
-                HighlightStyle {
-                    color: Some(chrome.ink),
-                    font_weight: Some(FontWeight::MEDIUM),
-                    ..Default::default()
-                },
-            ));
-        }
-    }
-    body(14., 22., chrome.muted)
-        .mt(px(gap))
-        .child(StyledText::new(content).with_highlights(highlights))
-}
-
-/// A code box: an optional tray of tabs or a file's name over the code,
-/// with a copy button.
-fn code_box(
-    id: &'static str,
-    head: Option<AnyElement>,
-    code: String,
-    chrome: &Chrome,
-) -> impl IntoElement {
-    let chrome = *chrome;
-    let copied = code.clone();
-    v_flex()
-        .id(id)
-        .relative()
-        .mt(px(13.))
-        .w_full()
-        .rounded(px(12.))
-        .bg(if chrome.dark {
-            chrome.stage
+    pub fn group(self) -> DocGroup {
+        if Self::DESIGN.contains(&self) {
+            DocGroup::DesignSystem
         } else {
-            rgb(0xfcfcfc).into()
-        })
-        .border_1()
-        .border_color(chrome.ring)
-        .when_some(head, |this, head| this.child(head))
-        .child(
-            v_flex()
-                .py(px(8.))
-                .px(px(16.))
-                .font_family(MONO)
-                .text_size(px(12.))
-                .line_height(px(20.))
-                .text_color(chrome.ink)
-                .children(code.lines().map(|line| {
-                    div()
-                        .whitespace_nowrap()
-                        .min_h(px(20.))
-                        .child(SharedString::from(line.to_string()))
-                })),
-        )
-        .child(
-            h_flex()
-                .id("copy")
-                .absolute()
-                .top(px(8.))
-                .right(px(9.))
-                .h(px(24.))
-                .pl(px(6.))
-                .pr(px(8.))
-                .gap(px(4.))
-                .rounded(px(6.))
-                .cursor_pointer()
-                .hover(move |this| this.bg(chrome.hover))
-                .active(move |this| this.bg(chrome.pressed))
-                .child(Glyph::CopyFilled.icon(14., chrome.muted))
-                .child(label("Copy", chrome.muted).text_size(px(12.)))
-                .on_click(move |_, window, cx| {
-                    cx.write_to_clipboard(ClipboardItem::new_string(copied.clone()));
-                    window.push_notification(Notification::new().message("Copied"), cx);
-                }),
-        )
+            DocGroup::Docs
+        }
+    }
 }
 
-/// The head of a code box that holds a file: the file's name.
-fn file_head(name: &'static str, chrome: &Chrome) -> AnyElement {
-    h_flex()
-        .h(px(36.))
-        .pl(px(16.))
-        .gap(px(8.))
-        .border_b(px(0.5))
-        .border_color(chrome.rule)
-        .child(Glyph::Code.icon(14., chrome.faint))
-        .child(text(12., 16., FontWeight::MEDIUM, chrome.faint).child(name))
-        .into_any_element()
+/// A run of a paragraph.
+pub(super) enum Run {
+    Plain(&'static str),
+    /// A name, in full ink.
+    Strong(&'static str),
+    /// A name from the code, on a soft fill.
+    Code(&'static str),
+    /// Text worked out when the page is drawn, such as a value of the theme.
+    Owned(String),
 }
+
+/// A part of a page.
+pub(super) enum Block {
+    Heading(&'static str),
+    /// A line under a heading that says what the part is about.
+    Lead(&'static str),
+    Paragraph(Vec<Run>),
+    Bullets(Vec<Vec<Run>>),
+    /// A code box with the file's name, if it has one, over the code.
+    Code(Option<&'static str>, String),
+    /// A table: its heads, then its rows, each cell plain text.
+    Table(Vec<&'static str>, Vec<Vec<String>>),
+    /// The box with the two ways to add the crate, one tab each.
+    InstallBox,
+    /// Every category with its components.
+    CategoryTable,
+    /// Swatches: a name, its use and its colour.
+    Swatches(Vec<(&'static str, &'static str, Hsla)>),
+    /// Samples of the corners: a name, its value and its use.
+    Corners(Vec<(&'static str, Pixels, &'static str)>),
+    /// A button that opens a page on the web.
+    Link(&'static str, String),
+}
+
+pub(super) use Run::{Code, Owned, Plain, Strong};
 
 impl Gallery {
     pub(super) fn render_doc(
@@ -167,21 +174,98 @@ impl Gallery {
         chrome: &Chrome,
         cx: &mut Context<Self>,
     ) -> impl IntoElement {
-        let to_intro = cx.entity();
+        let to_first = cx.entity();
+        let (group, first) = match doc.group() {
+            DocGroup::Docs => ("Docs", DocPage::Introduction),
+            DocGroup::DesignSystem => ("Design System", DocPage::Overview),
+        };
         let crumbs: Vec<(SharedString, Option<Box<dyn Fn(&mut Window, &mut App)>>)> = vec![
             (
-                "Docs".into(),
+                group.into(),
                 Some(Box::new(move |_, cx| {
-                    to_intro.update(cx, |this, cx| this.show_doc(DocPage::Introduction, cx))
+                    to_first.update(cx, |this, cx| this.show_doc(first, cx))
                 })),
             ),
             (doc.title().into(), None),
         ];
-        let body = match doc {
-            DocPage::Introduction => self.introduction(chrome, cx).into_any_element(),
-            DocPage::Installation => self.installation(chrome, cx).into_any_element(),
-            DocPage::Theming => theming(chrome).into_any_element(),
-        };
+        let blocks = doc_blocks(doc, cx);
+        let chrome = *chrome;
+        let mut parts: Vec<AnyElement> = Vec::new();
+        let mut first_heading = true;
+        let mut gap_before = 9.;
+        for (ix, block) in blocks.into_iter().enumerate() {
+            let element = match block {
+                Block::Heading(title) => {
+                    let heading = heading(title, first_heading, &chrome).into_any_element();
+                    first_heading = false;
+                    gap_before = 9.;
+                    parts.push(heading);
+                    continue;
+                }
+                Block::Lead(words) => body(14., 22., chrome.ink).child(words).into_any_element(),
+                Block::Paragraph(runs) => paragraph(runs, &chrome).into_any_element(),
+                Block::Bullets(items) => v_flex()
+                    .gap(px(6.))
+                    .children(items.into_iter().map(|runs| {
+                        h_flex()
+                            .items_start()
+                            .gap(px(10.))
+                            .child(
+                                div()
+                                    .mt(px(9.))
+                                    .size(px(4.))
+                                    .flex_none()
+                                    .rounded_full()
+                                    .bg(chrome.faint),
+                            )
+                            .child(paragraph(runs, &chrome).flex_1().min_w_0())
+                    }))
+                    .into_any_element(),
+                Block::Code(file, code) => code_box(
+                    ElementId::NamedInteger("doc-code".into(), ix as u64),
+                    file.map(|file| file_head(file, &chrome)),
+                    code,
+                    &chrome,
+                )
+                .into_any_element(),
+                Block::Table(heads, rows) => table(heads, rows, &chrome).into_any_element(),
+                Block::InstallBox => self.install_box(&chrome, cx).into_any_element(),
+                Block::CategoryTable => self.category_table(&chrome, cx).into_any_element(),
+                Block::Swatches(swatches) => swatch_grid(swatches, &chrome).into_any_element(),
+                Block::Corners(corners) => corner_samples(corners, &chrome).into_any_element(),
+                Block::Link(title, url) => h_flex()
+                    .child(
+                        h_flex()
+                            .id(ElementId::NamedInteger("doc-link".into(), ix as u64))
+                            .h(px(32.))
+                            .px(px(12.))
+                            .gap(px(6.))
+                            .rounded(px(16.))
+                            .bg(chrome.raised)
+                            .border_1()
+                            .border_color(chrome.stage_border)
+                            .cursor_pointer()
+                            .hover(move |this| {
+                                this.bg(chrome.stage)
+                                    .border_color(chrome.raised_border_hover)
+                            })
+                            .active(move |this| this.bg(chrome.selected))
+                            .child(
+                                isonomic_ui::component::Icon::new(
+                                    isonomic_ui::component::IconName::Github,
+                                )
+                                .size(px(14.))
+                                .text_color(chrome.ink),
+                            )
+                            .child(label(title, chrome.ink))
+                            .on_click(move |_, _, cx| cx.open_url(&url)),
+                    )
+                    .into_any_element(),
+            };
+            parts.push(div().mt(px(gap_before)).child(element).into_any_element());
+            gap_before = 12.;
+        }
+
         div()
             .id("doc-page")
             .size_full()
@@ -194,15 +278,58 @@ impl Gallery {
                     .mx_auto()
                     .pt(px(38.))
                     .pb(px(64.))
-                    .child(breadcrumb(crumbs, chrome))
-                    .child(page_title(doc.title(), doc.description(), chrome))
-                    .child(body),
+                    .child(breadcrumb(crumbs, &chrome))
+                    .child(page_title(doc.title(), doc.description(), &chrome))
+                    .children(parts)
+                    .child(self.next_steps(next_pages(doc), &chrome, cx)),
             )
     }
 
-    fn introduction(&self, chrome: &Chrome, cx: &App) -> impl IntoElement {
+    /// Cards that lead on from a page, each with the page's name and what
+    /// it is about.
+    fn next_steps(
+        &self,
+        pages: Vec<DocPage>,
+        chrome: &Chrome,
+        cx: &mut Context<Self>,
+    ) -> impl IntoElement {
         let chrome = *chrome;
-        let rows: Vec<(&'static str, String)> = Category::ALL
+        v_flex().child(heading("Next steps", false, &chrome)).child(
+            h_flex()
+                .mt(px(14.))
+                .gap(px(12.))
+                .items_start()
+                .children(pages.into_iter().map(|page| {
+                    v_flex()
+                        .id(SharedString::from(format!("next-{}", page.title())))
+                        .flex_1()
+                        .min_w_0()
+                        .min_h(px(96.))
+                        .p(px(14.))
+                        .gap(px(4.))
+                        .rounded(px(12.))
+                        .bg(chrome.raised)
+                        .border(px(0.5))
+                        .border_color(chrome.rule)
+                        .shadow(chrome.raised_shadow())
+                        .cursor_pointer()
+                        .hover(move |this| this.border_color(chrome.raised_border_hover))
+                        .active(move |this| this.bg(chrome.stage))
+                        .child(
+                            h_flex()
+                                .justify_between()
+                                .child(label(page.title(), chrome.strong))
+                                .child(Glyph::ChevronRight.icon(14., chrome.faint)),
+                        )
+                        .child(body(13., 20., chrome.muted).child(page.description()))
+                        .on_click(cx.listener(move |this, _, _, cx| this.show_doc(page, cx)))
+                })),
+        )
+    }
+
+    /// Every category with the names of its components.
+    fn category_table(&self, chrome: &Chrome, cx: &App) -> impl IntoElement {
+        let rows: Vec<Vec<String>> = Category::ALL
             .iter()
             .filter_map(|category| {
                 let mut names: Vec<SharedString> = self
@@ -218,92 +345,15 @@ impl Gallery {
                     return None;
                 }
                 names.sort();
-                Some((category.label(), names.join(", ")))
+                Some(vec![category.label().to_string(), names.join(", ")])
             })
             .collect();
-
-        v_flex()
-            .child(heading("What Isonomic UI is", true, &chrome))
-            .child(paragraph(
-                vec![Plain(
-                    "Isonomic UI is a library of interface components for native Rust apps, \
-                     drawn with GPUI. Each component is a Rust type you build in code, and one \
-                     theme sets the colours, the type, the corners and the motion of all of them.",
-                )],
-                9.,
-                &chrome,
-            ))
-            .child(paragraph(
-                vec![Plain(
-                    "Every demo in this Playground runs the same code an app runs, so the \
-                     keyboard behavior, states and motion you try on a page are exactly what \
-                     you get.",
-                )],
-                12.,
-                &chrome,
-            ))
-            .child(heading("How it is organized", false, &chrome))
-            .child(paragraph(
-                vec![
-                    Plain("The library has four parts. "),
-                    Strong("isonomic-ui"),
-                    Plain(" is the one crate an app depends on. "),
-                    Strong("Components"),
-                    Plain(" are the styled parts and the theme. "),
-                    Strong("Base"),
-                    Plain(
-                        " is the behavior under them: text editing, focus, overlays and \
-                         accessibility. ",
-                    ),
-                    Strong("Extra"),
-                    Plain(
-                        " holds the components for agent and assistant apps. All of them are \
-                         grouped by what they do; pick a section in the library to see them.",
-                    ),
-                ],
-                9.,
-                &chrome,
-            ))
-            .child(
-                v_flex()
-                    .mt(px(12.))
-                    .p(px(3.))
-                    .rounded(px(12.))
-                    .border_1()
-                    .border_color(chrome.panel_border)
-                    .child(
-                        h_flex()
-                            .h(px(40.))
-                            .px(px(14.))
-                            .child(label("Category", chrome.muted).w(px(160.)).flex_none())
-                            .child(label("Components", chrome.muted)),
-                    )
-                    .children(rows.into_iter().enumerate().map(|(ix, (category, names))| {
-                        h_flex()
-                            .w_full()
-                            .items_start()
-                            .px(px(14.))
-                            .py(px(12.))
-                            .rounded(px(9.))
-                            .when(ix % 2 == 0, |this| this.bg(chrome.hover))
-                            .child(
-                                text(13., 20., FontWeight::NORMAL, chrome.ink)
-                                    .w(px(160.))
-                                    .flex_none()
-                                    .pr(px(12.))
-                                    .child(category),
-                            )
-                            .child(
-                                text(13., 20., FontWeight::NORMAL, chrome.muted)
-                                    .flex_1()
-                                    .min_w_0()
-                                    .child(names),
-                            )
-                    })),
-            )
+        table(vec!["Category", "Components"], rows, chrome)
     }
 
-    fn installation(&self, chrome: &Chrome, cx: &mut Context<Self>) -> impl IntoElement {
+    /// The box with the two ways to add the crate: a command, or a line of
+    /// Cargo.toml.
+    fn install_box(&self, chrome: &Chrome, cx: &mut Context<Self>) -> impl IntoElement {
         let chrome = *chrome;
         let repository = crate::doc_sections::REPOSITORY;
         let tab = self.install_tab;
@@ -353,98 +403,42 @@ impl Gallery {
         } else {
             format!("[dependencies]\nisonomic-ui = {{ git = \"{repository}\" }}")
         };
-
-        v_flex()
-            .child(heading("Requirements", true, &chrome))
-            .child(paragraph(
-                vec![
-                    Plain("A Rust toolchain for edition 2024. On Linux, the system libraries GPUI draws with: "),
-                    Strong("script/bootstrap"),
-                    Plain(" in the repository installs them."),
-                ],
-                9.,
-                &chrome,
-            ))
-            .child(heading("1. Add the crate", false, &chrome))
-            .child(paragraph(
-                vec![Plain(
-                    "Cargo adds the library from its repository. An app that uses the components \
-                     for agent and assistant apps adds isonomic-ui-extra the same way.",
-                )],
-                9.,
-                &chrome,
-            ))
-            .child(paragraph(vec![Plain("Add it from the command line:")], 12., &chrome))
-            .child(code_box(
-                "install-box",
-                Some(h_flex().child(tabs).into_any_element()),
-                add,
-                &chrome,
-            ))
-            .child(paragraph(
-                vec![Plain(
-                    "GPUI's macros look for the isonomic-ui crate through a copy of them, so add \
-                     this patch to the app's Cargo.toml as well:",
-                )],
-                16.,
-                &chrome,
-            ))
-            .child(code_box(
-                "patch-box",
-                Some(file_head("Cargo.toml", &chrome)),
-                format!("[patch.crates-io]\ngpui-pre-macros = {{ git = \"{repository}\" }}"),
-                &chrome,
-            ))
-            .child(heading("2. Open a window", false, &chrome))
-            .child(paragraph(
-                vec![Plain(
-                    "Start the application, set the library up, and open a window with a view \
-                     of your own:",
-                )],
-                9.,
-                &chrome,
-            ))
-            .child(code_box(
-                "main-box",
-                Some(file_head("src/main.rs", &chrome)),
-                "use isonomic_ui::*;\n\nstruct Hello;\n\nimpl Render for Hello {\n    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {\n        div().child(\"Hello, World!\")\n    }\n}\n\nfn main() {\n    isonomic_ui::application().run(|cx| {\n        isonomic_ui::init(cx);\n        isonomic_ui::open_window(WindowOptions::default(), cx, |_, cx| cx.new(|_| Hello))\n            .expect(\"failed to open window\");\n    });\n}".into(),
-                &chrome,
-            ))
+        code_box(
+            "install-box",
+            Some(h_flex().child(tabs).into_any_element()),
+            add,
+            &chrome,
+        )
     }
 }
 
-fn theming(chrome: &Chrome) -> impl IntoElement {
-    v_flex()
-        .child(heading("The theme", true, chrome))
-        .child(paragraph(
-            vec![
-                Plain("Every component reads its colours, type, corners and shadows from the theme in force, "),
-                Strong("Theme"),
-                Plain(". An app switches between light and dark with "),
-                Strong("Theme::change"),
-                Plain(", and sets any one value with "),
-                Strong("Theme::update"),
-                Plain("."),
-            ],
-            9.,
-            chrome,
-        ))
-        .child(code_box(
-            "theme-box",
-            Some(file_head("src/theme.rs", chrome)),
-            "use isonomic_ui::component::{Theme, ThemeMode};\nuse isonomic_ui::{App, px};\n\nfn dark_and_square(cx: &mut App) {\n    Theme::change(ThemeMode::Dark, None, cx);\n    Theme::update(cx, |theme| theme.radius = px(2.));\n}".into(),
-            chrome,
-        ))
-        .child(heading("Styles", false, chrome))
-        .child(paragraph(
-            vec![
-                Plain("This Playground draws its demos in two styles. "),
-                Strong("Clean"),
-                Plain(" is the theme as it ships: rounded corners and soft shadows. "),
-                Strong("Classic"),
-                Plain(" sets the corners to two pixels and turns the shadows off: values any app can set the same way."),
-            ],
-            9.,
-            chrome,
-        ))
+/// The pages the cards at the foot of `doc` lead to.
+pub(super) fn next_pages(doc: DocPage) -> Vec<DocPage> {
+    use DocPage::*;
+    match doc {
+        Introduction => vec![Installation, Theming, UsingWithAi],
+        Installation => vec![Introduction, Theming, Accessibility],
+        Theming => vec![Overview, Accessibility, Installation],
+        Accessibility => vec![Focus, Motion, Theming],
+        UsingWithAi => vec![AgentComponents, Installation, Introduction],
+        AgentComponents => vec![UsingWithAi, Theming, Accessibility],
+        Changelog => vec![Introduction, Installation, Theming],
+        _ => {
+            let at = DocPage::DESIGN
+                .iter()
+                .position(|page| *page == doc)
+                .unwrap_or(0);
+            (1..=3)
+                .map(|step| DocPage::DESIGN[(at + step) % DocPage::DESIGN.len()])
+                .collect()
+        }
+    }
+}
+
+/// The parts of `doc`.
+fn doc_blocks(doc: DocPage, cx: &App) -> Vec<Block> {
+    match doc.group() {
+        DocGroup::Docs => super::doc_pages::blocks(doc, cx),
+        DocGroup::DesignSystem => super::foundations::blocks(doc, cx),
+    }
 }

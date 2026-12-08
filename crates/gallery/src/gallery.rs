@@ -8,9 +8,15 @@
 
 mod chrome;
 mod code;
+mod doc_blocks;
+mod doc_pages;
 mod docs;
+mod foundations;
 mod library;
+mod library_tabs;
 mod page;
+mod related;
+mod search;
 mod sidebar;
 mod window_bar;
 
@@ -24,7 +30,9 @@ use isonomic_ui::component::{
 };
 use std::collections::{HashMap, HashSet};
 
-pub use docs::DocPage;
+pub use docs::{DocGroup, DocPage};
+
+actions!(playground, [FocusSearch]);
 
 fn component_command(name: impl Into<SharedString>) -> CommandEntry {
     CommandItem::new().label(name).into()
@@ -63,9 +71,23 @@ impl Shelf {
     }
 }
 
+/// Which crate or kind of page a story shows.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub(crate) enum Kind {
+    /// A component of `isonomic-ui`, or a page of the design system.
+    Kit,
+    /// A component of `isonomic-ui-extra`.
+    Extra,
+    /// A whole screen built from the components.
+    Screen,
+    /// The members of one duplicate set side by side.
+    DuplicateSet,
+}
+
 /// A part of the sidebar that folds open and closed under its row.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 enum Fold {
+    Library,
     Docs,
     DesignSystem,
     /// A category of components; `None` holds the stories no category
@@ -109,6 +131,14 @@ impl Style {
             Style::Classic => "Classic",
         }
     }
+
+    /// What the style looks like, in a line.
+    fn description(self) -> &'static str {
+        match self {
+            Style::Clean => "Rounded corners and soft shadows",
+            Style::Classic => "Square corners, no shadows",
+        }
+    }
 }
 
 /// A menu of the window, open under the control it belongs to.
@@ -144,6 +174,10 @@ pub struct Gallery {
     categories: HashMap<EntityId, Category>,
     /// Where each story is listed, by its panel.
     shelves: HashMap<EntityId, Shelf>,
+    /// The kind of each story, by its panel.
+    kinds: HashMap<EntityId, Kind>,
+    /// The kind of story the library shows, or every kind.
+    kind_filter: Option<Kind>,
     /// The parts of the sidebar folded open.
     open: HashSet<Fold>,
     /// The result of the search the arrow keys and Enter act on.
@@ -185,7 +219,7 @@ impl Gallery {
                     _ => {}
                 }),
             ];
-        let mut stories = vec![
+        let mut stories: Vec<Entity<StoryContainer>> = vec![
             StoryContainer::panel::<WelcomeStory>(window, cx),
             StoryContainer::panel::<AccordionStory>(window, cx),
             StoryContainer::panel::<AlertStory>(window, cx),
@@ -282,15 +316,24 @@ impl Gallery {
             StoryContainer::panel::<TypographyStory>(window, cx),
             StoryContainer::panel::<VirtualListStory>(window, cx),
         ];
+        let mut kinds: HashMap<EntityId, Kind> = stories
+            .iter()
+            .map(|story| (story.entity_id(), Kind::Kit))
+            .collect();
         // Then every story of `isonomic-ui-extra`, which `build.rs` lists.
         let extra = crate::stories::extra::panels(window, cx);
-        stories.extend(extra);
         // And last the screens, each a whole window built from those parts.
         let screens = crate::stories::screens::panels(window, cx);
-        stories.extend(screens);
         // After them one page per duplicate set, its members side by side.
         let duplicates = crate::stories::duplicates::panels(window, cx);
-        stories.extend(duplicates);
+        for (kind, panels) in [
+            (Kind::Extra, extra),
+            (Kind::Screen, screens),
+            (Kind::DuplicateSet, duplicates),
+        ] {
+            kinds.extend(panels.iter().map(|story| (story.entity_id(), kind)));
+            stories.extend(panels);
+        }
 
         let categories: HashMap<EntityId, Category> = stories
             .iter()
@@ -317,6 +360,8 @@ impl Gallery {
             search_input,
             categories,
             shelves,
+            kinds,
+            kind_filter: None,
             open: Category::ALL
                 .into_iter()
                 .map(|category| Fold::Category(Some(category)))
@@ -471,6 +516,15 @@ impl Gallery {
         self.show_story(story, cx);
     }
 
+    /// The search result whose demo shows beside the list: the highlighted
+    /// one, unless it is the page on show, which draws it already.
+    fn search_preview(&self, cx: &App) -> Option<usize> {
+        self.search_results(cx)
+            .get(self.search_highlight)
+            .copied()
+            .filter(|ix| self.page != Page::Story(*ix))
+    }
+
     /// Moves the search's highlight `by` results, within the list.
     fn move_search_highlight(&mut self, by: isize, cx: &mut Context<Self>) {
         let count = self.search_results(cx).len();
@@ -494,6 +548,11 @@ impl Gallery {
             }
             Shelf::Hidden | Shelf::DuplicateSet => {}
         }
+        // A page opens at its top.
+        self.stories[ix]
+            .read(cx)
+            .scroll_handle
+            .set_offset(point(px(0.), px(0.)));
         self.page = Page::Story(ix);
         self.tab = Tab::Preview;
         self.menu = None;
@@ -528,6 +587,34 @@ impl Gallery {
         cx.notify();
     }
 
+    /// Puts the keyboard in the sidebar's search, showing the sidebar if it
+    /// is hidden.
+    pub fn focus_search(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.collapsed = false;
+        self.search_input
+            .update(cx, |input, cx| input.focus(window, cx));
+        cx.notify();
+    }
+
+    /// The story of the panel `key` (see [`crate::categories::panel_key`]).
+    fn story_of_key(&self, key: &str, cx: &App) -> Option<usize> {
+        self.stories.iter().position(|story| {
+            story
+                .read(cx)
+                .story_klass
+                .as_deref()
+                .is_some_and(|klass| crate::categories::panel_key(klass) == key)
+        })
+    }
+
+    /// The kind of `story`.
+    fn kind_of(&self, story: &Entity<StoryContainer>) -> Kind {
+        self.kinds
+            .get(&story.entity_id())
+            .copied()
+            .unwrap_or(Kind::Kit)
+    }
+
     /// Shows the library of every component.
     pub fn show_library(&mut self, cx: &mut Context<Self>) {
         self.page = Page::Library;
@@ -538,7 +625,10 @@ impl Gallery {
 
     /// Shows a page of the documentation.
     pub fn show_doc(&mut self, doc: DocPage, cx: &mut Context<Self>) {
-        self.open.insert(Fold::Docs);
+        self.open.insert(match doc.group() {
+            DocGroup::Docs => Fold::Docs,
+            DocGroup::DesignSystem => Fold::DesignSystem,
+        });
         self.page = Page::Doc(doc);
         self.menu = None;
         self.page_scroll.set_offset(point(px(0.), px(0.)));
@@ -556,6 +646,26 @@ impl Gallery {
     pub fn open_style_menu(&mut self, cx: &mut Context<Self>) {
         self.menu = Some(Menu::PreviewStyle);
         cx.notify();
+    }
+
+    /// Scrolls the page on show to its end.
+    pub fn scroll_to_end(&mut self, cx: &mut Context<Self>) {
+        let far = point(px(0.), px(-100_000.));
+        match self.page {
+            Page::Story(ix) => self.stories[ix].read(cx).scroll_handle.set_offset(far),
+            _ => self.page_scroll.set_offset(far),
+        }
+        cx.notify();
+    }
+
+    /// Shows the library on one of its tabs, by the tab's name.
+    pub fn show_library_tab(&mut self, name: &str, cx: &mut Context<Self>) {
+        if let Some(tab) = library::LibraryTab::ALL
+            .into_iter()
+            .find(|tab| tab.label().eq_ignore_ascii_case(name))
+        {
+            self.set_library_tab(tab, cx);
+        }
     }
 
     /// Hides the sidebar, or shows it again.
@@ -689,6 +799,10 @@ impl Render for Gallery {
 
         v_flex()
             .id("playground")
+            .key_context("Playground")
+            .on_action(
+                cx.listener(|this, _: &FocusSearch, window, cx| this.focus_search(window, cx)),
+            )
             .size_full()
             .bg(chrome.window)
             .font_family(chrome::SANS)

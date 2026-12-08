@@ -1,6 +1,8 @@
 // Copyright 2026 Anud Inc.
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+use super::chrome::Chrome;
+use super::library::LibraryTab;
 use super::*;
 #[allow(unused_imports)]
 use core::prelude::v1::test;
@@ -44,4 +46,320 @@ fn every_story_has_its_source() {
         );
     }
     assert!(page::story_source("ButtonStory").is_some());
+}
+
+/// The window tests build the whole gallery, which draws deeper than a test
+/// thread's stack allows in a debug build, so each runs on a thread with the
+/// room an application's main thread has.
+fn on_big_stack(test: fn(&mut TestAppContext)) {
+    std::thread::Builder::new()
+        .stack_size(64 * 1024 * 1024)
+        .spawn(move || {
+            let mut cx = TestAppContext::single();
+            // `crate::init` without the translations, which a process can
+            // extend only once and another test already does.
+            cx.update(|cx| {
+                isonomic_ui::init(cx);
+                crate::AppState::init(cx);
+                crate::themes::init(cx);
+                crate::stories::init(cx);
+                cx.bind_keys([KeyBinding::new("ctrl-k", FocusSearch, None)]);
+            });
+            test(&mut cx);
+            cx.quit();
+        })
+        .expect("the test thread starts")
+        .join()
+        .expect("the test passes");
+}
+
+/// Opens the gallery in a window of its own, as the app does.
+fn open_gallery(cx: &mut TestAppContext) -> (Entity<Gallery>, VisualTestContext) {
+    let (handle, gallery) = cx
+        .update(|cx| {
+            isonomic_ui::open_window(
+                WindowOptions {
+                    window_bounds: Some(WindowBounds::Windowed(Bounds {
+                        origin: Default::default(),
+                        size: size(px(1280.), px(832.)),
+                    })),
+                    ..Default::default()
+                },
+                cx,
+                |window, cx| Gallery::view(None, window, cx),
+            )
+        })
+        .expect("the window opens");
+    (gallery, VisualTestContext::from_window(handle, cx))
+}
+
+fn names(gallery: &Entity<Gallery>, ixs: &[usize], cx: &mut VisualTestContext) -> Vec<String> {
+    gallery.read_with(cx, |gallery, cx| {
+        ixs.iter()
+            .map(|ix| gallery.stories[*ix].read(cx).name.to_string())
+            .collect()
+    })
+}
+
+#[test]
+fn the_search_lists_its_results_in_order() {
+    on_big_stack(|cx| {
+        let (gallery, mut visual) = open_gallery(cx);
+        let cx = &mut visual;
+        gallery.update_in(cx, |gallery, window, cx| {
+            gallery.set_search("but", window, cx)
+        });
+        let results = gallery.read_with(cx, |gallery, cx| gallery.search_results(cx));
+        assert!(results.len() > 3, "{results:?}");
+        let found = names(&gallery, &results, cx);
+        let lower: Vec<String> = found.iter().map(|name| name.to_lowercase()).collect();
+
+        // Every result holds the text; those that start with it come first,
+        // each part in name order.
+        assert!(lower.iter().all(|name| name.contains("but")), "{found:?}");
+        let starts = lower
+            .iter()
+            .take_while(|name| name.starts_with("but"))
+            .count();
+        assert!(starts > 0, "{found:?}");
+        assert!(lower[starts..].iter().all(|name| !name.starts_with("but")));
+        assert!(lower[..starts].is_sorted(), "{found:?}");
+        assert!(lower[starts..].is_sorted(), "{found:?}");
+
+        // The welcome page and the duplicate sets are never results, though
+        // a duplicate set's name may hold the text.
+        gallery.read_with(cx, |gallery, _| {
+            for ix in &results {
+                let shelf = gallery.shelf(&gallery.stories[*ix]);
+                assert!(
+                    matches!(shelf, Shelf::Components | Shelf::DesignSystem),
+                    "{shelf:?}"
+                );
+            }
+        });
+        gallery.update_in(cx, |gallery, window, cx| {
+            gallery.set_search("welcome", window, cx)
+        });
+        let welcome = gallery.read_with(cx, |gallery, cx| gallery.search_results(cx));
+        assert!(
+            names(&gallery, &welcome, cx)
+                .iter()
+                .all(|name| name != "Welcome")
+        );
+
+        // No text, no results.
+        gallery.update_in(cx, |gallery, window, cx| {
+            gallery.set_search("  ", window, cx)
+        });
+        assert!(gallery.read_with(cx, |gallery, cx| gallery.search_results(cx).is_empty()));
+    });
+}
+
+#[test]
+fn the_keyboard_walks_the_search_results() {
+    on_big_stack(|cx| {
+        let (gallery, mut visual) = open_gallery(cx);
+        let cx = &mut visual;
+        cx.run_until_parked();
+
+        // Typing in the search fills it and opens the list on its first
+        // result.
+        gallery.update_in(cx, |gallery, window, cx| gallery.focus_search(window, cx));
+        cx.simulate_input("but");
+        cx.run_until_parked();
+        let count = gallery.read_with(cx, |gallery, cx| {
+            assert_eq!(gallery.search_input.read(cx).value(), "but");
+            assert_eq!(gallery.search_highlight, 0);
+            gallery.search_results(cx).len()
+        });
+        assert!(count > 2);
+
+        // The arrows move the highlight and stop at either end.
+        cx.simulate_keystrokes("down down");
+        assert_eq!(
+            gallery.read_with(cx, |gallery, _| gallery.search_highlight),
+            2
+        );
+        cx.simulate_keystrokes("up up up up");
+        assert_eq!(
+            gallery.read_with(cx, |gallery, _| gallery.search_highlight),
+            0
+        );
+        gallery.update(cx, |gallery, cx| gallery.move_search_highlight(1000, cx));
+        assert_eq!(
+            gallery.read_with(cx, |gallery, _| gallery.search_highlight),
+            count - 1
+        );
+
+        // A change of the text opens the list on its first result again.
+        cx.simulate_input("t");
+        cx.run_until_parked();
+        assert_eq!(
+            gallery.read_with(cx, |gallery, _| gallery.search_highlight),
+            0
+        );
+
+        // Enter opens the highlighted result and empties the search.
+        cx.simulate_keystrokes("down");
+        let wanted = gallery.read_with(cx, |gallery, cx| gallery.search_results(cx)[1]);
+        cx.simulate_keystrokes("enter");
+        cx.run_until_parked();
+        gallery.read_with(cx, |gallery, cx| {
+            assert_eq!(gallery.page, Page::Story(wanted));
+            assert!(gallery.search_input.read(cx).value().is_empty());
+        });
+
+        // Escape clears the search and leaves the page as it is.
+        cx.simulate_keystrokes("ctrl-k");
+        cx.simulate_input("dialog");
+        cx.run_until_parked();
+        cx.simulate_keystrokes("escape");
+        cx.run_until_parked();
+        gallery.read_with(cx, |gallery, cx| {
+            assert!(gallery.search_input.read(cx).value().is_empty());
+            assert_eq!(gallery.page, Page::Story(wanted));
+        });
+    });
+}
+
+#[test]
+fn the_panel_is_inset_from_the_window() {
+    on_big_stack(|cx| {
+        let (gallery, mut visual) = open_gallery(cx);
+        let cx = &mut visual;
+        cx.run_until_parked();
+        cx.update(|window, cx| window.draw(cx).clear(cx));
+        let panel = cx
+            .debug_bounds("content-panel")
+            .expect("the panel is drawn");
+        let search = cx
+            .debug_bounds("sidebar-search")
+            .expect("the search is drawn");
+        let (size, chrome, quads) = cx.update(|window, cx| {
+            (
+                window.viewport_size(),
+                Chrome::of(cx),
+                window.painted_quads(),
+            )
+        });
+
+        // Beside the sidebar, the panel stands off the window's right and
+        // bottom edges by the inset, on its own fill.
+        assert_eq!(panel.left(), SIDEBAR_WIDTH);
+        assert_eq!(panel.right(), size.width - PANEL_INSET);
+        assert_eq!(panel.bottom(), size.height - PANEL_INSET);
+        assert!(search.right() <= panel.left(), "{search:?} {panel:?}");
+        let scale = cx.update(|window, _| window.scale_factor());
+        let fill = quads.iter().find(|quad| {
+            let b = quad.bounds;
+            (b.origin.x.as_f32() / scale - f32::from(panel.left())).abs() < 0.5
+                && (b.size.width.as_f32() / scale - f32::from(panel.size.width)).abs() < 0.5
+                && quad.background == Background::from(chrome.panel)
+        });
+        assert!(fill.is_some(), "the panel is on its fill");
+        assert!(
+            quads
+                .iter()
+                .any(|quad| quad.background == Background::from(chrome.window)),
+            "the window is on its own fill"
+        );
+
+        // With the sidebar hidden, the panel takes the inset on its left too.
+        gallery.update(cx, |gallery, cx| gallery.set_sidebar_hidden(true, cx));
+        cx.run_until_parked();
+        cx.update(|window, cx| window.draw(cx).clear(cx));
+        let panel = cx
+            .debug_bounds("content-panel")
+            .expect("the panel is drawn");
+        assert_eq!(panel.left(), PANEL_INSET);
+    });
+}
+
+#[test]
+fn a_component_page_ends_with_related_components() {
+    on_big_stack(|cx| {
+        let (gallery, mut visual) = open_gallery(cx);
+        let cx = &mut visual;
+        let button = gallery.update_in(cx, |gallery, window, cx| {
+            assert!(gallery.select_story("Button", window, cx));
+            gallery
+                .position("Button", cx)
+                .expect("the gallery has a button")
+        });
+        gallery.read_with(cx, |gallery, cx| {
+            let related = gallery.related_stories(button, cx);
+            assert_eq!(related.len(), related::RELATED_COUNT);
+            let category = gallery.category_of(&gallery.stories[button]);
+            for ix in &related {
+                assert_ne!(*ix, button);
+                assert_eq!(gallery.category_of(&gallery.stories[*ix]), category);
+                assert_eq!(gallery.shelf(&gallery.stories[*ix]), Shelf::Components);
+            }
+            // A page with no category, such as a design page, has none.
+            let colors = gallery
+                .story_of_key("theme_colors", cx)
+                .expect("the colors page");
+            assert!(gallery.related_stories(colors, cx).is_empty());
+        });
+        cx.run_until_parked();
+        cx.update(|window, cx| window.draw(cx).clear(cx));
+    });
+}
+
+#[test]
+fn the_library_tabs_split_the_components_by_kind() {
+    on_big_stack(|cx| {
+        let (gallery, mut visual) = open_gallery(cx);
+        let cx = &mut visual;
+        gallery.update(cx, |gallery, cx| {
+            let count = |gallery: &Gallery, tab, cx: &App| gallery.library_tab_count(tab, cx);
+            let all = count(gallery, LibraryTab::All, cx);
+            let kit = count(gallery, LibraryTab::Components, cx);
+            let extra = count(gallery, LibraryTab::AgentComponents, cx);
+            let screens = count(gallery, LibraryTab::Screens, cx);
+            assert!(kit > 0 && extra > 0 && screens > 0);
+            assert_eq!(all, kit + extra + screens);
+            assert!(count(gallery, LibraryTab::DuplicateSets, cx) > 0);
+            assert_eq!(count(gallery, LibraryTab::Saved, cx), 0);
+
+            gallery.saved.insert("Button".into());
+            assert_eq!(count(gallery, LibraryTab::Saved, cx), 1);
+
+            for tab in LibraryTab::ALL {
+                gallery.set_library_tab(tab, cx);
+                assert_eq!(gallery.library_tab(), tab);
+                assert_eq!(gallery.page, Page::Library);
+            }
+        });
+    });
+}
+
+#[test]
+fn every_page_of_the_documentation_draws() {
+    on_big_stack(|cx| {
+        let (gallery, mut visual) = open_gallery(cx);
+        let cx = &mut visual;
+        for doc in DocPage::DOCS.into_iter().chain(DocPage::DESIGN) {
+            let next = docs::next_pages(doc);
+            assert_eq!(next.len(), 3, "{doc:?}");
+            assert!(!next.contains(&doc), "{doc:?}");
+            gallery.update(cx, |gallery, cx| gallery.show_doc(doc, cx));
+            cx.run_until_parked();
+            cx.update(|window, cx| window.draw(cx).clear(cx));
+            gallery.read_with(cx, |gallery, _| {
+                assert_eq!(gallery.page, Page::Doc(doc));
+                let fold = match doc.group() {
+                    DocGroup::Docs => Fold::Docs,
+                    DocGroup::DesignSystem => Fold::DesignSystem,
+                };
+                assert!(gallery.open.contains(&fold), "{doc:?}");
+            });
+        }
+        // The design system's stories are found by their keys.
+        gallery.read_with(cx, |gallery, cx| {
+            for key in ["theme_colors", "typography", "icon"] {
+                assert!(gallery.story_of_key(key, cx).is_some(), "{key}");
+            }
+        });
+    });
 }

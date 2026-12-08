@@ -5,6 +5,7 @@
 //! the section and the style.
 
 use super::chrome::{Chrome, Glyph, body, menu_item, menu_panel, menu_title, picker, text};
+pub(super) use super::library_tabs::LibraryTab;
 use super::page::story_source;
 use super::*;
 use isonomic_ui::component::Icon;
@@ -18,40 +19,28 @@ const CARD_MIN_WIDTH: f32 = 300.;
 const CARD_HEIGHT: Pixels = px(295.);
 const CARD_GAP: f32 = 14.;
 
+/// The height of a card's preview.
+const PREVIEW_HEIGHT: f32 = 230.;
+
+/// Where a live demo starts in a card's preview: under the bookmark and the
+/// count of styles.
+const PREVIEW_TOP: f32 = 40.;
+
+/// Where the first row of cards starts under the top of the library: the
+/// title, the pickers and the room between them.
+const GRID_TOP: f32 = 209.;
+
 /// What the Section picker shows.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum SectionChoice {
     All,
     Saved,
+    /// A kind of story: the components of one crate, or the screens.
+    Tab(LibraryTab),
     Category(Category),
 }
 
 impl Gallery {
-    /// The stories the library shows, in the catalog's order of sections.
-    fn library_stories(&self, saved_only: bool, cx: &App) -> Vec<usize> {
-        let rank = |category: Option<Category>| {
-            category
-                .and_then(|category| Category::ALL.iter().position(|c| *c == category))
-                .unwrap_or(Category::ALL.len())
-        };
-        let mut found: Vec<usize> = (0..self.stories.len())
-            .filter(|ix| {
-                let story = &self.stories[*ix];
-                let category = self.categories.get(&story.entity_id()).copied();
-                let shelf = self.shelf(story);
-                let in_section = match self.section {
-                    Some(Category::DuplicateSets) => shelf == Shelf::DuplicateSet,
-                    Some(section) => shelf == Shelf::Components && category == Some(section),
-                    None => shelf == Shelf::Components,
-                };
-                let name = &story.read(cx).name;
-                in_section && (!saved_only || self.saved.contains(name))
-            })
-            .collect();
-        found.sort_by_key(|ix| rank(self.categories.get(&self.stories[*ix].entity_id()).copied()));
-        found
-    }
-
     pub(super) fn render_library(
         &self,
         chrome: &Chrome,
@@ -59,6 +48,7 @@ impl Gallery {
         cx: &mut Context<Self>,
     ) -> impl IntoElement {
         let saved_only = self.section.is_none() && self.saved_only;
+        let tab = self.library_tab();
         let stories = self.library_stories(saved_only, cx);
 
         // As many columns as the panel holds.
@@ -75,19 +65,27 @@ impl Gallery {
             .max(1.) as usize;
         let card_width = (f32::from(room) - CARD_GAP * (columns - 1) as f32) / columns as f32;
 
-        let section_value: SharedString = match (self.section, saved_only) {
-            (Some(category), _) => category.label().into(),
-            (None, true) => "Saved".into(),
-            (None, false) => "All".into(),
+        let section_value: SharedString = match (self.section, tab) {
+            (Some(category), LibraryTab::All) => category.label().into(),
+            _ => tab.label().into(),
         };
         let section_open = self.menu == Some(Menu::LibrarySection);
         let style_open = self.menu == Some(Menu::LibraryStyle);
 
+        // Only the rows in view draw their demos live, and the one the
+        // search previews draws it there instead.
+        let scrolled = -f32::from(self.page_scroll.offset().y);
+        let seen = f32::from(window.viewport_size().height);
+        let pitch = f32::from(CARD_HEIGHT) + CARD_GAP;
+        let previewed = self.search_preview(cx);
         let mut rows = Vec::new();
-        for row in stories.chunks(columns) {
+        for (row_ix, row) in stories.chunks(columns).enumerate() {
+            let top = GRID_TOP + row_ix as f32 * pitch;
+            let in_view = top < scrolled + seen + pitch && top + pitch > scrolled - pitch;
             let mut cards = Vec::new();
             for ix in row {
-                cards.push(self.card(*ix, card_width, chrome, cx));
+                let live = in_view && previewed != Some(*ix);
+                cards.push(self.card(*ix, card_width, live, chrome, cx));
             }
             rows.push(h_flex().gap(px(CARD_GAP)).children(cards));
         }
@@ -173,9 +171,17 @@ impl Gallery {
     }
 
     /// The card of the story at `ix`.
-    fn card(&self, ix: usize, width: f32, chrome: &Chrome, cx: &mut Context<Self>) -> AnyElement {
+    pub(super) fn card(
+        &self,
+        ix: usize,
+        width: f32,
+        live: bool,
+        chrome: &Chrome,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
         let chrome = *chrome;
         let story = self.stories[ix].read(cx);
+        let view = story.story.clone().filter(|_| live);
         let name = story.name.clone();
         let description = story.description.clone();
         let source = story
@@ -204,7 +210,7 @@ impl Gallery {
             .child(
                 div()
                     .relative()
-                    .h(px(230.))
+                    .h(px(PREVIEW_HEIGHT))
                     .w_full()
                     .flex_none()
                     .rounded(px(8.))
@@ -214,14 +220,45 @@ impl Gallery {
                     .flex()
                     .items_center()
                     .justify_center()
-                    .child(
-                        Icon::new(
-                            category
-                                .map_or(isonomic_ui::assets::IconName::Information, Category::icon),
-                        )
-                        .size(px(36.))
-                        .text_color(chrome.ghost),
-                    )
+                    .overflow_hidden()
+                    .map(|this| match view {
+                        // The demo itself, live, cut to the card; a cover
+                        // over it takes the pointer, so the card opens the
+                        // page instead of pressing the demo.
+                        Some(view) => this
+                            .child(
+                                div()
+                                    .absolute()
+                                    .top(px(PREVIEW_TOP))
+                                    .left_0()
+                                    .w(px(width - 16.))
+                                    .h(px(PREVIEW_HEIGHT - PREVIEW_TOP))
+                                    .px(px(16.))
+                                    .overflow_hidden()
+                                    .child(view),
+                            )
+                            .child(
+                                div()
+                                    .id("card-cover")
+                                    .absolute()
+                                    .inset_0()
+                                    .occlude()
+                                    .cursor_pointer()
+                                    .hover(move |this| this.bg(chrome.hover))
+                                    .active(move |this| this.bg(chrome.pressed))
+                                    .on_click(
+                                        cx.listener(move |this, _, _, cx| this.show_story(ix, cx)),
+                                    ),
+                            ),
+                        None => this.child(
+                            Icon::new(category.map_or(
+                                isonomic_ui::assets::IconName::Information,
+                                Category::icon,
+                            ))
+                            .size(px(36.))
+                            .text_color(chrome.ghost),
+                        ),
+                    })
                     .child(
                         div()
                             .id("card-save")
@@ -332,12 +369,21 @@ impl Gallery {
 
     /// The Section menu: all components, the saved ones, or one section.
     fn section_menu(&self, chrome: &Chrome, cx: &mut Context<Self>) -> impl IntoElement {
-        let current = match (self.section, self.saved_only) {
-            (Some(category), _) => SectionChoice::Category(category),
-            (None, true) => SectionChoice::Saved,
-            (None, false) => SectionChoice::All,
+        let current = match (self.section, self.kind_filter, self.saved_only) {
+            (Some(category), _, _) => SectionChoice::Category(category),
+            (None, Some(_), _) => SectionChoice::Tab(self.library_tab()),
+            (None, None, true) => SectionChoice::Saved,
+            (None, None, false) => SectionChoice::All,
         };
         let mut choices = vec![(SectionChoice::All, "All"), (SectionChoice::Saved, "Saved")];
+        choices.extend(
+            [
+                LibraryTab::Components,
+                LibraryTab::AgentComponents,
+                LibraryTab::Screens,
+            ]
+            .map(|tab| (SectionChoice::Tab(tab), tab.label())),
+        );
         choices.extend(
             Category::ALL
                 .iter()
@@ -374,14 +420,24 @@ impl Gallery {
                                             match choice {
                                                 SectionChoice::All => {
                                                     this.section = None;
+                                                    this.kind_filter = None;
                                                     this.saved_only = false;
+                                                }
+                                                SectionChoice::Tab(tab) => {
+                                                    (
+                                                        this.section,
+                                                        this.kind_filter,
+                                                        this.saved_only,
+                                                    ) = tab.filter();
                                                 }
                                                 SectionChoice::Saved => {
                                                     this.section = None;
+                                                    this.kind_filter = None;
                                                     this.saved_only = true;
                                                 }
                                                 SectionChoice::Category(category) => {
                                                     this.section = Some(category);
+                                                    this.kind_filter = None;
                                                     this.saved_only = false;
                                                 }
                                             }

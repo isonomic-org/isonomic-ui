@@ -240,7 +240,8 @@ impl Gallery {
                     .child(div().mt(px(12.)).child(stage))
                     .when_some(docs.filter(|_| self.tab == Tab::Preview), |this, docs| {
                         this.child(div().mt(px(40.)).child(docs))
-                    }),
+                    })
+                    .child(self.render_related(ix, chrome, cx)),
             )
     }
 

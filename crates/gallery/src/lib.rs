@@ -38,7 +38,7 @@ mod title_bar;
 use crate::themes::SelectTheme;
 pub use crate::themes::keep_no_settings;
 pub use crate::title_bar::AppTitleBar;
-pub use gallery::{DocPage, Gallery, Style};
+pub use gallery::{DocGroup, DocPage, FocusSearch, Gallery, Style};
 
 include!(concat!(env!("OUT_DIR"), "/story_sources.rs"));
 pub use stories::*;
@@ -277,10 +277,16 @@ pub fn init(cx: &mut App) {
         KeyBinding::new("cmd-q", Quit, None),
         #[cfg(not(target_os = "macos"))]
         KeyBinding::new("alt-f4", Quit, None),
+        // The shortcut the search field shows reaches it; the theme
+        // palette moves to the shift of it.
         #[cfg(target_os = "macos")]
-        KeyBinding::new("cmd-k", SelectTheme, None),
+        KeyBinding::new("cmd-k", FocusSearch, None),
         #[cfg(not(target_os = "macos"))]
-        KeyBinding::new("ctrl-k", SelectTheme, None),
+        KeyBinding::new("ctrl-k", FocusSearch, None),
+        #[cfg(target_os = "macos")]
+        KeyBinding::new("cmd-shift-k", SelectTheme, None),
+        #[cfg(not(target_os = "macos"))]
+        KeyBinding::new("ctrl-shift-k", SelectTheme, None),
     ]);
 
     cx.on_action(|_: &Quit, cx: &mut App| {
@@ -1345,6 +1351,13 @@ impl Render for StoryRoot {
             .on_action(cx.listener(Self::on_action_select_theme))
             .on_action(cx.listener(Self::on_action_open_command_palette))
             .on_action(cx.listener(Self::on_action_toggle_search))
+            .on_action(cx.listener(|this, _: &FocusSearch, window, cx| {
+                // With the keyboard outside the gallery, the shortcut still
+                // reaches its search.
+                if let Some(gallery) = &this.gallery {
+                    gallery.update(cx, |gallery, cx| gallery.focus_search(window, cx));
+                }
+            }))
             .size_full()
             .child(
                 v_flex()

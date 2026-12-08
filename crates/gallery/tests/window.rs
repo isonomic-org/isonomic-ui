@@ -51,6 +51,41 @@ mod window {
         ("theming", |gallery, _, cx| {
             gallery.show_doc(DocPage::Theming, cx)
         }),
+        ("accessibility", |gallery, _, cx| {
+            gallery.show_doc(DocPage::Accessibility, cx)
+        }),
+        ("using-with-ai", |gallery, _, cx| {
+            gallery.show_doc(DocPage::UsingWithAi, cx)
+        }),
+        ("agent-components", |gallery, _, cx| {
+            gallery.show_doc(DocPage::AgentComponents, cx)
+        }),
+        ("changelog", |gallery, _, cx| {
+            gallery.show_doc(DocPage::Changelog, cx)
+        }),
+        ("design-overview", |gallery, _, cx| {
+            gallery.show_doc(DocPage::Overview, cx)
+        }),
+        ("design-radius", |gallery, _, cx| {
+            gallery.show_doc(DocPage::Radius, cx)
+        }),
+        ("design-motion", |gallery, _, cx| {
+            gallery.show_doc(DocPage::Motion, cx)
+        }),
+        ("design-layers", |gallery, _, cx| {
+            gallery.show_doc(DocPage::Layers, cx)
+        }),
+        ("library-screens", |gallery, _, cx| {
+            gallery.show_library_tab("Screens", cx)
+        }),
+        ("theming-end", |gallery, _, cx| {
+            gallery.show_doc(DocPage::Theming, cx);
+            gallery.scroll_to_end(cx);
+        }),
+        ("button-related", |gallery, window, cx| {
+            gallery.select_story("Button", window, cx);
+            gallery.scroll_to_end(cx);
+        }),
         ("button", |gallery, window, cx| {
             gallery.select_story("Button", window, cx);
         }),
@@ -127,12 +162,23 @@ mod window {
                         gallery.set_sidebar_hidden(false, cx);
                         gallery.set_search("", window, cx);
                         gallery.show_code(false, cx);
+                        gallery.show_library_tab("All", cx);
                         setup(gallery, window, cx);
                     });
                     window.render_frame(cx);
                 })
                 .unwrap();
                 cx.run_until_parked();
+                if name.ends_with("-end") || name.ends_with("-related") {
+                    // The page's height is known after its first frame:
+                    // scroll to its end again now that it is.
+                    cx.update_window(handle, |_, window, cx| {
+                        gallery.update(cx, |gallery, cx| gallery.scroll_to_end(cx));
+                        window.render_frame(cx);
+                    })
+                    .unwrap();
+                    cx.run_until_parked();
+                }
                 cx.advance_clock(Duration::from_millis(500));
                 cx.run_until_parked();
                 cx.update_window(handle, |_, window, cx| window.render_frame(cx))

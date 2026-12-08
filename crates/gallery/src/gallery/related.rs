@@ -1,0 +1,69 @@
+// Copyright 2026 Anud Inc.
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+//! The foot of a component's page: cards for the components next to it in
+//! its category.
+
+use super::chrome::Chrome;
+use super::page::COLUMN_WIDTH;
+use super::*;
+
+/// How many cards of related components a page ends with, and the room
+/// between them.
+pub(super) const RELATED_COUNT: usize = 3;
+const RELATED_GAP: f32 = 14.;
+
+impl Gallery {
+    /// The cards at the foot of a component's page: the components next to
+    /// it in its category, or nothing for a page that has no category.
+    pub(super) fn render_related(
+        &self,
+        ix: usize,
+        chrome: &Chrome,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        let related = self.related_stories(ix, cx);
+        let previewed = self.search_preview(cx);
+        if related.is_empty() {
+            return div().into_any_element();
+        }
+        let width = (f32::from(COLUMN_WIDTH) - RELATED_GAP * (RELATED_COUNT - 1) as f32)
+            / RELATED_COUNT as f32;
+        v_flex()
+            .id("related")
+            .child(super::doc_blocks::heading("Related", false, chrome))
+            .child(
+                h_flex().mt(px(14.)).gap(px(RELATED_GAP)).children(
+                    related
+                        .into_iter()
+                        .map(|ix| self.card(ix, width, previewed != Some(ix), chrome, cx)),
+                ),
+            )
+            .into_any_element()
+    }
+
+    /// Up to [`RELATED_COUNT`] stories of the category of the story at
+    /// `ix`, the ones that follow it by name first, then from the start.
+    pub(super) fn related_stories(&self, ix: usize, cx: &App) -> Vec<usize> {
+        let story = &self.stories[ix];
+        let shelf = self.shelf(story);
+        let Some(category) = self.category_of(story) else {
+            return Vec::new();
+        };
+        if !matches!(shelf, Shelf::Components | Shelf::DuplicateSet) {
+            return Vec::new();
+        }
+        let mut members: Vec<usize> = (0..self.stories.len())
+            .filter(|other| {
+                let other_story = &self.stories[*other];
+                self.shelf(other_story) == shelf && self.category_of(other_story) == Some(category)
+            })
+            .collect();
+        members.sort_by_cached_key(|other| self.stories[*other].read(cx).name.to_lowercase());
+        let at = members.iter().position(|other| *other == ix).unwrap_or(0);
+        (1..members.len())
+            .map(|step| members[(at + step) % members.len()])
+            .take(RELATED_COUNT)
+            .collect()
+    }
+}
