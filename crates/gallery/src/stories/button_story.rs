@@ -75,6 +75,17 @@ impl super::Story for ButtonStory {
     fn new_view(window: &mut Window, cx: &mut App) -> Entity<impl Render> {
         Self::view(window, cx)
     }
+
+    fn card_preview() -> Option<fn(&mut Window, &mut App) -> AnyElement> {
+        Some(|_, _| {
+            h_flex()
+                .gap_2()
+                .child(Button::new("card-primary").primary().label("Button"))
+                .child(Button::new("card-outline").outline().label("Outline"))
+                .child(Button::new("card-ghost").ghost().label("Ghost"))
+                .into_any_element()
+        })
+    }
 }
 
 impl Focusable for ButtonStory {

@@ -657,6 +657,8 @@ pub struct StoryContainer {
     story_fills: Rc<Cell<bool>>,
     /// Builds the story's demo again, for the Reset button.
     make_story: Option<fn(&mut Window, &mut App) -> AnyView>,
+    /// Draws the small demo of the story's card, when it has one.
+    card_preview: Option<fn(&mut Window, &mut App) -> AnyElement>,
     /// Whether a frame was already asked for to learn the panel's height.
     /// A panel that stays 0 high, such as a hidden one, asks only once until
     /// it has a height again.
@@ -690,6 +692,7 @@ impl StoryContainer {
             scroll_handle: ScrollHandle::default(),
             docs: None,
             make_story: None,
+            card_preview: None,
             story_fills: Rc::new(Cell::new(true)),
             measure_retried: Rc::new(Cell::new(false)),
         }
@@ -713,6 +716,7 @@ impl StoryContainer {
             story.title_bg = S::title_bg();
             story.paddings = S::paddings();
             story.make_story = Some(|window, cx| S::new_view(window, cx).into());
+            story.card_preview = S::card_preview();
             story
         });
 
@@ -1084,6 +1088,16 @@ impl StoryRoot {
     ) -> Self {
         let view = view.into();
         let gallery = view.clone().downcast::<Gallery>().ok();
+        // The gallery draws no title bar, so it holds the bar's menus.
+        if let Some(gallery) = &gallery {
+            let (menus, settings) = {
+                let bar = title_bar.read(cx);
+                (bar.app_menu_bar(), bar.settings_menu())
+            };
+            gallery.update(cx, |gallery, _| {
+                gallery.set_title_menus(menus, settings.into())
+            });
+        }
         let theme_palette = cx.new(|cx| CommandState::new(window, cx));
         let component_palette = cx.new(|cx| CommandState::new(window, cx));
 

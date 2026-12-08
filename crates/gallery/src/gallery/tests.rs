@@ -287,6 +287,8 @@ fn a_component_page_ends_with_related_components() {
                 .expect("the gallery has a button")
         });
         gallery.read_with(cx, |gallery, cx| {
+            // The Button card shows a small demo of its own.
+            assert!(gallery.stories[button].read(cx).card_preview.is_some());
             let related = gallery.related_stories(button, cx);
             assert_eq!(related.len(), related::RELATED_COUNT);
             let category = gallery.category_of(&gallery.stories[button]);
@@ -386,6 +388,85 @@ fn every_page_of_the_documentation_draws() {
             for key in ["theme_colors", "typography", "icon"] {
                 assert!(gallery.story_of_key(key, cx).is_some(), "{key}");
             }
+        });
+    });
+}
+
+#[test]
+fn the_search_results_follow_the_highlight_and_go_away_on_a_press_elsewhere() {
+    on_big_stack(|cx| {
+        let (gallery, mut visual) = open_gallery(cx);
+        let cx = &mut visual;
+        cx.run_until_parked();
+        let draw = |cx: &mut VisualTestContext| {
+            cx.run_until_parked();
+            cx.update(|window, cx| window.draw(cx).clear(cx));
+        };
+
+        gallery.update_in(cx, |gallery, window, cx| gallery.focus_search(window, cx));
+        cx.simulate_input("e");
+        draw(cx);
+        let count = gallery.read_with(cx, |gallery, cx| {
+            assert!(gallery.search_open(cx));
+            gallery.search_results(cx).len()
+        });
+        assert!(count > 20, "{count}");
+
+        // Walking down the list scrolls it, so the highlight stays in view.
+        for _ in 0..15 {
+            cx.simulate_keystrokes("down");
+            draw(cx);
+        }
+        gallery.read_with(cx, |gallery, _| {
+            assert_eq!(gallery.search_highlight, 15);
+            let view = f32::from(gallery.search_scroll.bounds().size.height);
+            let at = -f32::from(gallery.search_scroll.offset().y);
+            assert!(at > 0., "the list scrolled");
+            let top = 43. + 15. * 61.;
+            assert!(top >= at && top + 49. <= at + view, "{top} in {at}+{view}");
+        });
+        // And back up.
+        for _ in 0..15 {
+            cx.simulate_keystrokes("up");
+            draw(cx);
+        }
+        gallery.read_with(cx, |gallery, _| {
+            assert_eq!(gallery.search_highlight, 0);
+            assert_eq!(gallery.search_scroll.offset().y, px(0.));
+        });
+
+        // A press on the page puts the results away and keeps the text.
+        let panel = cx.debug_bounds("content-panel").expect("the panel");
+        let elsewhere = point(panel.right() - px(40.), panel.bottom() - px(40.));
+        cx.simulate_mouse_move(elsewhere, None, Modifiers::default());
+        cx.simulate_click(elsewhere, Modifiers::default());
+        draw(cx);
+        gallery.read_with(cx, |gallery, cx| {
+            assert!(!gallery.search_open(cx));
+            assert_eq!(gallery.search_input.read(cx).value(), "e");
+        });
+
+        // A press in the field brings them back.
+        let field = cx.debug_bounds("sidebar-search").expect("the field");
+        cx.simulate_mouse_move(field.center(), None, Modifiers::default());
+        cx.simulate_click(field.center(), Modifiers::default());
+        draw(cx);
+        assert!(gallery.read_with(cx, |gallery, cx| gallery.search_open(cx)));
+
+        // Opening a page elsewhere puts them away too, and so does hiding
+        // the sidebar, which also closes an open menu.
+        gallery.update(cx, |gallery, cx| gallery.show_doc(DocPage::Theming, cx));
+        assert!(!gallery.read_with(cx, |gallery, cx| gallery.search_open(cx)));
+        cx.simulate_input("x");
+        draw(cx);
+        assert!(gallery.read_with(cx, |gallery, cx| gallery.search_open(cx)));
+        gallery.update(cx, |gallery, cx| {
+            gallery.open_style_menu(cx);
+            gallery.set_sidebar_hidden(true, cx);
+        });
+        gallery.read_with(cx, |gallery, cx| {
+            assert!(!gallery.search_open(cx));
+            assert_eq!(gallery.menu, None);
         });
     });
 }

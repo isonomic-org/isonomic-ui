@@ -131,6 +131,38 @@ impl Gallery {
                     window.show_window_menu(event.position)
                 })
             })
+            // Off macOS the app's menus stand in the strip, after the
+            // sidebar's button; macOS puts them in its own menu bar.
+            .when_some(
+                self.title_menus
+                    .as_ref()
+                    .filter(|_| {
+                        !cfg!(target_os = "macos") && crate::AppState::global(cx).show_app_menu_bar
+                    })
+                    .map(|(menus, _)| menus.clone()),
+                |this, menus| {
+                    this.child(
+                        div()
+                            .id("app-menus")
+                            .absolute()
+                            .top(px(2.))
+                            .h(px(28.))
+                            .flex()
+                            .items_center()
+                            .left(if collapsed {
+                                TOGGLE_LEFT_HIDDEN + px(36.)
+                            } else {
+                                SIDEBAR_WIDTH + px(4.)
+                            })
+                            // A press here is the menu's, not a window move.
+                            .occlude()
+                            .on_mouse_down(MouseButton::Left, |_, window, _| {
+                                window.prevent_default()
+                            })
+                            .child(menus),
+                    )
+                },
+            )
             .when(draws_dots, |this| {
                 this.child(
                     h_flex()
@@ -175,6 +207,7 @@ impl Gallery {
                             .cursor_pointer()
                             .on_click(cx.listener(|this, _, _, cx| {
                                 this.collapsed = !this.collapsed;
+                                this.menu = None;
                                 cx.notify();
                             })),
                     ),

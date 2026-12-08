@@ -99,7 +99,7 @@ impl DocPage {
             DocPage::AgentComponents => {
                 "The components for agent and assistant apps – which part fits where, how to wire it to a run, and a review checklist."
             }
-            DocPage::Changelog => "How changes reach the library, and where to read them.",
+            DocPage::Changelog => "Where to read what changed in the library.",
             DocPage::Overview => "The tokens and primitives behind every Isonomic UI component.",
             DocPage::Radius => {
                 "The two radius tokens of Isonomic UI: controls, and the containers they sit in."
@@ -377,10 +377,10 @@ impl Gallery {
                             .flex()
                             .items_center()
                             .rounded(px(12.))
-                            .cursor_pointer()
                             .when(on, |this| this.bg(chrome.selected))
                             .when(!on, |this| {
-                                this.hover(move |this| this.bg(chrome.hover))
+                                this.cursor_pointer()
+                                    .hover(move |this| this.bg(chrome.hover))
                                     .active(move |this| this.bg(chrome.pressed))
                             })
                             .child(

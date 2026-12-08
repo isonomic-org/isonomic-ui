@@ -6,6 +6,7 @@
 //! component, a page of the documentation, or one component with its demo,
 //! its code and its documentation.
 
+mod card;
 mod chrome;
 mod code;
 mod doc_blocks;
@@ -28,6 +29,7 @@ use isonomic_ui::component::{
     Theme, ThemeMode,
     command::{CommandEntry, CommandItem},
     input::{InputEvent, InputState},
+    menu::AppMenuBar,
 };
 use std::collections::{HashMap, HashSet};
 
@@ -183,6 +185,13 @@ pub struct Gallery {
     open: HashSet<Fold>,
     /// The result of the search the arrow keys and Enter act on.
     search_highlight: usize,
+    /// Scrolls the search's list of results.
+    search_scroll: ScrollHandle,
+    /// Whether a press outside the search, or a page opened elsewhere, has
+    /// put its results away; typing in the field brings them back.
+    search_dismissed: bool,
+    /// Whether the pointer is over the search's results or their demo.
+    search_overlay_hovered: bool,
     /// The components saved with the bookmark, by name.
     saved: HashSet<SharedString>,
     /// The library's section, or all of them.
@@ -193,6 +202,9 @@ pub struct Gallery {
     install_tab: usize,
     /// Scrolls the library and the documentation's pages.
     page_scroll: ScrollHandle,
+    /// The app's menus and the settings menu, which the window's title bar
+    /// holds in other views.
+    title_menus: Option<(Entity<AppMenuBar>, AnyView)>,
     _subscriptions: Vec<Subscription>,
 }
 
@@ -212,7 +224,7 @@ impl Gallery {
             cx.subscribe_in(&search_input, window, |this, _, e, window, cx| match e {
                 InputEvent::Change => {
                     // The results list opens on its first match.
-                    this.search_highlight = 0;
+                    this.reset_search_list();
                     cx.notify()
                 }
                 InputEvent::PressEnter { .. } => this.open_search_result(None, window, cx),
@@ -371,6 +383,10 @@ impl Gallery {
                 .chain([Fold::Category(None)])
                 .collect(),
             search_highlight: 0,
+            search_scroll: ScrollHandle::new(),
+            search_dismissed: false,
+            search_overlay_hovered: false,
+            title_menus: None,
             saved: HashSet::new(),
             section: None,
             saved_only: false,
@@ -522,6 +538,9 @@ impl Gallery {
     /// The search result whose demo shows beside the list: the highlighted
     /// one, unless it is the page on show, which draws it already.
     fn search_preview(&self, cx: &App) -> Option<usize> {
+        if !self.search_open(cx) {
+            return None;
+        }
         self.search_results(cx)
             .get(self.search_highlight)
             .copied()
@@ -536,7 +555,25 @@ impl Gallery {
         }
         self.search_highlight =
             (self.search_highlight as isize + by).clamp(0, count as isize - 1) as usize;
+        search::scroll_to_result(&self.search_scroll, self.search_highlight);
         cx.notify();
+    }
+
+    /// Whether the search's results show: something is typed, the sidebar
+    /// that holds the field shows, and they have not been put away.
+    fn search_open(&self, cx: &App) -> bool {
+        !self.collapsed
+            && !self.search_dismissed
+            && !self.search_input.read(cx).value().trim().is_empty()
+    }
+
+    /// The results list as a new search opens it: at its top, the first
+    /// result highlighted.
+    fn reset_search_list(&mut self) {
+        self.search_highlight = 0;
+        self.search_dismissed = false;
+        self.search_overlay_hovered = false;
+        self.search_scroll.set_offset(point(px(0.), px(0.)));
     }
 
     fn show_story(&mut self, ix: usize, cx: &mut Context<Self>) {
@@ -559,6 +596,7 @@ impl Gallery {
         self.page = Page::Story(ix);
         self.tab = Tab::Preview;
         self.menu = None;
+        self.search_dismissed = true;
         cx.notify();
     }
 
@@ -586,7 +624,7 @@ impl Gallery {
         self.search_input.update(cx, |input, cx| {
             input.set_value(query.to_string(), window, cx)
         });
-        self.search_highlight = 0;
+        self.reset_search_list();
         cx.notify();
     }
 
@@ -622,6 +660,7 @@ impl Gallery {
     pub fn show_library(&mut self, cx: &mut Context<Self>) {
         self.page = Page::Library;
         self.menu = None;
+        self.search_dismissed = true;
         self.page_scroll.set_offset(point(px(0.), px(0.)));
         cx.notify();
     }
@@ -634,6 +673,7 @@ impl Gallery {
         });
         self.page = Page::Doc(doc);
         self.menu = None;
+        self.search_dismissed = true;
         self.page_scroll.set_offset(point(px(0.), px(0.)));
         cx.notify();
     }
@@ -642,6 +682,7 @@ impl Gallery {
     /// again.
     pub fn show_code(&mut self, code: bool, cx: &mut Context<Self>) {
         self.tab = if code { Tab::Code } else { Tab::Preview };
+        self.menu = None;
         cx.notify();
     }
 
@@ -671,9 +712,15 @@ impl Gallery {
         }
     }
 
+    /// Gives the window the app's menus and the settings menu to show.
+    pub(crate) fn set_title_menus(&mut self, menus: Entity<AppMenuBar>, settings: AnyView) {
+        self.title_menus = Some((menus, settings));
+    }
+
     /// Hides the sidebar, or shows it again.
     pub fn set_sidebar_hidden(&mut self, hidden: bool, cx: &mut Context<Self>) {
         self.collapsed = hidden;
+        self.menu = None;
         cx.notify();
     }
 
@@ -799,6 +846,20 @@ const PANEL_RADIUS: Pixels = px(18.);
 
 /// The sidebar's width.
 const SIDEBAR_WIDTH: Pixels = px(256.);
+
+impl Gallery {
+    /// The width inside the panel that holds the page: the window less the
+    /// sidebar, the panel's insets and its edge.
+    fn panel_width(&self, window: &Window) -> Pixels {
+        window.viewport_size().width
+            - if self.collapsed {
+                PANEL_INSET * 2.
+            } else {
+                SIDEBAR_WIDTH + PANEL_INSET
+            }
+            - px(2.)
+    }
+}
 
 impl Render for Gallery {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {

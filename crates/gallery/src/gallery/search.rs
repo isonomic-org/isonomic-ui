@@ -10,6 +10,37 @@ use super::*;
 use crate::categories::Category;
 use isonomic_ui::component::input::Input;
 
+/// The results list's tallest, a result's height and the room between
+/// results.
+const RESULTS_MAX_HEIGHT: f32 = 600.;
+const RESULT_HEIGHT: f32 = 49.;
+const RESULT_GAP: f32 = 12.;
+
+/// Where the first result starts in the list: under the list's top room, the
+/// scope row and the room under it.
+const FIRST_RESULT_TOP: f32 = 5. + 30. + 8.;
+
+/// Scrolls the results list just far enough to show the result at `row`.
+pub(super) fn scroll_to_result(scroll: &ScrollHandle, row: usize) {
+    let view = f32::from(scroll.bounds().size.height);
+    if view <= 0. {
+        return;
+    }
+    let top = FIRST_RESULT_TOP + row as f32 * (RESULT_HEIGHT + RESULT_GAP);
+    let bottom = top + RESULT_HEIGHT;
+    let mut offset = scroll.offset();
+    let at = -f32::from(offset.y);
+    if top < at {
+        offset.y = px(-(top - FIRST_RESULT_TOP).max(0.));
+    } else if bottom > at + view {
+        // The list's room under the last result shows with it.
+        offset.y = px(-(bottom + 6. - view));
+    } else {
+        return;
+    }
+    scroll.set_offset(offset);
+}
+
 impl Gallery {
     /// The search across the sidebar: a white field with the search icon
     /// leading and the shortcut that reaches it at its end.
@@ -20,7 +51,7 @@ impl Gallery {
         cx: &mut Context<Self>,
     ) -> impl IntoElement {
         let results = self.search_results(cx);
-        let searching = !self.search_input.read(cx).value().trim().is_empty();
+        let searching = self.search_open(cx);
         let chrome = *chrome;
         h_flex()
             .id("sidebar-search")
@@ -29,12 +60,28 @@ impl Gallery {
                 match event.keystroke.key.as_str() {
                     "up" => this.move_search_highlight(-1, cx),
                     "down" => this.move_search_highlight(1, cx),
+                    // With nothing typed, Escape is left to the window.
+                    "escape" if this.search_input.read(cx).value().is_empty() => return,
                     "escape" => this
                         .search_input
                         .update(cx, |input, cx| input.set_value("", window, cx)),
                     _ => return,
                 }
                 cx.stop_propagation();
+            }))
+            // A press in the field brings put-away results back; one
+            // anywhere but the field and the results puts them away.
+            .capture_any_mouse_down(cx.listener(|this, _, _, cx| {
+                if this.search_dismissed {
+                    this.search_dismissed = false;
+                    cx.notify();
+                }
+            }))
+            .on_mouse_down_out(cx.listener(|this, _, _, cx| {
+                if !this.search_overlay_hovered && !this.search_dismissed {
+                    this.search_dismissed = true;
+                    cx.notify();
+                }
             }))
             .when(searching, |this| {
                 this.child(
@@ -107,7 +154,7 @@ impl Gallery {
             let on = row == highlight;
             div()
                 .id(ElementId::NamedInteger("search-result".into(), ix as u64))
-                .h(px(49.))
+                .h(px(RESULT_HEIGHT))
                 .flex_none()
                 .px(px(10.))
                 .pt(px(6.))
@@ -150,16 +197,23 @@ impl Gallery {
         deferred(
             anchored().snap_to_window().child(
                 h_flex()
+                    .id("search-overlay")
                     .items_start()
                     .gap(px(22.))
+                    // The results and the demo take the pointer from what is
+                    // under them, and say while they have it.
+                    .occlude()
+                    .on_hover(cx.listener(|this, hovered: &bool, _, _| {
+                        this.search_overlay_hovered = *hovered;
+                    }))
                     .child(
                         v_flex()
                             .id("search-results")
-                            .occlude()
                             .mt(px(6.))
                             .w(px(236.))
-                            .max_h(px(600.))
+                            .max_h(px(RESULTS_MAX_HEIGHT))
                             .overflow_y_scroll()
+                            .track_scroll(&self.search_scroll)
                             .pt(px(5.))
                             .pb(px(6.))
                             .pl(px(5.))
@@ -203,7 +257,7 @@ impl Gallery {
                                 v_flex()
                                     .pt(px(8.))
                                     .pl(px(6.))
-                                    .gap(px(12.))
+                                    .gap(px(RESULT_GAP))
                                     .children(items)
                                     .when(nothing, |this| {
                                         this.child(
@@ -221,7 +275,6 @@ impl Gallery {
                         this.child(
                             div()
                                 .id("search-preview")
-                                .occlude()
                                 .mt(px(-4.))
                                 .w(px(360.))
                                 .h(px(224.))

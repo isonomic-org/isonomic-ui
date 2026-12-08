@@ -3,13 +3,15 @@
 
 //! The Playground's own look: the colours, faces and small parts of the
 //! window around the stories. The stories keep the theme; the chrome is drawn
-//! in fixed neutrals, light or dark with the theme's mode.
+//! in fixed neutrals, light or dark with the theme's mode. Its icons are the
+//! library's own; only the app's mark is drawn here.
 
+use isonomic_ui::assets::IconName as CatalogIcon;
 use isonomic_ui::component::{ActiveTheme as _, Icon};
 use isonomic_ui::prelude::FluentBuilder as _;
 use isonomic_ui::*;
 
-/// An icon of the chrome, drawn for it at 16 by 16.
+/// An icon of the chrome.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Glyph {
     BookOpen,
@@ -33,41 +35,39 @@ pub(crate) enum Glyph {
 }
 
 impl Glyph {
-    fn data(self) -> &'static [u8] {
-        macro_rules! icon {
-            ($file:literal) => {
-                include_bytes!(concat!("../../resources/icons/", $file, ".svg"))
-            };
-        }
-        match self {
-            Glyph::BookOpen => icon!("book-open"),
-            Glyph::Bookmark => icon!("bookmark"),
-            Glyph::BookmarkFilled => icon!("bookmark-filled"),
-            Glyph::CaretRight => icon!("caret-right"),
-            Glyph::Check => icon!("check"),
-            Glyph::ChevronDown => icon!("chevron-down"),
-            Glyph::ChevronRight => icon!("chevron-right"),
-            Glyph::Code => icon!("code"),
-            Glyph::CopyFilled => icon!("copy-filled"),
-            Glyph::Eye => icon!("eye"),
-            Glyph::Library => icon!("library"),
-            Glyph::Mark => icon!("mark"),
-            Glyph::Moon => icon!("moon"),
-            Glyph::Palette => icon!("palette"),
-            Glyph::PanelLeft => icon!("panel-left"),
-            Glyph::RotateCcw => icon!("rotate-ccw"),
-            Glyph::Search => icon!("search"),
-            Glyph::Sun => icon!("sun"),
-        }
+    /// The library's icon drawn for the glyph; `None` for the app's mark.
+    fn catalog(self) -> Option<CatalogIcon> {
+        Some(match self {
+            Glyph::BookOpen => CatalogIcon::BookOpen,
+            Glyph::Bookmark => CatalogIcon::Bookmark,
+            Glyph::BookmarkFilled => CatalogIcon::BookmarkFilled,
+            Glyph::CaretRight => CatalogIcon::CaretRight,
+            Glyph::Check => CatalogIcon::Checkmark,
+            Glyph::ChevronDown => CatalogIcon::ChevronDown,
+            Glyph::ChevronRight => CatalogIcon::ChevronRight,
+            Glyph::Code => CatalogIcon::Code,
+            Glyph::CopyFilled => CatalogIcon::Copy,
+            Glyph::Eye => CatalogIcon::View,
+            Glyph::Library => CatalogIcon::Catalog,
+            Glyph::Mark => return None,
+            Glyph::Moon => CatalogIcon::Moon,
+            Glyph::Palette => CatalogIcon::ColorPalette,
+            Glyph::PanelLeft => CatalogIcon::OpenPanelLeft,
+            Glyph::RotateCcw => CatalogIcon::Reset,
+            Glyph::Search => CatalogIcon::Search,
+            Glyph::Sun => CatalogIcon::Sun,
+        })
     }
 
     /// The icon at `size`, in `color`.
     pub(crate) fn icon(self, size: f32, color: Hsla) -> Icon {
-        Icon::empty()
-            .data(self.data())
-            .size(px(size))
-            .flex_none()
-            .text_color(color)
+        match self.catalog() {
+            Some(name) => Icon::new(name),
+            None => Icon::empty().data(include_bytes!("../../resources/icons/mark.svg")),
+        }
+        .size(px(size))
+        .flex_none()
+        .text_color(color)
     }
 }
 

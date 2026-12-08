@@ -4,27 +4,17 @@
 //! The library: every component as a card, by section, with the pickers of
 //! the section and the style.
 
-use super::chrome::{Chrome, Glyph, body, menu_item, menu_panel, menu_title, picker, text};
+use super::chrome::{Chrome, Glyph, menu_item, menu_panel, menu_title, picker, text};
 pub(super) use super::library_tabs::LibraryTab;
-use super::page::story_source;
 use super::*;
-use isonomic_ui::component::Icon;
-use isonomic_ui::component::notification::Notification;
 
 /// The room between the panel's sides and the library.
 const LIBRARY_INSET: Pixels = px(29.);
 
 /// A card's least width, its height, and the room between cards.
 const CARD_MIN_WIDTH: f32 = 300.;
-const CARD_HEIGHT: Pixels = px(295.);
+pub(super) const CARD_HEIGHT: Pixels = px(295.);
 const CARD_GAP: f32 = 14.;
-
-/// The height of a card's preview.
-const PREVIEW_HEIGHT: f32 = 230.;
-
-/// Where a live demo starts in a card's preview: under the bookmark and the
-/// count of styles.
-const PREVIEW_TOP: f32 = 40.;
 
 /// Where the first row of cards starts under the top of the library: the
 /// title, the pickers and the room between them.
@@ -52,13 +42,7 @@ impl Gallery {
         let stories = self.library_stories(saved_only, cx);
 
         // As many columns as the panel holds.
-        let panel_width = window.viewport_size().width
-            - if self.collapsed {
-                PANEL_INSET * 2.
-            } else {
-                SIDEBAR_WIDTH + PANEL_INSET
-            }
-            - px(2.);
+        let panel_width = self.panel_width(window);
         let room = (panel_width - LIBRARY_INSET * 2.).max(px(CARD_MIN_WIDTH));
         let columns = ((f32::from(room) + CARD_GAP) / (CARD_MIN_WIDTH + CARD_GAP))
             .floor()
@@ -85,7 +69,7 @@ impl Gallery {
             let mut cards = Vec::new();
             for ix in row {
                 let live = in_view && previewed != Some(*ix);
-                cards.push(self.card(*ix, card_width, live, chrome, cx));
+                cards.push(self.card(*ix, card_width, live, chrome, window, cx));
             }
             rows.push(h_flex().gap(px(CARD_GAP)).children(cards));
         }
@@ -168,203 +152,6 @@ impl Gallery {
                         },
                     )),
             )
-    }
-
-    /// The card of the story at `ix`.
-    pub(super) fn card(
-        &self,
-        ix: usize,
-        width: f32,
-        live: bool,
-        chrome: &Chrome,
-        cx: &mut Context<Self>,
-    ) -> AnyElement {
-        let chrome = *chrome;
-        let story = self.stories[ix].read(cx);
-        let view = story.story.clone().filter(|_| live);
-        let name = story.name.clone();
-        let description = story.description.clone();
-        let source = story
-            .story_klass
-            .as_deref()
-            .and_then(story_source)
-            .map(|(_, _, code)| code);
-        let category = self.categories.get(&self.stories[ix].entity_id()).copied();
-        let saved = self.saved.contains(&name);
-        let save_name = name.clone();
-
-        v_flex()
-            .id(ElementId::NamedInteger("card".into(), ix as u64))
-            .w(px(width))
-            .h(CARD_HEIGHT)
-            .flex_none()
-            .p(px(7.))
-            .rounded(px(10.))
-            .bg(chrome.raised)
-            .border(px(0.5))
-            .border_color(chrome.rule)
-            .shadow(chrome.raised_shadow())
-            .cursor_pointer()
-            .hover(move |this| this.border_color(chrome.raised_border_hover))
-            .on_click(cx.listener(move |this, _, _, cx| this.show_story(ix, cx)))
-            .child(
-                div()
-                    .relative()
-                    .h(px(PREVIEW_HEIGHT))
-                    .w_full()
-                    .flex_none()
-                    .rounded(px(8.))
-                    .bg(chrome.stage)
-                    .border_1()
-                    .border_color(hsla(0., 0., if chrome.dark { 1. } else { 0.04 }, 0.05))
-                    .flex()
-                    .items_center()
-                    .justify_center()
-                    .overflow_hidden()
-                    .map(|this| match view {
-                        // The demo itself, live, cut to the card; a cover
-                        // over it takes the pointer, so the card opens the
-                        // page instead of pressing the demo.
-                        Some(view) => this
-                            .child(
-                                div()
-                                    .absolute()
-                                    .top(px(PREVIEW_TOP))
-                                    .left_0()
-                                    .w(px(width - 16.))
-                                    .h(px(PREVIEW_HEIGHT - PREVIEW_TOP))
-                                    .px(px(16.))
-                                    .overflow_hidden()
-                                    .child(view),
-                            )
-                            .child(
-                                div()
-                                    .id("card-cover")
-                                    .absolute()
-                                    .inset_0()
-                                    .occlude()
-                                    .cursor_pointer()
-                                    .hover(move |this| this.bg(chrome.hover))
-                                    .active(move |this| this.bg(chrome.pressed))
-                                    .on_click(
-                                        cx.listener(move |this, _, _, cx| this.show_story(ix, cx)),
-                                    ),
-                            ),
-                        None => this.child(
-                            Icon::new(category.map_or(
-                                isonomic_ui::assets::IconName::Information,
-                                Category::icon,
-                            ))
-                            .size(px(36.))
-                            .text_color(chrome.ghost),
-                        ),
-                    })
-                    .child(
-                        div()
-                            .id("card-save")
-                            .absolute()
-                            .top(px(11.))
-                            .left(px(11.))
-                            .size(px(22.))
-                            .flex()
-                            .items_center()
-                            .justify_center()
-                            .rounded_full()
-                            .bg(chrome.raised)
-                            .border_1()
-                            .border_color(chrome.stage_border)
-                            .cursor_pointer()
-                            .hover(move |this| this.border_color(chrome.raised_border_hover))
-                            .active(move |this| this.bg(chrome.selected))
-                            .child(
-                                if saved {
-                                    Glyph::BookmarkFilled
-                                } else {
-                                    Glyph::Bookmark
-                                }
-                                .icon(12., if saved { chrome.ink } else { chrome.muted }),
-                            )
-                            .on_click(cx.listener(move |this, _, _, cx| {
-                                cx.stop_propagation();
-                                if !this.saved.remove(&save_name) {
-                                    this.saved.insert(save_name.clone());
-                                }
-                                cx.notify();
-                            })),
-                    )
-                    .child(
-                        div()
-                            .absolute()
-                            .top(px(11.))
-                            .right(px(11.))
-                            .h(px(20.))
-                            .px(px(7.))
-                            .flex()
-                            .items_center()
-                            .rounded(px(11.))
-                            .bg(chrome.tray)
-                            .child(
-                                text(13., 14., FontWeight::NORMAL, chrome.strong)
-                                    .child(format!("{} styles", Style::ALL.len())),
-                            ),
-                    ),
-            )
-            .child(
-                h_flex()
-                    .flex_1()
-                    .pl(px(12.))
-                    .pr(px(4.))
-                    .gap(px(12.))
-                    .child(
-                        v_flex()
-                            .flex_1()
-                            .min_w_0()
-                            .child(
-                                text(13., 20., FontWeight::MEDIUM, chrome.strong)
-                                    .whitespace_nowrap()
-                                    .overflow_hidden()
-                                    .text_ellipsis()
-                                    .child(name),
-                            )
-                            .child(
-                                body(13., 20., chrome.muted)
-                                    .whitespace_nowrap()
-                                    .overflow_hidden()
-                                    .text_ellipsis()
-                                    .child(description),
-                            ),
-                    )
-                    .child(
-                        div()
-                            .id("card-copy")
-                            .size(px(28.))
-                            .flex_none()
-                            .flex()
-                            .items_center()
-                            .justify_center()
-                            .rounded_full()
-                            .bg(chrome.raised)
-                            .border_1()
-                            .border_color(chrome.ring)
-                            .cursor_pointer()
-                            .hover(move |this| this.bg(chrome.stage))
-                            .active(move |this| this.bg(chrome.selected))
-                            .child(Glyph::CopyFilled.icon(14., chrome.muted))
-                            .when_some(source, |this, code| {
-                                this.on_click(move |_, window, cx| {
-                                    cx.stop_propagation();
-                                    cx.write_to_clipboard(ClipboardItem::new_string(
-                                        code.to_string(),
-                                    ));
-                                    window.push_notification(
-                                        Notification::new().message("Copied the code"),
-                                        cx,
-                                    );
-                                })
-                            }),
-                    ),
-            )
-            .into_any_element()
     }
 
     /// The Section menu: all components, the saved ones, or one section.

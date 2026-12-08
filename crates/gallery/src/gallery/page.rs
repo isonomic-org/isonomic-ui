@@ -58,6 +58,8 @@ pub(super) fn breadcrumb(
                 .enumerate()
                 .map(move |(ix, (title, on_click))| {
                     let current = ix == last;
+                    let group: SharedString = format!("crumb-{ix}").into();
+                    let pressable = on_click.is_some();
                     let part = div()
                         .id(ElementId::NamedInteger("crumb".into(), ix as u64))
                         .rounded(px(4.))
@@ -73,11 +75,22 @@ pub(super) fn breadcrumb(
                                 if current { chrome.strong } else { chrome.faint },
                             )
                             .whitespace_nowrap()
+                            // The words carry their own colour, so the
+                            // crumb's hover reaches them through its group.
+                            .when(pressable, |this| {
+                                this.group_hover(group.clone(), move |this| {
+                                    this.text_color(chrome.ink)
+                                })
+                            })
                             .child(title),
                         )
                         .when_some(on_click, |this, on_click| {
-                            this.cursor_pointer()
-                                .hover(move |this| this.text_color(chrome.ink))
+                            this.group(group)
+                                .px(px(3.))
+                                .mx(px(-3.))
+                                .cursor_pointer()
+                                .hover(move |this| this.bg(chrome.hover))
+                                .active(move |this| this.bg(chrome.pressed))
                                 .on_click(move |_, window, cx| on_click(window, cx))
                         });
                     h_flex().child(part).when(!current, |this| {
@@ -138,6 +151,12 @@ impl Gallery {
             .child(
                 h_flex()
                     .gap(px(3.))
+                    .when_some(
+                        self.title_menus
+                            .as_ref()
+                            .map(|(_, settings)| settings.clone()),
+                        |this, settings| this.child(settings),
+                    )
                     .child(mode_tray("header-mode", dark, chrome))
                     .child(
                         pill("repository", chrome)
@@ -240,7 +259,7 @@ impl Gallery {
                     .when_some(docs.filter(|_| self.tab == Tab::Preview), |this, docs| {
                         this.child(div().mt(px(40.)).child(docs))
                     })
-                    .child(self.render_related(ix, chrome, cx)),
+                    .child(self.render_related(ix, chrome, window, cx)),
             )
     }
 

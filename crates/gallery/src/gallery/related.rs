@@ -20,6 +20,7 @@ impl Gallery {
         &self,
         ix: usize,
         chrome: &Chrome,
+        window: &mut Window,
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let related = self.related_stories(ix, cx);
@@ -27,8 +28,9 @@ impl Gallery {
         if related.is_empty() {
             return div().into_any_element();
         }
-        let width = (f32::from(COLUMN_WIDTH) - RELATED_GAP * (RELATED_COUNT - 1) as f32)
-            / RELATED_COUNT as f32;
+        // The page's column narrows with the panel, and the cards with it.
+        let column = f32::from(COLUMN_WIDTH.min(self.panel_width(window)));
+        let width = (column - RELATED_GAP * (RELATED_COUNT - 1) as f32) / RELATED_COUNT as f32;
         v_flex()
             .id("related")
             .child(super::doc_blocks::heading("Related", false, chrome))
@@ -36,7 +38,7 @@ impl Gallery {
                 h_flex().mt(px(14.)).gap(px(RELATED_GAP)).children(
                     related
                         .into_iter()
-                        .map(|ix| self.card(ix, width, previewed != Some(ix), chrome, cx)),
+                        .map(|ix| self.card(ix, width, previewed != Some(ix), chrome, window, cx)),
                 ),
             )
             .into_any_element()
