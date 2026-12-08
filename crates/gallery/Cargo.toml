@@ -53,6 +53,12 @@ syntect.workspace = true
 # which is required to build for wasm32-unknown-unknown.
 getrandom = { version = "0.2", features = ["js"] }
 
+# Sets the app icon in the Dock when the binary runs outside the app bundle.
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2 = "0.6"
+objc2-app-kit = { version = "0.3", features = ["NSApplication", "NSImage", "NSResponder"] }
+objc2-foundation = { version = "0.3", features = ["NSData"] }
+
 [target.'cfg(target_os = "linux")'.dependencies]
 gtk = { version = "0.18" }
 

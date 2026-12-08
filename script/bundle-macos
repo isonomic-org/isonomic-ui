@@ -1,0 +1,44 @@
+#!/usr/bin/env bash
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# Builds Isonomic UI Playground in release mode and wraps it in a macOS app
+# bundle with its icon:
+#
+#   script/bundle-macos            # target/release/Isonomic UI Playground.app
+#   open "target/release/Isonomic UI Playground.app"
+#
+# Extra arguments go to `cargo build`, for example `--target
+# aarch64-apple-darwin`; the bundle is then written next to that target's
+# binary. The bundle is signed ad hoc so that it opens on the machine that
+# built it.
+
+set -euo pipefail
+
+cd "$(dirname "$0")/.."
+
+resources=crates/gallery/resources/macos
+cargo build --release --package isonomic-ui-gallery --bin isonomic-ui-playground "$@"
+
+target_dir=$(cargo metadata --format-version 1 --no-deps | python3 -I -c 'import json, sys; print(json.load(sys.stdin)["target_directory"])')
+out_dir="$target_dir/release"
+args=("$@")
+for i in "${!args[@]}"; do
+  case "${args[$i]}" in
+    --target) out_dir="$target_dir/${args[$((i + 1))]}/release" ;;
+    --target=*) out_dir="$target_dir/${args[$i]#--target=}/release" ;;
+  esac
+done
+
+app="$out_dir/Isonomic UI Playground.app"
+rm -rf "$app"
+mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
+cp "$resources/Info.plist" "$app/Contents/Info.plist"
+cp "$resources/AppIcon.icns" "$app/Contents/Resources/AppIcon.icns"
+cp "$out_dir/isonomic-ui-playground" "$app/Contents/MacOS/isonomic-ui-playground"
+
+if command -v codesign >/dev/null; then
+  codesign --force --sign - "$app"
+fi
+
+echo "$app"

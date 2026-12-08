@@ -46,6 +46,12 @@ Every Rust example on the pages is compiled by the `isonomic-ui-docs` crate
 cargo test -p isonomic-ui-docs
 ```
 
+On macOS, `script/bundle-macos` builds Isonomic UI Playground in release mode
+and wraps it in `target/release/Isonomic UI Playground.app` with its icon.
+The icon is drawn in `crates/gallery/resources/app-icon.svg`; after changing
+it, `script/app-icon` renders it at every size from 16 to 1024 pixels and
+rebuilds `crates/gallery/resources/macos/AppIcon.icns`.
+
 ## Use it in an app
 
 ```toml
