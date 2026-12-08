@@ -38,11 +38,6 @@ mod screenshots {
     const WIDTH: f32 = 1200.;
     const HEIGHT: f32 = 1600.;
 
-    /// Where the gallery persists the theme chosen in its last session. A
-    /// capture must not depend on an earlier run, and must not leave its own
-    /// theme behind for the next interactive session.
-    const GALLERY_STATE_FILE: &str = "target/state.json";
-
     fn slug(name: &str) -> String {
         let mut slug = String::new();
         for ch in name.chars() {
@@ -64,7 +59,6 @@ mod screenshots {
             .filter(|arg| !arg.starts_with('-'))
             .map(|arg| arg.to_lowercase())
             .collect();
-        let _ = std::fs::remove_file(GALLERY_STATE_FILE);
 
         let mut cx = HeadlessAppContext::with_platform(
             isonomic_ui::platform::current_platform(true).text_system(),
@@ -153,7 +147,6 @@ mod screenshots {
             }
         }
 
-        let _ = std::fs::remove_file(GALLERY_STATE_FILE);
         println!(
             "screenshots: {written} images for {} stories in {}",
             names.len(),

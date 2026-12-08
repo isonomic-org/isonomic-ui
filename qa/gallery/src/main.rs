@@ -326,6 +326,8 @@ fn main() {
     }
 
     let app = isonomic_ui::application().with_assets(AllAssets);
+    // A QA run neither reads nor changes the settings of the user's own Playground.
+    isonomic_ui_gallery::keep_no_settings();
     app.run(move |cx: &mut App| {
         isonomic_ui_gallery::init(cx);
         let bounds = Bounds::centered(None, size(px(args.width), px(args.height)), cx);

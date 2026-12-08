@@ -8,13 +8,46 @@ use isonomic_ui::component::{
 };
 use isonomic_ui::*;
 use serde::{Deserialize, Serialize};
+use std::sync::atomic::{AtomicBool, Ordering};
 
 use crate::AppState;
 
 #[cfg(target_family = "wasm")]
 use crate::embedded_themes;
 
-const STATE_FILE: &str = "target/state.json";
+/// Whether the theme, radius and scrollbar choices are kept between sessions.
+/// Test builds keep none, so a run never depends on an earlier one; an app
+/// that embeds the stories for another purpose turns it off with
+/// [`keep_no_settings`].
+static KEEP_SETTINGS: AtomicBool = AtomicBool::new(!cfg!(any(test, feature = "test-support")));
+
+/// Keep no settings between sessions: read no settings file at start-up and
+/// write none when the theme changes. Call it before `isonomic_ui_gallery::init`. Tools that drive
+/// the stories, such as the QA gallery, use it so that a run neither depends on
+/// nor changes the settings of the user's own Playground.
+pub fn keep_no_settings() {
+    KEEP_SETTINGS.store(false, Ordering::Relaxed);
+}
+
+/// The file that keeps the settings between sessions, when they are kept:
+/// see [`settings_file_in`].
+#[cfg(not(target_family = "wasm"))]
+fn state_file() -> Option<std::path::PathBuf> {
+    if !KEEP_SETTINGS.load(Ordering::Relaxed) {
+        return None;
+    }
+    Some(settings_file_in(&dirs::data_dir()?))
+}
+
+/// `state.json` in the app's own folder under `data_dir` (on macOS
+/// `~/Library/Application Support/com.isonomic.ui.gallery`). It is the only
+/// file the Playground reads or writes without the user picking one, and it
+/// never resolves against the working directory, which is `/` when the app is
+/// opened from the Finder.
+#[cfg(not(target_family = "wasm"))]
+fn settings_file_in(data_dir: &std::path::Path) -> std::path::PathBuf {
+    data_dir.join(crate::APP_ID).join("state.json")
+}
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 struct State {
@@ -55,9 +88,15 @@ fn save_state(cx: &mut App) {
         show_fps_monitor: Some(AppState::global(cx).show_fps_monitor),
     };
 
+    let Some(path) = state_file() else {
+        return;
+    };
     if let Ok(json) = serde_json::to_string_pretty(&state) {
-        // Ignore write errors - if STATE_FILE doesn't exist or can't be written, do nothing
-        let _ = std::fs::write(STATE_FILE, json);
+        // A setting that cannot be saved is not worth interrupting the user for.
+        if let Some(dir) = path.parent() {
+            let _ = std::fs::create_dir_all(dir);
+        }
+        let _ = std::fs::write(path, json);
     }
 }
 
@@ -100,29 +139,22 @@ pub fn init(cx: &mut App) {
         }
     }
 
-    let state = if cfg!(not(target_family = "wasm")) {
-        let json = std::fs::read_to_string(STATE_FILE).unwrap_or(String::default());
-        serde_json::from_str::<State>(&json).unwrap_or_default()
-    } else {
-        State::default()
-    };
+    // Only the built-in themes: the Playground loads no theme files from disk.
+    #[cfg(not(target_family = "wasm"))]
+    let state = state_file()
+        .and_then(|path| std::fs::read_to_string(path).ok())
+        .and_then(|json| serde_json::from_str::<State>(&json).ok())
+        .unwrap_or_default();
+    #[cfg(target_family = "wasm")]
+    let state = State::default();
 
     #[cfg(not(target_family = "wasm"))]
-    let watched_state = state.clone();
-    #[cfg(not(target_family = "wasm"))]
-    if let Err(err) =
-        ThemeRegistry::watch_dir(std::path::PathBuf::from("./themes"), cx, move |cx| {
-            if let Some(theme) = ThemeRegistry::global(cx)
-                .themes()
-                .get(&watched_state.theme)
-                .cloned()
-            {
-                apply_theme_config(theme, cx);
-                apply_persisted_radius(&watched_state, cx);
-            }
-        })
+    if let Some(theme) = ThemeRegistry::global(cx)
+        .themes()
+        .get(&state.theme)
+        .cloned()
     {
-        tracing::error!("Failed to watch themes directory: {}", err);
+        apply_theme_config(theme, cx);
     }
 
     if let Some(scrollbar_mode) = state.scrollbar_mode {
@@ -314,5 +346,38 @@ mod tests {
             assert_eq!(cx.theme().radius, px(4.));
             assert_eq!(cx.theme().radius_lg, px(6.));
         });
+    }
+}
+
+#[cfg(test)]
+#[cfg(not(target_family = "wasm"))]
+mod settings_file_tests {
+    use super::{settings_file_in, state_file};
+    use std::path::Path;
+
+    #[test]
+    fn test_builds_keep_no_settings() {
+        assert_eq!(state_file(), None);
+    }
+
+    #[test]
+    fn the_settings_file_is_in_the_apps_own_data_folder() {
+        let data = Path::new("/Users/someone/Library/Application Support");
+        let file = settings_file_in(data);
+        assert!(file.is_absolute());
+        assert!(file.starts_with(data));
+        assert_eq!(
+            file.strip_prefix(data).unwrap(),
+            Path::new(crate::APP_ID).join("state.json")
+        );
+    }
+
+    #[test]
+    fn the_settings_file_never_names_the_working_directory() {
+        if let Some(data) = dirs::data_dir() {
+            let file = settings_file_in(&data);
+            assert!(file.is_absolute(), "{file:?} must not be relative");
+            assert!(file.starts_with(&data));
+        }
     }
 }

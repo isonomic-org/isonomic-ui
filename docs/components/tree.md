@@ -76,6 +76,9 @@ fn files(state: &Entity<TreeState>) -> impl IntoElement {
 ### Loading items in the background
 
 Build the items off the main thread and hand them over with `set_items`.
+List a folder the user chose, never the working directory: a macOS app
+opened from the Finder runs in `/`, so listing `./` walks the whole disk and
+macOS asks for access to every protected folder on it.
 
 ```rust
 use isonomic_ui::component::tree::{TreeItem, TreeState};
