@@ -1438,6 +1438,7 @@ where
         self.delegate.move_column(col_ix, to_ix, window, cx);
         let col_group = self.col_groups.remove(col_ix);
         self.col_groups.insert(to_ix, col_group);
+        self.update_header_layout(cx);
 
         cx.emit(TableEvent::MoveColumn(col_ix, to_ix));
         cx.notify();

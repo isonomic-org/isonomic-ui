@@ -183,3 +183,26 @@ fn the_header_layout_follows_the_delegate_only_when_refreshed(cx: &mut TestAppCo
         assert_eq!(table.header_layout[0].len(), 4);
     });
 }
+
+#[gpui::test]
+fn a_moved_column_carries_its_width_into_the_group_headers(cx: &mut TestAppContext) {
+    let table = Harness::with_groups(
+        cx,
+        abcd(),
+        Some(vec![vec![
+            ColumnGroup::new("first two", 2),
+            ColumnGroup::new("last two", 2),
+        ]]),
+    );
+    table.update(cx, |table, window, cx| {
+        assert_eq!(header_widths(table, 0), [px(110.), px(150.)]);
+        // a b | c d  ->  b c | d a
+        table.move_column(0, 3, window, cx);
+        assert_eq!(widths(table), [px(60.), px(70.), px(80.), px(50.)]);
+        assert_eq!(header_widths(table, 0), [px(130.), px(130.)]);
+        assert_eq!(
+            header_widths(table, 1),
+            [px(60.), px(70.), px(80.), px(50.)]
+        );
+    });
+}
