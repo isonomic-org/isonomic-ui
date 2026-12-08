@@ -1,0 +1,65 @@
+#!/usr/bin/env python3
+# Copyright 2026 Anud Inc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""Builds the macOS app icon of Isonomic UI Playground.
+
+Renders crates/gallery/resources/app-icon.svg at every size macOS asks for,
+16 to 512 points at @1x and @2x, and packs the images into
+crates/gallery/resources/macos/AppIcon.icns. Run it from the root of the
+repository after changing the SVG:
+
+    script/app-icon
+
+The images are rendered with the `resvg` command (`cargo install resvg`);
+set RESVG to its path when it is not on PATH.
+"""
+
+import os
+import struct
+import subprocess
+import sys
+import tempfile
+
+SOURCE = "crates/gallery/resources/app-icon.svg"
+TARGET = "crates/gallery/resources/macos/AppIcon.icns"
+
+# (ICNS type, pixel size): every point size from 16 to 512 at @1x and @2x,
+# each stored as PNG.
+ENTRIES = [
+    ("icp4", 16),  # 16 @1x
+    ("ic11", 32),  # 16 @2x
+    ("icp5", 32),  # 32 @1x
+    ("ic12", 64),  # 32 @2x
+    ("ic07", 128),  # 128 @1x
+    ("ic13", 256),  # 128 @2x
+    ("ic08", 256),  # 256 @1x
+    ("ic14", 512),  # 256 @2x
+    ("ic09", 512),  # 512 @1x
+    ("ic10", 1024),  # 512 @2x
+]
+
+
+def render(resvg, size, folder):
+    path = os.path.join(folder, f"{size}.png")
+    if not os.path.exists(path):
+        subprocess.run(
+            [resvg, "-w", str(size), "-h", str(size), SOURCE, path], check=True
+        )
+    with open(path, "rb") as f:
+        return f.read()
+
+
+def main():
+    resvg = os.environ.get("RESVG", "resvg")
+    with tempfile.TemporaryDirectory() as folder:
+        chunks = b""
+        for kind, size in ENTRIES:
+            png = render(resvg, size, folder)
+            chunks += kind.encode("ascii") + struct.pack(">I", 8 + len(png)) + png
+    with open(TARGET, "wb") as f:
+        f.write(b"icns" + struct.pack(">I", 8 + len(chunks)) + chunks)
+    print(f"wrote {TARGET} ({8 + len(chunks)} bytes)")
+
+
+if __name__ == "__main__":
+    sys.exit(main())
