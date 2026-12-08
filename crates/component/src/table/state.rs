@@ -449,6 +449,19 @@ where
     /// When we update columns or rows, we need to refresh the table.
     pub fn refresh(&mut self, cx: &mut Context<Self>) {
         self.prepare_col_groups(cx);
+
+        // A pointer drag that started before the refresh may point at a
+        // column that is gone: drop the pending gap of a header drag, and
+        // stop a resize whose column no longer exists.
+        self.col_drag_gap = None;
+        let col_count = self.col_groups.len();
+        if self.resizing_col.is_some_and(|col_ix| col_ix >= col_count) {
+            self.resizing_col = None;
+            self.resize_origin = None;
+        }
+        if self.fitted_col.is_some_and(|col_ix| col_ix >= col_count) {
+            self.fitted_col = None;
+        }
     }
 
     /// Scroll to the row at the given index.
@@ -461,8 +474,8 @@ where
     // Scroll to the column at the given index.
     pub fn scroll_to_col(&mut self, col_ix: usize, cx: &mut Context<Self>) {
         let scrollable_cols = self.scrollable_cols();
-        // Right-fixed columns are always in view.
-        if col_ix >= scrollable_cols.end {
+        // Fixed columns, on either side, are always in view.
+        if col_ix < scrollable_cols.start || col_ix >= scrollable_cols.end {
             return;
         }
         let col_ix = col_ix.saturating_sub(scrollable_cols.start);
@@ -1431,13 +1444,18 @@ where
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        if col_ix == to_ix {
+        // Both indexes must name a column: a drag can outlive a refresh that
+        // removed columns.
+        let col_count = self.col_groups.len();
+        if col_ix == to_ix || col_ix >= col_count || to_ix >= col_count {
             return;
         }
 
         self.delegate.move_column(col_ix, to_ix, window, cx);
         let col_group = self.col_groups.remove(col_ix);
         self.col_groups.insert(to_ix, col_group);
+        // Group header cells are as wide as the columns now under them.
+        self.update_header_layout(cx);
 
         cx.emit(TableEvent::MoveColumn(col_ix, to_ix));
         cx.notify();
@@ -1774,13 +1792,11 @@ where
                             if view.fitted_col == Some(ix) {
                                 return;
                             }
+                            // A refresh during the drag can remove the column.
+                            let Some(col_group) = view.col_groups.get(ix).cloned() else {
+                                return;
+                            };
                             view.resizing_col = Some(ix);
-
-                            let col_group = view
-                                .col_groups
-                                .get(ix)
-                                .expect("BUG: invalid col index")
-                                .clone();
 
                             // The width at the press, plus how far the pointer
                             // has moved since. The column's left edge isn't a
@@ -3018,6 +3034,9 @@ where
             })
     }
 }
+
+#[cfg(test)]
+mod column_tests;
 
 #[cfg(test)]
 mod tests {
