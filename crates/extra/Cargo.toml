@@ -17,4 +17,5 @@ isonomic-ui = { workspace = true }
 workspace = true
 
 [dev-dependencies]
+isonomic-ui-replay.workspace = true
 isonomic-ui = { workspace = true, features = ["test-support"] }

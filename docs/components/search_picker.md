@@ -175,10 +175,48 @@ fn timezone_picker(window: &mut Window, cx: &mut App) -> Entity<SearchPicker> {
 | `SearchPickerEvent::Create` | `SharedString` | The trimmed text to create, when the create row is chosen. |
 | `fuzzy_positions` | `fn(&str, &str) -> Option<Vec<usize>>` | Where the typed letters fall in a text, or `None` when they do not all appear in order. |
 | `fuzzy_score` | `fn(&[usize]) -> usize` | How spread out a match is; lower is closer. |
+| `fuzzy_matches` | `fn(impl IntoIterator<Item = &str>, &str) -> Vec<(usize, Vec<usize>)>` | The options that match, in the order the list shows them, each with its index and positions. |
 
 The create row appears whenever the trimmed text is not empty and no
 option equals it, ignoring case. It reads Create followed by the text in
 quotation marks.
+
+## Matching rules
+
+These rules are pinned by recorded reference outputs that the tests replay
+(`fixtures/reference/fuzzy-match`); where the picker differs from the
+reference on purpose, the case is listed with the rule below that it
+follows.
+
+### Letters
+
+The typed letters match the option's characters in order, each at the
+first place it can after the one before. Nothing typed matches every
+option. Positions are byte offsets of whole characters: an emoji, a flag
+or a character outside the Basic Multilingual Plane is matched as one
+character, never half of one, and a combining mark is a character of its
+own.
+
+### Spaces
+
+Spaces, tabs and other white space in what is typed are skipped, so
+"north dental" finds "Northwind Dental" and a white space is never a
+matched letter. White space in the options is matched like any other
+character.
+
+### Case
+
+Letters compare in lower case, character by character, by the first
+character of each lower case; a final sigma counts as a sigma. Accents
+count: "cafe" does not find "Café", and a precomposed "é" does not match
+"e" followed by a combining accent. Nothing is normalised.
+
+### Ranking
+
+An option equal to what is typed, ignoring case, comes first. The rest
+are ranked by where the first letter falls and how far the letters
+spread: twice the first offset plus the distance from the first letter to
+the last, lower first. Ties keep the order of the options.
 
 ## Keyboard interactions
 

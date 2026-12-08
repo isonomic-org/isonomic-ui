@@ -23,17 +23,29 @@ use isonomic_ui::{
 
 use crate::common::resting_shadow;
 
+/// A character as matching compares it: lower case, with the final sigma
+/// taken as sigma.
+fn fold(c: char) -> impl Iterator<Item = char> {
+    c.to_lowercase().map(|c| if c == 'ς' { 'σ' } else { c })
+}
+
 /// Where the typed letters fall in `text`, in order, ignoring case; `None` if they don't all appear.
+///
+/// Spaces in `typed` are skipped, so "north dental" finds "Northwind
+/// Dental". Each letter takes the first place it can after the one before.
+/// Positions are byte offsets of the characters in `text`.
 pub fn fuzzy_positions(text: &str, typed: &str) -> Option<Vec<usize>> {
     let mut positions = Vec::new();
     let mut letters = typed
         .chars()
         .filter(|c| !c.is_whitespace())
-        .flat_map(char::to_lowercase)
+        // A letter whose lower case is more than one character, such as
+        // U+0130, compares by the first, as letters of the text do.
+        .filter_map(|c| fold(c).next())
         .peekable();
     for (at, c) in text.char_indices() {
         let Some(want) = letters.peek() else { break };
-        if c.to_lowercase().next() == Some(*want) {
+        if fold(c).next() == Some(*want) {
             positions.push(at);
             letters.next();
         }
@@ -47,6 +59,30 @@ pub fn fuzzy_score(positions: &[usize]) -> usize {
         (Some(first), Some(last)) => first * 2 + (last - first),
         _ => 0,
     }
+}
+
+/// The options that match `typed`, in the order the picker lists them: an
+/// option equal to `typed` but for case first, then by [`fuzzy_score`], ties
+/// in the options' order. Each comes with its index and its positions.
+pub fn fuzzy_matches<'a>(
+    options: impl IntoIterator<Item = &'a str>,
+    typed: &str,
+) -> Vec<(usize, Vec<usize>)> {
+    let folded: String = typed.chars().flat_map(fold).collect();
+    let mut found: Vec<(bool, usize, usize, Vec<usize>)> = options
+        .into_iter()
+        .enumerate()
+        .filter_map(|(ix, option)| {
+            let positions = fuzzy_positions(option, typed)?;
+            let exact = option.chars().flat_map(fold).eq(folded.chars());
+            Some((!exact, fuzzy_score(&positions), ix, positions))
+        })
+        .collect();
+    found.sort_by_key(|(inexact, score, _, _)| (*inexact, *score));
+    found
+        .into_iter()
+        .map(|(_, _, ix, positions)| (ix, positions))
+        .collect()
 }
 
 /// What the picker reports.
@@ -117,14 +153,15 @@ impl SearchPicker {
 
     fn matches(&self, cx: &App) -> Vec<(SharedString, Vec<usize>)> {
         let typed = self.field.read(cx).value().to_string();
-        let mut found: Vec<_> = self
+        let shown: Vec<&SharedString> = self
             .options
             .iter()
             .filter(|o| !self.multiple || !self.picked.contains(o))
-            .filter_map(|o| fuzzy_positions(o, &typed).map(|p| (o.clone(), p)))
             .collect();
-        found.sort_by_key(|(_, p)| fuzzy_score(p));
-        found
+        fuzzy_matches(shown.iter().map(|o| o.as_ref()), &typed)
+            .into_iter()
+            .map(|(ix, p)| (shown[ix].clone(), p))
+            .collect()
     }
 
     fn can_create(&self, cx: &App) -> Option<SharedString> {
@@ -351,5 +388,21 @@ mod tests {
         assert_eq!(fuzzy_positions("Northwind Dental", "zx"), None);
         assert_eq!(fuzzy_positions("Kestrel", ""), Some(vec![]));
         assert!(fuzzy_score(&[0, 1]) < fuzzy_score(&[4, 9]));
+    }
+
+    #[test]
+    fn a_final_sigma_matches_a_sigma() {
+        assert_eq!(fuzzy_positions("ΟΔΟΣ", "ς"), Some(vec![6]));
+        assert_eq!(fuzzy_positions("οδός", "ΟΔΌΣ"), Some(vec![0, 2, 4, 6]));
+        assert_eq!(fuzzy_positions("İstanbul", "İs"), Some(vec![0, 2]));
+    }
+
+    #[test]
+    fn an_exact_match_comes_first() {
+        let order: Vec<usize> = fuzzy_matches(["abcd", "abc", "xabc"], "ABC")
+            .into_iter()
+            .map(|(ix, _)| ix)
+            .collect();
+        assert_eq!(order, [1, 0, 2]);
     }
 }

@@ -4499,6 +4499,7 @@ version = "0.1.0"
 dependencies = [
  "automod",
  "isonomic-ui",
+ "isonomic-ui-replay",
 ]
 
 [[package]]
@@ -4559,6 +4560,16 @@ dependencies = [
  "proc-macro2",
  "quote",
  "syn 2.0.119",
+]
+
+[[package]]
+name = "isonomic-ui-replay"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
+ "toml 0.8.23",
 ]
 
 [[package]]
