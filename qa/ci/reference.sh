@@ -18,6 +18,9 @@
 #   review/notes.yaml  findings already looked at
 #   review/issues.json the open QA issues, for the status table and the retest
 #
+# <checkout dir> may be relative to the folder the command is run from. `start`
+# keeps the server's pid in <checkout dir>/.serve.pid, wherever that is.
+#
 # `clean` stops the server `start` left running in <checkout dir>, then deletes
 # <folder>, or <checkout dir> when no folder is given. The workflow names the
 # folder it checked out into, since <checkout dir> may be a folder inside it.
@@ -47,12 +50,15 @@ case $cmd in
       echo "harness=missing" >> "$out"
       exit 0
     fi
-    if ! (cd "$dir" && ./setup.sh > "$dir/.setup.log" 2>&1); then
+    # The logs and the pid file are named from inside the folder, so that a
+    # <checkout dir> given relative to the caller's folder still gets them
+    # where `clean` looks for the pid file.
+    if ! (cd "$dir" && ./setup.sh > .setup.log 2>&1); then
       echo "::warning::reference harness setup failed; parity checks skipped"
       echo "harness=missing" >> "$out"
       exit 0
     fi
-    (cd "$dir" && nohup ./serve.sh "$port" > "$dir/.serve.log" 2>&1 & echo $! > "$dir/.serve.pid")
+    (cd "$dir" && { nohup ./serve.sh "$port" > .serve.log 2>&1 & echo $! > .serve.pid; })
     for _ in $(seq 1 90); do
       if curl -fsS -o /dev/null "$url"; then
         echo "harness=ready" >> "$out"

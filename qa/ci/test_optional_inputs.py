@@ -16,9 +16,11 @@ from __future__ import annotations
 import importlib
 import json
 import os
+import socket
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -346,6 +348,43 @@ class ReferenceClean(unittest.TestCase):
                 self.assertFalse(root.exists())
             finally:
                 server.kill()
+
+    def test_a_relative_folder_of_the_checkout_is_started_and_then_stopped(self):
+        with socket.socket() as probe:
+            probe.bind(("127.0.0.1", 0))
+            port = probe.getsockname()[1]
+        with tempfile.TemporaryDirectory() as d:
+            harness = Path(d) / "checkout/inner/harness"
+            harness.mkdir(parents=True)
+            for name, body in (("setup.sh", "echo ready"),
+                               ("serve.sh", 'exec python3 -m http.server "$1" --bind 127.0.0.1')):
+                (harness / name).write_text(f"#!/usr/bin/env bash\n{body}\n")
+                (harness / name).chmod(0o755)
+            output = Path(d) / "output"
+            env = {**os.environ, "PARITY_REF_URL": f"http://127.0.0.1:{port}", "GITHUB_OUTPUT": str(output)}
+
+            def run(*args):
+                return subprocess.run(["bash", str(CI / "reference.sh"), *args], cwd=d, env=env,
+                                      capture_output=True, text=True)
+
+            try:
+                done = run("start", "checkout/inner/harness")
+                self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+                self.assertEqual(output.read_text(), "harness=ready\n", done.stdout + done.stderr)
+                self.assertEqual((harness / ".setup.log").read_text(), "ready\n")
+                pid = int((harness / ".serve.pid").read_text())
+                os.kill(pid, 0)
+            finally:
+                done = run("clean", "checkout/inner/harness", "checkout")
+            self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+            self.assertFalse((Path(d) / "checkout").exists())
+            for _ in range(50):
+                with socket.socket() as probe:
+                    if probe.connect_ex(("127.0.0.1", port)) != 0:
+                        break
+                time.sleep(0.1)
+            else:
+                self.fail("the server still answers after clean")
 
     def test_without_a_folder_the_checkout_dir_itself_is_deleted(self):
         with tempfile.TemporaryDirectory() as d:
