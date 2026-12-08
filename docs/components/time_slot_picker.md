@@ -64,6 +64,8 @@ impl Render for Digest {
 | `twenty_four_hour` | none | 12-hour | Writes times as 21:30 rather than 9:30 pm. |
 | `label` | `impl Into<SharedString>` | `"Start time"` | The field's name for screen readers. |
 | `on_pick` | `Fn(u32, &mut Window, &mut App)` | none | Runs with the start time picked. |
+| `on_skip` | `Fn(&mut Window, &mut App)` | none | On the panel, offers Skip in the header until a time is confirmed, and runs when it or Escape is pressed. |
+| `unanswered` | `Option<Unanswered>` | `None` | On the panel, `Skipped` or `MovedOn` (the person sent a new message instead): the panel says so and takes no input. |
 | `Styled` | GPUI style methods | none | Width and placement, such as a fixed width in a settings row. |
 
 The module also writes times for you: `write_time(minutes, twelve_hour)`
@@ -81,7 +83,7 @@ Source: [`TimeSlotPicker`].
 | `Tab` | Moves to the field, and through every part of the panel. |
 | `Enter` / `Space` | Opens the menu of slots, or presses the focused day, slot or button. |
 | `Up` / `Down` | Moves through the open menu of slots. |
-| `Escape` | Closes the menu. |
+| `Escape` | Closes the menu; in the panel, with `on_skip`, skips. |
 
 ## Accessibility
 

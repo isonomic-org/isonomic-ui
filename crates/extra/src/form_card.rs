@@ -26,12 +26,12 @@ use isonomic_ui::component::{
 };
 use isonomic_ui::{
     Animation, AnimationExt as _, AppContext as _, Context, Entity, EventEmitter,
-    InteractiveElement as _, IntoElement, ParentElement as _, Render, Role, SharedString,
-    StatefulInteractiveElement as _, Styled as _, Subscription, Window, div,
+    InteractiveElement as _, IntoElement, KeyDownEvent, ParentElement as _, Render, Role,
+    SharedString, StatefulInteractiveElement as _, Styled as _, Subscription, Window, div,
     prelude::FluentBuilder as _, px,
 };
 
-use crate::common::{ease_out, panel, shell, shell_header};
+use crate::common::{Unanswered, ease_out, panel, shell, shell_header, unanswered_note};
 
 /// How long the summary or the fields take to come in.
 const ENTER: std::time::Duration = std::time::Duration::from_millis(200);
@@ -217,6 +217,8 @@ pub enum FormStatus {
 pub enum FormCardEvent {
     /// A good submit, with every answer by field name, in field order.
     Submit(Vec<(SharedString, FormValue)>),
+    /// The person declined to fill in the form, with Skip or Escape.
+    Skipped,
 }
 
 enum Control {
@@ -240,6 +242,10 @@ pub struct FormCard {
     /// first look at it does not play an entrance.
     switched: bool,
     submit_label: SharedString,
+    /// Whether the form offers Skip.
+    skippable: bool,
+    /// Why the form takes no answer any more, if it does not.
+    unanswered: Option<Unanswered>,
     _events: Vec<Subscription>,
 }
 
@@ -314,6 +320,8 @@ impl FormCard {
             status: FormStatus::Editing,
             switched: false,
             submit_label: "Submit".into(),
+            skippable: false,
+            unanswered: None,
             _events: events,
         }
     }
@@ -328,6 +336,35 @@ impl FormCard {
     pub fn submit_label(mut self, label: impl Into<SharedString>) -> Self {
         self.submit_label = label.into();
         self
+    }
+
+    /// Offer Skip beside the submit button; Escape in the form skips too,
+    /// and the form reports [`FormCardEvent::Skipped`].
+    pub fn skippable(mut self, skippable: bool) -> Self {
+        self.skippable = skippable;
+        self
+    }
+
+    /// Show that the person moved on without answering, as when they sent a
+    /// new message instead: the form says it was not answered and takes no
+    /// input. `false` brings the form back.
+    pub fn set_moved_on(&mut self, moved_on: bool, cx: &mut Context<Self>) {
+        self.unanswered = moved_on.then_some(Unanswered::MovedOn);
+        cx.notify();
+    }
+
+    /// Whether the form was skipped or moved on from, and so takes no input.
+    pub fn unanswered(&self) -> Option<Unanswered> {
+        self.unanswered
+    }
+
+    fn skip(&mut self, cx: &mut Context<Self>) {
+        if !self.skippable || self.unanswered.is_some() || self.status != FormStatus::Editing {
+            return;
+        }
+        self.unanswered = Some(Unanswered::Skipped);
+        cx.emit(FormCardEvent::Skipped);
+        cx.notify();
     }
 
     /// Where the form stands.
@@ -412,7 +449,12 @@ impl Render for FormCard {
         let submitted = self.status == FormStatus::Submitted;
         let busy = self.status == FormStatus::Submitting;
 
-        let body = if submitted {
+        let body = if let Some(why) = self.unanswered {
+            div()
+                .p_4()
+                .child(unanswered_note(why, cx))
+                .into_any_element()
+        } else if submitted {
             let rows = self.fields.iter().map(|one| {
                 h_flex()
                     .items_start()
@@ -561,15 +603,28 @@ impl Render for FormCard {
                                 .child(note),
                         )
                         .child(
-                            Button::new("submit")
-                                .primary()
-                                .loading(busy)
-                                .label(if busy {
-                                    SharedString::from("Sending…")
-                                } else {
-                                    self.submit_label.clone()
+                            h_flex()
+                                .gap_2()
+                                .when(self.skippable, |this| {
+                                    this.child(
+                                        Button::new("skip")
+                                            .ghost()
+                                            .label("Skip")
+                                            .disabled(busy)
+                                            .on_click(cx.listener(|this, _, _, cx| this.skip(cx))),
+                                    )
                                 })
-                                .on_click(cx.listener(|this, _, _, cx| this.submit(cx))),
+                                .child(
+                                    Button::new("submit")
+                                        .primary()
+                                        .loading(busy)
+                                        .label(if busy {
+                                            SharedString::from("Sending…")
+                                        } else {
+                                            self.submit_label.clone()
+                                        })
+                                        .on_click(cx.listener(|this, _, _, cx| this.submit(cx))),
+                                ),
                         ),
                 )
                 .into_any_element()
@@ -606,8 +661,16 @@ impl Render for FormCard {
         shell(cx)
             .id("form-card")
             .max_w(px(448.))
+            .on_key_down(cx.listener(|this, event: &KeyDownEvent, _, cx| {
+                if event.keystroke.key == "escape" && this.skippable && this.unanswered.is_none() {
+                    this.skip(cx);
+                    cx.stop_propagation();
+                }
+            }))
             .role(Role::Form)
-            .aria_label(if submitted {
+            .aria_label(if let Some(why) = self.unanswered {
+                format!("{}, {}", self.title, why.words())
+            } else if submitted {
                 format!("{}, submitted", self.title)
             } else {
                 self.title.to_string()

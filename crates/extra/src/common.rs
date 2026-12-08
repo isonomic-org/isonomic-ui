@@ -500,3 +500,37 @@ mod tests {
         assert!(stretch(&[(0., 0.), (20., 0.)], -0.4, 0.).is_empty());
     }
 }
+
+/// Why an ask card takes no answer any more.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Unanswered {
+    /// The person pressed Skip.
+    Skipped,
+    /// The person sent a new message instead of answering.
+    MovedOn,
+}
+
+impl Unanswered {
+    /// What the card says in place of its answers.
+    pub fn words(self) -> &'static str {
+        match self {
+            Unanswered::Skipped => "Skipped",
+            Unanswered::MovedOn => "Not answered \u{2013} the conversation moved on",
+        }
+    }
+}
+
+/// The quiet line an ask card shows in place of its answers once it takes
+/// none any more.
+pub fn unanswered_note(why: Unanswered, cx: &App) -> Div {
+    h_flex()
+        .gap_1p5()
+        .text_caption()
+        .text_color(cx.theme().muted_foreground)
+        .child(
+            Icon::new(isonomic_ui::assets::IconName::SkipForward)
+                .size(px(14.))
+                .flex_none(),
+        )
+        .child(why.words())
+}

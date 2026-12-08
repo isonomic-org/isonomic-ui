@@ -83,6 +83,10 @@ subscription and set the status once it confirms they arrived.
 | `set_status` | `(FormStatus, &mut Context<Self>)` | none | `Submitted` folds the card into a summary with an edit button; `Editing` returns to the fields. |
 | `values` | `&Context<Self> -> Vec<(SharedString, FormValue)>` | none | Every answer by field name, in field order. |
 | `FormCardEvent::Submit` | `Vec<(SharedString, FormValue)>` | none | Emitted on a submit with no problems; the card switches to `Submitting`. |
+| `skippable` | `bool` | `false` | Offers Skip beside the submit button; Skip, or Escape in the form, emits `FormCardEvent::Skipped` and the card says it was skipped. |
+| `set_moved_on` | `(bool, &mut Context<Self>)` | `false` | Shows that the person sent a new message instead of answering: the card says it was not answered and takes no input. `false` brings the fields back. |
+| `unanswered` | `-> Option<Unanswered>` | `None` | `Skipped` or `MovedOn` once the card takes no input. |
+| `FormCardEvent::Skipped` | none | none | Emitted when the person declines to fill in the form. |
 
 Built-in checks cover required fields (a checkbox or switch counts as
 answered when it is on), the shape of an email address and the bounds of a

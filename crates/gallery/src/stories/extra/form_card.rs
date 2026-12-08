@@ -6,7 +6,7 @@
 use std::time::Duration;
 
 use crate::Story;
-use isonomic_ui::component::{ActiveTheme as _, v_flex};
+use isonomic_ui::component::{ActiveTheme as _, Sizable as _, button::Button, v_flex};
 use isonomic_ui::{
     App, AppContext as _, Context, Entity, IntoElement, ParentElement as _, Render, SharedString,
     Styled as _, Subscription, Window, div,
@@ -76,9 +76,14 @@ impl FormCardStory {
                 FormCard::new("Book a table", fields, window, cx)
                     .description("Saturday 14 June at the harbour kitchen")
                     .submit_label("Request booking")
+                    .skippable(true)
             });
             let events = cx.subscribe(&form, |this: &mut Self, form, event, cx| {
-                let FormCardEvent::Submit(values) = event;
+                let FormCardEvent::Submit(values) = event else {
+                    this.sent = "Skipped".into();
+                    cx.notify();
+                    return;
+                };
                 this.sent = format!("Sent {} answers", values.len()).into();
                 cx.notify();
                 let form = form.downgrade();
@@ -115,11 +120,37 @@ impl Story for FormCardStory {
 
 impl Render for FormCardStory {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        v_flex().gap_4().child(self.form.clone()).child(
-            div()
-                .text_sm()
-                .text_color(cx.theme().muted_foreground)
-                .child(self.sent.clone()),
-        )
+        let moved_on = self.form.read(cx).unanswered().is_some();
+        v_flex()
+            .gap_4()
+            .child(self.form.clone())
+            .child(
+                div()
+                    .text_sm()
+                    .text_color(cx.theme().muted_foreground)
+                    .child(self.sent.clone()),
+            )
+            .child(
+                // What the host does when the person writes a new message
+                // instead of answering.
+                Button::new("moved-on")
+                    .outline()
+                    .small()
+                    .label(if moved_on {
+                        "Bring the form back"
+                    } else {
+                        "Send a new message instead"
+                    })
+                    .on_click(cx.listener(move |this, _, _, cx| {
+                        this.form
+                            .update(cx, |form, cx| form.set_moved_on(!moved_on, cx));
+                        this.sent = if moved_on {
+                            "Nothing sent yet".into()
+                        } else {
+                            "Moved on".into()
+                        };
+                        cx.notify();
+                    })),
+            )
     }
 }

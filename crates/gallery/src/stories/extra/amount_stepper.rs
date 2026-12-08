@@ -28,6 +28,8 @@ impl AmountStepperStory {
                     .range(0.0, 80.0, window, cx)
                     .step(0.25)
                     .suffix_unit("hrs")
+                    // Escape in the field declines to answer.
+                    .skippable(true)
             });
             let rate = cx.new(|cx| {
                 AmountStepper::new("Hourly rate", 145.0, window, cx)
@@ -101,7 +103,7 @@ impl Render for AmountStepperStory {
                 div()
                     .text_xs()
                     .text_color(quiet)
-                    .child("Try pasting \"$1,250\" into the rate, or Up and Down with Shift."),
+                    .child("Try pasting \"$1,250\" into the rate, or Up and Down with Shift; Escape in the hours skips them."),
             )
     }
 }

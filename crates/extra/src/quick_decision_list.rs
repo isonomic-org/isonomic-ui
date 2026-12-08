@@ -18,12 +18,12 @@ use isonomic_ui::component::{
     h_flex, look, v_flex,
 };
 use isonomic_ui::{
-    AnyElement, App, ElementId, InteractiveElement as _, IntoElement, ParentElement as _,
-    RenderOnce, SharedString, StatefulInteractiveElement as _, StyleRefinement, Styled, Task,
-    Window, div, prelude::FluentBuilder as _, px, relative,
+    AnyElement, App, ElementId, InteractiveElement as _, IntoElement, KeyDownEvent,
+    ParentElement as _, RenderOnce, SharedString, StatefulInteractiveElement as _, StyleRefinement,
+    Styled, Task, Window, div, prelude::FluentBuilder as _, px, relative,
 };
 
-use crate::common::{ease, ease_out, over, panel, shell};
+use crate::common::{Unanswered, ease, ease_out, over, panel, shell, unanswered_note};
 
 /// How long the confirmation stays before the row leaves.
 const CONFIRM: Duration = Duration::from_millis(1100);
@@ -86,6 +86,7 @@ impl QuickDecision {
 }
 
 type DecideHandler = Rc<dyn Fn(&SharedString, DecisionAnswer, &mut Window, &mut App)>;
+type SkipHandler = Rc<dyn Fn(&SharedString, &mut Window, &mut App)>;
 
 /// A card of open decisions.
 #[derive(IntoElement)]
@@ -94,6 +95,8 @@ pub struct QuickDecisionList {
     style: StyleRefinement,
     decisions: Vec<QuickDecision>,
     on_decide: Option<DecideHandler>,
+    on_skip: Option<SkipHandler>,
+    moved_on: bool,
 }
 
 impl QuickDecisionList {
@@ -104,6 +107,8 @@ impl QuickDecisionList {
             style: StyleRefinement::default(),
             decisions: Vec::new(),
             on_decide: None,
+            on_skip: None,
+            moved_on: false,
         }
     }
 
@@ -129,6 +134,28 @@ impl QuickDecisionList {
     }
 }
 
+impl QuickDecisionList {
+    /// Offer Skip beside each decision's answers, and run `handler` with the
+    /// decision's id when it is pressed, or when Escape is pressed in the
+    /// list (which skips the first open decision). A skipped decision says
+    /// so for a moment, then leaves like an answered one.
+    pub fn on_skip(
+        mut self,
+        handler: impl Fn(&SharedString, &mut Window, &mut App) + 'static,
+    ) -> Self {
+        self.on_skip = Some(Rc::new(handler));
+        self
+    }
+
+    /// Show that the person moved on without answering, as when they sent a
+    /// new message instead: every decision still waiting says it was not
+    /// answered and takes no input.
+    pub fn moved_on(mut self, moved_on: bool) -> Self {
+        self.moved_on = moved_on;
+        self
+    }
+}
+
 impl Styled for QuickDecisionList {
     fn style(&mut self) -> &mut StyleRefinement {
         &mut self.style
@@ -141,6 +168,8 @@ struct Row {
     open: bool,
     /// The label of the answer picked, shown as the confirmation.
     answered: Option<SharedString>,
+    /// The decision was skipped rather than answered.
+    skipped: bool,
     /// The confirmation is over and the row has left.
     gone: bool,
 }
@@ -160,6 +189,7 @@ impl ListState {
                 let row = Row {
                     open: !decision.collapsed,
                     answered: None,
+                    skipped: false,
                     gone: false,
                 };
                 self.rows.push((decision.id.clone(), row));
@@ -186,6 +216,14 @@ impl ListState {
         {
             next.open = true;
         }
+    }
+
+    /// The first decision that is open and waits for an answer.
+    fn first_open(&self) -> Option<SharedString> {
+        self.rows
+            .iter()
+            .find(|(_, row)| row.open && row.answered.is_none())
+            .map(|(id, _)| id.clone())
     }
 
     fn waiting(&self) -> usize {
@@ -222,6 +260,40 @@ impl RenderOnce for QuickDecisionList {
             (state.rows.clone(), state.waiting())
         });
         let on_decide = self.on_decide;
+        let on_skip = self.on_skip.clone().filter(|_| !self.moved_on);
+        let moved_on = self.moved_on;
+        // Marks a decision skipped, lets it say so for a moment, then
+        // lets it leave, as an answer does.
+        let skip_row = {
+            let state = state.clone();
+            let on_skip = on_skip.clone();
+            Rc::new(
+                move |id: &SharedString, window: &mut Window, cx: &mut App| {
+                    state.update(cx, |state, cx| {
+                        if let Some(row) = state.row(id) {
+                            if row.answered.is_some() {
+                                return;
+                            }
+                            row.answered = Some("Skipped".into());
+                            row.skipped = true;
+                        }
+                        let id = id.clone();
+                        let timer = cx.spawn(async move |this, cx| {
+                            cx.background_executor().timer(CONFIRM).await;
+                            _ = this.update(cx, |state, cx| {
+                                state.finish(&id);
+                                cx.notify();
+                            });
+                        });
+                        state.timers.push(timer);
+                        cx.notify();
+                    });
+                    if let Some(on_skip) = &on_skip {
+                        on_skip(id, window, cx);
+                    }
+                },
+            )
+        };
         let list_id = self.id.clone();
         let part = |name: String| ElementId::NamedChild(list_id.clone().into(), name.into());
 
@@ -303,6 +375,19 @@ impl RenderOnce for QuickDecisionList {
 
             let body = (row.open || opened > 0.).then(|| {
                 let actions = match row.answered.clone() {
+                    Some(_) if row.skipped => {
+                        let entered = Presence::new(part(format!("{id}-answered")), true)
+                            .transition(over(360, Easing::Linear))
+                            .sample(window, cx)
+                            .progress;
+                        unanswered_note(Unanswered::Skipped, cx)
+                            .h(px(32.))
+                            .opacity(entered)
+                            .into_any_element()
+                    }
+                    None if moved_on => unanswered_note(Unanswered::MovedOn, cx)
+                        .h(px(32.))
+                        .into_any_element(),
                     Some(answer) => {
                         let entered = Presence::new(part(format!("{id}-answered")), true)
                             .transition(over(360, Easing::Linear))
@@ -361,6 +446,18 @@ impl RenderOnce for QuickDecisionList {
                                     .label(decision.secondary.clone())
                                     .on_click(pick(DecisionAnswer::Secondary, decision.secondary)),
                             )
+                            .when(on_skip.is_some(), |this| {
+                                let skip_row = skip_row.clone();
+                                let id = id.clone();
+                                this.child(
+                                    Button::new((row_id.clone(), "skip"))
+                                        .ghost()
+                                        .h(px(32.))
+                                        .text_size(px(14.))
+                                        .label("Skip")
+                                        .on_click(move |_, window, cx| skip_row(&id, window, cx)),
+                                )
+                            })
                             .into_any_element()
                     }
                 };
@@ -403,14 +500,30 @@ impl RenderOnce for QuickDecisionList {
             window,
             cx,
         );
-        let head_color = look::mix(warning, success, caught_up);
+        let head_color = if moved_on && waiting > 0 {
+            quiet
+        } else {
+            look::mix(warning, success, caught_up)
+        };
         let empty = Presence::new(part("empty".into()), is_empty)
             .transition(over(420, ease()).delay(Duration::from_millis(300)))
             .sample(window, cx);
 
+        let escape_state = state.clone();
         shell(cx)
             .id(self.id)
             .max_w(px(440.))
+            .when(on_skip.is_some(), |this| {
+                this.on_key_down(move |event: &KeyDownEvent, window, cx| {
+                    if event.keystroke.key != "escape" {
+                        return;
+                    }
+                    if let Some(id) = escape_state.read(cx).first_open() {
+                        skip_row(&id, window, cx);
+                        cx.stop_propagation();
+                    }
+                })
+            })
             .text_color(ink)
             .text_body()
             .line_height(relative(1.5))
@@ -430,7 +543,11 @@ impl RenderOnce for QuickDecisionList {
                         })
                         .size(px(16.)),
                     )
-                    .child(heading(waiting)),
+                    .child(if moved_on && waiting > 0 {
+                        SharedString::from("Not answered")
+                    } else {
+                        heading(waiting)
+                    }),
             )
             .child(panel(cx).overflow_hidden().children(items).when(
                 is_empty && empty.should_render(),

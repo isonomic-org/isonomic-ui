@@ -4,7 +4,7 @@
 //! Gallery story for the quick decision list.
 
 use crate::Story;
-use isonomic_ui::component::{ActiveTheme as _, v_flex};
+use isonomic_ui::component::{ActiveTheme as _, Sizable as _, button::Button, v_flex};
 use isonomic_ui::{
     App, AppContext as _, Context, Entity, IntoElement, ParentElement as _, Render, SharedString,
     Styled as _, Window, div,
@@ -14,6 +14,17 @@ use isonomic_ui_extra::quick_decision_list::{DecisionAnswer, QuickDecision, Quic
 /// Shows two open decisions and a folded one, and reports the last answer.
 pub struct QuickDecisionListStory {
     last: SharedString,
+    moved_on: bool,
+}
+
+/// The button that stands in for the person writing a new message instead
+/// of answering, or brings the question back.
+fn moved_on_button(id: &'static str, moved_on: bool) -> Button {
+    Button::new(id).outline().small().label(if moved_on {
+        "Bring the question back"
+    } else {
+        "Send a new message instead"
+    })
 }
 
 impl QuickDecisionListStory {
@@ -21,6 +32,7 @@ impl QuickDecisionListStory {
     pub fn view(_: &mut Window, cx: &mut App) -> Entity<Self> {
         cx.new(|_| Self {
             last: "No answer yet".into(),
+            moved_on: false,
         })
     }
 }
@@ -42,6 +54,7 @@ impl Story for QuickDecisionListStory {
 impl Render for QuickDecisionListStory {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let view = cx.entity();
+        let skipped = cx.entity();
 
         v_flex()
             .gap_3()
@@ -61,6 +74,14 @@ impl Render for QuickDecisionListStory {
                             .answers("Archive", "Keep")
                             .collapsed(true),
                     )
+                    .moved_on(self.moved_on)
+                    .on_skip(move |id, _, cx| {
+                        let line = format!("{id}: skipped");
+                        skipped.update(cx, |this, cx| {
+                            this.last = line.into();
+                            cx.notify();
+                        })
+                    })
                     .on_decide(move |id, answer, _, cx| {
                         let picked = match answer {
                             DecisionAnswer::Primary => "main answer",
@@ -78,6 +99,14 @@ impl Render for QuickDecisionListStory {
                     .text_xs()
                     .text_color(cx.theme().muted_foreground)
                     .child(self.last.clone()),
+            )
+            .child(
+                moved_on_button("moved-on", self.moved_on).on_click(cx.listener(
+                    |this, _, _, cx| {
+                        this.moved_on = !this.moved_on;
+                        cx.notify();
+                    },
+                )),
             )
     }
 }
