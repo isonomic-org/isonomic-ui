@@ -13,12 +13,12 @@ use isonomic_ui::component::input::Input;
 /// The results list's tallest, a result's height and the room between
 /// results.
 const RESULTS_MAX_HEIGHT: f32 = 600.;
-const RESULT_HEIGHT: f32 = 49.;
-const RESULT_GAP: f32 = 12.;
+pub(super) const RESULT_HEIGHT: f32 = 49.;
+pub(super) const RESULT_GAP: f32 = 12.;
 
 /// Where the first result starts in the list: under the list's top room, the
 /// scope row and the room under it.
-const FIRST_RESULT_TOP: f32 = 5. + 30. + 8.;
+pub(super) const FIRST_RESULT_TOP: f32 = 5. + 30. + 8.;
 
 /// Scrolls the results list just far enough to show the result at `row`.
 pub(super) fn scroll_to_result(scroll: &ScrollHandle, row: usize) {
@@ -57,7 +57,10 @@ impl Gallery {
             .id("sidebar-search")
             .relative()
             .capture_key_down(cx.listener(|this, event: &KeyDownEvent, window, cx| {
+                // Put-away results take no arrows.
+                let open = this.search_open(cx);
                 match event.keystroke.key.as_str() {
+                    "up" | "down" if !open => return,
                     "up" => this.move_search_highlight(-1, cx),
                     "down" => this.move_search_highlight(1, cx),
                     // With nothing typed, Escape is left to the window.
@@ -77,8 +80,13 @@ impl Gallery {
                     cx.notify();
                 }
             }))
-            .on_mouse_down_out(cx.listener(|this, _, _, cx| {
-                if !this.search_overlay_hovered && !this.search_dismissed {
+            .on_mouse_down_out(cx.listener(|this, event: &MouseDownEvent, _, cx| {
+                let on_results = this
+                    .search_overlay_bounds
+                    .borrow()
+                    .iter()
+                    .any(|bounds| bounds.contains(&event.position));
+                if !on_results && !this.search_dismissed {
                     this.search_dismissed = true;
                     cx.notify();
                 }
@@ -197,18 +205,21 @@ impl Gallery {
         deferred(
             anchored().snap_to_window().child(
                 h_flex()
-                    .id("search-overlay")
+                    // Where the results and the demo are drawn, so that a
+                    // press on them does not put them away.
+                    .on_children_prepainted({
+                        let overlay = self.search_overlay_bounds.clone();
+                        move |bounds, _, _| *overlay.borrow_mut() = bounds
+                    })
                     .items_start()
                     .gap(px(22.))
-                    // The results and the demo take the pointer from what is
-                    // under them, and say while they have it.
-                    .occlude()
-                    .on_hover(cx.listener(|this, hovered: &bool, _, _| {
-                        this.search_overlay_hovered = *hovered;
-                    }))
                     .child(
                         v_flex()
                             .id("search-results")
+                            .when(cfg!(test), |this| {
+                                this.debug_selector(|| "search-results".into())
+                            })
+                            .occlude()
                             .mt(px(6.))
                             .w(px(236.))
                             .max_h(px(RESULTS_MAX_HEIGHT))
@@ -275,6 +286,7 @@ impl Gallery {
                         this.child(
                             div()
                                 .id("search-preview")
+                                .occlude()
                                 .mt(px(-4.))
                                 .w(px(360.))
                                 .h(px(224.))

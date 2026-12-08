@@ -31,7 +31,9 @@ use isonomic_ui::component::{
     input::{InputEvent, InputState},
     menu::AppMenuBar,
 };
+use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
+use std::rc::Rc;
 
 pub use docs::{DocGroup, DocPage};
 
@@ -190,8 +192,8 @@ pub struct Gallery {
     /// Whether a press outside the search, or a page opened elsewhere, has
     /// put its results away; typing in the field brings them back.
     search_dismissed: bool,
-    /// Whether the pointer is over the search's results or their demo.
-    search_overlay_hovered: bool,
+    /// Where the search's results and their demo were last drawn.
+    search_overlay_bounds: Rc<RefCell<Vec<Bounds<Pixels>>>>,
     /// The components saved with the bookmark, by name.
     saved: HashSet<SharedString>,
     /// The library's section, or all of them.
@@ -227,7 +229,9 @@ impl Gallery {
                     this.reset_search_list();
                     cx.notify()
                 }
-                InputEvent::PressEnter { .. } => this.open_search_result(None, window, cx),
+                InputEvent::PressEnter { .. } if this.search_open(cx) => {
+                    this.open_search_result(None, window, cx)
+                }
                 _ => {}
             }),
             // A change of theme, such as light to dark, reloads its
@@ -385,7 +389,7 @@ impl Gallery {
             search_highlight: 0,
             search_scroll: ScrollHandle::new(),
             search_dismissed: false,
-            search_overlay_hovered: false,
+            search_overlay_bounds: Default::default(),
             title_menus: None,
             saved: HashSet::new(),
             section: None,
@@ -572,7 +576,6 @@ impl Gallery {
     fn reset_search_list(&mut self) {
         self.search_highlight = 0;
         self.search_dismissed = false;
-        self.search_overlay_hovered = false;
         self.search_scroll.set_offset(point(px(0.), px(0.)));
     }
 

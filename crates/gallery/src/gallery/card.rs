@@ -203,7 +203,7 @@ impl Gallery {
                                 .cursor_pointer()
                                 .hover(move |this| this.bg(chrome.stage))
                                 .active(move |this| this.bg(chrome.selected))
-                                .child(Glyph::CopyFilled.icon(14., chrome.muted))
+                                .child(Glyph::Copy.icon(14., chrome.muted))
                                 .on_click(move |_, window, cx| {
                                     cx.stop_propagation();
                                     cx.write_to_clipboard(ClipboardItem::new_string(

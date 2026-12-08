@@ -422,8 +422,9 @@ fn the_search_results_follow_the_highlight_and_go_away_on_a_press_elsewhere() {
             let view = f32::from(gallery.search_scroll.bounds().size.height);
             let at = -f32::from(gallery.search_scroll.offset().y);
             assert!(at > 0., "the list scrolled");
-            let top = 43. + 15. * 61.;
-            assert!(top >= at && top + 49. <= at + view, "{top} in {at}+{view}");
+            let top = search::FIRST_RESULT_TOP + 15. * (search::RESULT_HEIGHT + search::RESULT_GAP);
+            let bottom = top + search::RESULT_HEIGHT;
+            assert!(top >= at && bottom <= at + view, "{top} in {at}+{view}");
         });
         // And back up.
         for _ in 0..15 {
@@ -435,6 +436,32 @@ fn the_search_results_follow_the_highlight_and_go_away_on_a_press_elsewhere() {
             assert_eq!(gallery.search_scroll.offset().y, px(0.));
         });
 
+        // A click on a result after the arrows, with the pointer still,
+        // opens it.
+        let list = cx.debug_bounds("search-results").expect("the list");
+        let pitch = search::RESULT_HEIGHT + search::RESULT_GAP;
+        let row = |n: usize| {
+            point(
+                list.center().x,
+                list.top() + px(search::FIRST_RESULT_TOP + n as f32 * pitch + 20.),
+            )
+        };
+        cx.simulate_mouse_move(row(1), None, Modifiers::default());
+        draw(cx);
+        cx.simulate_keystrokes("down down");
+        draw(cx);
+        let wanted = gallery.read_with(cx, |gallery, cx| gallery.search_results(cx)[1]);
+        cx.simulate_click(row(1), Modifiers::default());
+        draw(cx);
+        gallery.read_with(cx, |gallery, cx| {
+            assert_eq!(gallery.page, Page::Story(wanted));
+            assert!(gallery.search_input.read(cx).value().is_empty());
+        });
+        gallery.update_in(cx, |gallery, window, cx| {
+            gallery.set_search("e", window, cx)
+        });
+        draw(cx);
+
         // A press on the page puts the results away and keeps the text.
         let panel = cx.debug_bounds("content-panel").expect("the panel");
         let elsewhere = point(panel.right() - px(40.), panel.bottom() - px(40.));
@@ -443,6 +470,15 @@ fn the_search_results_follow_the_highlight_and_go_away_on_a_press_elsewhere() {
         draw(cx);
         gallery.read_with(cx, |gallery, cx| {
             assert!(!gallery.search_open(cx));
+            assert_eq!(gallery.search_input.read(cx).value(), "e");
+        });
+        // Hidden results take no arrows and no Enter.
+        let page = gallery.read_with(cx, |gallery, _| gallery.page);
+        cx.simulate_keystrokes("down enter");
+        draw(cx);
+        gallery.read_with(cx, |gallery, cx| {
+            assert_eq!(gallery.search_highlight, 0);
+            assert_eq!(gallery.page, page);
             assert_eq!(gallery.search_input.read(cx).value(), "e");
         });
 

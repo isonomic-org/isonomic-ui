@@ -195,7 +195,7 @@ pub(super) fn code_panel(
                         .cursor_pointer()
                         .hover(move |this| this.bg(chrome.hover))
                         .active(move |this| this.bg(chrome.pressed))
-                        .child(Glyph::CopyFilled.icon(14., chrome.muted))
+                        .child(Glyph::Copy.icon(14., chrome.muted))
                         .child(label("Copy", chrome.muted).text_size(px(12.)))
                         .on_click(move |_, window, cx| {
                             cx.write_to_clipboard(ClipboardItem::new_string(code.to_string()));

@@ -13,6 +13,9 @@ use super::*;
 pub(super) const RELATED_COUNT: usize = 3;
 const RELATED_GAP: f32 = 14.;
 
+/// A related card's least width.
+const RELATED_MIN_WIDTH: f32 = 200.;
+
 impl Gallery {
     /// The cards at the foot of a component's page: the components next to
     /// it in its category, or nothing for a page that has no category.
@@ -28,9 +31,13 @@ impl Gallery {
         if related.is_empty() {
             return div().into_any_element();
         }
-        // The page's column narrows with the panel, and the cards with it.
+        // The page's column narrows with the panel, and the cards with it;
+        // fewer show where three would be too narrow to read.
         let column = f32::from(COLUMN_WIDTH.min(self.panel_width(window)));
-        let width = (column - RELATED_GAP * (RELATED_COUNT - 1) as f32) / RELATED_COUNT as f32;
+        let count = (((column + RELATED_GAP) / (RELATED_MIN_WIDTH + RELATED_GAP)).floor() as usize)
+            .clamp(1, RELATED_COUNT)
+            .min(related.len());
+        let width = (column - RELATED_GAP * (count - 1) as f32) / count as f32;
         v_flex()
             .id("related")
             .child(super::doc_blocks::heading("Related", false, chrome))
@@ -38,6 +45,7 @@ impl Gallery {
                 h_flex().mt(px(14.)).gap(px(RELATED_GAP)).children(
                     related
                         .into_iter()
+                        .take(count)
                         .map(|ix| self.card(ix, width, previewed != Some(ix), chrome, window, cx)),
                 ),
             )

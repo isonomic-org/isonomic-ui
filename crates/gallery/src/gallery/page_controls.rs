@@ -116,7 +116,7 @@ pub(super) fn install_line(command: String, chrome: &Chrome) -> impl IntoElement
                 .cursor_pointer()
                 .hover(move |this| this.bg(chrome.selected))
                 .active(move |this| this.bg(chrome.pressed))
-                .child(Glyph::CopyFilled.icon(14., chrome.muted))
+                .child(Glyph::Copy.icon(14., chrome.muted))
                 .on_click(move |_, window, cx| {
                     cx.write_to_clipboard(ClipboardItem::new_string(copied.clone()));
                     window.push_notification(Notification::new().message("Copied the command"), cx);
@@ -145,7 +145,7 @@ pub(super) fn copy_button(
                 .hover(move |this| this.bg(chrome.primary_hover))
                 .active(move |this| this.bg(chrome.primary_hover).opacity(0.9))
         })
-        .child(Glyph::CopyFilled.icon(14., chrome.on_primary))
+        .child(Glyph::Copy.icon(14., chrome.on_primary))
         .child(label("Copy", chrome.on_primary))
         .when_some(source, |this, (_, _, code)| {
             this.on_click(move |_, window, cx| {
