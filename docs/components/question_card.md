@@ -169,6 +169,7 @@ fn ask_now(card: &Entity<QuestionCard>, window: &mut Window, cx: &mut App) {
 | `fact` | `(label, value)` | none | A labelled fact to weigh, for an approval. |
 | `layout` | `QuestionLayout` | `Rows` | `Cards` lays the options out in two columns. |
 | `multiple` | `bool` | `false` | Lets several options be ticked and sent together. |
+| `own_words` | `bool` | `true` | Offers the field for an answer in the person's own words; `false` when one of the options must be picked. |
 | `QuestionOption::new` | `(id, title)` | none | One answer. |
 | `summary` | `impl Into<SharedString>` | none | One line on what the choice means. |
 | `recommended` | `bool` | `false` | Marks the suggested answer; mark at most one. |
@@ -178,9 +179,9 @@ fn ask_now(card: &Entity<QuestionCard>, window: &mut Window, cx: &mut App) {
 
 | Key | Action |
 | --- | --- |
-| `1` to `9` | Answers with that row at once; the number after the last row goes to the field |
+| `1` to `9` | Answers with that row at once; the number after the last row goes to the field, when the question has one |
 | `Home` or `End` | Selects the first or the last row |
-| `Up` or `Down` | Moves between rows; Down from the last row enters the field, Up from an empty field comes back. On cards the arrows also move across |
+| `Up` or `Down` | Moves between rows; Down from the last row enters the field (or stays on the row without one), Up from an empty field comes back. On cards the arrows also move across |
 | `Enter` or `Space` | Answers with the selected row; in the field, Enter sends the typed answer |
 | `Escape` | Folds the card to one line, as "Not now" does |
 
@@ -287,6 +288,7 @@ fn reply(event: &QuestionCardEvent) -> Option<(SharedString, Vec<String>)> {
 | `Question::option` / `QuestionOption::summary` | `QuestionOption` / text | none | The options as rows or cards, each with a line of detail. |
 | `QuestionOption::reason` | `impl Into<SharedString>` | none | The suggested option and why. |
 | `Question::multiple` | `bool` | `false` | Ticking several options, then sending them with Send or Enter. |
+| `Question::own_words` | `bool` | `true` | The field for own words; off, the card answers only with its options. |
 | `Question::layout` | `QuestionLayout` | `Rows` | Rows, or cards in two columns. |
 | `QuestionCard::folded` | `bool` | `false` | Starts folded to one line. |
 | `QuestionCardEvent::Answered` | event | none | Fired with the answer as soon as an option is picked, or from Send when several are ticked. |
