@@ -3020,6 +3020,9 @@ where
 }
 
 #[cfg(test)]
+mod column_tests;
+
+#[cfg(test)]
 mod tests {
     use gpui::{App, Entity, TestAppContext};
 
