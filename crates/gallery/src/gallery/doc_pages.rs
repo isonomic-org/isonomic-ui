@@ -405,12 +405,8 @@ fn agent_components() -> Vec<Block> {
 
 fn changelog() -> Vec<Block> {
     vec![
-        Block::Heading("How changes land"),
-        Block::Paragraph(vec![Plain(
-            "Every change to the library is a pull request into main, merged once its checks \
-             pass: formatting, lints and every test, on Linux before the merge and on macOS \
-             after it. The history of main is the changelog.",
-        )]),
+        Block::Heading("Where to find it"),
+        Block::Paragraph(vec![Plain("The history of main is the changelog.")]),
         Block::Heading("Reading it"),
         Block::Bullets(vec![
             vec![Plain(

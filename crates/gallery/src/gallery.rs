@@ -15,6 +15,7 @@ mod foundations;
 mod library;
 mod library_tabs;
 mod page;
+mod page_controls;
 mod related;
 mod search;
 mod sidebar;
@@ -207,18 +208,20 @@ impl Gallery {
         cx: &mut Context<Self>,
     ) -> Self {
         let search_input = cx.new(|cx| InputState::new(window, cx).placeholder("Search..."));
-        let _subscriptions =
-            vec![
-                cx.subscribe_in(&search_input, window, |this, _, e, window, cx| match e {
-                    InputEvent::Change => {
-                        // The results list opens on its first match.
-                        this.search_highlight = 0;
-                        cx.notify()
-                    }
-                    InputEvent::PressEnter { .. } => this.open_search_result(None, window, cx),
-                    _ => {}
-                }),
-            ];
+        let _subscriptions = vec![
+            cx.subscribe_in(&search_input, window, |this, _, e, window, cx| match e {
+                InputEvent::Change => {
+                    // The results list opens on its first match.
+                    this.search_highlight = 0;
+                    cx.notify()
+                }
+                InputEvent::PressEnter { .. } => this.open_search_result(None, window, cx),
+                _ => {}
+            }),
+            // A change of theme, such as light to dark, reloads its
+            // corners and shadows; the Classic style puts its own back.
+            cx.observe_global::<Theme>(|this, cx| this.keep_style(cx)),
+        ];
         let mut stories: Vec<Entity<StoryContainer>> = vec![
             StoryContainer::panel::<WelcomeStory>(window, cx),
             StoryContainer::panel::<AccordionStory>(window, cx),
@@ -713,15 +716,7 @@ impl Gallery {
             return;
         }
         match style {
-            Style::Classic => {
-                let theme = cx.theme();
-                self.clean_look = Some((theme.radius, theme.radius_lg, theme.shadow));
-                Theme::update(cx, |theme| {
-                    theme.radius = px(2.);
-                    theme.radius_lg = px(3.);
-                    theme.shadow = false;
-                });
-            }
+            Style::Classic => Self::apply_classic(&mut self.clean_look, cx),
             Style::Clean => {
                 if let Some((radius, radius_lg, shadow)) = self.clean_look.take() {
                     Theme::update(cx, |theme| {
@@ -734,6 +729,53 @@ impl Gallery {
         }
         self.style = style;
         cx.refresh_windows();
+    }
+
+    /// The Classic style's corners and shadow.
+    const CLASSIC_LOOK: (Pixels, Pixels, bool) = (px(2.), px(3.), false);
+
+    /// Draws the Classic look, keeping the theme's own in `clean_look`.
+    fn apply_classic(clean_look: &mut Option<(Pixels, Pixels, bool)>, cx: &mut App) {
+        let theme = cx.theme();
+        let (radius, radius_lg, shadow) = Self::CLASSIC_LOOK;
+        // A theme change reloads only what its file sets; a value still at
+        // the Classic one was not reloaded, so the kept one stands.
+        let kept = clean_look.unwrap_or((theme.radius, theme.radius_lg, theme.shadow));
+        *clean_look = Some((
+            if theme.radius != radius {
+                theme.radius
+            } else {
+                kept.0
+            },
+            if theme.radius_lg != radius_lg {
+                theme.radius_lg
+            } else {
+                kept.1
+            },
+            if theme.shadow != shadow {
+                theme.shadow
+            } else {
+                kept.2
+            },
+        ));
+        Theme::update(cx, |theme| {
+            theme.radius = radius;
+            theme.radius_lg = radius_lg;
+            theme.shadow = shadow;
+        });
+    }
+
+    /// After the theme changed, draws the Classic look again if that style
+    /// is chosen and the change put the theme's own look back.
+    fn keep_style(&mut self, cx: &mut Context<Self>) {
+        if self.style != Style::Classic {
+            return;
+        }
+        let theme = cx.theme();
+        if (theme.radius, theme.radius_lg, theme.shadow) != Self::CLASSIC_LOOK {
+            Self::apply_classic(&mut self.clean_look, cx);
+            cx.notify();
+        }
     }
 
     /// Switches the whole window to the light or the dark theme.

@@ -41,6 +41,15 @@ impl Dot {
         }
     }
 
+    /// What the button is to Windows, which presses it itself.
+    fn control_area(self) -> WindowControlArea {
+        match self {
+            Dot::Close => WindowControlArea::Close,
+            Dot::Minimize => WindowControlArea::Min,
+            Dot::Zoom => WindowControlArea::Max,
+        }
+    }
+
     fn label(self) -> &'static str {
         match self {
             Dot::Close => "Close",
@@ -64,9 +73,23 @@ impl Gallery {
     ) -> impl IntoElement {
         let state = window.use_state(cx, |_, _| DragState { should_move: false });
         let collapsed = self.collapsed;
-        // macOS draws its own buttons in the strip; elsewhere the strip
-        // draws them.
-        let draws_dots = !cfg!(target_os = "macos");
+        // macOS draws its own buttons in the strip. On Linux the strip draws
+        // them only while the window draws its own frame: under a frame the
+        // window manager draws, that frame already has them.
+        let client_decorated = matches!(window.window_decorations(), Decorations::Client { .. });
+        let draws_dots =
+            !cfg!(target_os = "macos") && (!cfg!(target_os = "linux") || client_decorated);
+        // The window manager says which of its buttons it honours; Close is
+        // always offered.
+        let supported = window.window_controls();
+        let dots: Vec<Dot> = [
+            Some(Dot::Close),
+            supported.minimize.then_some(Dot::Minimize),
+            supported.maximize.then_some(Dot::Zoom),
+        ]
+        .into_iter()
+        .flatten()
+        .collect();
 
         div()
             .id("window-bar")
@@ -103,7 +126,7 @@ impl Gallery {
                     window.start_window_move();
                 }
             }))
-            .when(cfg!(target_os = "linux"), |this| {
+            .when(cfg!(target_os = "linux") && client_decorated, |this| {
                 this.on_mouse_down(MouseButton::Right, |event, window, _| {
                     window.show_window_menu(event.position)
                 })
@@ -117,11 +140,7 @@ impl Gallery {
                         .left(DOTS_LEFT)
                         .top(px(10.))
                         .gap(DOT_GAP)
-                        .children(
-                            [Dot::Close, Dot::Minimize, Dot::Zoom]
-                                .into_iter()
-                                .map(|dot| window_dot(dot, chrome)),
-                        ),
+                        .children(dots.into_iter().map(|dot| window_dot(dot, chrome))),
                 )
             })
             .child(
@@ -144,6 +163,9 @@ impl Gallery {
                                 })
                                 .build(window, cx)
                             })
+                            // Covers the strip's drag area, so that on Windows
+                            // a press here is the button's, not the title bar's.
+                            .occlude()
                             .on_mouse_down(MouseButton::Left, |_, window, _| {
                                 window.prevent_default()
                             })
@@ -174,6 +196,12 @@ fn window_dot(dot: Dot, chrome: &Chrome) -> impl IntoElement {
         .border_color(edge)
         .cursor_pointer()
         .active(|this| this.opacity(0.8))
+        // Covers the strip's drag area; on Windows the button is its own
+        // control area, which the system presses.
+        .occlude()
+        .when(cfg!(target_os = "windows"), |this| {
+            this.window_control_area(dot.control_area())
+        })
         .on_mouse_down(MouseButton::Left, |_, window, _| window.prevent_default())
         .child(
             div()
@@ -189,12 +217,14 @@ fn window_dot(dot: Dot, chrome: &Chrome) -> impl IntoElement {
                     Dot::Zoom => "+",
                 }),
         )
-        .on_click(move |_, window, cx| match dot {
-            Dot::Close => {
-                cx.stop_propagation();
-                window.remove_window();
-            }
-            Dot::Minimize => window.minimize_window(),
-            Dot::Zoom => window.zoom_window(),
+        .when(!cfg!(target_os = "windows"), |this| {
+            this.on_click(move |_, window, cx| match dot {
+                Dot::Close => {
+                    cx.stop_propagation();
+                    window.remove_window();
+                }
+                Dot::Minimize => window.minimize_window(),
+                Dot::Zoom => window.zoom_window(),
+            })
         })
 }

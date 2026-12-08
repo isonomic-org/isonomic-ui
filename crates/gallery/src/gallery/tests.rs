@@ -335,6 +335,32 @@ fn the_library_tabs_split_the_components_by_kind() {
 }
 
 #[test]
+fn the_classic_style_keeps_its_corners_across_light_and_dark() {
+    on_big_stack(|cx| {
+        let (gallery, mut visual) = open_gallery(cx);
+        let cx = &mut visual;
+        let look = |cx: &mut VisualTestContext| {
+            cx.update(|_, cx| {
+                let theme = cx.theme();
+                (theme.radius, theme.radius_lg, theme.shadow)
+            })
+        };
+        let clean = look(cx);
+        gallery.update(cx, |gallery, cx| gallery.set_style(Style::Classic, cx));
+        assert_eq!(look(cx), Gallery::CLASSIC_LOOK);
+
+        for mode in [ThemeMode::Dark, ThemeMode::Light] {
+            cx.update(|window, cx| Gallery::set_mode(mode, window, cx));
+            cx.run_until_parked();
+            assert_eq!(look(cx), Gallery::CLASSIC_LOOK, "after {mode:?}");
+        }
+
+        gallery.update(cx, |gallery, cx| gallery.set_style(Style::Clean, cx));
+        assert_eq!(look(cx), clean);
+    });
+}
+
+#[test]
 fn every_page_of_the_documentation_draws() {
     on_big_stack(|cx| {
         let (gallery, mut visual) = open_gallery(cx);
