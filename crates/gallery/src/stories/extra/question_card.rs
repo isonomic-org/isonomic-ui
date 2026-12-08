@@ -35,6 +35,16 @@ fn samples() -> Vec<Question> {
                 QuestionOption::new("split", "Split by project")
                     .summary("Accrue fixed-fee work, defer hourly work"),
             ),
+        // One of the options must be picked: no field for own words.
+        Question::new(
+            "currency",
+            "Which currency should the Harbour Supply invoice use?",
+        )
+        .task("Overdue invoices")
+        .own_words(false)
+        .option(QuestionOption::new("eur", "Euro").summary("The currency of the contract"))
+        .option(QuestionOption::new("usd", "US dollar"))
+        .option(QuestionOption::new("gbp", "Pound sterling")),
     ]
 }
 
@@ -64,6 +74,8 @@ fn agent_samples() -> Vec<Question> {
         Question::new("checks", "Which checks should run before the close?")
             .task("Month-end close")
             .multiple(true)
+            // Ticked options only: Send stands alone under them.
+            .own_words(false)
             .option(
                 QuestionOption::new("bank", "Match the bank feed")
                     .summary("214 lines since the last match")

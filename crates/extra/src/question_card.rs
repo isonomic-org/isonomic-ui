@@ -88,6 +88,7 @@ pub struct Question {
     facts: Vec<(SharedString, SharedString)>,
     layout: QuestionLayout,
     multiple: bool,
+    own_words: bool,
 }
 
 /// How a question lays out its options.
@@ -113,6 +114,7 @@ impl Question {
             facts: Vec::new(),
             layout: QuestionLayout::Rows,
             multiple: false,
+            own_words: true,
         }
     }
 
@@ -127,6 +129,19 @@ impl Question {
     pub fn multiple(mut self, multiple: bool) -> Self {
         self.multiple = multiple;
         self
+    }
+
+    /// Whether the card offers a field for an answer in the person's own
+    /// words, below the options. On by default; turn it off when one of the
+    /// options must be picked. A question without options keeps its field.
+    pub fn own_words(mut self, own_words: bool) -> Self {
+        self.own_words = own_words;
+        self
+    }
+
+    /// Whether the question shows the field for an answer in its own words.
+    fn has_field(&self) -> bool {
+        self.own_words || rows(self).is_empty()
     }
 
     /// Create a question answered with Approve or Decline.
@@ -513,11 +528,20 @@ impl QuestionCard {
 
         let selected = self.selected.min(rows.len().saturating_sub(1));
         let multiple = question.multiple && !question.approval;
+        // Without the field, the keys that would reach it do nothing.
+        let field = question.has_field();
+        let reachable = |target: &Target| field || *target != Target::Field;
         let arrows = match question.layout {
             QuestionLayout::Rows => arrow_target(selected, rows.len(), key),
             QuestionLayout::Cards => card_target(selected, rows.len(), CARD_COLUMNS, key),
         };
-        if let Some(target) = digit_target(rows.len(), key) {
+        if !field && arrows == Some(Target::Field) {
+            // Down past the last option stays there.
+            cx.stop_propagation();
+            return;
+        }
+        let digit = digit_target(rows.len(), key).filter(reachable);
+        if let Some(target) = digit {
             match target {
                 Target::Row(ix) if multiple => self.tick(ix, cx),
                 Target::Row(ix) => self.answer(rows[ix].answer.clone(), window, cx),
@@ -526,14 +550,16 @@ impl QuestionCard {
         } else if on_card && multiple && key == "space" && !rows.is_empty() {
             self.tick(selected, cx);
         } else if on_card && multiple && key == "enter" {
-            if self.ticked.is_empty() {
-                self.go(Target::Field, window, cx);
-            } else {
+            if !self.ticked.is_empty() {
                 self.send_ticked(window, cx);
+            } else if field {
+                self.go(Target::Field, window, cx);
             }
         } else if on_card && matches!(key, "enter" | "space") {
             match rows.get(selected) {
                 Some(row) => self.answer(row.answer.clone(), window, cx),
+                // Only a question without options has no row, and it keeps
+                // its field.
                 None => self.go(Target::Field, window, cx),
             }
         } else if let Some(target) = arrows {
@@ -635,6 +661,7 @@ impl Render for QuestionCard {
         };
 
         let multiple = question.multiple && !question.approval;
+        let field = question.has_field();
         let cards = question.layout == QuestionLayout::Cards;
         let fades: Vec<f32> = (0..rows.len())
             .map(|ix| look::hover_fade(("row", ix), self.hovered == Some(ix), window, cx))
@@ -902,30 +929,35 @@ impl Render for QuestionCard {
                             this.child(v_flex().children(row_elements))
                         }
                     })
-                    .child(
-                        h_flex()
-                            .gap_1()
-                            .pl_2()
-                            .child(number(rows.len() + 1))
-                            .child(
-                                div()
-                                    .flex_1()
-                                    .min_w_0()
-                                    .child(Input::new(&self.input).appearance(false)),
-                            )
-                            .when(multiple, |this| {
-                                this.child(
-                                    Button::new("send-ticked")
-                                        .primary()
-                                        .small()
-                                        .label(send_label(self.ticked.len()))
-                                        .disabled(self.ticked.is_empty())
-                                        .on_click(cx.listener(|this, _, window, cx| {
-                                            this.send_ticked(window, cx)
-                                        })),
-                                )
-                            }),
-                    ),
+                    .when(field || multiple, |this| {
+                        this.child(
+                            h_flex()
+                                .gap_1()
+                                .pl_2()
+                                // Without the field, Send stands alone at the end.
+                                .when(!field, |this| this.justify_end())
+                                .when(field, |this| {
+                                    this.child(number(rows.len() + 1)).child(
+                                        div()
+                                            .flex_1()
+                                            .min_w_0()
+                                            .child(Input::new(&self.input).appearance(false)),
+                                    )
+                                })
+                                .when(multiple, |this| {
+                                    this.child(
+                                        Button::new("send-ticked")
+                                            .primary()
+                                            .small()
+                                            .label(send_label(self.ticked.len()))
+                                            .disabled(self.ticked.is_empty())
+                                            .on_click(cx.listener(|this, _, window, cx| {
+                                                this.send_ticked(window, cx)
+                                            })),
+                                    )
+                                }),
+                        )
+                    }),
             )
             .into_any_element()
     }
