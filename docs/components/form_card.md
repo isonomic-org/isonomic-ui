@@ -42,7 +42,9 @@ impl ExpenseRequest {
             FormCard::new("File an expense", fields, window, cx).submit_label("Send for approval")
         });
         let submitted = cx.subscribe(&form, |_this, form, event: &FormCardEvent, cx| {
-            let FormCardEvent::Submit(answers) = event;
+            let FormCardEvent::Submit(answers) = event else {
+                return;
+            };
             let accepted = !answers.is_empty();
             form.update(cx, |form, cx| {
                 let next = if accepted {

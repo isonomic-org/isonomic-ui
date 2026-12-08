@@ -61,7 +61,9 @@ impl PlanLimits {
         });
         let _subscriptions = vec![
             cx.subscribe(&seats, |_, _, event: &AmountEvent, cx| {
-                let AmountEvent::Change(count) = event;
+                let AmountEvent::Change(count) = event else {
+                    return;
+                };
                 println!("seats now {count}");
                 cx.notify();
             }),
