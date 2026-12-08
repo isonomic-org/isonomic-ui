@@ -1,0 +1,171 @@
+// Copyright 2026 Anud Inc.
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+//! Keyboard selection at the edges of a table: no rows, no columns, columns
+//! that cannot be selected, left-fixed columns and selected rows that are
+//! past the end of the table.
+
+#[cfg(feature = "gpui-fast")]
+extern crate gpui_fast as gpui;
+
+use std::{cell::RefCell, rc::Rc};
+
+use gpui::{
+    App, AppContext as _, Context, Entity, Focusable as _, IntoElement, ParentElement as _, Render,
+    Styled as _, Subscription, TestAppContext, VisualTestContext, Window, div, px,
+};
+use isonomic_ui_component::table::{
+    Column, DataTable, TableDelegate, TableEvent, TableSelection, TableState,
+};
+
+struct Grid {
+    rows: usize,
+    cols: usize,
+    unselectable: Vec<usize>,
+    fixed_left: usize,
+}
+
+impl TableDelegate for Grid {
+    fn columns_count(&self, _: &App) -> usize {
+        self.cols
+    }
+
+    fn rows_count(&self, _: &App) -> usize {
+        self.rows
+    }
+
+    fn column(&self, col_ix: usize, _: &App) -> Column {
+        let column = Column::new(format!("column-{col_ix}"), format!("Column {col_ix}"))
+            .width(100.)
+            .selectable(!self.unselectable.contains(&col_ix));
+        if col_ix < self.fixed_left {
+            column.fixed_left()
+        } else {
+            column
+        }
+    }
+
+    fn render_td(
+        &mut self,
+        row_ix: usize,
+        col_ix: usize,
+        _: &mut Window,
+        _: &mut Context<TableState<Self>>,
+    ) -> impl IntoElement {
+        div().child(format!("{row_ix}:{col_ix}"))
+    }
+}
+
+struct Harness {
+    table: Entity<TableState<Grid>>,
+    _subscription: Subscription,
+}
+
+impl Render for Harness {
+    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+        div()
+            .w(px(400.))
+            .h(px(240.))
+            .child(DataTable::new(&self.table))
+    }
+}
+
+type Events = Rc<RefCell<Vec<String>>>;
+
+fn label(event: &TableEvent) -> Option<String> {
+    Some(match event {
+        TableEvent::SelectRow(row_ix) => format!("row {row_ix}"),
+        TableEvent::SelectColumn(col_ix) => format!("col {col_ix}"),
+        TableEvent::SelectCell(row_ix, col_ix) => format!("cell {row_ix},{col_ix}"),
+        TableEvent::ClearSelection => "clear".to_string(),
+        _ => return None,
+    })
+}
+
+/// Opens a focused, drawn table and records the selection events it emits.
+fn open(
+    cx: &mut TestAppContext,
+    grid: Grid,
+    configure: impl FnOnce(TableState<Grid>) -> TableState<Grid> + 'static,
+) -> (Entity<TableState<Grid>>, Events, &mut VisualTestContext) {
+    cx.update(isonomic_ui_component::init);
+    let events = Events::default();
+    let recorded = events.clone();
+    let (view, cx) = cx.add_window_view(move |window, cx| {
+        let table = cx.new(|cx| configure(TableState::new(grid, window, cx)));
+        let subscription = cx.subscribe(&table, move |_, _, event: &TableEvent, _| {
+            recorded.borrow_mut().extend(label(event));
+        });
+        Harness {
+            table,
+            _subscription: subscription,
+        }
+    });
+    let table = view.read_with(cx, |view, _| view.table.clone());
+    cx.update(|window, cx| {
+        let handle = table.focus_handle(cx);
+        window.focus(&handle, cx);
+    });
+    draw(cx);
+    (table, events, cx)
+}
+
+fn draw(cx: &mut VisualTestContext) {
+    cx.update(|window, cx| window.draw(cx).clear(cx));
+}
+
+/// Presses `key` and returns the selection it leaves.
+fn press(
+    key: &str,
+    table: &Entity<TableState<Grid>>,
+    cx: &mut VisualTestContext,
+) -> TableSelection {
+    cx.simulate_keystrokes(key);
+    draw(cx);
+    table.read_with(cx, |table, _| table.selection())
+}
+
+fn take(events: &Events) -> Vec<String> {
+    std::mem::take(&mut *events.borrow_mut())
+}
+
+fn grid(rows: usize, cols: usize) -> Grid {
+    Grid {
+        rows,
+        cols,
+        unselectable: Vec::new(),
+        fixed_left: 0,
+    }
+}
+
+#[gpui::test]
+fn scrolling_to_a_left_fixed_column_keeps_the_offset(cx: &mut TestAppContext) {
+    let shape = Grid {
+        fixed_left: 1,
+        ..grid(3, 10)
+    };
+    let (table, _, cx) = open(cx, shape, |table| table.cell_selectable(true));
+    let offset_x = |cx: &mut VisualTestContext| {
+        table.read_with(cx, |table, _| table.horizontal_scroll_handle.offset().x)
+    };
+    table.update(cx, |table, cx| table.scroll_to_col(9, cx));
+    draw(cx);
+    let at_last = offset_x(cx);
+    assert!(at_last < px(0.), "{at_last:?}");
+    table.update(cx, |table, cx| table.scroll_to_col(0, cx));
+    draw(cx);
+    assert_eq!(offset_x(cx), at_last);
+
+    // Selecting the pinned column, or a cell in it, keeps the offset too.
+    table.update(cx, |table, cx| table.set_selected_col(0, cx));
+    draw(cx);
+    assert_eq!(offset_x(cx), at_last);
+    table.update(cx, |table, cx| table.set_selected_cell(1, 0, cx));
+    draw(cx);
+    assert_eq!(offset_x(cx), at_last);
+
+    // The first scrollable column still scrolls back to the start.
+    table.update(cx, |table, cx| table.scroll_to_col(1, cx));
+    draw(cx);
+    assert_eq!(offset_x(cx), px(0.));
+}

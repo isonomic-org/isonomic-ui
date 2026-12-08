@@ -463,11 +463,11 @@ where
     // Scroll to the column at the given index.
     pub fn scroll_to_col(&mut self, col_ix: usize, cx: &mut Context<Self>) {
         let scrollable_cols = self.scrollable_cols();
-        // Right-fixed columns are always in view.
-        if col_ix >= scrollable_cols.end {
+        // Fixed columns on either side are always in view.
+        if !scrollable_cols.contains(&col_ix) {
             return;
         }
-        let col_ix = col_ix.saturating_sub(scrollable_cols.start);
+        let col_ix = col_ix - scrollable_cols.start;
 
         // Resolve the offset here instead of deferring it to the virtual list.
         //
