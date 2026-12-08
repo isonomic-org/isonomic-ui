@@ -6,6 +6,8 @@
 //! places each panel. One more entry, [`Category::DuplicateSets`], lists the
 //! pages that each show one set of similar components side by side.
 
+use isonomic_ui::assets::IconName;
+
 /// A category of the component catalog.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub(crate) enum Category {
@@ -105,6 +107,33 @@ impl Category {
             Category::BoardsQueues => "Boards and queues",
             Category::OnboardingIntegrationsBilling => "Onboarding, integrations and billing",
             Category::DuplicateSets => "Duplicate sets",
+        }
+    }
+
+    /// The icon that leads the category's label in the sidebar.
+    pub(crate) fn icon(self) -> IconName {
+        match self {
+            Category::ButtonsActions => IconName::Touch1,
+            Category::TextEntry => IconName::TextCreation,
+            Category::ChoiceControls => IconName::RadioButtonChecked,
+            Category::DateTime => IconName::Calendar,
+            Category::FormsSettings => IconName::SettingsAdjust,
+            Category::MenusOverlaysNotices => IconName::Notification,
+            Category::Navigation => IconName::Compass,
+            Category::LayoutContainers => IconName::Layers,
+            Category::DataDisplay => IconName::DataTable,
+            Category::ProgressLoading => IconName::InProgress,
+            Category::MotionDecoration => IconName::MagicWand,
+            Category::ChartsMetrics => IconName::ChartLine,
+            Category::Conversation => IconName::Chat,
+            Category::ApprovalReview => IconName::TaskApproved,
+            Category::RunStatus => IconName::Activity,
+            Category::AgentMapsFlowDiagrams => IconName::Flow,
+            Category::TimelinesSchedules => IconName::Time,
+            Category::UsageCostCodeMaps => IconName::Meter,
+            Category::BoardsQueues => IconName::Column,
+            Category::OnboardingIntegrationsBilling => IconName::Rocket,
+            Category::DuplicateSets => IconName::Copy,
         }
     }
 

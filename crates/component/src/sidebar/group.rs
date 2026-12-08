@@ -2,13 +2,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 use crate::{
-    ActiveTheme, Collapsible, Icon, IconName, PressTintExt as _, TextRole as _, h_flex,
-    sidebar::SidebarItem, v_flex,
+    ActiveTheme, Collapsible, Icon, IconName, PressTintExt as _, StyledExt as _, TextRole as _,
+    h_flex, sidebar::SidebarItem, v_flex,
 };
 use gpui::{
     App, Edges, ElementId, InteractiveElement as _, IntoElement, ParentElement, Pixels, Role,
     SharedString, StatefulInteractiveElement as _, Styled as _, Window, div,
-    prelude::FluentBuilder as _,
+    prelude::FluentBuilder as _, px,
 };
 use isonomic_ui_base::{LogicalStyledExt as _, PressableExt as _};
 use std::rc::Rc;
@@ -28,10 +28,13 @@ pub struct SidebarGroup<E: SidebarItem + 'static> {
     default_open: bool,
     open: Option<bool>,
     on_toggle: Option<ToggleHandler>,
+    icon: Option<Icon>,
+    count: Option<SharedString>,
 }
 
 impl<E: SidebarItem> SidebarGroup<E> {
-    /// Create a new [`SidebarGroup`] with the given label.
+    /// Create a new [`SidebarGroup`] with the given label. An empty label on
+    /// a group that does not fold draws no heading at all.
     pub fn new(label: impl Into<SharedString>) -> Self {
         Self {
             label: label.into(),
@@ -42,6 +45,8 @@ impl<E: SidebarItem> SidebarGroup<E> {
             default_open: true,
             open: None,
             on_toggle: None,
+            icon: None,
+            count: None,
         }
     }
 
@@ -87,6 +92,23 @@ impl<E: SidebarItem> SidebarGroup<E> {
     pub fn open(mut self, open: bool) -> Self {
         self.foldable = true;
         self.open = Some(open);
+        self
+    }
+
+    /// Lead the label with an icon. The label then reads as a section
+    /// heading rather than a small caption: a full-height row in 13/20
+    /// medium ink with the icon before it, the [`SidebarGroup::count`] after
+    /// it, and, on a foldable group, the chevron at the row's far end.
+    pub fn icon(mut self, icon: impl Into<Icon>) -> Self {
+        self.icon = Some(icon.into());
+        self
+    }
+
+    /// A count shown after the label of a group given an
+    /// [`SidebarGroup::icon`], in faint 12px figures: how many items the
+    /// group holds, say.
+    pub fn count(mut self, count: impl Into<SharedString>) -> Self {
+        self.count = Some(count.into());
         self
     }
 
@@ -151,21 +173,73 @@ impl<E: SidebarItem> SidebarItem for SidebarGroup<E> {
                     .pb(edges.bottom)
                     .pl(edges.left)
             })
-            .when(!self.collapsed, |this| {
-                this.child(
-                    h_flex()
+            // A group with no label and no fold draws no heading: a block
+            // of rows set apart only by the gap around it.
+            .when(
+                !self.collapsed && !(self.label.is_empty() && open_state.is_none()),
+                |this| {
+                    let heading = self.icon.is_some();
+                    let rtl = isonomic_ui_base::LayoutDirection::global(cx).is_rtl();
+                    let chevron = Icon::new(if is_open {
+                        IconName::ChevronDown
+                    } else if rtl {
+                        IconName::ChevronLeft
+                    } else {
+                        IconName::ChevronRight
+                    });
+                    let row = h_flex()
                         .id(SharedString::from(format!("{id}-group-label")))
                         .flex_row_dir(cx)
                         .flex_shrink_0()
                         .px_2()
                         .rounded(cx.theme().radius)
-                        // A small section heading: a subtle 12/16 medium label.
-                        .text_label_small()
-                        .text_color(crate::look::ink::subtle(cx))
-                        .h_8()
+                        .map(|this| {
+                            if heading {
+                                // A section heading: the icon, the label in full
+                                // medium ink and the count, on a row as tall as
+                                // the items under it.
+                                this.w_full()
+                                    .h(px(28.))
+                                    .gap_2()
+                                    .text_body()
+                                    .font_medium()
+                                    .text_color(crate::look::ink::strong(cx))
+                            } else {
+                                // A small caption: a subtle 12/16 medium label.
+                                this.h_8()
+                                    .gap_1()
+                                    .text_label_small()
+                                    .text_color(crate::look::ink::subtle(cx))
+                            }
+                        })
+                        .when_some(self.icon, |this, icon| {
+                            this.child(icon.size_4().text_color(crate::look::ink::icon(cx)))
+                        })
+                        // A caption's chevron leads it.
+                        .when(!heading && open_state.is_some(), |this| {
+                            this.child(chevron.clone().size_3())
+                        })
+                        .child(div().min_w_0().truncate().child(self.label))
+                        .when_some(self.count.filter(|_| heading), |this, count| {
+                            this.child(
+                                div()
+                                    .flex_shrink_0()
+                                    .text_xs()
+                                    .text_color(crate::look::ink::faint(cx))
+                                    .child(count),
+                            )
+                        })
+                        // A heading's chevron sits at the far end of the row.
+                        .when(heading && open_state.is_some(), |this| {
+                            this.child(div().flex_1()).child(
+                                chevron
+                                    .size_3p5()
+                                    .flex_shrink_0()
+                                    .text_color(crate::look::ink::faint(cx)),
+                            )
+                        })
                         .when_some(open_state, |this, open_state| {
-                            this.gap_1()
-                                .pressable(true)
+                            this.pressable(true)
                                 .press_tint(cx)
                                 .role(Role::Button)
                                 .aria_label(label)
@@ -184,18 +258,10 @@ impl<E: SidebarItem> SidebarItem for SidebarGroup<E> {
                                         }
                                     }
                                 })
-                                .child(
-                                    Icon::new(if is_open {
-                                        IconName::ChevronDown
-                                    } else {
-                                        IconName::ChevronRight
-                                    })
-                                    .size_3(),
-                                )
-                        })
-                        .child(self.label),
-                )
-            })
+                        });
+                    this.child(row)
+                },
+            )
             .when(is_open, |this| {
                 this.child(div().gap_2().flex_col().children(
                     self.children.into_iter().enumerate().map(|(ix, child)| {

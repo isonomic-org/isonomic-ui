@@ -228,6 +228,39 @@ impl Nav {
 }
 ```
 
+### Section headings with icons
+
+`icon` turns a group's label into a section heading: a row as tall as the
+items, the icon leading, the label in full ink and medium weight, and
+`count` after it in faint figures. On a foldable group the chevron moves to
+the far end of the row. It points down while the group is open and toward
+the end edge while it is folded. The whole row shows the pointing hand,
+takes the wash under the pointer and a deeper wash while held. A group with
+an empty label that does not fold has no heading at all, which suits a
+block of top-level rows above the sections.
+
+```rust
+use isonomic_ui::component::IconName;
+use isonomic_ui::component::sidebar::{SidebarGroup, SidebarMenu, SidebarMenuItem};
+
+fn sections() -> [SidebarGroup<SidebarMenu>; 2] {
+    [
+        SidebarGroup::new("").child(
+            SidebarMenu::new().child(SidebarMenuItem::new("Overview").icon(IconName::BookOpen)),
+        ),
+        SidebarGroup::new("Inbox")
+            .icon(IconName::Inbox)
+            .count("2")
+            .foldable(true)
+            .child(
+                SidebarMenu::new()
+                    .child(SidebarMenuItem::new("Unread"))
+                    .child(SidebarMenuItem::new("Flagged")),
+            ),
+    ]
+}
+```
+
 ### With badges and suffixes
 
 `suffix` takes a closure that builds the element at the end of the row: a
