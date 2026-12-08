@@ -3,6 +3,7 @@
 
 use crate::categories::Category;
 use crate::*;
+use isonomic_ui::assets::IconName as AssetIcon;
 use isonomic_ui::base::LogicalStyledExt as _;
 use isonomic_ui::component::{
     Icon, IconName, TITLE_BAR_HEIGHT,
@@ -27,39 +28,101 @@ fn story_matches(name: &str, query: &str) -> bool {
     name.to_lowercase().contains(query)
 }
 
-/// Where a section stands in the sidebar: the catalog's categories in its
-/// order, then any story the table does not place, then the duplicate sets.
-fn section_rank(category: Option<Category>) -> usize {
-    match category {
-        Some(Category::DuplicateSets) => Category::ALL.len() + 1,
-        Some(category) => Category::ALL
-            .iter()
-            .position(|c| *c == category)
-            .unwrap_or(Category::ALL.len()),
-        None => Category::ALL.len(),
+/// Where a story sits in the sidebar. The tabs come first, each a row with
+/// its icon: the introduction, and the design system that folds open on the
+/// pages of the theme's colours, its type and its icons. Below them come the
+/// sections, one per catalog category, each under a label with its icon and
+/// the number of stories it holds.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+enum Place {
+    /// The tab of the introduction.
+    Introduction,
+    /// The tab of the design system's pages.
+    DesignSystem,
+    /// The section of a category. `None` is the section of the stories no
+    /// category holds.
+    Section(Option<Category>),
+}
+
+impl Place {
+    /// The place of the panel `key` (see [`crate::categories::panel_key`])
+    /// whose category is `category`.
+    fn of(key: &str, category: Option<Category>) -> Place {
+        match key {
+            "welcome" => Place::Introduction,
+            "theme_colors" | "typography" | "icon" => Place::DesignSystem,
+            _ => Place::Section(category),
+        }
+    }
+
+    /// Where the place stands in the sidebar: the tabs, then the catalog's
+    /// categories in its order, then any story the table does not place,
+    /// then the duplicate sets.
+    fn rank(self) -> usize {
+        match self {
+            Place::Introduction => 0,
+            Place::DesignSystem => 1,
+            Place::Section(Some(Category::DuplicateSets)) => Category::ALL.len() + 3,
+            Place::Section(Some(category)) => {
+                2 + Category::ALL
+                    .iter()
+                    .position(|c| *c == category)
+                    .unwrap_or(Category::ALL.len())
+            }
+            Place::Section(None) => Category::ALL.len() + 2,
+        }
+    }
+
+    /// The label of the tab or section.
+    fn label(self) -> &'static str {
+        match self {
+            Place::Introduction => "Introduction",
+            Place::DesignSystem => "Design system",
+            Place::Section(category) => category.map_or("Other", Category::label),
+        }
+    }
+
+    /// The icon that leads the label.
+    fn icon(self) -> AssetIcon {
+        match self {
+            Place::Introduction => AssetIcon::Home,
+            Place::DesignSystem => AssetIcon::ColorPalette,
+            Place::Section(category) => category.map_or(AssetIcon::Information, Category::icon),
+        }
+    }
+
+    fn is_tab(self) -> bool {
+        !matches!(self, Place::Section(_))
     }
 }
 
-/// Sorts `items` into the sidebar's sections, each item under its category.
-/// The sections come in [`section_rank`] order, empty ones left out, and
-/// the items keep their order inside each.
-fn into_sections<T>(
-    items: impl IntoIterator<Item = (Option<Category>, T)>,
-) -> Vec<(Option<Category>, Vec<T>)> {
-    let mut sections: Vec<(Option<Category>, Vec<T>)> = Vec::new();
-    for (category, item) in items {
-        match sections.iter_mut().find(|(c, _)| *c == category) {
+/// Sorts `items` into the sidebar's places, each item under its own. The
+/// places come in [`Place::rank`] order, empty ones left out, and the items
+/// keep their order inside each.
+fn into_sections<T>(items: impl IntoIterator<Item = (Place, T)>) -> Vec<(Place, Vec<T>)> {
+    let mut sections: Vec<(Place, Vec<T>)> = Vec::new();
+    for (place, item) in items {
+        match sections.iter_mut().find(|(p, _)| *p == place) {
             Some((_, section)) => section.push(item),
-            None => sections.push((category, vec![item])),
+            None => sections.push((place, vec![item])),
         }
     }
-    sections.sort_by_key(|(category, _)| section_rank(*category));
+    sections.sort_by_key(|(place, _)| place.rank());
     sections
 }
 
-/// The label a section shows over its stories.
-fn section_label(category: Option<Category>) -> &'static str {
-    category.map_or("Other", Category::label)
+/// The item rows under a label start where the label's text does, past the
+/// label's icon and the gap after it.
+const ITEM_INDENT: Pixels = px(24.);
+
+/// The room between the tabs and the first section.
+const SECTIONS_GAP: Pixels = px(20.);
+
+/// The label of a tab's row: full ink at the weight of a section's label.
+fn tab_label_style(cx: &App) -> StyleRefinement {
+    StyleRefinement::default()
+        .font_weight(FontWeight::MEDIUM)
+        .text_color(cx.theme().foreground)
 }
 
 fn find_story_index<'a>(
@@ -86,9 +149,11 @@ pub struct Gallery {
     search_input: Entity<InputState>,
     /// The catalog category of each story, by its panel.
     categories: HashMap<EntityId, Category>,
-    /// The sidebar sections folded away under their labels. `None` is the
-    /// section of the stories no category holds.
-    folded: HashSet<Option<Category>>,
+    /// The place of each story in the sidebar, by its panel.
+    places: HashMap<EntityId, Place>,
+    /// The sidebar's foldable tabs and sections folded away under their
+    /// labels.
+    folded: HashSet<Place>,
     _subscriptions: Vec<Subscription>,
 }
 
@@ -224,7 +289,7 @@ impl Gallery {
         let duplicates = crate::stories::duplicates::panels(window, cx);
         stories[0].1.extend(duplicates);
 
-        let categories = stories
+        let categories: HashMap<EntityId, Category> = stories
             .iter()
             .flat_map(|(_, stories)| stories)
             .filter_map(|story| {
@@ -232,10 +297,25 @@ impl Gallery {
                 Some((story.entity_id(), Category::of_story(&klass)?))
             })
             .collect();
+        let places = stories
+            .iter()
+            .flat_map(|(_, stories)| stories)
+            .map(|story| {
+                let key = story
+                    .read(cx)
+                    .story_klass
+                    .as_deref()
+                    .map(crate::categories::panel_key)
+                    .unwrap_or_default();
+                let category = categories.get(&story.entity_id()).copied();
+                (story.entity_id(), Place::of(&key, category))
+            })
+            .collect();
 
         let mut this = Self {
             search_input,
             categories,
+            places,
             folded: HashSet::new(),
             stories,
             active_group_index: Some(0),
@@ -291,7 +371,7 @@ impl Gallery {
     /// The stories the sidebar lists, in their sections: those the search
     /// text keeps. `active_group_index` counts the sections and
     /// `active_index` the stories in one.
-    fn visible_stories(&self, cx: &App) -> Vec<(Option<Category>, Vec<Entity<StoryContainer>>)> {
+    fn visible_stories(&self, cx: &App) -> Vec<(Place, Vec<Entity<StoryContainer>>)> {
         let query = self.search_input.read(cx).value().trim().to_lowercase();
         into_sections(
             self.stories
@@ -299,20 +379,18 @@ impl Gallery {
                 .flat_map(|(_, items)| items)
                 .filter(|story| story_matches(&story.read(cx).name, &query))
                 .map(|story| {
-                    (
-                        self.categories.get(&story.entity_id()).copied(),
-                        story.clone(),
-                    )
+                    let place = self.places.get(&story.entity_id()).copied();
+                    (place.unwrap_or(Place::Section(None)), story.clone())
                 }),
         )
     }
 
-    /// Folds the section of `category` away, or opens it again.
-    fn set_section_open(&mut self, category: Option<Category>, open: bool) {
+    /// Folds the tab or section `place` away, or opens it again.
+    fn set_section_open(&mut self, place: Place, open: bool) {
         if open {
-            self.folded.remove(&category);
+            self.folded.remove(&place);
         } else {
-            self.folded.insert(category);
+            self.folded.insert(place);
         }
     }
 
@@ -522,32 +600,61 @@ impl Render for Gallery {
                             ),
                     )
                     .children(stories.clone().into_iter().enumerate().map(
-                        |(group_ix, (category, sub_stories))| {
-                            // The kit's foldable label: a chevron that
-                            // points down while open, the pointing hand,
-                            // and the wash under the pointer and held.
-                            SidebarGroup::new(section_label(category))
-                                .open(!self.folded.contains(&category))
+                        |(group_ix, (place, sub_stories))| {
+                            let first_section = !place.is_tab()
+                                && (group_ix == 0 || stories[group_ix - 1].0.is_tab());
+                            let rows = sub_stories.iter().enumerate().map(|(ix, story)| {
+                                let item = SidebarMenuItem::new(story.read(cx).name.clone())
+                                    .active(
+                                        self.active_group_index == Some(group_ix)
+                                            && self.active_index == Some(ix),
+                                    )
+                                    .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+                                        this.active_group_index = Some(group_ix);
+                                        this.active_index = Some(ix);
+                                        cx.notify();
+                                    }));
+                                if place == Place::Introduction {
+                                    // A tab of its own: the row leads with
+                                    // the tab's icon and reads in full ink.
+                                    item.icon(
+                                        Icon::new(place.icon())
+                                            .text_color(cx.theme().muted_foreground),
+                                    )
+                                    .label_style(tab_label_style(cx))
+                                } else {
+                                    item.label_style(StyleRefinement::default().pl(ITEM_INDENT))
+                                }
+                            });
+                            // Rows close together, a hair apart, so a long
+                            // section fits more to the screen.
+                            let menu = SidebarMenu::new().gap(px(2.)).pt(px(2.)).children(rows);
+                            if place == Place::Introduction {
+                                // The introduction is one row with no label
+                                // over it.
+                                return SidebarGroup::new("").child(menu);
+                            }
+                            // A label like a tab's row: its icon leading,
+                            // the count of a section after it, the chevron
+                            // at the far end, the pointing hand, and the
+                            // wash under the pointer and deeper held.
+                            let mut group = SidebarGroup::new(place.label()).icon(place.icon());
+                            if !place.is_tab() {
+                                group = group.count(sub_stories.len().to_string());
+                            }
+                            if first_section {
+                                group = group.padding(Edges {
+                                    top: SECTIONS_GAP,
+                                    ..Default::default()
+                                });
+                            }
+                            group
+                                .open(!self.folded.contains(&place))
                                 .on_toggle(cx.listener(move |this, open: &bool, _, cx| {
-                                    this.set_section_open(category, *open);
+                                    this.set_section_open(place, *open);
                                     cx.notify();
                                 }))
-                                .child(SidebarMenu::new().children(
-                                    sub_stories.iter().enumerate().map(|(ix, story)| {
-                                        SidebarMenuItem::new(story.read(cx).name.clone())
-                                            .active(
-                                                self.active_group_index == Some(group_ix)
-                                                    && self.active_index == Some(ix),
-                                            )
-                                            .on_click(cx.listener(
-                                                move |this, _: &ClickEvent, _, cx| {
-                                                    this.active_group_index = Some(group_ix);
-                                                    this.active_index = Some(ix);
-                                                    cx.notify();
-                                                },
-                                            ))
-                                    }),
-                                ))
+                                .child(menu)
                         },
                     )),
             )
@@ -615,7 +722,7 @@ impl Render for Gallery {
 
 #[cfg(test)]
 mod tests {
-    use super::{component_command, find_story_index, into_sections, section_label, story_matches};
+    use super::{Place, component_command, find_story_index, into_sections, story_matches};
     use crate::categories::Category;
     use isonomic_ui::component::command::CommandEntry;
 
@@ -636,25 +743,43 @@ mod tests {
 
     #[test]
     fn stories_fall_into_sections_in_catalog_order() {
+        let section = |category| Place::Section(Some(category));
         let sections = into_sections([
-            (Some(Category::DuplicateSets), "Duplicates buttons"),
-            (Some(Category::TextEntry), "Input"),
-            (None, "Unplaced"),
-            (Some(Category::ButtonsActions), "Button"),
-            (Some(Category::TextEntry), "Textarea"),
+            (section(Category::DuplicateSets), "Duplicates buttons"),
+            (section(Category::TextEntry), "Input"),
+            (Place::DesignSystem, "Typography"),
+            (Place::Section(None), "Unplaced"),
+            (section(Category::ButtonsActions), "Button"),
+            (Place::Introduction, "Introduction"),
+            (section(Category::TextEntry), "Textarea"),
         ]);
 
         assert_eq!(
             sections,
             vec![
-                (Some(Category::ButtonsActions), vec!["Button"]),
-                (Some(Category::TextEntry), vec!["Input", "Textarea"]),
-                (None, vec!["Unplaced"]),
-                (Some(Category::DuplicateSets), vec!["Duplicates buttons"]),
+                (Place::Introduction, vec!["Introduction"]),
+                (Place::DesignSystem, vec!["Typography"]),
+                (section(Category::ButtonsActions), vec!["Button"]),
+                (section(Category::TextEntry), vec!["Input", "Textarea"]),
+                (Place::Section(None), vec!["Unplaced"]),
+                (section(Category::DuplicateSets), vec!["Duplicates buttons"]),
             ]
         );
-        assert_eq!(section_label(Some(Category::TextEntry)), "Text entry");
-        assert_eq!(section_label(None), "Other");
+        assert_eq!(section(Category::TextEntry).label(), "Text entry");
+        assert_eq!(Place::Section(None).label(), "Other");
+        assert!(Place::Introduction.is_tab() && Place::DesignSystem.is_tab());
+        assert!(!section(Category::TextEntry).is_tab());
+    }
+
+    #[test]
+    fn the_design_pages_sit_under_tabs() {
+        let data = Some(Category::DataDisplay);
+        assert_eq!(Place::of("welcome", data), Place::Introduction);
+        for key in ["theme_colors", "typography", "icon"] {
+            assert_eq!(Place::of(key, data), Place::DesignSystem, "{key}");
+        }
+        assert_eq!(Place::of("table", data), Place::Section(data));
+        assert_eq!(Place::of("button", None), Place::Section(None));
     }
 
     #[test]
@@ -738,18 +863,21 @@ mod window_tests {
                 });
             (sections, active)
         });
-        let mut expected = Category::ALL.map(Some).to_vec();
-        expected.push(Some(Category::DuplicateSets));
+        let mut expected = vec![Place::Introduction, Place::DesignSystem];
+        expected.extend(Category::ALL.map(|c| Place::Section(Some(c))));
+        expected.push(Place::Section(Some(Category::DuplicateSets)));
         assert_eq!(sections, expected);
         assert_eq!(active.as_deref(), Some("Introduction"));
 
         // A section folds under its label and opens again; going to a story
         // by name opens the section it is in.
         gallery.update(cx, |gallery, _| {
-            gallery.set_section_open(Some(Category::ButtonsActions), false)
+            gallery.set_section_open(Place::Section(Some(Category::ButtonsActions)), false)
         });
         assert!(gallery.read_with(cx, |gallery, _| {
-            gallery.folded.contains(&Some(Category::ButtonsActions))
+            gallery
+                .folded
+                .contains(&Place::Section(Some(Category::ButtonsActions)))
         }));
         cx.run_until_parked();
         gallery.update_in(cx, |gallery, window, cx| {
