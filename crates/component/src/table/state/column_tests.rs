@@ -1,19 +1,26 @@
 // Copyright 2026 Anud Inc.
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Column behaviour of [`TableState`] after a move, a scroll to a fixed
-//! column, and a refresh that happens while the pointer is dragging.
+//! Column behaviour of [`TableState`]: moving, resize limits, sort toggling
+//! and fitting. Fixed columns and the header layout are in `layout`, what the
+//! pointer does in `pointer`.
 
 use std::{cell::RefCell, rc::Rc};
 
-use gpui::{App, Subscription, TestAppContext, VisualTestContext};
+use gpui::{App, Subscription, TestAppContext, WindowHandle};
 
 use super::*;
+
+mod layout;
+mod pointer;
 
 #[derive(Default)]
 struct ColumnsDelegate {
     columns: Vec<Column>,
     groups: Option<Vec<Vec<ColumnGroup>>>,
+    fit: Option<Pixels>,
+    fit_calls: Vec<usize>,
+    sorts: Vec<(usize, ColumnSort)>,
     moves: Vec<(usize, usize)>,
 }
 
@@ -28,6 +35,26 @@ impl TableDelegate for ColumnsDelegate {
 
     fn column(&self, col_ix: usize, _: &App) -> Column {
         self.columns[col_ix].clone()
+    }
+
+    fn perform_sort(
+        &mut self,
+        col_ix: usize,
+        sort: ColumnSort,
+        _: &mut Window,
+        _: &mut Context<TableState<Self>>,
+    ) {
+        self.sorts.push((col_ix, sort));
+    }
+
+    fn fit_column(
+        &mut self,
+        col_ix: usize,
+        _: &mut Window,
+        _: &mut Context<TableState<Self>>,
+    ) -> Option<Pixels> {
+        self.fit_calls.push(col_ix);
+        self.fit
     }
 
     fn group_headers(&self, _: &App) -> Option<Vec<Vec<ColumnGroup>>> {
@@ -59,117 +86,67 @@ impl TableDelegate for ColumnsDelegate {
 
 type State = TableState<ColumnsDelegate>;
 
-/// A window that draws the table, driven with the pointer.
-struct Drawn(gpui::Entity<State>);
-
-impl Render for Drawn {
-    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
-        div().w(px(600.)).h(px(200.)).child(DataTable::new(&self.0))
-    }
+#[derive(Debug, Clone, PartialEq)]
+enum Seen {
+    Widths(Vec<Pixels>),
+    Moved(usize, usize),
 }
 
-struct Pointer<'a> {
-    cx: &'a mut VisualTestContext,
-    state: gpui::Entity<State>,
-    moves: Rc<RefCell<Vec<(usize, usize)>>>,
+struct Harness {
+    window: WindowHandle<State>,
+    events: Rc<RefCell<Vec<Seen>>>,
     _subscription: Subscription,
 }
 
-impl<'a> Pointer<'a> {
-    fn new(
-        cx: &'a mut TestAppContext,
+impl Harness {
+    fn new(cx: &mut TestAppContext, columns: Vec<Column>) -> Self {
+        Self::with_groups(cx, columns, None)
+    }
+
+    fn with_groups(
+        cx: &mut TestAppContext,
         columns: Vec<Column>,
         groups: Option<Vec<Vec<ColumnGroup>>>,
     ) -> Self {
-        cx.update(crate::init);
+        cx.skip_drawing();
         let delegate = ColumnsDelegate {
             columns,
             groups,
             ..Default::default()
         };
-        let (view, cx) = cx.add_window_view(|window, cx| {
-            Drawn(cx.new(|cx| TableState::new(delegate, window, cx)))
-        });
-        let state = view.read_with(cx, |view, _| view.0.clone());
-        let moves = Rc::new(RefCell::new(Vec::new()));
-        let seen = moves.clone();
-        let subscription = cx.update(|_, cx| {
-            cx.subscribe(&state, move |_, event: &TableEvent, _| {
-                if let TableEvent::MoveColumn(from, to) = event {
-                    seen.borrow_mut().push((*from, *to));
+        let window = cx.add_window(|window, cx| TableState::new(delegate, window, cx));
+        let entity = window.update(cx, |_, _, cx| cx.entity()).unwrap();
+        let events = Rc::new(RefCell::new(Vec::new()));
+        let seen = events.clone();
+        let subscription = cx.update(|cx| {
+            cx.subscribe(&entity, move |_, event: &TableEvent, _| match event {
+                TableEvent::ColumnWidthsChanged(widths) => {
+                    seen.borrow_mut().push(Seen::Widths(widths.clone()))
                 }
+                TableEvent::MoveColumn(from, to) => seen.borrow_mut().push(Seen::Moved(*from, *to)),
+                _ => {}
             })
         });
-        let mut this = Self {
-            cx,
-            state,
-            moves,
+        Self {
+            window,
+            events,
             _subscription: subscription,
-        };
-        this.draw();
-        this
+        }
     }
 
-    fn draw(&mut self) {
-        self.cx.run_until_parked();
-        self.cx.update(|window, cx| window.draw(cx).clear(cx));
-        self.cx.run_until_parked();
-    }
-
-    fn header(&mut self, col_ix: usize) -> Bounds<Pixels> {
-        self.state
-            .read_with(self.cx, |table, _| table.col_groups[col_ix].bounds)
-    }
-
-    /// A point on the resize handle at the right edge of column `col_ix`.
-    fn handle(&mut self, col_ix: usize) -> Point<Pixels> {
-        let bounds = self.header(col_ix);
-        gpui::point(bounds.right() - px(1.), bounds.center().y)
-    }
-
-    fn press(&mut self, at: Point<Pixels>) {
-        self.cx
-            .simulate_mouse_down(at, MouseButton::Left, gpui::Modifiers::default());
-        self.draw();
-    }
-
-    fn drag_to(&mut self, at: Point<Pixels>) {
-        self.cx
-            .simulate_mouse_move(at, Some(MouseButton::Left), gpui::Modifiers::default());
-        self.draw();
-    }
-
-    fn release(&mut self, at: Point<Pixels>) {
-        self.cx
-            .simulate_mouse_up(at, MouseButton::Left, gpui::Modifiers::default());
-        self.draw();
-    }
-
-    fn read<R>(&mut self, f: impl FnOnce(&State) -> R) -> R {
-        self.state.read_with(self.cx, |table, _| f(table))
-    }
-
-    fn update<R>(&mut self, f: impl FnOnce(&mut State, &mut Context<State>) -> R) -> R {
-        let result = self.state.update(self.cx, f);
-        self.draw();
-        result
-    }
-
-    fn update_in<R>(
-        &mut self,
+    fn update<R>(
+        &self,
+        cx: &mut TestAppContext,
         f: impl FnOnce(&mut State, &mut Window, &mut Context<State>) -> R,
     ) -> R {
-        let state = self.state.clone();
-        let result = self
-            .cx
-            .update(|window, cx| state.update(cx, |table, cx| f(table, window, cx)));
-        self.draw();
+        let result = self.window.update(cx, f).unwrap();
+        cx.run_until_parked();
         result
     }
-}
 
-fn right(from: Point<Pixels>, dx: f32) -> Point<Pixels> {
-    gpui::point(from.x + px(dx), from.y)
+    fn take_events(&self) -> Vec<Seen> {
+        self.events.take()
+    }
 }
 
 fn keys(table: &State) -> Vec<String> {
@@ -182,6 +159,14 @@ fn keys(table: &State) -> Vec<String> {
 
 fn widths(table: &State) -> Vec<Pixels> {
     table.col_groups.iter().map(|group| group.width).collect()
+}
+
+fn sorts(table: &State) -> Vec<Option<ColumnSort>> {
+    table
+        .col_groups
+        .iter()
+        .map(|group| group.column.sort)
+        .collect()
 }
 
 /// The widths of the cells of header row `row_ix`.
@@ -201,121 +186,333 @@ fn abcd() -> Vec<Column> {
 }
 
 #[gpui::test]
+fn a_sort_click_cycles_descending_ascending_none(cx: &mut TestAppContext) {
+    let table = Harness::new(
+        cx,
+        vec![
+            col("a", 50.).sortable(),
+            col("b", 50.),
+            col("c", 50.).ascending(),
+        ],
+    );
+    table.update(cx, |table, window, cx| {
+        for expected in [
+            ColumnSort::Descending,
+            ColumnSort::Ascending,
+            ColumnSort::Default,
+            ColumnSort::Descending,
+        ] {
+            table.perform_sort(0, window, cx);
+            // The other sortable column drops its order; the unsortable one
+            // stays unsortable.
+            assert_eq!(
+                sorts(table),
+                [Some(expected), None, Some(ColumnSort::Default)]
+            );
+            assert_eq!(table.delegate().sorts.last(), Some(&(0, expected)));
+        }
+        assert_eq!(table.delegate().sorts.len(), 4);
+
+        // Sorting another column resets the first.
+        table.perform_sort(2, window, cx);
+        assert_eq!(
+            sorts(table),
+            [
+                Some(ColumnSort::Default),
+                None,
+                Some(ColumnSort::Descending)
+            ]
+        );
+    });
+}
+
+#[gpui::test]
+fn a_sort_that_cannot_happen_leaves_every_column_alone(cx: &mut TestAppContext) {
+    let table = Harness::new(
+        cx,
+        vec![col("a", 50.).descending(), col("b", 50.), col("c", 50.)],
+    );
+    table.update(cx, |table, window, cx| {
+        let before = sorts(table);
+        // An unsortable column, and an index past the last column.
+        table.perform_sort(1, window, cx);
+        table.perform_sort(3, window, cx);
+        table.perform_sort(usize::MAX, window, cx);
+        assert_eq!(sorts(table), before);
+
+        table.sortable = false;
+        table.perform_sort(0, window, cx);
+        assert_eq!(sorts(table), before);
+        assert!(table.delegate().sorts.is_empty());
+    });
+}
+
+#[gpui::test]
+fn a_refresh_reads_the_sort_order_from_the_delegate_again(cx: &mut TestAppContext) {
+    let table = Harness::new(cx, vec![col("a", 50.).sortable(), col("b", 50.).sortable()]);
+    table.update(cx, |table, window, cx| {
+        table.perform_sort(0, window, cx);
+        assert_eq!(sorts(table)[0], Some(ColumnSort::Descending));
+        table.refresh(cx);
+        assert_eq!(sorts(table), [Some(ColumnSort::Default); 2]);
+        table.delegate_mut().columns[1] = col("b", 50.).ascending();
+        table.refresh(cx);
+        assert_eq!(sorts(table)[1], Some(ColumnSort::Ascending));
+        // An ascending column goes back to unsorted on the next click.
+        table.perform_sort(1, window, cx);
+        assert_eq!(sorts(table)[1], Some(ColumnSort::Default));
+    });
+}
+
+#[gpui::test]
+fn a_moved_column_takes_its_width_and_sort_with_it(cx: &mut TestAppContext) {
+    let mut columns = abcd();
+    columns[0] = columns[0].clone().ascending();
+    let table = Harness::new(cx, columns);
+
+    table.update(cx, |table, window, cx| {
+        // A resized width belongs to the column, not to its position.
+        assert!(table.resize_cols(0, px(55.), window, cx));
+        table.move_column(0, 3, window, cx);
+        assert_eq!(keys(table), ["b", "c", "d", "a"]);
+        assert_eq!(widths(table), [px(60.), px(70.), px(80.), px(55.)]);
+        assert_eq!(table.col_width(3), Some(px(55.)));
+        assert_eq!(sorts(table)[3], Some(ColumnSort::Ascending));
+        assert_eq!(table.delegate().moves, [(0, 3)]);
+    });
+    assert_eq!(table.take_events(), [Seen::Moved(0, 3)]);
+
+    // The table and the delegate agree on the order, so a refresh keeps it.
+    table.update(cx, |table, window, cx| {
+        table.refresh(cx);
+        assert_eq!(keys(table), ["b", "c", "d", "a"]);
+        // Sorting the moved column reports its new index.
+        table.perform_sort(3, window, cx);
+        assert_eq!(table.delegate().sorts, [(3, ColumnSort::Default)]);
+    });
+}
+
+#[gpui::test]
+fn column_moves_round_trip_and_a_move_onto_itself_does_nothing(cx: &mut TestAppContext) {
+    let table = Harness::new(cx, abcd());
+    table.update(cx, |table, window, cx| {
+        for ix in 0..4 {
+            table.move_column(ix, ix, window, cx);
+        }
+        assert!(table.delegate().moves.is_empty());
+        assert_eq!(keys(table), ["a", "b", "c", "d"]);
+    });
+    assert_eq!(table.take_events(), []);
+
+    table.update(cx, |table, window, cx| {
+        for (from, to) in [(0, 3), (3, 0), (1, 2), (2, 1), (3, 0), (0, 3)] {
+            table.move_column(from, to, window, cx);
+        }
+        assert_eq!(keys(table), ["a", "b", "c", "d"]);
+        assert_eq!(widths(table), [px(50.), px(60.), px(70.), px(80.)]);
+        let delegate_keys: Vec<_> = table.delegate().columns.iter().map(|c| &c.key).collect();
+        assert_eq!(delegate_keys, ["a", "b", "c", "d"]);
+
+        // Rotating the first column to the end four times is a full cycle.
+        for _ in 0..4 {
+            table.move_column(0, 3, window, cx);
+        }
+        assert_eq!(keys(table), ["a", "b", "c", "d"]);
+    });
+    assert_eq!(table.take_events().len(), 10);
+}
+
+#[gpui::test]
+fn resizing_respects_the_table_and_column_switches(cx: &mut TestAppContext) {
+    let table = Harness::new(
+        cx,
+        vec![
+            col("free", 100.),
+            col("locked", 100.).resizable(false),
+            col("exact", 100.).min_width(px(100.)).max_width(px(100.)),
+        ],
+    );
+    table.update(cx, |table, window, cx| {
+        // The same width again is not a change.
+        assert!(!table.resize_cols(0, px(100.), window, cx));
+        assert!(!table.resize_cols(1, px(300.), window, cx));
+        assert!(!table.resize_cols(2, px(300.), window, cx));
+        assert!(!table.resize_cols(2, px(0.), window, cx));
+        assert!(!table.resize_cols(3, px(300.), window, cx));
+        assert!(!table.resize_cols(usize::MAX, px(300.), window, cx));
+
+        table.col_resizable = false;
+        assert!(!table.resize_cols(0, px(300.), window, cx));
+        assert!(!table.is_col_resizable(0));
+        table.col_resizable = true;
+        assert!(table.is_col_resizable(0));
+        assert!(!table.is_col_resizable(1));
+        assert!(!table.is_col_resizable(3));
+        assert_eq!(widths(table), [px(100.); 3]);
+
+        // Each limit is itself a legal width, and a second resize to a width
+        // beyond the limit changes nothing.
+        assert!(table.resize_cols(0, px(20.), window, cx));
+        assert!(!table.resize_cols(0, px(19.9), window, cx));
+        assert!(table.resize_cols(0, px(1200.), window, cx));
+        assert!(!table.resize_cols(0, px(1200.1), window, cx));
+        assert!(!table.resize_cols(0, px(f32::INFINITY), window, cx));
+        assert!(table.resize_cols(0, px(f32::NEG_INFINITY), window, cx));
+        assert_eq!(table.col_width(0), Some(px(20.)));
+    });
+    // A resize alone reports nothing; a drag reports once it ends.
+    assert_eq!(table.take_events(), []);
+}
+
+#[gpui::test]
+fn a_width_that_is_not_a_number_never_reaches_a_column(cx: &mut TestAppContext) {
+    let table = Harness::new(cx, vec![col("a", 100.)]);
+    table.update(cx, |table, window, cx| {
+        table.resize_cols(0, px(f32::NAN), window, cx);
+        let width = table.col_width(0).unwrap();
+        assert!(width >= px(20.) && width <= px(1200.), "{width:?}");
+
+        table.delegate_mut().fit = Some(px(f32::NAN));
+        assert!(table.fit_col(0, window, cx));
+        let width = table.col_width(0).unwrap();
+        assert!(width >= px(20.) && width <= px(1200.), "{width:?}");
+    });
+}
+
+#[gpui::test]
+fn fitting_clamps_extreme_content_and_skips_columns_it_cannot_resize(cx: &mut TestAppContext) {
+    let table = Harness::new(
+        cx,
+        vec![
+            col("free", 100.).p_0().max_width(px(500.)),
+            col("locked", 100.).resizable(false),
+        ],
+    );
+    table.update(cx, |table, window, cx| {
+        // The delegate is not asked about a column that cannot be resized or
+        // does not exist.
+        table.delegate_mut().fit = Some(px(40.));
+        assert!(!table.fit_col(1, window, cx));
+        assert!(!table.fit_col(2, window, cx));
+        assert!(!table.fit_col(usize::MAX, window, cx));
+        table.col_resizable = false;
+        assert!(!table.fit_col(0, window, cx));
+        table.col_resizable = true;
+        assert!(table.delegate().fit_calls.is_empty());
+        assert_eq!(widths(table), [px(100.); 2]);
+
+        for (content, expected) in [
+            (0., 20.),
+            (-50., 20.),
+            (f32::NEG_INFINITY, 20.),
+            (f32::MAX, 500.),
+            (f32::INFINITY, 500.),
+            (40., 40.),
+        ] {
+            table.delegate_mut().fit = Some(px(content));
+            assert!(table.fit_col(0, window, cx));
+            assert_eq!(table.col_width(0), Some(px(expected)), "content {content}");
+        }
+        assert_eq!(table.delegate().fit_calls, [0; 6]);
+    });
+    // One event for each width that differs from the one before:
+    // 100 -> 20, 20 -> 500, 500 -> 40.
+    assert_eq!(
+        table.take_events(),
+        [
+            Seen::Widths(vec![px(20.), px(100.)]),
+            Seen::Widths(vec![px(500.), px(100.)]),
+            Seen::Widths(vec![px(40.), px(100.)]),
+        ]
+    );
+}
+
+#[gpui::test]
+fn a_fit_uses_the_table_padding_when_the_column_has_none(cx: &mut TestAppContext) {
+    let table = Harness::new(cx, vec![col("a", 100.)]);
+    table.update(cx, |table, window, cx| {
+        let padding = table.options.size.table_cell_padding();
+        table.delegate_mut().fit = Some(px(64.));
+        assert!(table.fit_col(0, window, cx));
+        let scale = window.scale_factor();
+        let device = |length: Pixels| (f32::from(length) * scale).ceil();
+        assert_eq!(
+            table.col_width(0),
+            Some(px((device(px(64.))
+                + device(padding.left)
+                + device(padding.right))
+                / scale))
+        );
+    });
+}
+
+#[gpui::test]
+fn col_width_follows_resizes_until_a_refresh(cx: &mut TestAppContext) {
+    let table = Harness::new(cx, abcd());
+    table.update(cx, |table, window, cx| {
+        assert_eq!(table.col_width(3), Some(px(80.)));
+        assert_eq!(table.col_width(4), None);
+        assert_eq!(table.col_width(usize::MAX), None);
+
+        table.resize_cols(1, px(333.), window, cx);
+        assert_eq!(table.col_width(1), Some(px(333.)));
+
+        // The delegate's widths are not read again before a refresh.
+        table.delegate_mut().columns[1].width = px(44.);
+        table.delegate_mut().columns.truncate(2);
+        assert_eq!(table.col_width(1), Some(px(333.)));
+        assert_eq!(table.col_width(3), Some(px(80.)));
+
+        table.refresh(cx);
+        assert_eq!(widths(table), [px(50.), px(44.)]);
+        assert_eq!(table.col_width(2), None);
+
+        table.delegate_mut().columns.clear();
+        table.refresh(cx);
+        assert_eq!(table.col_width(0), None);
+        assert_eq!(table.scrollable_cols(), 0..0);
+        assert!(!table.fit_col(0, window, cx));
+        assert!(!table.resize_cols(0, px(10.), window, cx));
+        table.perform_sort(0, window, cx);
+        assert_eq!(table.header_layout.len(), 1);
+        assert!(table.header_layout[0].is_empty());
+    });
+}
+
+#[gpui::test]
 fn a_moved_column_carries_its_width_into_the_group_headers(cx: &mut TestAppContext) {
-    let groups = vec![vec![
-        ColumnGroup::new("first two", 2),
-        ColumnGroup::new("last two", 2),
-    ]];
-    let mut table = Pointer::new(cx, abcd(), Some(groups));
-    assert_eq!(
-        table.read(|table| header_widths(table, 0)),
-        [px(110.), px(150.)]
+    let table = Harness::with_groups(
+        cx,
+        abcd(),
+        Some(vec![vec![
+            ColumnGroup::new("first two", 2),
+            ColumnGroup::new("last two", 2),
+        ]]),
     );
-    // a b | c d  ->  b c | d a
-    table.update_in(|table, window, cx| table.move_column(0, 3, window, cx));
-    assert_eq!(table.read(widths), [px(60.), px(70.), px(80.), px(50.)]);
-    assert_eq!(
-        table.read(|table| header_widths(table, 0)),
-        [px(130.), px(130.)]
-    );
-    assert_eq!(
-        table.read(|table| header_widths(table, 1)),
-        [px(60.), px(70.), px(80.), px(50.)]
-    );
-}
-
-#[gpui::test]
-fn scrolling_to_a_left_fixed_column_keeps_the_offset(cx: &mut TestAppContext) {
-    let mut columns = vec![col("pinned", 100.).fixed_left()];
-    columns.extend((1..10).map(|_| col("wide", 100.)));
-    let mut table = Pointer::new(cx, columns, None);
-    let offset_x =
-        |table: &mut Pointer| table.read(|table| table.horizontal_scroll_handle.offset().x);
-
-    table.update(|table, cx| table.scroll_to_col(9, cx));
-    let at_last = offset_x(&mut table);
-    assert!(at_last < px(0.), "{at_last:?}");
-
-    table.update(|table, cx| table.scroll_to_col(0, cx));
-    assert_eq!(offset_x(&mut table), at_last);
-    // Selecting the pinned column, or a cell in it, keeps the offset too.
-    table.update(|table, cx| table.set_selected_col(0, cx));
-    assert_eq!(offset_x(&mut table), at_last);
-    table.update(|table, cx| table.set_selected_cell(1, 0, cx));
-    assert_eq!(offset_x(&mut table), at_last);
-}
-
-#[gpui::test]
-fn a_refresh_to_fewer_columns_during_a_resize_drag_is_safe(cx: &mut TestAppContext) {
-    let mut table = Pointer::new(cx, abcd(), None);
-    let start = table.handle(3);
-    table.press(start);
-    table.drag_to(right(start, 10.));
-    table.drag_to(right(start, 20.));
-    assert_eq!(table.read(|table| table.col_width(3)), Some(px(100.)));
-
-    table.update(|table, cx| {
-        table.delegate_mut().columns.truncate(2);
-        table.refresh(cx);
-        cx.notify();
+    table.update(cx, |table, window, cx| {
+        assert_eq!(header_widths(table, 0), [px(110.), px(150.)]);
+        // a b | c d  ->  b c | d a
+        table.move_column(0, 3, window, cx);
+        assert_eq!(widths(table), [px(60.), px(70.), px(80.), px(50.)]);
+        assert_eq!(header_widths(table, 0), [px(130.), px(130.)]);
+        assert_eq!(
+            header_widths(table, 1),
+            [px(60.), px(70.), px(80.), px(50.)]
+        );
     });
-    table.drag_to(right(start, 30.));
-    table.release(right(start, 30.));
-    assert_eq!(table.read(widths), [px(50.), px(60.)]);
-    assert_eq!(table.read(|table| table.resizing_col), None);
-}
-
-#[gpui::test]
-fn a_refresh_to_fewer_columns_during_a_header_drag_is_safe(cx: &mut TestAppContext) {
-    let mut table = Pointer::new(cx, abcd(), None);
-    let start = table.header(3).center();
-    let end = right(table.header(0).center(), -5.);
-    table.press(start);
-    table.drag_to(right(start, -10.));
-    table.drag_to(end);
-    assert_eq!(table.read(|table| table.col_drag_gap), Some(0));
-
-    table.update(|table, cx| {
-        table.delegate_mut().columns.truncate(2);
-        table.refresh(cx);
-        cx.notify();
-    });
-    table.release(end);
-    assert_eq!(table.read(keys), ["a", "b"]);
-    assert_eq!(table.read(|table| table.delegate().moves.clone()), []);
-    assert_eq!(table.moves.take(), []);
-}
-
-#[gpui::test]
-fn a_refresh_that_keeps_the_columns_keeps_a_header_drag(cx: &mut TestAppContext) {
-    let mut table = Pointer::new(cx, abcd(), None);
-    let start = table.header(3).center();
-    let end = right(table.header(0).center(), -5.);
-    table.press(start);
-    table.drag_to(right(start, -10.));
-    table.drag_to(end);
-    assert_eq!(table.read(|table| table.col_drag_gap), Some(0));
-
-    table.update(|table, cx| {
-        table.refresh(cx);
-        cx.notify();
-    });
-    table.release(end);
-    assert_eq!(table.read(keys), ["d", "a", "b", "c"]);
-    assert_eq!(table.moves.take(), [(3, 0)]);
 }
 
 #[gpui::test]
 fn a_move_past_the_last_column_does_nothing(cx: &mut TestAppContext) {
-    let mut table = Pointer::new(cx, abcd(), None);
-    table.update(|table, cx| {
+    let table = Harness::new(cx, abcd());
+    table.update(cx, |table, window, cx| {
         table.delegate_mut().columns.truncate(2);
         table.refresh(cx);
+        for (from, to) in [(3, 0), (0, 3), (2, 2)] {
+            table.move_column(from, to, window, cx);
+        }
+        assert_eq!(keys(table), ["a", "b"]);
+        assert_eq!(table.delegate().moves, []);
     });
-    for (from, to) in [(3, 0), (0, 3), (2, 2)] {
-        table.update_in(|table, window, cx| table.move_column(from, to, window, cx));
-    }
-    assert_eq!(table.read(keys), ["a", "b"]);
-    assert_eq!(table.read(|table| table.delegate().moves.clone()), []);
-    assert_eq!(table.moves.take(), []);
+    assert_eq!(table.take_events(), []);
 }
