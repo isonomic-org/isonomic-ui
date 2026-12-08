@@ -129,6 +129,10 @@ fn a_form_skips_with_its_button_and_shows_when_moved_on(cx: &mut TestAppContext)
     let (window, view) = open(cx, form(true));
     act(window, cx, |window, cx| window.click("skip", cx));
     cx.update(|cx| assert_eq!(view.read(cx).log, ["skipped"]));
+    // Moving on later keeps the skip.
+    let skipped = cx.update(|cx| view.read(cx).form.clone());
+    cx.update(|cx| skipped.update(cx, |form, cx| form.set_moved_on(true, cx)));
+    cx.update(|cx| assert_eq!(skipped.read(cx).unanswered(), Some(Unanswered::Skipped)));
 
     let (window, view) = open(cx, form(false));
     act(window, cx, |window, _| {
@@ -182,8 +186,11 @@ fn a_stepper_is_skipped_with_escape_and_stops_stepping(cx: &mut TestAppContext) 
         stepper.read(cx).focus_handle(cx).focus(window, cx)
     });
     act(window, cx, |window, cx| window.press("up", cx));
+    // Typed and not settled, then skipped: the typing goes with the answer.
+    act(window, cx, |window, cx| window.press("9", cx));
     act(window, cx, |window, cx| window.press("escape", cx));
     act(window, cx, |window, cx| window.press("up", cx));
+    act(window, cx, |window, cx| window.focus_next(cx));
     cx.update(|cx| {
         assert_eq!(view.read(cx).log, ["5", "skipped"]);
         assert_eq!(stepper.read(cx).value(), 5.0);
@@ -240,15 +247,38 @@ fn props(
     }
 }
 
+/// The id of a button of decision `decision` in the list `list`.
+fn decision_button(list: &str, decision: &str, button: &str) -> ElementId {
+    let row = ElementId::NamedChild(
+        std::sync::Arc::new(ElementId::from(SharedString::from(list.to_string()))),
+        SharedString::from(decision.to_string()),
+    );
+    ElementId::NamedChild(
+        std::sync::Arc::new(row),
+        SharedString::from(button.to_string()),
+    )
+}
+
 #[isonomic_ui::test]
-fn escape_in_a_decision_list_skips_the_open_decision(cx: &mut TestAppContext) {
+fn escape_skips_the_decision_the_keyboard_is_on(cx: &mut TestAppContext) {
+    let log = Log::default();
+    let (window, _) = open(cx, props("decisions", log.clone()));
+    // Each decision has three buttons: the fourth Tab reaches the second's.
+    for _ in 0..4 {
+        act(window, cx, |window, cx| window.focus_next(cx));
+    }
+    act(window, cx, |window, cx| window.press("escape", cx));
+    assert_eq!(*log.borrow(), ["skip b"]);
+    // Its Skip button skips the other one, once.
+    let skip_a = decision_button("decisions", "a", "skip");
+    act(window, cx, |window, cx| window.click(skip_a.clone(), cx));
+    assert_eq!(*log.borrow(), ["skip b", "skip a"]);
+}
+
+#[isonomic_ui::test]
+fn a_decision_list_moved_on_from_takes_no_answers(cx: &mut TestAppContext) {
     let log = Log::default();
     let (window, view) = open(cx, props("decisions", log.clone()));
-    act(window, cx, |window, cx| window.focus_next(cx));
-    act(window, cx, |window, cx| window.press("escape", cx));
-    assert_eq!(*log.borrow(), ["skip a"]);
-
-    // Moved on: no answers and no Skip to press.
     cx.update(|cx| {
         view.update(cx, |view, cx| {
             view.moved_on = true;
@@ -256,11 +286,53 @@ fn escape_in_a_decision_list_skips_the_open_decision(cx: &mut TestAppContext) {
         })
     });
     frame(window, cx);
-    act(window, cx, |window, cx| {
-        window.focus_next(cx);
-        window.press("escape", cx);
+    act(window, cx, |window, _| {
+        for button in ["primary", "secondary", "skip"] {
+            let id = decision_button("decisions", "a", button);
+            assert!(window.try_find(id).is_none(), "{button}");
+        }
     });
-    assert_eq!(*log.borrow(), ["skip a"]);
+    assert!(log.borrow().is_empty());
+}
+
+#[isonomic_ui::test]
+fn escape_in_the_pickers_skips(cx: &mut TestAppContext) {
+    for which in ["slots", "period"] {
+        let log = Log::default();
+        let (window, _) = open(cx, props(which, log.clone()));
+        act(window, cx, |window, cx| window.focus_next(cx));
+        act(window, cx, |window, cx| window.press("escape", cx));
+        assert_eq!(*log.borrow(), ["skip"], "{which}");
+    }
+}
+
+#[isonomic_ui::test]
+fn a_confirmed_time_offers_no_skip(cx: &mut TestAppContext) {
+    struct Confirmed;
+    impl Render for Confirmed {
+        fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+            div().child(
+                TimeSlotPicker::new("slots", Some(600))
+                    .days(vec![SlotDay::new(
+                        "tue",
+                        "Tue",
+                        "18",
+                        "Tuesday 18 November",
+                    )])
+                    .confirming(true)
+                    .confirmed(true)
+                    .on_skip(|_, _| {}),
+            )
+        }
+    }
+    let (window, _) = open(cx, |_, _| Confirmed);
+    let skip = ElementId::NamedChild(
+        std::sync::Arc::new(ElementId::from(SharedString::from("slots"))),
+        "skip".into(),
+    );
+    act(window, cx, |window, _| {
+        assert!(window.try_find(skip).is_none())
+    });
 }
 
 #[isonomic_ui::test]

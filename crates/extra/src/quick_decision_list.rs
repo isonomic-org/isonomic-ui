@@ -136,8 +136,8 @@ impl QuickDecisionList {
 
 impl QuickDecisionList {
     /// Offer Skip beside each decision's answers, and run `handler` with the
-    /// decision's id when it is pressed, or when Escape is pressed in the
-    /// list (which skips the first open decision). A skipped decision says
+    /// decision's id when it is pressed, or when Escape is pressed while the
+    /// keyboard is on one of the decision's answers. A skipped decision says
     /// so for a moment, then leaves like an answered one.
     pub fn on_skip(
         mut self,
@@ -218,14 +218,6 @@ impl ListState {
         }
     }
 
-    /// The first decision that is open and waits for an answer.
-    fn first_open(&self) -> Option<SharedString> {
-        self.rows
-            .iter()
-            .find(|(_, row)| row.open && row.answered.is_none())
-            .map(|(id, _)| id.clone())
-    }
-
     fn waiting(&self) -> usize {
         self.rows
             .iter()
@@ -264,19 +256,27 @@ impl RenderOnce for QuickDecisionList {
         let moved_on = self.moved_on;
         // Marks a decision skipped, lets it say so for a moment, then
         // lets it leave, as an answer does.
+        let focus = window
+            .use_keyed_state((self.id.clone(), "list-focus"), cx, |_, cx| {
+                cx.focus_handle()
+            })
+            .read(cx)
+            .clone();
         let skip_row = {
             let state = state.clone();
             let on_skip = on_skip.clone();
+            let focus = focus.clone();
             Rc::new(
                 move |id: &SharedString, window: &mut Window, cx: &mut App| {
-                    state.update(cx, |state, cx| {
-                        if let Some(row) = state.row(id) {
-                            if row.answered.is_some() {
-                                return;
-                            }
-                            row.answered = Some("Skipped".into());
-                            row.skipped = true;
+                    let skipped = state.update(cx, |state, cx| {
+                        let Some(row) = state.row(id) else {
+                            return false;
+                        };
+                        if row.answered.is_some() {
+                            return false;
                         }
+                        row.answered = Some("Skipped".into());
+                        row.skipped = true;
                         let id = id.clone();
                         let timer = cx.spawn(async move |this, cx| {
                             cx.background_executor().timer(CONFIRM).await;
@@ -287,7 +287,13 @@ impl RenderOnce for QuickDecisionList {
                         });
                         state.timers.push(timer);
                         cx.notify();
+                        true
                     });
+                    if !skipped {
+                        return;
+                    }
+                    // The row's buttons go; the keyboard stays on the list.
+                    focus.focus(window, cx);
                     if let Some(on_skip) = &on_skip {
                         on_skip(id, window, cx);
                     }
@@ -356,7 +362,7 @@ impl RenderOnce for QuickDecisionList {
                     .track_focus(&focus_handle)
                     .on_click(move |_, _, cx| {
                         state.update(cx, |state, cx| {
-                            if let Some(row) = state.row(&id) {
+                            if let Some(row) = state.row(&id).filter(|_| !moved_on) {
                                 row.open = true;
                             }
                             cx.notify();
@@ -475,7 +481,18 @@ impl RenderOnce for QuickDecisionList {
                 )
             });
 
+            let escape_row = (on_skip.is_some() && row.open && row.answered.is_none()).then(|| {
+                let skip_row = skip_row.clone();
+                let id = id.clone();
+                move |event: &KeyDownEvent, window: &mut Window, cx: &mut App| {
+                    if event.keystroke.key == "escape" {
+                        skip_row(&id, window, cx);
+                        cx.stop_propagation();
+                    }
+                }
+            });
             let content = v_flex()
+                .when_some(escape_row, |this, escape| this.on_key_down(escape))
                 .w_full()
                 .px_4()
                 .py_3()
@@ -509,21 +526,10 @@ impl RenderOnce for QuickDecisionList {
             .transition(over(420, ease()).delay(Duration::from_millis(300)))
             .sample(window, cx);
 
-        let escape_state = state.clone();
         shell(cx)
             .id(self.id)
+            .track_focus(&focus)
             .max_w(px(440.))
-            .when(on_skip.is_some(), |this| {
-                this.on_key_down(move |event: &KeyDownEvent, window, cx| {
-                    if event.keystroke.key != "escape" {
-                        return;
-                    }
-                    if let Some(id) = escape_state.read(cx).first_open() {
-                        skip_row(&id, window, cx);
-                        cx.stop_propagation();
-                    }
-                })
-            })
             .text_color(ink)
             .text_body()
             .line_height(relative(1.5))

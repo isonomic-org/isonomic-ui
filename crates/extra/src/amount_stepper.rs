@@ -224,9 +224,10 @@ impl AmountStepper {
 
     /// Show that the person moved on without answering, as when they sent a
     /// new message instead: the stepper says it was not answered and takes
-    /// no input. `false` brings it back.
+    /// no input. `false` brings a moved-on stepper back; a skipped one stays
+    /// skipped either way.
     pub fn set_moved_on(&mut self, moved_on: bool, cx: &mut Context<Self>) {
-        self.unanswered = moved_on.then_some(Unanswered::MovedOn);
+        self.unanswered = Unanswered::moved_on(self.unanswered, moved_on);
         cx.notify();
     }
 
@@ -235,11 +236,18 @@ impl AmountStepper {
         self.unanswered
     }
 
-    fn skip(&mut self, cx: &mut Context<Self>) {
-        if !self.skippable || self.disabled || self.unanswered.is_some() {
+    /// Whether Escape skips now.
+    fn can_skip(&self) -> bool {
+        self.skippable && !self.disabled && self.unanswered.is_none()
+    }
+
+    fn skip(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if !self.can_skip() {
             return;
         }
         self.unanswered = Some(Unanswered::Skipped);
+        // What was typed and not settled is dropped with the answer.
+        self.show(window, cx);
         cx.emit(AmountEvent::Skipped);
         cx.notify();
     }
@@ -258,6 +266,10 @@ impl AmountStepper {
     }
 
     fn settle(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        // A skipped or moved-on stepper reports no value.
+        if self.unanswered.is_some() {
+            return;
+        }
         let typed = self.field.read(cx).value().to_string();
         if let Some(value) = parse_amount(&typed) {
             let value = value.clamp(self.min, self.max);
@@ -307,8 +319,8 @@ impl Render for AmountStepper {
                         this.nudge(-big, window, cx);
                         cx.stop_propagation();
                     }
-                    "escape" if this.skippable && this.unanswered.is_none() => {
-                        this.skip(cx);
+                    "escape" if this.can_skip() => {
+                        this.skip(window, cx);
                         cx.stop_propagation();
                     }
                     _ => {}

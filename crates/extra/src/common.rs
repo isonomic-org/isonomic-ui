@@ -478,31 +478,10 @@ pub fn wire_light(points: &[(f32, f32)], t: f32, color: Hsla, window: &mut Windo
     }
 }
 
-#[cfg(test)]
-mod tests {
-    use super::{Tone, round_corners, stretch};
-
-    #[test]
-    fn tone_defaults_to_neutral() {
-        assert_eq!(Tone::default(), Tone::Neutral);
-    }
-
-    #[test]
-    fn corners_round_and_lines_cut() {
-        let line = round_corners(&[(0., 0.), (0., 20.), (20., 20.)], 10.);
-        assert_eq!(line.first(), Some(&(0., 0.)));
-        assert_eq!(line.last(), Some(&(20., 20.)));
-        assert!(line.contains(&(0., 10.)) && line.contains(&(10., 20.)));
-        let half = stretch(&[(0., 0.), (0., 10.), (10., 10.)], 0., 0.5);
-        assert_eq!(half, vec![(0., 0.), (0., 10.)]);
-        let middle = stretch(&[(0., 0.), (20., 0.)], 0.25, 0.75);
-        assert_eq!(middle, vec![(5., 0.), (15., 0.)]);
-        assert!(stretch(&[(0., 0.), (20., 0.)], -0.4, 0.).is_empty());
-    }
-}
-
 /// Why an ask card takes no answer any more.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+///
+/// Lives here, in `isonomic_ui_extra::common`, for every card that asks.
 pub enum Unanswered {
     /// The person pressed Skip.
     Skipped,
@@ -511,6 +490,16 @@ pub enum Unanswered {
 }
 
 impl Unanswered {
+    /// What moving on does to a card in this state: a skipped card stays
+    /// skipped; anything else is moved on from.
+    pub fn moved_on(current: Option<Unanswered>, moved_on: bool) -> Option<Unanswered> {
+        match (current, moved_on) {
+            (Some(Unanswered::Skipped), _) => Some(Unanswered::Skipped),
+            (_, true) => Some(Unanswered::MovedOn),
+            (_, false) => None,
+        }
+    }
+
     /// What the card says in place of its answers.
     pub fn words(self) -> &'static str {
         match self {
@@ -533,4 +522,27 @@ pub fn unanswered_note(why: Unanswered, cx: &App) -> Div {
                 .flex_none(),
         )
         .child(why.words())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{Tone, round_corners, stretch};
+
+    #[test]
+    fn tone_defaults_to_neutral() {
+        assert_eq!(Tone::default(), Tone::Neutral);
+    }
+
+    #[test]
+    fn corners_round_and_lines_cut() {
+        let line = round_corners(&[(0., 0.), (0., 20.), (20., 20.)], 10.);
+        assert_eq!(line.first(), Some(&(0., 0.)));
+        assert_eq!(line.last(), Some(&(20., 20.)));
+        assert!(line.contains(&(0., 10.)) && line.contains(&(10., 20.)));
+        let half = stretch(&[(0., 0.), (0., 10.), (10., 10.)], 0., 0.5);
+        assert_eq!(half, vec![(0., 0.), (0., 10.)]);
+        let middle = stretch(&[(0., 0.), (20., 0.)], 0.25, 0.75);
+        assert_eq!(middle, vec![(5., 0.), (15., 0.)]);
+        assert!(stretch(&[(0., 0.), (20., 0.)], -0.4, 0.).is_empty());
+    }
 }

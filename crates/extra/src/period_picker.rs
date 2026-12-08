@@ -241,10 +241,18 @@ impl Styled for PeriodPicker {
 
 impl RenderOnce for PeriodPicker {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        // The picker keeps the keyboard once a skip takes its months away.
+        let focus = window
+            .use_keyed_state((self.id.clone(), "picker-focus"), cx, |_, cx| {
+                cx.focus_handle()
+            })
+            .read(cx)
+            .clone();
         if let Some(why) = self.unanswered {
             // No months to press: only what became of the question.
             return div()
                 .id(self.id.clone())
+                .track_focus(&focus)
                 .rounded(cx.theme().radius_lg)
                 .bg(cx.theme().background)
                 .shadow(resting_shadow(cx))
@@ -421,9 +429,16 @@ impl RenderOnce for PeriodPicker {
             _ => "Pick the first day, or a period.".into(),
         };
 
-        let skip = self.on_skip.clone();
+        let skip = self.on_skip.clone().map(|skip| {
+            let focus = focus.clone();
+            Rc::new(move |window: &mut Window, cx: &mut App| {
+                focus.focus(window, cx);
+                skip(window, cx);
+            }) as Rc<dyn Fn(&mut Window, &mut App)>
+        });
         h_flex()
             .id(self.id.clone())
+            .track_focus(&focus)
             .items_start()
             .flex_wrap()
             .rounded(radius_lg)

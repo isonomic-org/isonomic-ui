@@ -25,7 +25,7 @@ use isonomic_ui::component::{
     tag::Tag,
 };
 use isonomic_ui::{
-    Animation, AnimationExt as _, AppContext as _, Context, Entity, EventEmitter,
+    Animation, AnimationExt as _, AppContext as _, Context, Entity, EventEmitter, FocusHandle,
     InteractiveElement as _, IntoElement, KeyDownEvent, ParentElement as _, Render, Role,
     SharedString, StatefulInteractiveElement as _, Styled as _, Subscription, Window, div,
     prelude::FluentBuilder as _, px,
@@ -244,6 +244,8 @@ pub struct FormCard {
     submit_label: SharedString,
     /// Whether the form offers Skip.
     skippable: bool,
+    /// The card itself, which keeps the keyboard once its fields go.
+    focus: FocusHandle,
     /// Why the form takes no answer any more, if it does not.
     unanswered: Option<Unanswered>,
     _events: Vec<Subscription>,
@@ -321,6 +323,7 @@ impl FormCard {
             switched: false,
             submit_label: "Submit".into(),
             skippable: false,
+            focus: cx.focus_handle(),
             unanswered: None,
             _events: events,
         }
@@ -347,9 +350,10 @@ impl FormCard {
 
     /// Show that the person moved on without answering, as when they sent a
     /// new message instead: the form says it was not answered and takes no
-    /// input. `false` brings the form back.
+    /// input. `false` brings a moved-on form back; a skipped form stays
+    /// skipped either way.
     pub fn set_moved_on(&mut self, moved_on: bool, cx: &mut Context<Self>) {
-        self.unanswered = moved_on.then_some(Unanswered::MovedOn);
+        self.unanswered = Unanswered::moved_on(self.unanswered, moved_on);
         cx.notify();
     }
 
@@ -358,11 +362,18 @@ impl FormCard {
         self.unanswered
     }
 
-    fn skip(&mut self, cx: &mut Context<Self>) {
-        if !self.skippable || self.unanswered.is_some() || self.status != FormStatus::Editing {
+    /// Whether Skip does anything now.
+    fn can_skip(&self) -> bool {
+        self.skippable && self.unanswered.is_none() && self.status == FormStatus::Editing
+    }
+
+    fn skip(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if !self.can_skip() {
             return;
         }
         self.unanswered = Some(Unanswered::Skipped);
+        // The fields go; the keyboard stays on the card.
+        self.focus.focus(window, cx);
         cx.emit(FormCardEvent::Skipped);
         cx.notify();
     }
@@ -611,7 +622,9 @@ impl Render for FormCard {
                                             .ghost()
                                             .label("Skip")
                                             .disabled(busy)
-                                            .on_click(cx.listener(|this, _, _, cx| this.skip(cx))),
+                                            .on_click(cx.listener(|this, _, window, cx| {
+                                                this.skip(window, cx)
+                                            })),
                                     )
                                 })
                                 .child(
@@ -661,9 +674,10 @@ impl Render for FormCard {
         shell(cx)
             .id("form-card")
             .max_w(px(448.))
-            .on_key_down(cx.listener(|this, event: &KeyDownEvent, _, cx| {
-                if event.keystroke.key == "escape" && this.skippable && this.unanswered.is_none() {
-                    this.skip(cx);
+            .track_focus(&self.focus)
+            .on_key_down(cx.listener(|this, event: &KeyDownEvent, window, cx| {
+                if event.keystroke.key == "escape" && this.can_skip() {
+                    this.skip(window, cx);
                     cx.stop_propagation();
                 }
             }))

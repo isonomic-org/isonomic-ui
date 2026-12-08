@@ -365,7 +365,7 @@ impl Styled for TimeSlotPicker {
 }
 
 impl TimeSlotPicker {
-    fn render_panel(self, cx: &mut App) -> isonomic_ui::AnyElement {
+    fn render_panel(self, window: &mut Window, cx: &mut App) -> isonomic_ui::AnyElement {
         let theme = cx.theme();
         let ink = theme.foreground;
         let quiet = theme.muted_foreground;
@@ -634,14 +634,29 @@ impl TimeSlotPicker {
             None => body,
         };
         // Skip stays until the time is confirmed or the panel is put away.
+        // The panel keeps the keyboard once a skip takes its days away.
+        let focus = window
+            .use_keyed_state((self.id.clone(), "panel-focus"), cx, |_, cx| {
+                cx.focus_handle()
+            })
+            .read(cx)
+            .clone();
         let skip = self
             .on_skip
             .clone()
-            .filter(|_| unanswered.is_none() && !self.confirmed);
+            .filter(|_| unanswered.is_none() && !self.confirmed)
+            .map(|skip| {
+                let focus = focus.clone();
+                Rc::new(move |window: &mut Window, cx: &mut App| {
+                    focus.focus(window, cx);
+                    skip(window, cx);
+                }) as Rc<dyn Fn(&mut Window, &mut App)>
+            });
         let zone_menu = zone_menu.filter(|_| unanswered.is_none());
 
         v_flex()
             .id(self.id.clone())
+            .track_focus(&focus)
             .w_full()
             .max_w(px(380.))
             .when_some(skip.clone(), |this, skip| {
@@ -696,9 +711,9 @@ impl TimeSlotPicker {
 }
 
 impl RenderOnce for TimeSlotPicker {
-    fn render(self, _: &mut Window, cx: &mut App) -> impl IntoElement {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         if !self.days.is_empty() {
-            return self.render_panel(cx);
+            return self.render_panel(window, cx);
         }
         let quiet = cx.theme().muted_foreground;
         let twelve = self.twelve_hour;

@@ -80,7 +80,7 @@ The card also takes `Styled` methods for its outer box.
 | --- | --- |
 | `Tab` | Moves between the answer buttons and the folded decisions. |
 | `Enter` or `Space` | Picks the focused answer, or opens the focused folded decision. |
-| `Escape` | With `on_skip`, skips the first open decision. |
+| `Escape` | With `on_skip`, skips the decision whose answers have the keyboard. |
 
 ## Accessibility
 
