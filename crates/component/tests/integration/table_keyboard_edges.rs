@@ -139,6 +139,18 @@ fn grid(rows: usize, cols: usize) -> Grid {
 }
 
 #[gpui::test]
+fn page_up_selects_nothing_in_a_table_without_rows(cx: &mut TestAppContext) {
+    for cell_selectable in [false, true] {
+        let (table, events, cx) = open(cx, grid(0, 2), move |table| {
+            table.cell_selectable(cell_selectable)
+        });
+        assert_eq!(press("pagedown", &table, cx), TableSelection::None);
+        assert_eq!(press("pageup", &table, cx), TableSelection::None);
+        assert_eq!(take(&events), Vec::<String>::new());
+    }
+}
+
+#[gpui::test]
 fn scrolling_to_a_left_fixed_column_keeps_the_offset(cx: &mut TestAppContext) {
     let shape = Grid {
         fixed_left: 1,
@@ -168,4 +180,58 @@ fn scrolling_to_a_left_fixed_column_keeps_the_offset(cx: &mut TestAppContext) {
     table.update(cx, |table, cx| table.scroll_to_col(1, cx));
     draw(cx);
     assert_eq!(offset_x(cx), px(0.));
+}
+
+#[gpui::test]
+fn keys_bring_a_stale_row_back_into_the_table(cx: &mut TestAppContext) {
+    for loop_selection in [false, true] {
+        let (table, events, cx) = open(cx, grid(200, 2), move |table| {
+            table.loop_selection(loop_selection)
+        });
+        for key in ["up", "down", "pageup", "pagedown"] {
+            table.update(cx, |table, cx| {
+                table.delegate_mut().rows = 200;
+                table.set_selected_row(50, cx);
+                table.delegate_mut().rows = 3;
+                table.refresh(cx);
+            });
+            draw(cx);
+            take(&events);
+            let selection = press(key, &table, cx);
+            assert!(
+                matches!(selection, TableSelection::Row(row) if row < 3),
+                "`{key}` (loop_selection: {loop_selection}): {selection:?}"
+            );
+            for event in take(&events) {
+                assert!(
+                    ["row 0", "row 1", "row 2"].contains(&event.as_str()),
+                    "`{key}` (loop_selection: {loop_selection}): {event}"
+                );
+            }
+        }
+    }
+}
+
+#[gpui::test]
+fn cell_keys_bring_a_stale_row_back_into_the_table(cx: &mut TestAppContext) {
+    let (table, _, cx) = open(cx, grid(3, 2), |table| {
+        table.cell_selectable(true).loop_selection(false)
+    });
+    for key in ["up", "down", "pageup", "pagedown"] {
+        table.update(cx, |table, cx| table.set_selected_cell(50, 1, cx));
+        let selection = press(key, &table, cx);
+        assert!(
+            matches!(selection, TableSelection::Cell(row, 1) if row < 3),
+            "`{key}`: {selection:?}"
+        );
+    }
+}
+
+#[gpui::test]
+fn page_down_from_the_largest_row_index_does_not_panic(cx: &mut TestAppContext) {
+    let (table, _, cx) = open(cx, grid(3, 2), |table| table.cell_selectable(true));
+    table.update(cx, |table, cx| table.set_selected_row(usize::MAX, cx));
+    assert_eq!(press("pagedown", &table, cx), TableSelection::Row(2));
+    table.update(cx, |table, cx| table.set_selected_cell(usize::MAX, 1, cx));
+    assert_eq!(press("pagedown", &table, cx), TableSelection::Cell(2, 1));
 }

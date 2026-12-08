@@ -1008,7 +1008,8 @@ where
                 } else {
                     row_ix
                 };
-                self.set_selected_cell(new_row, col_ix, cx);
+                // A row past the end comes back to the last row.
+                self.set_selected_cell(new_row.min(rows_count - 1), col_ix, cx);
             } else {
                 // No cell selected, select first cell
                 self.set_selected_cell(0, 0, cx);
@@ -1029,7 +1030,8 @@ where
             }
         }
 
-        self.set_selected_row(selected_row, cx);
+        // A row past the end comes back to the last row.
+        self.set_selected_row(selected_row.min(rows_count - 1), cx);
     }
 
     pub(super) fn action_select_next(
@@ -1051,7 +1053,7 @@ where
                 } else if self.loop_selection {
                     0
                 } else {
-                    row_ix
+                    row_ix.min(rows_count - 1)
                 };
                 self.set_selected_cell(new_row, col_ix, cx);
             } else {
@@ -1071,7 +1073,7 @@ where
                 if self.loop_selection {
                     0
                 } else {
-                    selected_row
+                    selected_row.min(rows_count - 1)
                 }
             }
             _ => 0,
@@ -1147,12 +1149,18 @@ where
         _: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        let rows_count = self.delegate.rows_count(cx);
+        if rows_count == 0 {
+            return;
+        }
+
+        let max_row = rows_count - 1;
         let step = self.page_item_count();
 
         // Cell selection mode: move up by page within the same column
         if self.selection_mode.is_cell() {
             if let Some((row_ix, col_ix)) = self.selected_cell {
-                let target = row_ix.saturating_sub(step);
+                let target = row_ix.saturating_sub(step).min(max_row);
                 self.set_selected_cell(target, col_ix, cx);
             } else {
                 // No cell selected, select first cell
@@ -1166,7 +1174,7 @@ where
             return;
         }
         let current = self.selected_row.unwrap_or(0);
-        let target = current.saturating_sub(step);
+        let target = current.saturating_sub(step).min(max_row);
         self.set_selected_row(target, cx);
     }
 
@@ -1187,7 +1195,7 @@ where
         if self.selection_mode.is_cell() {
             if let Some((row_ix, col_ix)) = self.selected_cell {
                 let max_row = rows_count.saturating_sub(1);
-                let target = (row_ix + step).min(max_row);
+                let target = row_ix.saturating_add(step).min(max_row);
                 self.set_selected_cell(target, col_ix, cx);
             } else {
                 // No cell selected, select first cell
@@ -1202,7 +1210,7 @@ where
         }
         let current = self.selected_row.unwrap_or(0);
         let max_row = rows_count.saturating_sub(1);
-        let target = (current + step).min(max_row);
+        let target = current.saturating_add(step).min(max_row);
         self.set_selected_row(target, cx);
     }
 
