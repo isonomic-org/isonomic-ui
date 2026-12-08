@@ -178,24 +178,27 @@ fn timezone_picker(window: &mut Window, cx: &mut App) -> Entity<SearchPicker> {
 | `fuzzy_matches` | `fn(impl IntoIterator<Item = &str>, &str) -> Vec<(usize, Vec<usize>)>` | The options that match, in the order the list shows them, each with its index and positions. |
 
 The create row appears whenever the trimmed text is not empty and no
-option equals it, ignoring case. It reads Create followed by the text in
+option equals it, ignoring case as matching does. It reads Create followed by the text in
 quotation marks.
 
 ## Matching rules
 
-These rules are pinned by recorded reference outputs that the tests replay
-(`fixtures/reference/fuzzy-match`); where the picker differs from the
+The tests replay recorded reference outputs against these rules
+(`fixtures/reference/fuzzy-match`). Where the picker differs from the
 reference on purpose, the case is listed with the rule below that it
-follows.
+follows. Three groups of inputs are recorded but not compared, since the
+reference reads them differently by design: white space in what is typed,
+typed characters outside the Basic Multilingual Plane or lone surrogates,
+and U+0130; the library's own tests pin the picker's rules for those.
 
 ### Letters
 
 The typed letters match the option's characters in order, each at the
 first place it can after the one before. Nothing typed matches every
-option. Positions are byte offsets of whole characters: an emoji, a flag
-or a character outside the Basic Multilingual Plane is matched as one
-character, never half of one, and a combining mark is a character of its
-own.
+option. Positions are byte offsets of characters (Unicode scalar values): a
+character outside the Basic Multilingual Plane is matched whole, never
+half of it, while a flag, an emoji with a skin tone or a joined emoji is
+several characters, and so is a letter with a combining mark.
 
 ### Spaces
 
@@ -213,10 +216,11 @@ count: "cafe" does not find "Café", and a precomposed "é" does not match
 
 ### Ranking
 
-An option equal to what is typed, ignoring case, comes first. The rest
+An option equal to what is typed, ignoring case and the spaces around
+what is typed, comes first. The rest
 are ranked by where the first letter falls and how far the letters
-spread: twice the first offset plus the distance from the first letter to
-the last, lower first. Ties keep the order of the options.
+spread: twice the byte offset of the first plus the bytes from the first
+letter to the last, lower first. Ties keep the order of the options.
 
 ## Keyboard interactions
 

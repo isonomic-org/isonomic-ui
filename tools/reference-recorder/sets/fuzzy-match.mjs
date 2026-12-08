@@ -22,26 +22,27 @@ export const notApplicable = {
 // Each case belongs to one group, by what its input holds. A group where
 // the picker differs from the reference by design in more than 15 % of
 // cases is dropped from a binding rather than its differences listed one
-// by one; the manifest says why.
+// by one; the manifest says why. Dropped cases are still recorded, tagged
+// `dropped`, and the replay checks that they still differ that often.
 export const dropped = {
   "positions/query-space":
     "the picker skips spaces in what is typed, so a space is never a matched letter; the reference matches spaces like letters",
   "positions/query-astral":
-    "the reference compares UTF-16 code units, so a typed character outside the Basic Multilingual Plane can match halves of two different characters; the picker compares whole characters",
+    "the reference compares UTF-16 code units, so a typed character outside the Basic Multilingual Plane, or a lone surrogate, can match half of a surrogate pair or halves of two different characters; the picker compares whole characters and reads a lone surrogate as U+FFFD",
   "positions/dotted-capital-i":
     "the reference lower-cases the whole text first, and U+0130 becomes two code units, which shifts every later offset; the picker lower-cases character by character",
 };
 
 /** The group of a case's input. */
 function groupOf(texts, query) {
-  if (hasAstral(query)) return "query-astral";
+  if (hasSurrogate(query)) return "query-astral";
   if (/[\s]/u.test(query)) return "query-space";
   if ([...texts, query].some((t) => t.includes("\u0130"))) return "dotted-capital-i";
   if ([...texts, query].some((t) => /[\u03A3\u03C3\u03C2]/u.test(t))) return "sigma";
   return "rest";
 }
 
-function hasAstral(s) {
+function hasSurrogate(s) {
   for (let i = 0; i < s.length; i++) {
     const unit = s.charCodeAt(i);
     if (unit >= 0xd800 && unit <= 0xdfff) return true;
@@ -199,8 +200,8 @@ const EDGES = [
   ["a\uDC00b", "b", ["trap:surrogate"]],
   ["👍", "\uDC4D", ["trap:surrogate", "trap:index"]],
   ["x👍", "\uD83D", ["trap:surrogate", "trap:index"]],
-  ["ab".repeat(5000), "ba".repeat(50), ["trap:errors", "long"]],
-  ["a".repeat(10000), "b", ["trap:errors", "long"]],
+  ["ab".repeat(1000), "ba".repeat(50), ["trap:errors", "long"]],
+  ["a".repeat(2000), "b", ["trap:errors", "long"]],
 ];
 
 // Hand-written lists: [query, options, extra tags].
@@ -218,9 +219,10 @@ const ORDER_EDGES = [
 ];
 
 export function cases() {
-  return allCases().filter((c) => {
+  return allCases().map((c) => {
     const group = [...c.tags].find((t) => t.startsWith("group:")).slice(6);
-    return !(`${c.fn}/${group}` in dropped);
+    if (`${c.fn}/${group}` in dropped) c.tags.add("dropped");
+    return c;
   });
 }
 

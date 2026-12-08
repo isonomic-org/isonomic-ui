@@ -16,7 +16,9 @@
 //! fail. More than [`MAX_KNOWN_SHARE`] of a group's cases under known
 //! differences fails too: such a group is dropped from the set by the
 //! recorder, not the list grown. A case's group is its `group:<name>` tag;
-//! cases without one form the group `all` of their binding.
+//! cases without one form the group `all` of their binding. The cases of a
+//! dropped group are still recorded, tagged `dropped`: they are only checked
+//! to differ more often than that, so a drop no longer needed shows.
 //!
 //! Nothing here writes a fixture; only the recorder does.
 
@@ -35,7 +37,8 @@ use sha2::{Digest, Sha256};
 pub use serde_json::{Value, json};
 pub use value::{Text, same};
 
-/// The largest share of a binding's cases that may be known differences.
+/// The largest share of a group's cases that may be known differences. A
+/// dropped group must differ in more than this share.
 pub const MAX_KNOWN_SHARE: f64 = 0.15;
 
 /// One recorded case.
@@ -65,6 +68,12 @@ pub type Outcome = Result<Value, String>;
 pub type Binding<'a> = &'a dyn Fn(&Case) -> Outcome;
 
 impl Case {
+    /// Whether the case's group is dropped from its binding: recorded, but
+    /// only checked to still differ from the reference often enough.
+    pub fn is_dropped(&self) -> bool {
+        self.tags.iter().any(|tag| tag == "dropped")
+    }
+
     /// The case's group, from its `group:<name>` tag, or `all`.
     pub fn group(&self) -> &str {
         self.tags
@@ -102,6 +111,8 @@ impl Case {
 struct Manifest {
     schema_version: u32,
     area: String,
+    offset_unit: String,
+    cases_by_fn: BTreeMap<String, usize>,
     file: Vec<ManifestFile>,
     implementation: Vec<Implementation>,
 }
@@ -234,6 +245,20 @@ impl FixtureSet {
             !manifest.implementation.is_empty(),
             "the manifest names an implementation"
         );
+        assert!(
+            ["utf16", "utf8", "scalar"].contains(&manifest.offset_unit.as_str()),
+            "manifest offset_unit: {}",
+            manifest.offset_unit
+        );
+        assert!(
+            manifest.file.iter().any(|file| file.name == "cases.jsonl"),
+            "the manifest lists cases.jsonl"
+        );
+        let mut by_fn: BTreeMap<String, usize> = BTreeMap::new();
+        for case in &self.cases {
+            *by_fn.entry(case.binding.clone()).or_default() += 1;
+        }
+        assert_eq!(by_fn, manifest.cases_by_fn, "manifest cases_by_fn");
         for file in &manifest.file {
             let bytes = fs::read(self.dir.join(&file.name)).expect("a listed case file");
             let digest: String = Sha256::digest(&bytes)
@@ -255,6 +280,11 @@ impl FixtureSet {
                 all.contains(id.as_str()),
                 "known difference {id} names no case"
             );
+            let dropped = self
+                .cases
+                .iter()
+                .any(|case| case.id == *id && case.is_dropped());
+            assert!(!dropped, "known difference {id} is in a dropped group");
         }
     }
 
@@ -274,10 +304,16 @@ impl FixtureSet {
     /// pass [`MAX_KNOWN_SHARE`] of the group.
     pub fn replay(&self, binding: &str, run: Binding) {
         let mut report = Vec::new();
-        // Cases and known differences by group.
+        // Cases and known differences by group; for a dropped group, cases
+        // and the ones that differ.
         let mut groups: BTreeMap<&str, (usize, usize)> = BTreeMap::new();
+        let mut dropped: BTreeMap<&str, (usize, usize)> = BTreeMap::new();
         for case in self.cases.iter().filter(|case| case.binding == binding) {
-            let group = groups.entry(case.group()).or_default();
+            let group = if case.is_dropped() {
+                dropped.entry(case.group()).or_default()
+            } else {
+                groups.entry(case.group()).or_default()
+            };
             group.0 += 1;
             let outcome = catch_unwind(AssertUnwindSafe(|| run(case)));
             let matched = match &outcome {
@@ -291,6 +327,13 @@ impl FixtureSet {
                     _ => false,
                 },
             };
+            if case.is_dropped() {
+                // Only how often the group differs counts.
+                if !matched {
+                    group.1 += 1;
+                }
+                continue;
+            }
             match (self.known.get(&case.id), matched) {
                 (None, true) => {}
                 (Some(_), false) => group.1 += 1,
@@ -313,6 +356,13 @@ impl FixtureSet {
                 report.push(format!(
                     "{binding}/{group}: {known} of {total} cases are known differences, over {:.0} %: drop the group",
                     MAX_KNOWN_SHARE * 100.
+                ));
+            }
+        }
+        for (group, (total, differ)) in dropped {
+            if differ as f64 / total as f64 <= MAX_KNOWN_SHARE {
+                report.push(format!(
+                    "{binding}/{group}: dropped, but only {differ} of {total} cases differ: record it again without the drop"
                 ));
             }
         }

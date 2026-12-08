@@ -61,20 +61,25 @@ pub fn fuzzy_score(positions: &[usize]) -> usize {
     }
 }
 
+/// Whether two texts are the same but for case, as matching compares
+/// letters.
+fn same_but_case(a: &str, b: &str) -> bool {
+    a.chars().flat_map(fold).eq(b.chars().flat_map(fold))
+}
+
 /// The options that match `typed`, in the order the picker lists them: an
-/// option equal to `typed` but for case first, then by [`fuzzy_score`], ties
+/// option equal to `typed` but for case and the spaces around it first, then by [`fuzzy_score`], ties
 /// in the options' order. Each comes with its index and its positions.
 pub fn fuzzy_matches<'a>(
     options: impl IntoIterator<Item = &'a str>,
     typed: &str,
 ) -> Vec<(usize, Vec<usize>)> {
-    let folded: String = typed.chars().flat_map(fold).collect();
     let mut found: Vec<(bool, usize, usize, Vec<usize>)> = options
         .into_iter()
         .enumerate()
         .filter_map(|(ix, option)| {
             let positions = fuzzy_positions(option, typed)?;
-            let exact = option.chars().flat_map(fold).eq(folded.chars());
+            let exact = same_but_case(option, typed.trim());
             Some((!exact, fuzzy_score(&positions), ix, positions))
         })
         .collect();
@@ -166,7 +171,7 @@ impl SearchPicker {
 
     fn can_create(&self, cx: &App) -> Option<SharedString> {
         let typed = self.field.read(cx).value().trim().to_string();
-        (!typed.is_empty() && !self.options.iter().any(|o| o.eq_ignore_ascii_case(&typed)))
+        (!typed.is_empty() && !self.options.iter().any(|o| same_but_case(o, &typed)))
             .then(|| typed.into())
     }
 
@@ -398,11 +403,27 @@ mod tests {
     }
 
     #[test]
+    fn spaces_in_what_is_typed_are_skipped() {
+        assert_eq!(
+            fuzzy_positions("Northwind Dental", "north dental"),
+            Some(vec![0, 1, 2, 3, 4, 8, 11, 12, 13, 14, 15])
+        );
+        assert_eq!(fuzzy_positions("Northwind Dental", " "), Some(vec![]));
+    }
+
+    #[test]
     fn an_exact_match_comes_first() {
         let order: Vec<usize> = fuzzy_matches(["abcd", "abc", "xabc"], "ABC")
             .into_iter()
             .map(|(ix, _)| ix)
             .collect();
         assert_eq!(order, [1, 0, 2]);
+        // The spaces around what is typed do not count.
+        let order: Vec<usize> = fuzzy_matches(["Kestrel Bay", "Kestrel"], "Kestrel ")
+            .into_iter()
+            .map(|(ix, _)| ix)
+            .collect();
+        assert_eq!(order, [1, 0]);
+        assert!(same_but_case("CAFÉ", "café"));
     }
 }

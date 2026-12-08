@@ -20,17 +20,17 @@ licence = "MIT"
 
 [[file]]
 name = "cases.jsonl"
-sha256 = "0d7cfa697fd843a26f3b5086de34f78a04b690b133dc202056acdf6e6bbd2c06"
-cases = 496
+sha256 = "164aa6d27c62861a2b911eb9f8efbf70e78134398064790c8e3606e96750ec4f"
+cases = 617
 
 [cases_by_fn]
 order = 160
-positions = 336
+positions = 457
 
 # Groups left out of a binding, and why.
 [dropped]
 "positions/dotted-capital-i" = "the reference lower-cases the whole text first, and U+0130 becomes two code units, which shifts every later offset; the picker lower-cases character by character"
-"positions/query-astral" = "the reference compares UTF-16 code units, so a typed character outside the Basic Multilingual Plane can match halves of two different characters; the picker compares whole characters"
+"positions/query-astral" = "the reference compares UTF-16 code units, so a typed character outside the Basic Multilingual Plane, or a lone surrogate, can match half of a surrogate pair or halves of two different characters; the picker compares whole characters and reads a lone surrogate as U+FFFD"
 "positions/query-space" = "the picker skips spaces in what is typed, so a space is never a matched letter; the reference matches spaces like letters"
 
 # Rows of the checklist that cannot apply to this set, and why.
