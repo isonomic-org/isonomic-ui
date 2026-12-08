@@ -1,22 +1,43 @@
 // Copyright 2026 Anud Inc.
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+//! Isonomic UI Playground's window: the strip along the top, the sidebar,
+//! and the panel that shows the page chosen in it — the library of every
+//! component, a page of the documentation, or one component with its demo,
+//! its code and its documentation.
+
+mod card;
+mod chrome;
+mod code;
+mod doc_blocks;
+mod doc_pages;
+mod docs;
+mod foundations;
+mod library;
+mod library_tabs;
+mod page;
+mod page_controls;
+mod related;
+mod search;
+mod sidebar;
+mod window_bar;
+
 use crate::categories::Category;
 use crate::*;
-use isonomic_ui::assets::IconName as AssetIcon;
-use isonomic_ui::base::LogicalStyledExt as _;
+use chrome::Chrome;
 use isonomic_ui::component::{
-    Icon, IconName, TITLE_BAR_HEIGHT,
-    button::{Button, ButtonVariants as _},
+    Theme, ThemeMode,
     command::{CommandEntry, CommandItem},
-    h_flex,
-    input::{Input, InputEvent, InputState},
-    separator::Separator,
-    sidebar::{Sidebar, SidebarCollapsible, SidebarGroup, SidebarMenu, SidebarMenuItem},
-    status_bar::StatusBar,
-    v_flex,
+    input::{InputEvent, InputState},
+    menu::AppMenuBar,
 };
+use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
+use std::rc::Rc;
+
+pub use docs::{DocGroup, DocPage};
+
+actions!(playground, [FocusSearch]);
 
 fn component_command(name: impl Into<SharedString>) -> CommandEntry {
     CommandItem::new().label(name).into()
@@ -28,132 +49,164 @@ fn story_matches(name: &str, query: &str) -> bool {
     name.to_lowercase().contains(query)
 }
 
-/// Where a story sits in the sidebar. The tabs come first, each a row with
-/// its icon: the introduction, and the design system that folds open on the
-/// pages of the theme's colours, its type and its icons. Below them come the
-/// sections, one per catalog category, each under a label with its icon and
-/// the number of stories it holds.
+/// Where a story is listed in the sidebar.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-enum Place {
-    /// The tab of the introduction.
-    Introduction,
-    /// The tab of the design system's pages.
+enum Shelf {
+    /// Not in the sidebar: the welcome page, shown by name only.
+    Hidden,
+    /// Under Design System: the theme's colours, its type and its icons.
     DesignSystem,
-    /// The section of a category. `None` is the section of the stories no
-    /// category holds.
-    Section(Option<Category>),
+    /// Under Components, in name order.
+    Components,
+    /// A page of a duplicate set: shown from the library's Duplicate sets
+    /// section.
+    DuplicateSet,
 }
 
-impl Place {
-    /// The place of the panel `key` (see [`crate::categories::panel_key`])
+impl Shelf {
+    /// The shelf of the panel `key` (see [`crate::categories::panel_key`])
     /// whose category is `category`.
-    fn of(key: &str, category: Option<Category>) -> Place {
+    fn of(key: &str, category: Option<Category>) -> Shelf {
         match key {
-            "welcome" => Place::Introduction,
-            "theme_colors" | "typography" | "icon" => Place::DesignSystem,
-            _ => Place::Section(category),
+            "welcome" => Shelf::Hidden,
+            "theme_colors" | "typography" | "icon" => Shelf::DesignSystem,
+            _ if category == Some(Category::DuplicateSets) => Shelf::DuplicateSet,
+            _ => Shelf::Components,
         }
     }
+}
 
-    /// Where the place stands in the sidebar: the tabs, then the catalog's
-    /// categories in its order, then any story the table does not place,
-    /// then the duplicate sets.
-    fn rank(self) -> usize {
-        match self {
-            Place::Introduction => 0,
-            Place::DesignSystem => 1,
-            Place::Section(Some(Category::DuplicateSets)) => Category::ALL.len() + 3,
-            Place::Section(Some(category)) => {
-                2 + Category::ALL
-                    .iter()
-                    .position(|c| *c == category)
-                    .unwrap_or(Category::ALL.len())
-            }
-            Place::Section(None) => Category::ALL.len() + 2,
-        }
-    }
+/// Which crate or kind of page a story shows.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub(crate) enum Kind {
+    /// A component of `isonomic-ui`, or a page of the design system.
+    Kit,
+    /// A component of `isonomic-ui-extra`.
+    Extra,
+    /// A whole screen built from the components.
+    Screen,
+    /// The members of one duplicate set side by side.
+    DuplicateSet,
+}
 
-    /// The label of the tab or section.
+/// A part of the sidebar that folds open and closed under its row.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+enum Fold {
+    Library,
+    Docs,
+    DesignSystem,
+    /// A category of components; `None` holds the stories no category
+    /// places.
+    Category(Option<Category>),
+}
+
+/// What the panel shows.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Page {
+    /// Every component as a card.
+    Library,
+    /// A page of the documentation.
+    Doc(DocPage),
+    /// One story, by its place in [`Gallery::stories`].
+    Story(usize),
+}
+
+/// The tab of a component's page.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Tab {
+    Preview,
+    Code,
+}
+
+/// The look the stories are drawn in.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Style {
+    /// The theme as it is: rounded corners and soft shadows.
+    Clean,
+    /// Square corners and no shadows.
+    Classic,
+}
+
+impl Style {
+    const ALL: [Style; 2] = [Style::Clean, Style::Classic];
+
     fn label(self) -> &'static str {
         match self {
-            Place::Introduction => "Introduction",
-            Place::DesignSystem => "Design system",
-            Place::Section(category) => category.map_or("Other", Category::label),
+            Style::Clean => "Clean",
+            Style::Classic => "Classic",
         }
     }
 
-    /// The icon that leads the label.
-    fn icon(self) -> AssetIcon {
+    /// What the style looks like, in a line.
+    fn description(self) -> &'static str {
         match self {
-            Place::Introduction => AssetIcon::Home,
-            Place::DesignSystem => AssetIcon::ColorPalette,
-            Place::Section(category) => category.map_or(AssetIcon::Information, Category::icon),
+            Style::Clean => "Rounded corners and soft shadows",
+            Style::Classic => "Square corners, no shadows",
         }
     }
-
-    fn is_tab(self) -> bool {
-        !matches!(self, Place::Section(_))
-    }
 }
 
-/// Sorts `items` into the sidebar's places, each item under its own. The
-/// places come in [`Place::rank`] order, empty ones left out, and the items
-/// keep their order inside each.
-fn into_sections<T>(items: impl IntoIterator<Item = (Place, T)>) -> Vec<(Place, Vec<T>)> {
-    let mut sections: Vec<(Place, Vec<T>)> = Vec::new();
-    for (place, item) in items {
-        match sections.iter_mut().find(|(p, _)| *p == place) {
-            Some((_, section)) => section.push(item),
-            None => sections.push((place, vec![item])),
-        }
-    }
-    sections.sort_by_key(|(place, _)| place.rank());
-    sections
-}
-
-/// The item rows under a label start where the label's text does, past the
-/// label's icon and the gap after it.
-const ITEM_INDENT: Pixels = px(24.);
-
-/// The room between the tabs and the first section.
-const SECTIONS_GAP: Pixels = px(20.);
-
-/// The label of a tab's row: full ink at the weight of a section's label.
-fn tab_label_style(cx: &App) -> StyleRefinement {
-    StyleRefinement::default()
-        .font_weight(FontWeight::MEDIUM)
-        .text_color(cx.theme().foreground)
-}
-
-fn find_story_index<'a>(
-    groups: impl IntoIterator<Item = impl IntoIterator<Item = &'a str>>,
-    name: &str,
-) -> Option<(usize, usize)> {
-    groups
-        .into_iter()
-        .enumerate()
-        .find_map(|(group_ix, group)| {
-            group
-                .into_iter()
-                .position(|story_name| story_name.eq_ignore_ascii_case(name))
-                .map(|story_ix| (group_ix, story_ix))
-        })
+/// A menu of the window, open under the control it belongs to.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Menu {
+    /// The Style menu of the sidebar.
+    SidebarStyle,
+    /// The Style menu over a component's demo.
+    PreviewStyle,
+    /// The Style menu of the library.
+    LibraryStyle,
+    /// The Section menu of the library.
+    LibrarySection,
 }
 
 pub struct Gallery {
-    stories: Vec<(&'static str, Vec<Entity<StoryContainer>>)>,
-    active_group_index: Option<usize>,
-    active_index: Option<usize>,
+    /// Every page, in gallery order.
+    stories: Vec<Entity<StoryContainer>>,
+    page: Page,
+    tab: Tab,
+    style: Style,
+    /// The theme's radii and shadow, put back when the style returns to
+    /// Clean.
+    clean_look: Option<(Pixels, Pixels, bool)>,
+    menu: Option<Menu>,
+    /// The menu a press outside it just closed, and when: the press on the
+    /// menu's own control must not open it again.
+    menu_closed: Option<(Menu, std::time::Instant)>,
     collapsed: bool,
     embedded: bool,
     search_input: Entity<InputState>,
     /// The catalog category of each story, by its panel.
     categories: HashMap<EntityId, Category>,
-    /// The place of each story in the sidebar, by its panel.
-    places: HashMap<EntityId, Place>,
-    /// The sidebar's foldable tabs and sections folded away under their
-    /// labels.
-    folded: HashSet<Place>,
+    /// Where each story is listed, by its panel.
+    shelves: HashMap<EntityId, Shelf>,
+    /// The kind of each story, by its panel.
+    kinds: HashMap<EntityId, Kind>,
+    /// The kind of story the library shows, or every kind.
+    kind_filter: Option<Kind>,
+    /// The parts of the sidebar folded open.
+    open: HashSet<Fold>,
+    /// The result of the search the arrow keys and Enter act on.
+    search_highlight: usize,
+    /// Scrolls the search's list of results.
+    search_scroll: ScrollHandle,
+    /// Whether a press outside the search, or a page opened elsewhere, has
+    /// put its results away; typing in the field brings them back.
+    search_dismissed: bool,
+    /// Where the search's results and their demo were last drawn.
+    search_overlay_bounds: Rc<RefCell<Vec<Bounds<Pixels>>>>,
+    /// The components saved with the bookmark, by name.
+    saved: HashSet<SharedString>,
+    /// The library's section, or all of them.
+    section: Option<Category>,
+    /// Whether the library shows the saved components only.
+    saved_only: bool,
+    /// The tab of the install box on the Installation page.
+    install_tab: usize,
+    /// Scrolls the library and the documentation's pages.
+    page_scroll: ScrollHandle,
+    /// The app's menus and the settings menu, which the window's title bar
+    /// holds in other views.
+    title_menus: Option<(Entity<AppMenuBar>, AnyView)>,
     _subscriptions: Vec<Subscription>,
 }
 
@@ -168,138 +221,148 @@ impl Gallery {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
-        let search_input = cx.new(|cx| InputState::new(window, cx).placeholder("Search…"));
-        let _subscriptions = vec![cx.subscribe(&search_input, |this, _, e, cx| match e {
-            InputEvent::Change => {
-                // What the search finds shows, whatever was folded.
-                this.folded.clear();
-                this.active_group_index = Some(0);
-                this.active_index = Some(0);
-                cx.notify()
-            }
-            _ => {}
-        })];
-        let mut stories = vec![(
-            "",
-            vec![
-                StoryContainer::panel::<WelcomeStory>(window, cx),
-                StoryContainer::panel::<AccordionStory>(window, cx),
-                StoryContainer::panel::<AlertStory>(window, cx),
-                StoryContainer::panel::<AlertDialogStory>(window, cx),
-                StoryContainer::panel::<AppBarStory>(window, cx),
-                StoryContainer::panel::<TourStory>(window, cx),
-                StoryContainer::panel::<TimelineStory>(window, cx),
-                StoryContainer::panel::<MeterStory>(window, cx),
-                StoryContainer::panel::<LoadingOverlayStory>(window, cx),
-                StoryContainer::panel::<InlineEditStory>(window, cx),
-                StoryContainer::panel::<ImageGridStory>(window, cx),
-                StoryContainer::panel::<FormattedValueStory>(window, cx),
-                StoryContainer::panel::<AspectRatioStory>(window, cx),
-                StoryContainer::panel::<AttachmentStory>(window, cx),
-                StoryContainer::panel::<AvatarStory>(window, cx),
-                StoryContainer::panel::<BadgeStory>(window, cx),
-                StoryContainer::panel::<BreadcrumbStory>(window, cx),
-                StoryContainer::panel::<BubbleStory>(window, cx),
-                StoryContainer::panel::<ButtonStory>(window, cx),
-                StoryContainer::panel::<CalendarStory>(window, cx),
-                StoryContainer::panel::<CarouselStory>(window, cx),
-                StoryContainer::panel::<ChartStory>(window, cx),
-                StoryContainer::panel::<CheckboxStory>(window, cx),
-                StoryContainer::panel::<CopyButtonStory>(window, cx),
-                StoryContainer::panel::<CollapsibleStory>(window, cx),
-                StoryContainer::panel::<ColorPickerStory>(window, cx),
-                StoryContainer::panel::<ComboboxStory>(window, cx),
-                StoryContainer::panel::<CommandStory>(window, cx),
-                StoryContainer::panel::<DataTableStory>(window, cx),
-                StoryContainer::panel::<DateFieldStory>(window, cx),
-                StoryContainer::panel::<DatePickerStory>(window, cx),
-                StoryContainer::panel::<DescriptionListStory>(window, cx),
-                StoryContainer::panel::<DialogStory>(window, cx),
-                StoryContainer::panel::<DiffStory>(window, cx),
-                StoryContainer::panel::<DockStory>(window, cx),
-                StoryContainer::panel::<DropdownButtonStory>(window, cx),
-                StoryContainer::panel::<EditorStory>(window, cx),
-                StoryContainer::panel::<EmptyStory>(window, cx),
-                StoryContainer::panel::<FormStory>(window, cx),
-                StoryContainer::panel::<GridLayoutStory>(window, cx),
-                StoryContainer::panel::<GroupBoxStory>(window, cx),
-                StoryContainer::panel::<HoverCardStory>(window, cx),
-                StoryContainer::panel::<IconStory>(window, cx),
-                StoryContainer::panel::<ImageStory>(window, cx),
-                StoryContainer::panel::<InputStory>(window, cx),
-                StoryContainer::panel::<InputGroupStory>(window, cx),
-                StoryContainer::panel::<KeyHintStory>(window, cx),
-                StoryContainer::panel::<LabelStory>(window, cx),
-                StoryContainer::panel::<LayoutDirectionStory>(window, cx),
-                StoryContainer::panel::<ListStory>(window, cx),
-                StoryContainer::panel::<MenuStory>(window, cx),
-                StoryContainer::panel::<MarkdownStory>(window, cx),
-                StoryContainer::panel::<MarkerStory>(window, cx),
-                StoryContainer::panel::<MessageStory>(window, cx),
-                StoryContainer::panel::<MessageScrollerStory>(window, cx),
-                StoryContainer::panel::<NativeMenuStory>(window, cx),
-                StoryContainer::panel::<NotificationStory>(window, cx),
-                StoryContainer::panel::<NumberInputStory>(window, cx),
-                StoryContainer::panel::<OtpInputStory>(window, cx),
-                StoryContainer::panel::<PaginationStory>(window, cx),
-                StoryContainer::panel::<PopoverStory>(window, cx),
-                StoryContainer::panel::<ProgressStory>(window, cx),
-                StoryContainer::panel::<QuestionnaireStory>(window, cx),
-                StoryContainer::panel::<RadioStory>(window, cx),
-                StoryContainer::panel::<RatingStory>(window, cx),
-                StoryContainer::panel::<ResizableStory>(window, cx),
-                StoryContainer::panel::<RollingNumberStory>(window, cx),
-                StoryContainer::panel::<ScrollbarStory>(window, cx),
-                StoryContainer::panel::<SelectStory>(window, cx),
-                StoryContainer::panel::<SeparatorStory>(window, cx),
-                StoryContainer::panel::<SettingsStory>(window, cx),
-                StoryContainer::panel::<DrawerStory>(window, cx),
-                StoryContainer::panel::<ShimmerStory>(window, cx),
-                StoryContainer::panel::<SidebarStory>(window, cx),
-                StoryContainer::panel::<SkeletonStory>(window, cx),
-                StoryContainer::panel::<SliderStory>(window, cx),
-                StoryContainer::panel::<SpeechStory>(window, cx),
-                StoryContainer::panel::<SpinnerStory>(window, cx),
-                StoryContainer::panel::<StatusBarStory>(window, cx),
-                StoryContainer::panel::<StepperStory>(window, cx),
-                StoryContainer::panel::<SwitchStory>(window, cx),
-                StoryContainer::panel::<TableStory>(window, cx),
-                StoryContainer::panel::<TabsStory>(window, cx),
-                StoryContainer::panel::<TagStory>(window, cx),
-                StoryContainer::panel::<TextareaStory>(window, cx),
-                StoryContainer::panel::<ThemeColorsStory>(window, cx),
-                StoryContainer::panel::<TimeFieldStory>(window, cx),
-                StoryContainer::panel::<TimePickerStory>(window, cx),
-                StoryContainer::panel::<TitleBarStory>(window, cx),
-                StoryContainer::panel::<ToggleStory>(window, cx),
-                StoryContainer::panel::<ToolbarStory>(window, cx),
-                StoryContainer::panel::<TooltipStory>(window, cx),
-                StoryContainer::panel::<TreeStory>(window, cx),
-                StoryContainer::panel::<TypographyStory>(window, cx),
-                StoryContainer::panel::<VirtualListStory>(window, cx),
-            ],
-        )];
+        let search_input = cx.new(|cx| InputState::new(window, cx).placeholder("Search..."));
+        let _subscriptions = vec![
+            cx.subscribe_in(&search_input, window, |this, _, e, window, cx| match e {
+                InputEvent::Change => {
+                    // The results list opens on its first match.
+                    this.reset_search_list();
+                    cx.notify()
+                }
+                InputEvent::PressEnter { .. } if this.search_open(cx) => {
+                    this.open_search_result(None, window, cx)
+                }
+                _ => {}
+            }),
+            // A change of theme, such as light to dark, reloads its
+            // corners and shadows; the Classic style puts its own back.
+            cx.observe_global::<Theme>(|this, cx| this.keep_style(cx)),
+        ];
+        let mut stories: Vec<Entity<StoryContainer>> = vec![
+            StoryContainer::panel::<WelcomeStory>(window, cx),
+            StoryContainer::panel::<AccordionStory>(window, cx),
+            StoryContainer::panel::<AlertStory>(window, cx),
+            StoryContainer::panel::<AlertDialogStory>(window, cx),
+            StoryContainer::panel::<AppBarStory>(window, cx),
+            StoryContainer::panel::<TourStory>(window, cx),
+            StoryContainer::panel::<TimelineStory>(window, cx),
+            StoryContainer::panel::<MeterStory>(window, cx),
+            StoryContainer::panel::<LoadingOverlayStory>(window, cx),
+            StoryContainer::panel::<InlineEditStory>(window, cx),
+            StoryContainer::panel::<ImageGridStory>(window, cx),
+            StoryContainer::panel::<FormattedValueStory>(window, cx),
+            StoryContainer::panel::<AspectRatioStory>(window, cx),
+            StoryContainer::panel::<AttachmentStory>(window, cx),
+            StoryContainer::panel::<AvatarStory>(window, cx),
+            StoryContainer::panel::<BadgeStory>(window, cx),
+            StoryContainer::panel::<BreadcrumbStory>(window, cx),
+            StoryContainer::panel::<BubbleStory>(window, cx),
+            StoryContainer::panel::<ButtonStory>(window, cx),
+            StoryContainer::panel::<CalendarStory>(window, cx),
+            StoryContainer::panel::<CarouselStory>(window, cx),
+            StoryContainer::panel::<ChartStory>(window, cx),
+            StoryContainer::panel::<CheckboxStory>(window, cx),
+            StoryContainer::panel::<CopyButtonStory>(window, cx),
+            StoryContainer::panel::<CollapsibleStory>(window, cx),
+            StoryContainer::panel::<ColorPickerStory>(window, cx),
+            StoryContainer::panel::<ComboboxStory>(window, cx),
+            StoryContainer::panel::<CommandStory>(window, cx),
+            StoryContainer::panel::<DataTableStory>(window, cx),
+            StoryContainer::panel::<DateFieldStory>(window, cx),
+            StoryContainer::panel::<DatePickerStory>(window, cx),
+            StoryContainer::panel::<DescriptionListStory>(window, cx),
+            StoryContainer::panel::<DialogStory>(window, cx),
+            StoryContainer::panel::<DiffStory>(window, cx),
+            StoryContainer::panel::<DockStory>(window, cx),
+            StoryContainer::panel::<DropdownButtonStory>(window, cx),
+            StoryContainer::panel::<EditorStory>(window, cx),
+            StoryContainer::panel::<EmptyStory>(window, cx),
+            StoryContainer::panel::<FormStory>(window, cx),
+            StoryContainer::panel::<GridLayoutStory>(window, cx),
+            StoryContainer::panel::<GroupBoxStory>(window, cx),
+            StoryContainer::panel::<HoverCardStory>(window, cx),
+            StoryContainer::panel::<IconStory>(window, cx),
+            StoryContainer::panel::<ImageStory>(window, cx),
+            StoryContainer::panel::<InputStory>(window, cx),
+            StoryContainer::panel::<InputGroupStory>(window, cx),
+            StoryContainer::panel::<KeyHintStory>(window, cx),
+            StoryContainer::panel::<LabelStory>(window, cx),
+            StoryContainer::panel::<LayoutDirectionStory>(window, cx),
+            StoryContainer::panel::<ListStory>(window, cx),
+            StoryContainer::panel::<MenuStory>(window, cx),
+            StoryContainer::panel::<MarkdownStory>(window, cx),
+            StoryContainer::panel::<MarkerStory>(window, cx),
+            StoryContainer::panel::<MessageStory>(window, cx),
+            StoryContainer::panel::<MessageScrollerStory>(window, cx),
+            StoryContainer::panel::<NativeMenuStory>(window, cx),
+            StoryContainer::panel::<NotificationStory>(window, cx),
+            StoryContainer::panel::<NumberInputStory>(window, cx),
+            StoryContainer::panel::<OtpInputStory>(window, cx),
+            StoryContainer::panel::<PaginationStory>(window, cx),
+            StoryContainer::panel::<PopoverStory>(window, cx),
+            StoryContainer::panel::<ProgressStory>(window, cx),
+            StoryContainer::panel::<QuestionnaireStory>(window, cx),
+            StoryContainer::panel::<RadioStory>(window, cx),
+            StoryContainer::panel::<RatingStory>(window, cx),
+            StoryContainer::panel::<ResizableStory>(window, cx),
+            StoryContainer::panel::<RollingNumberStory>(window, cx),
+            StoryContainer::panel::<ScrollbarStory>(window, cx),
+            StoryContainer::panel::<SelectStory>(window, cx),
+            StoryContainer::panel::<SeparatorStory>(window, cx),
+            StoryContainer::panel::<SettingsStory>(window, cx),
+            StoryContainer::panel::<DrawerStory>(window, cx),
+            StoryContainer::panel::<ShimmerStory>(window, cx),
+            StoryContainer::panel::<SidebarStory>(window, cx),
+            StoryContainer::panel::<SkeletonStory>(window, cx),
+            StoryContainer::panel::<SliderStory>(window, cx),
+            StoryContainer::panel::<SpeechStory>(window, cx),
+            StoryContainer::panel::<SpinnerStory>(window, cx),
+            StoryContainer::panel::<StatusBarStory>(window, cx),
+            StoryContainer::panel::<StepperStory>(window, cx),
+            StoryContainer::panel::<SwitchStory>(window, cx),
+            StoryContainer::panel::<TableStory>(window, cx),
+            StoryContainer::panel::<TabsStory>(window, cx),
+            StoryContainer::panel::<TagStory>(window, cx),
+            StoryContainer::panel::<TextareaStory>(window, cx),
+            StoryContainer::panel::<ThemeColorsStory>(window, cx),
+            StoryContainer::panel::<TimeFieldStory>(window, cx),
+            StoryContainer::panel::<TimePickerStory>(window, cx),
+            StoryContainer::panel::<TitleBarStory>(window, cx),
+            StoryContainer::panel::<ToggleStory>(window, cx),
+            StoryContainer::panel::<ToolbarStory>(window, cx),
+            StoryContainer::panel::<TooltipStory>(window, cx),
+            StoryContainer::panel::<TreeStory>(window, cx),
+            StoryContainer::panel::<TypographyStory>(window, cx),
+            StoryContainer::panel::<VirtualListStory>(window, cx),
+        ];
+        let mut kinds: HashMap<EntityId, Kind> = stories
+            .iter()
+            .map(|story| (story.entity_id(), Kind::Kit))
+            .collect();
         // Then every story of `isonomic-ui-extra`, which `build.rs` lists.
         let extra = crate::stories::extra::panels(window, cx);
-        stories[0].1.extend(extra);
         // And last the screens, each a whole window built from those parts.
         let screens = crate::stories::screens::panels(window, cx);
-        stories[0].1.extend(screens);
         // After them one page per duplicate set, its members side by side.
         let duplicates = crate::stories::duplicates::panels(window, cx);
-        stories[0].1.extend(duplicates);
+        for (kind, panels) in [
+            (Kind::Extra, extra),
+            (Kind::Screen, screens),
+            (Kind::DuplicateSet, duplicates),
+        ] {
+            kinds.extend(panels.iter().map(|story| (story.entity_id(), kind)));
+            stories.extend(panels);
+        }
 
         let categories: HashMap<EntityId, Category> = stories
             .iter()
-            .flat_map(|(_, stories)| stories)
             .filter_map(|story| {
                 let klass = story.read(cx).story_klass.clone()?;
                 Some((story.entity_id(), Category::of_story(&klass)?))
             })
             .collect();
-        let places = stories
+        let shelves = stories
             .iter()
-            .flat_map(|(_, stories)| stories)
             .map(|story| {
                 let key = story
                     .read(cx)
@@ -308,96 +371,108 @@ impl Gallery {
                     .map(crate::categories::panel_key)
                     .unwrap_or_default();
                 let category = categories.get(&story.entity_id()).copied();
-                (story.entity_id(), Place::of(&key, category))
+                (story.entity_id(), Shelf::of(&key, category))
             })
             .collect();
 
         let mut this = Self {
             search_input,
             categories,
-            places,
-            folded: HashSet::new(),
+            shelves,
+            kinds,
+            kind_filter: None,
+            open: Category::ALL
+                .into_iter()
+                .map(|category| Fold::Category(Some(category)))
+                .chain([Fold::Category(None)])
+                .collect(),
+            search_highlight: 0,
+            search_scroll: ScrollHandle::new(),
+            search_dismissed: false,
+            search_overlay_bounds: Default::default(),
+            title_menus: None,
+            saved: HashSet::new(),
+            section: None,
+            saved_only: false,
+            install_tab: 0,
             stories,
-            active_group_index: Some(0),
-            active_index: Some(0),
+            page: Page::Library,
+            tab: Tab::Preview,
+            style: Style::Clean,
+            clean_look: None,
+            menu: None,
+            menu_closed: None,
             collapsed: false,
             embedded,
+            page_scroll: ScrollHandle::new(),
             _subscriptions,
         };
 
-        if let Some(init_story) = init_story {
-            this.set_active_story(init_story, window, cx);
-        } else if let Some(first) = this.stories.first().and_then(|(_, items)| items.first()) {
-            // The first story of the gallery, wherever its section stands.
-            let name = first.read(cx).name.clone();
-            this.select_story(&name, window, cx);
+        match init_story {
+            Some(name) => {
+                this.select_story(name, window, cx);
+            }
+            // An embedded gallery shows a story: the first one.
+            None if embedded => this.page = Page::Story(0),
+            None => {}
         }
 
         this
     }
 
-    fn set_active_story(&mut self, name: &str, window: &mut Window, cx: &mut App) {
-        let name = name.trim().to_string();
-        self.search_input.update(cx, |this, cx| {
-            this.set_value(&name, window, cx);
-        });
-        self.folded.clear();
-        let (group_ix, story_ix) = self.locate(&name, cx).unwrap_or((0, 0));
-        self.active_group_index = Some(group_ix);
-        self.active_index = Some(story_ix);
+    /// The place in [`Self::stories`] of the page called `name`.
+    fn position(&self, name: &str, cx: &App) -> Option<usize> {
+        self.stories
+            .iter()
+            .position(|story| story.read(cx).name.eq_ignore_ascii_case(name.trim()))
     }
 
-    /// The section and the place in it of the story called `name`, among
-    /// the stories the sidebar lists now.
-    fn locate(&self, name: &str, cx: &App) -> Option<(usize, usize)> {
-        let names = self
-            .visible_stories(cx)
-            .into_iter()
-            .map(|(_, stories)| {
-                stories
-                    .iter()
-                    .map(|story| story.read(cx).name.clone())
-                    .collect::<Vec<_>>()
-            })
-            .collect::<Vec<_>>();
-        find_story_index(
-            names
-                .iter()
-                .map(|group| group.iter().map(|name| name.as_ref())),
-            name,
-        )
+    fn shelf(&self, story: &Entity<StoryContainer>) -> Shelf {
+        self.shelves
+            .get(&story.entity_id())
+            .copied()
+            .unwrap_or(Shelf::Components)
     }
 
-    /// The stories the sidebar lists, in their sections: those the search
-    /// text keeps. `active_group_index` counts the sections and
-    /// `active_index` the stories in one.
-    fn visible_stories(&self, cx: &App) -> Vec<(Place, Vec<Entity<StoryContainer>>)> {
-        let query = self.search_input.read(cx).value().trim().to_lowercase();
-        into_sections(
-            self.stories
-                .iter()
-                .flat_map(|(_, items)| items)
-                .filter(|story| story_matches(&story.read(cx).name, &query))
-                .map(|story| {
-                    let place = self.places.get(&story.entity_id()).copied();
-                    (place.unwrap_or(Place::Section(None)), story.clone())
-                }),
-        )
-    }
-
-    /// Folds the tab or section `place` away, or opens it again.
-    fn set_section_open(&mut self, place: Place, open: bool) {
-        if open {
-            self.folded.remove(&place);
-        } else {
-            self.folded.insert(place);
+    /// The stories of `shelf` the search keeps, by their place in
+    /// [`Self::stories`]; the components in name order.
+    fn shelf_stories(&self, shelf: Shelf, cx: &App) -> Vec<usize> {
+        let mut found: Vec<usize> = (0..self.stories.len())
+            .filter(|ix| self.shelf(&self.stories[*ix]) == shelf)
+            .collect();
+        if shelf == Shelf::Components {
+            found.sort_by_cached_key(|ix| self.stories[*ix].read(cx).name.to_lowercase());
         }
+        found
+    }
+
+    /// The stories whose names hold the search text: the design system's
+    /// pages and the components, those whose names start with it first,
+    /// then by name.
+    fn search_results(&self, cx: &App) -> Vec<usize> {
+        let query = self.search_input.read(cx).value().trim().to_lowercase();
+        if query.is_empty() {
+            return Vec::new();
+        }
+        let mut found: Vec<(bool, String, usize)> = (0..self.stories.len())
+            .filter(|ix| {
+                matches!(
+                    self.shelf(&self.stories[*ix]),
+                    Shelf::DesignSystem | Shelf::Components
+                )
+            })
+            .filter_map(|ix| {
+                let name = self.stories[ix].read(cx).name.to_lowercase();
+                story_matches(&name, &query).then(|| (!name.starts_with(&query), name, ix))
+            })
+            .collect();
+        found.sort();
+        found.into_iter().map(|(_, _, ix)| ix).collect()
     }
 
     pub(crate) fn command_entries(&self, cx: &App) -> Vec<CommandEntry> {
         self.stories
             .iter()
-            .flat_map(|(_, stories)| stories)
             .map(|story| component_command(story.read(cx).name.clone()))
             .collect()
     }
@@ -408,20 +483,23 @@ impl Gallery {
     pub fn story_names(&self, cx: &App) -> Vec<SharedString> {
         self.stories
             .iter()
-            .flat_map(|(_, stories)| stories)
             .filter(|story| !self.is_duplicate_set(story))
             .map(|story| story.read(cx).name.clone())
             .collect()
     }
 
-    /// The name of every page the sidebar lists, in its order: the stories,
-    /// then the duplicate-set pages. Any of them can be shown by name.
+    /// The name of every page, in gallery order: the stories, then the
+    /// duplicate-set pages. Any of them can be shown by name.
     pub fn page_names(&self, cx: &App) -> Vec<SharedString> {
         self.stories
             .iter()
-            .flat_map(|(_, stories)| stories)
             .map(|story| story.read(cx).name.clone())
             .collect()
+    }
+
+    /// The catalog category of `story`, if the catalog places it.
+    fn category_of(&self, story: &Entity<StoryContainer>) -> Option<Category> {
+        self.categories.get(&story.entity_id()).copied()
     }
 
     fn is_duplicate_set(&self, story: &Entity<StoryContainer>) -> bool {
@@ -435,25 +513,94 @@ impl Gallery {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> bool {
-        if !self
-            .page_names(cx)
-            .iter()
-            .any(|page| page.eq_ignore_ascii_case(name))
-        {
-            return false;
-        }
-        self.search_input
-            .update(cx, |input, cx| input.set_value("", window, cx));
-        let Some((group_ix, story_ix)) = self.locate(name, cx) else {
+        let Some(ix) = self.position(name, cx) else {
             return false;
         };
-        // The story shows in the sidebar, its section open.
-        let section = self.visible_stories(cx)[group_ix].0;
-        self.folded.remove(&section);
-        self.active_group_index = Some(group_ix);
-        self.active_index = Some(story_ix);
-        cx.notify();
+        self.search_input
+            .update(cx, |input, cx| input.set_value("", window, cx));
+        self.show_story(ix, cx);
         true
+    }
+
+    /// Shows the search result at `ix` of the list, or the one highlighted,
+    /// and empties the search.
+    fn open_search_result(
+        &mut self,
+        ix: Option<usize>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let results = self.search_results(cx);
+        let Some(story) = results.get(ix.unwrap_or(self.search_highlight)).copied() else {
+            return;
+        };
+        self.search_input
+            .update(cx, |input, cx| input.set_value("", window, cx));
+        self.show_story(story, cx);
+    }
+
+    /// The search result whose demo shows beside the list: the highlighted
+    /// one, unless it is the page on show, which draws it already.
+    fn search_preview(&self, cx: &App) -> Option<usize> {
+        if !self.search_open(cx) {
+            return None;
+        }
+        self.search_results(cx)
+            .get(self.search_highlight)
+            .copied()
+            .filter(|ix| self.page != Page::Story(*ix))
+    }
+
+    /// Moves the search's highlight `by` results, within the list.
+    fn move_search_highlight(&mut self, by: isize, cx: &mut Context<Self>) {
+        let count = self.search_results(cx).len();
+        if count == 0 {
+            return;
+        }
+        self.search_highlight =
+            (self.search_highlight as isize + by).clamp(0, count as isize - 1) as usize;
+        search::scroll_to_result(&self.search_scroll, self.search_highlight);
+        cx.notify();
+    }
+
+    /// Whether the search's results show: something is typed, the sidebar
+    /// that holds the field shows, and they have not been put away.
+    fn search_open(&self, cx: &App) -> bool {
+        !self.collapsed
+            && !self.search_dismissed
+            && !self.search_input.read(cx).value().trim().is_empty()
+    }
+
+    /// The results list as a new search opens it: at its top, the first
+    /// result highlighted.
+    fn reset_search_list(&mut self) {
+        self.search_highlight = 0;
+        self.search_dismissed = false;
+        self.search_scroll.set_offset(point(px(0.), px(0.)));
+    }
+
+    fn show_story(&mut self, ix: usize, cx: &mut Context<Self>) {
+        // The story shows in the sidebar, its part open.
+        match self.shelf(&self.stories[ix]) {
+            Shelf::DesignSystem => {
+                self.open.insert(Fold::DesignSystem);
+            }
+            Shelf::Components => {
+                self.open
+                    .insert(Fold::Category(self.category_of(&self.stories[ix])));
+            }
+            Shelf::Hidden | Shelf::DuplicateSet => {}
+        }
+        // A page opens at its top.
+        self.stories[ix]
+            .read(cx)
+            .scroll_handle
+            .set_offset(point(px(0.), px(0.)));
+        self.page = Page::Story(ix);
+        self.tab = Tab::Preview;
+        self.menu = None;
+        self.search_dismissed = true;
+        cx.notify();
     }
 
     pub(crate) fn select_story_index(
@@ -467,14 +614,224 @@ impl Gallery {
         }
         let Some(name) = self
             .stories
-            .iter()
-            .flat_map(|(_, stories)| stories)
-            .nth(index.row)
+            .get(index.row)
             .map(|story| story.read(cx).name.clone())
         else {
             return false;
         };
         self.select_story(&name, window, cx)
+    }
+
+    /// Puts `query` in the sidebar's search, as if typed there.
+    pub fn set_search(&mut self, query: &str, window: &mut Window, cx: &mut Context<Self>) {
+        self.search_input.update(cx, |input, cx| {
+            input.set_value(query.to_string(), window, cx)
+        });
+        self.reset_search_list();
+        cx.notify();
+    }
+
+    /// Puts the keyboard in the sidebar's search, showing the sidebar if it
+    /// is hidden.
+    pub fn focus_search(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.collapsed = false;
+        self.search_input
+            .update(cx, |input, cx| input.focus(window, cx));
+        cx.notify();
+    }
+
+    /// The story of the panel `key` (see [`crate::categories::panel_key`]).
+    fn story_of_key(&self, key: &str, cx: &App) -> Option<usize> {
+        self.stories.iter().position(|story| {
+            story
+                .read(cx)
+                .story_klass
+                .as_deref()
+                .is_some_and(|klass| crate::categories::panel_key(klass) == key)
+        })
+    }
+
+    /// The kind of `story`.
+    fn kind_of(&self, story: &Entity<StoryContainer>) -> Kind {
+        self.kinds
+            .get(&story.entity_id())
+            .copied()
+            .unwrap_or(Kind::Kit)
+    }
+
+    /// Shows the library of every component.
+    pub fn show_library(&mut self, cx: &mut Context<Self>) {
+        self.page = Page::Library;
+        self.menu = None;
+        self.search_dismissed = true;
+        self.page_scroll.set_offset(point(px(0.), px(0.)));
+        cx.notify();
+    }
+
+    /// Shows a page of the documentation.
+    pub fn show_doc(&mut self, doc: DocPage, cx: &mut Context<Self>) {
+        self.open.insert(match doc.group() {
+            DocGroup::Docs => Fold::Docs,
+            DocGroup::DesignSystem => Fold::DesignSystem,
+        });
+        self.page = Page::Doc(doc);
+        self.menu = None;
+        self.search_dismissed = true;
+        self.page_scroll.set_offset(point(px(0.), px(0.)));
+        cx.notify();
+    }
+
+    /// Shows the code of the story on show instead of its demo, or the demo
+    /// again.
+    pub fn show_code(&mut self, code: bool, cx: &mut Context<Self>) {
+        self.tab = if code { Tab::Code } else { Tab::Preview };
+        self.menu = None;
+        cx.notify();
+    }
+
+    /// Opens the Style menu over the demo.
+    pub fn open_style_menu(&mut self, cx: &mut Context<Self>) {
+        self.menu = Some(Menu::PreviewStyle);
+        cx.notify();
+    }
+
+    /// Scrolls the page on show to its end.
+    pub fn scroll_to_end(&mut self, cx: &mut Context<Self>) {
+        let far = point(px(0.), px(-100_000.));
+        match self.page {
+            Page::Story(ix) => self.stories[ix].read(cx).scroll_handle.set_offset(far),
+            _ => self.page_scroll.set_offset(far),
+        }
+        cx.notify();
+    }
+
+    /// Shows the library on one of its tabs, by the tab's name.
+    pub fn show_library_tab(&mut self, name: &str, cx: &mut Context<Self>) {
+        if let Some(tab) = library::LibraryTab::ALL
+            .into_iter()
+            .find(|tab| tab.label().eq_ignore_ascii_case(name))
+        {
+            self.set_library_tab(tab, cx);
+        }
+    }
+
+    /// Gives the window the app's menus and the settings menu to show.
+    pub(crate) fn set_title_menus(&mut self, menus: Entity<AppMenuBar>, settings: AnyView) {
+        self.title_menus = Some((menus, settings));
+    }
+
+    /// Hides the sidebar, or shows it again.
+    pub fn set_sidebar_hidden(&mut self, hidden: bool, cx: &mut Context<Self>) {
+        self.collapsed = hidden;
+        self.menu = None;
+        cx.notify();
+    }
+
+    fn toggle_menu(&mut self, menu: Menu, cx: &mut Context<Self>) {
+        if let Some((closed, at)) = self.menu_closed.take()
+            && closed == menu
+            && at.elapsed() < std::time::Duration::from_millis(600)
+        {
+            return;
+        }
+        self.menu = if self.menu == Some(menu) {
+            None
+        } else {
+            Some(menu)
+        };
+        cx.notify();
+    }
+
+    /// Closes `menu` after a press outside it.
+    fn close_menu(&mut self, menu: Menu, cx: &mut Context<Self>) {
+        if self.menu == Some(menu) {
+            self.menu = None;
+            self.menu_closed = Some((menu, std::time::Instant::now()));
+            cx.notify();
+        }
+    }
+
+    fn toggle_fold(&mut self, fold: Fold, cx: &mut Context<Self>) {
+        if !self.open.remove(&fold) {
+            self.open.insert(fold);
+        }
+        cx.notify();
+    }
+
+    /// Draws the stories in `style`.
+    fn set_style(&mut self, style: Style, cx: &mut Context<Self>) {
+        self.menu = None;
+        if self.style == style {
+            cx.notify();
+            return;
+        }
+        match style {
+            Style::Classic => Self::apply_classic(&mut self.clean_look, cx),
+            Style::Clean => {
+                if let Some((radius, radius_lg, shadow)) = self.clean_look.take() {
+                    Theme::update(cx, |theme| {
+                        theme.radius = radius;
+                        theme.radius_lg = radius_lg;
+                        theme.shadow = shadow;
+                    });
+                }
+            }
+        }
+        self.style = style;
+        cx.refresh_windows();
+    }
+
+    /// The Classic style's corners and shadow.
+    const CLASSIC_LOOK: (Pixels, Pixels, bool) = (px(2.), px(3.), false);
+
+    /// Draws the Classic look, keeping the theme's own in `clean_look`.
+    fn apply_classic(clean_look: &mut Option<(Pixels, Pixels, bool)>, cx: &mut App) {
+        let theme = cx.theme();
+        let (radius, radius_lg, shadow) = Self::CLASSIC_LOOK;
+        // A theme change reloads only what its file sets; a value still at
+        // the Classic one was not reloaded, so the kept one stands.
+        let kept = clean_look.unwrap_or((theme.radius, theme.radius_lg, theme.shadow));
+        *clean_look = Some((
+            if theme.radius != radius {
+                theme.radius
+            } else {
+                kept.0
+            },
+            if theme.radius_lg != radius_lg {
+                theme.radius_lg
+            } else {
+                kept.1
+            },
+            if theme.shadow != shadow {
+                theme.shadow
+            } else {
+                kept.2
+            },
+        ));
+        Theme::update(cx, |theme| {
+            theme.radius = radius;
+            theme.radius_lg = radius_lg;
+            theme.shadow = shadow;
+        });
+    }
+
+    /// After the theme changed, draws the Classic look again if that style
+    /// is chosen and the change put the theme's own look back.
+    fn keep_style(&mut self, cx: &mut Context<Self>) {
+        if self.style != Style::Classic {
+            return;
+        }
+        let theme = cx.theme();
+        if (theme.radius, theme.radius_lg, theme.shadow) != Self::CLASSIC_LOOK {
+            Self::apply_classic(&mut self.clean_look, cx);
+            cx.notify();
+        }
+    }
+
+    /// Switches the whole window to the light or the dark theme.
+    fn set_mode(mode: ThemeMode, window: &mut Window, cx: &mut App) {
+        Theme::change(mode, Some(window), cx);
+        cx.refresh_windows();
     }
 
     pub fn view(init_story: Option<&str>, window: &mut Window, cx: &mut App) -> Entity<Self> {
@@ -486,234 +843,94 @@ impl Gallery {
     }
 }
 
-impl Render for Gallery {
-    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let stories = self.visible_stories(cx);
+/// The room around the window's panel, and its corners.
+const PANEL_INSET: Pixels = px(8.);
+const PANEL_RADIUS: Pixels = px(18.);
 
-        let active_group = self.active_group_index.and_then(|index| stories.get(index));
-        let active_story = self
-            .active_index
-            .and(active_group)
-            .and_then(|group| group.1.get(self.active_index.unwrap()));
-        let (story_name, description) =
-            if let Some(story) = active_story.as_ref().map(|story| story.read(cx)) {
-                (story.name.clone(), story.description.clone())
+/// The sidebar's width.
+const SIDEBAR_WIDTH: Pixels = px(256.);
+
+impl Gallery {
+    /// The width inside the panel that holds the page: the window less the
+    /// sidebar, the panel's insets and its edge.
+    fn panel_width(&self, window: &Window) -> Pixels {
+        window.viewport_size().width
+            - if self.collapsed {
+                PANEL_INSET * 2.
             } else {
-                ("".into(), "".into())
-            };
+                SIDEBAR_WIDTH + PANEL_INSET
+            }
+            - px(2.)
+    }
+}
 
-        let current_story = story_name.clone();
-        // A duplicate-set page shows components that are already counted.
-        let total_components = self
-            .stories
-            .iter()
-            .flat_map(|(_, items)| items)
-            .filter(|story| !self.is_duplicate_set(story))
-            .count();
-
+impl Render for Gallery {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         if self.embedded {
+            let story = match self.page {
+                Page::Story(ix) => self.stories.get(ix).cloned(),
+                _ => None,
+            };
             return div()
                 .id("embedded-story")
                 .size_full()
-                .when_some(active_story, |this, story| this.child(story.clone()))
+                .when_some(story, |this, story| this.child(story))
                 .into_any_element();
         }
 
-        // The story sits on a panel of its own: inset from the window's
-        // edges, its corners rounded, lifted off the chrome by a soft shadow.
-        let content = v_flex()
+        let chrome = Chrome::of(cx);
+        let body = match self.page {
+            Page::Library => self.render_library(&chrome, window, cx).into_any_element(),
+            Page::Doc(doc) => self.render_doc(doc, &chrome, cx).into_any_element(),
+            Page::Story(ix) => self
+                .render_story(ix, &chrome, window, cx)
+                .into_any_element(),
+        };
+
+        // The page sits on a panel of its own: inset from the window's
+        // edges, its corners rounded, on the colour of the sidebar.
+        let panel = v_flex()
             .id("content-panel")
             .when(cfg!(test), |this| {
                 this.debug_selector(|| "content-panel".into())
             })
             .size_full()
             .overflow_hidden()
-            .bg(cx.theme().background)
-            .rounded(cx.theme().radius_lg)
+            .bg(chrome.panel)
+            .rounded(PANEL_RADIUS)
             .border_1()
-            .border_color(cx.theme().border)
-            .shadow(cx.theme().shadow_tokens().md)
+            .border_color(chrome.panel_border)
+            .child(self.render_header(&chrome, window, cx))
+            .child(div().flex_1().min_h_0().child(body));
+
+        v_flex()
+            .id("playground")
+            .key_context("Playground")
+            .on_action(
+                cx.listener(|this, _: &FocusSearch, window, cx| this.focus_search(window, cx)),
+            )
+            .size_full()
+            .bg(chrome.window)
+            .font_family(chrome::SANS)
+            .child(self.render_window_bar(&chrome, window, cx))
             .child(
                 h_flex()
-                    .flex_row_dir(cx)
-                    .id("header")
-                    .p_4()
-                    .border_b_1()
-                    .border_color(cx.theme().border)
-                    .justify_between()
-                    .items_start()
-                    .child(
-                        v_flex()
-                            .gap_1()
-                            .child(div().text_2xl().font_semibold().child(story_name))
-                            .child(
-                                div()
-                                    .text_color(cx.theme().muted_foreground)
-                                    .child(description),
-                            ),
-                    ),
-            )
-            .child(
-                div()
-                    .id("story")
                     .flex_1()
-                    .overflow_y_scroll()
-                    .when_some(active_story, |this, active_story| {
-                        this.child(active_story.clone())
-                    }),
-            );
-
-        // The sidebar slides out of the layout when collapsed and back when the
-        // toggle in the status bar reopens it.
-        let body = h_flex()
-            .flex_row_dir(cx)
-            .size_full()
-            .child(
-                Sidebar::new("gallery-sidebar")
-                    .w(px(255.))
-                    // The panel's inset parts it from the sidebar.
-                    .border_r_0()
-                    .collapsible(SidebarCollapsible::Offcanvas)
-                    .collapsed(self.collapsed)
-                    // A little air above each section's label.
-                    .content_gap(px(8.))
-                    .header(
-                        v_flex()
-                            .w_full()
-                            // The window's title bar lies over the top of the
-                            // sidebar; the search starts below it, clear of
-                            // the window buttons.
-                            .pt(TITLE_BAR_HEIGHT)
-                            .child(
-                                // The kit's search field across the sidebar:
-                                // its standard radius, the search icon
-                                // leading, a clear button while there is text.
-                                div()
-                                    .w_full()
-                                    .px_1()
-                                    .when(cfg!(test), |this| {
-                                        this.debug_selector(|| "sidebar-search".into())
-                                    })
-                                    .child(
-                                        Input::new(&self.search_input).search(true).cursor_text(),
-                                    ),
-                            ),
-                    )
-                    .children(stories.clone().into_iter().enumerate().map(
-                        |(group_ix, (place, sub_stories))| {
-                            let first_section = !place.is_tab()
-                                && (group_ix == 0 || stories[group_ix - 1].0.is_tab());
-                            let rows = sub_stories.iter().enumerate().map(|(ix, story)| {
-                                let item = SidebarMenuItem::new(story.read(cx).name.clone())
-                                    .active(
-                                        self.active_group_index == Some(group_ix)
-                                            && self.active_index == Some(ix),
-                                    )
-                                    .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
-                                        this.active_group_index = Some(group_ix);
-                                        this.active_index = Some(ix);
-                                        cx.notify();
-                                    }));
-                                if place == Place::Introduction {
-                                    // A tab of its own: the row leads with
-                                    // the tab's icon and reads in full ink.
-                                    item.icon(
-                                        Icon::new(place.icon())
-                                            .text_color(cx.theme().muted_foreground),
-                                    )
-                                    .label_style(tab_label_style(cx))
-                                } else {
-                                    item.label_style(StyleRefinement::default().pl(ITEM_INDENT))
-                                }
-                            });
-                            // Rows close together, a hair apart, so a long
-                            // section fits more to the screen.
-                            let menu = SidebarMenu::new().gap(px(2.)).pt(px(2.)).children(rows);
-                            if place == Place::Introduction {
-                                // The introduction is one row with no label
-                                // over it.
-                                return SidebarGroup::new("").child(menu);
-                            }
-                            // A label like a tab's row: its icon leading,
-                            // the count of a section after it, the chevron
-                            // at the far end, the pointing hand, and the
-                            // wash under the pointer and deeper held.
-                            let mut group = SidebarGroup::new(place.label()).icon(place.icon());
-                            if !place.is_tab() {
-                                group = group.count(sub_stories.len().to_string());
-                            }
-                            if first_section {
-                                group = group.padding(Edges {
-                                    top: SECTIONS_GAP,
-                                    ..Default::default()
-                                });
-                            }
-                            group
-                                .open(!self.folded.contains(&place))
-                                .on_toggle(cx.listener(move |this, open: &bool, _, cx| {
-                                    this.set_section_open(place, *open);
-                                    cx.notify();
-                                }))
-                                .child(menu)
-                        },
-                    )),
-            )
-            // Room above the panel for the window's title bar, which lies over
-            // the top edge.
-            .child(
-                div()
-                    .flex_1()
-                    .min_w_0()
-                    .h_full()
-                    .p_2()
-                    .pt(TITLE_BAR_HEIGHT)
-                    .child(content),
-            );
-
-        // The sidebar's color runs behind the panel and on into the status
-        // bar, which has no rule of its own along its top.
-        v_flex()
-            .size_full()
-            .bg(cx.theme().sidebar)
-            .child(div().flex_1().min_h_0().child(body))
-            .child(
-                StatusBar::new()
-                    .border_t_0()
-                    .bg(cx.theme().sidebar)
-                    .child(
-                        Button::new("toggle-sidebar")
-                            .ghost()
-                            .xsmall()
-                            .icon(if self.collapsed {
-                                IconName::PanelLeftOpen
-                            } else {
-                                IconName::PanelLeftClose
-                            })
-                            .tooltip(if self.collapsed {
-                                "Show sidebar"
-                            } else {
-                                "Hide sidebar"
-                            })
-                            .on_click(cx.listener(|this, _, _, cx| {
-                                this.collapsed = !this.collapsed;
-                                cx.notify();
-                            })),
-                    )
-                    .child(Icon::new(IconName::GalleryVerticalEnd).xsmall())
-                    .child(format!("{total_components} components"))
-                    .child(Separator::vertical())
-                    .when(!current_story.is_empty(), |this| {
-                        this.child(current_story.clone())
+                    .min_h_0()
+                    .w_full()
+                    .when(!self.collapsed, |this| {
+                        this.child(self.render_sidebar(&chrome, window, cx))
                     })
-                    .right(cx.theme().theme_name().clone())
-                    .right(format!("v{}", env!("CARGO_PKG_VERSION")))
-                    .right(
-                        Button::new("assistant")
-                            .ghost()
-                            .xsmall()
-                            .icon(IconName::Github)
-                            .tooltip("Isonomic UI GitHub repository")
-                            .on_click(|_, _, cx| cx.open_url(crate::doc_sections::REPOSITORY)),
+                    .child(
+                        div()
+                            .flex_1()
+                            .min_w_0()
+                            .h_full()
+                            .pt(px(8.))
+                            .pr(PANEL_INSET)
+                            .pb(PANEL_INSET)
+                            .when(self.collapsed, |this| this.pl(PANEL_INSET))
+                            .child(panel),
                     ),
             )
             .into_any_element()
@@ -721,324 +938,4 @@ impl Render for Gallery {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::{Place, component_command, find_story_index, into_sections, story_matches};
-    use crate::categories::Category;
-    use isonomic_ui::component::command::CommandEntry;
-
-    #[test]
-    fn component_command_uses_story_name() {
-        let entry = component_command("Command");
-
-        assert!(matches!(entry, CommandEntry::Item(_)));
-    }
-
-    #[test]
-    fn the_search_text_narrows_by_name_in_any_case() {
-        assert!(story_matches("Button", ""));
-        assert!(story_matches("Button", "butt"));
-        assert!(story_matches("Dropdown Button", "button"));
-        assert!(!story_matches("Button", "input"));
-    }
-
-    #[test]
-    fn stories_fall_into_sections_in_catalog_order() {
-        let section = |category| Place::Section(Some(category));
-        let sections = into_sections([
-            (section(Category::DuplicateSets), "Duplicates buttons"),
-            (section(Category::TextEntry), "Input"),
-            (Place::DesignSystem, "Typography"),
-            (Place::Section(None), "Unplaced"),
-            (section(Category::ButtonsActions), "Button"),
-            (Place::Introduction, "Introduction"),
-            (section(Category::TextEntry), "Textarea"),
-        ]);
-
-        assert_eq!(
-            sections,
-            vec![
-                (Place::Introduction, vec!["Introduction"]),
-                (Place::DesignSystem, vec!["Typography"]),
-                (section(Category::ButtonsActions), vec!["Button"]),
-                (section(Category::TextEntry), vec!["Input", "Textarea"]),
-                (Place::Section(None), vec!["Unplaced"]),
-                (section(Category::DuplicateSets), vec!["Duplicates buttons"]),
-            ]
-        );
-        assert_eq!(section(Category::TextEntry).label(), "Text entry");
-        assert_eq!(Place::Section(None).label(), "Other");
-        assert!(Place::Introduction.is_tab() && Place::DesignSystem.is_tab());
-        assert!(!section(Category::TextEntry).is_tab());
-    }
-
-    #[test]
-    fn the_design_pages_sit_under_tabs() {
-        let data = Some(Category::DataDisplay);
-        assert_eq!(Place::of("welcome", data), Place::Introduction);
-        for key in ["theme_colors", "typography", "icon"] {
-            assert_eq!(Place::of(key, data), Place::DesignSystem, "{key}");
-        }
-        assert_eq!(Place::of("table", data), Place::Section(data));
-        assert_eq!(Place::of("button", None), Place::Section(None));
-    }
-
-    #[test]
-    fn story_index_matches_names_without_filtering() {
-        let groups = [vec!["Welcome", "Button"], vec!["Command", "Dialog"]];
-
-        assert_eq!(
-            find_story_index(groups.iter().map(|group| group.iter().copied()), "command"),
-            Some((1, 0))
-        );
-        assert_eq!(
-            find_story_index(groups.iter().map(|group| group.iter().copied()), "missing"),
-            None
-        );
-    }
-}
-
-#[cfg(test)]
-mod window_tests {
-    // The glob also carries GPUI's `test` attribute; keep the built-in one for `#[test]`.
-    use super::*;
-    use core::prelude::v1::test;
-
-    fn visible(gallery: &Entity<Gallery>, cx: &mut VisualTestContext) -> usize {
-        gallery.read_with(cx, |gallery, cx| {
-            gallery
-                .visible_stories(cx)
-                .iter()
-                .map(|(_, stories)| stories.len())
-                .sum()
-        })
-    }
-
-    /// The whole gallery draws deeper than a test thread's stack allows in
-    /// a debug build, so the test runs on a thread with the room an
-    /// application's main thread has.
-    #[test]
-    fn the_search_narrows_the_sidebar() {
-        std::thread::Builder::new()
-            .stack_size(64 * 1024 * 1024)
-            .spawn(|| {
-                let mut cx = TestAppContext::single();
-                narrows_the_sidebar(&mut cx);
-                cx.quit();
-            })
-            .expect("the test thread starts")
-            .join()
-            .expect("the test passes");
-    }
-
-    fn narrows_the_sidebar(cx: &mut TestAppContext) {
-        // `crate::init` without the translations, which a process can
-        // extend only once and another test already does.
-        cx.update(|cx| {
-            isonomic_ui::init(cx);
-            crate::AppState::init(cx);
-            crate::themes::init(cx);
-            crate::stories::init(cx);
-        });
-        let (gallery, cx) = cx.add_window_view(|window, cx| Gallery::new(None, window, cx));
-
-        let total = gallery.read_with(cx, |gallery, cx| gallery.page_names(cx).len());
-        assert_eq!(visible(&gallery, cx), total);
-
-        // The sidebar lists the stories under their categories, in catalog
-        // order, and opens on the first story of the gallery.
-        let (sections, active) = gallery.read_with(cx, |gallery, cx| {
-            let sections = gallery
-                .visible_stories(cx)
-                .into_iter()
-                .map(|(category, _)| category)
-                .collect::<Vec<_>>();
-            let active = gallery
-                .active_group_index
-                .zip(gallery.active_index)
-                .map(|(group, ix)| {
-                    gallery.visible_stories(cx)[group].1[ix]
-                        .read(cx)
-                        .name
-                        .clone()
-                });
-            (sections, active)
-        });
-        let mut expected = vec![Place::Introduction, Place::DesignSystem];
-        expected.extend(Category::ALL.map(|c| Place::Section(Some(c))));
-        expected.push(Place::Section(Some(Category::DuplicateSets)));
-        assert_eq!(sections, expected);
-        assert_eq!(active.as_deref(), Some("Introduction"));
-
-        // A section folds under its label and opens again; going to a story
-        // by name opens the section it is in.
-        gallery.update(cx, |gallery, _| {
-            gallery.set_section_open(Place::Section(Some(Category::ButtonsActions)), false)
-        });
-        assert!(gallery.read_with(cx, |gallery, _| {
-            gallery
-                .folded
-                .contains(&Place::Section(Some(Category::ButtonsActions)))
-        }));
-        cx.run_until_parked();
-        gallery.update_in(cx, |gallery, window, cx| {
-            assert!(gallery.select_story("Button", window, cx));
-        });
-        assert!(gallery.read_with(cx, |gallery, _| gallery.folded.is_empty()));
-
-        // The QA list is the stories alone: a duplicate-set page shows
-        // stories that are already on it.
-        let (stories, pages) = gallery.read_with(cx, |gallery, cx| {
-            (gallery.story_names(cx), gallery.page_names(cx))
-        });
-        assert_eq!(stories.len() + 66, total);
-        assert!(stories.iter().all(|name| !name.starts_with("Duplicates ")));
-        assert_eq!(pages[..stories.len()], stories[..], "the pages come last");
-        assert!(
-            pages[stories.len()..]
-                .iter()
-                .all(|name| name.starts_with("Duplicates "))
-        );
-
-        assert_eq!(
-            gallery.read_with(cx, |gallery, _| gallery.categories.len()),
-            total,
-            "every panel has a category",
-        );
-
-        // The search box spans the sidebar: no filter sits beside it.
-        cx.run_until_parked();
-        let search = cx
-            .debug_bounds("sidebar-search")
-            .expect("the search box is drawn");
-        assert!(
-            search.size.width > px(220.),
-            "the search box spans the sidebar, {:?} wide",
-            search.size.width,
-        );
-
-        // The search text narrows the list.
-        gallery.update_in(cx, |gallery, window, cx| {
-            gallery
-                .search_input
-                .update(cx, |input, cx| input.set_value("picker", window, cx));
-        });
-        cx.run_until_parked();
-        let found = visible(&gallery, cx);
-        assert!(0 < found && found < total);
-
-        // Going to a story by name shows the whole list again.
-        gallery.update_in(cx, |gallery, window, cx| {
-            assert!(gallery.select_story("Button", window, cx));
-        });
-        assert_eq!(visible(&gallery, cx), total);
-    }
-
-    /// The quads painted in the window, in window pixels, each with its
-    /// background and whether it draws a border; a border comes as a quad of
-    /// its own over the bounds it rules.
-    fn painted(window: &Window) -> Vec<(Bounds<Pixels>, Background, bool)> {
-        let scale = window.scale_factor();
-        let to_px = |v: ScaledPixels| px(v.as_f32() / scale);
-        window
-            .painted_quads()
-            .into_iter()
-            .map(|quad| {
-                let b = quad.bounds;
-                let w = quad.border_widths;
-                let bordered = [w.top, w.right, w.bottom, w.left]
-                    .iter()
-                    .any(|w| w.as_f32() > 0.);
-                (
-                    Bounds::new(
-                        point(to_px(b.origin.x), to_px(b.origin.y)),
-                        size(to_px(b.size.width), to_px(b.size.height)),
-                    ),
-                    quad.background,
-                    bordered,
-                )
-            })
-            .collect()
-    }
-
-    /// The whole gallery draws deeper than a test thread's stack allows in
-    /// a debug build; see `the_search_narrows_the_sidebar`.
-    #[test]
-    fn the_panel_is_inset_on_the_sidebar_color() {
-        std::thread::Builder::new()
-            .stack_size(64 * 1024 * 1024)
-            .spawn(|| {
-                let mut cx = TestAppContext::single();
-                panel_is_inset(&mut cx);
-                cx.quit();
-            })
-            .expect("the test thread starts")
-            .join()
-            .expect("the test passes");
-    }
-
-    fn panel_is_inset(cx: &mut TestAppContext) {
-        cx.update(|cx| {
-            isonomic_ui::init(cx);
-            crate::AppState::init(cx);
-            crate::themes::init(cx);
-            crate::stories::init(cx);
-        });
-        let (_gallery, cx) = cx.add_window_view(|window, cx| Gallery::new(None, window, cx));
-        cx.run_until_parked();
-        cx.update(|window, cx| window.draw(cx).clear(cx));
-        let panel = cx
-            .debug_bounds("content-panel")
-            .expect("the panel is drawn");
-        let search = cx
-            .debug_bounds("sidebar-search")
-            .expect("the search box is drawn");
-        let (window_size, sidebar_color, quads) = cx.update(|window, cx| {
-            (
-                window.viewport_size(),
-                Background::from(cx.theme().sidebar),
-                painted(window),
-            )
-        });
-        let full = Bounds::new(point(px(0.), px(0.)), window_size);
-        let sidebar_width = px(255.);
-        let inset = px(8.);
-        let on_sidebar_color = |found: &dyn Fn(&Bounds<Pixels>) -> bool| {
-            quads
-                .iter()
-                .find(|(b, bg, _)| *bg == sidebar_color && found(b))
-                .map(|(b, _, _)| *b)
-        };
-        let ruled =
-            |bounds: Bounds<Pixels>| quads.iter().any(|(b, _, ruled)| *b == bounds && *ruled);
-
-        // The sidebar's color fills the window behind the panel, and the
-        // sidebar and the status bar draw it too, neither with a rule.
-        assert!(on_sidebar_color(&|b| *b == full).is_some());
-        let sidebar =
-            on_sidebar_color(&|b| b.origin == full.origin && b.size.width == sidebar_width)
-                .expect("the sidebar is on its color");
-        let status_bar = on_sidebar_color(&|b| {
-            b.size.width == window_size.width && b.bottom() == full.bottom() && *b != full
-        })
-        .expect("the status bar is on the sidebar's color");
-        assert!(
-            !ruled(sidebar),
-            "the sidebar draws no rule beside the panel"
-        );
-        assert!(
-            !ruled(status_bar),
-            "the status bar draws no rule along its top"
-        );
-        assert_eq!(sidebar.bottom(), status_bar.top());
-
-        // The panel stands off the sidebar, the window's right edge and the
-        // status bar by the same inset, and starts below the title bar.
-        assert_eq!(panel.left(), sidebar_width + inset);
-        assert_eq!(panel.right(), window_size.width - inset);
-        assert_eq!(panel.bottom(), status_bar.top() - inset);
-        assert_eq!(panel.top(), TITLE_BAR_HEIGHT);
-
-        // The sidebar's search, too, starts below the title bar.
-        assert!(search.top() >= TITLE_BAR_HEIGHT, "{search:?}");
-    }
-}
+mod tests;

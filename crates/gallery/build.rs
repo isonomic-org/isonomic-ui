@@ -26,6 +26,52 @@ fn main() {
     register("extra", "extra_stories.rs");
     register("screens", "screen_stories.rs");
     component_docs("component_docs.rs");
+    story_sources("story_sources.rs");
+}
+
+/// Writes `OUT_DIR/<target>`: the source of every story under `src/stories/`,
+/// built into the gallery for its Code tab. Each story struct named in a file
+/// (`pub struct <Name>Story`) gets the file it is declared in; the files of
+/// `src/stories/extra/` demonstrate components of `isonomic-ui-extra`.
+fn story_sources(target: &str) {
+    let manifest = PathBuf::from(env::var("CARGO_MANIFEST_DIR").expect("set by Cargo"));
+    let stories = manifest.join("src").join("stories");
+    println!("cargo:rerun-if-changed={}", stories.display());
+
+    let mut out = String::from(
+        "/// The source of each story, as (story struct, file under `src/stories/`,\n\
+         /// whether it shows a component of `isonomic-ui-extra`, source).\n\
+         pub(crate) const STORY_SOURCES: &[(&str, &str, bool, &str)] = &[\n",
+    );
+    for file in story_files(&stories) {
+        let Ok(source) = fs::read_to_string(stories.join(&file)) else {
+            continue;
+        };
+        let file = file.replace('\\', "/");
+        let extra = file.starts_with("extra/");
+        for line in source.lines() {
+            let Some(rest) = line.trim_start().strip_prefix("pub struct ") else {
+                continue;
+            };
+            let name: String = rest
+                .chars()
+                .take_while(|ch| ch.is_ascii_alphanumeric() || *ch == '_')
+                .collect();
+            if !name.ends_with("Story") {
+                continue;
+            }
+            let path = format!("/src/stories/{file}");
+            writeln!(
+                out,
+                "    ({name:?}, {file:?}, {extra}, include_str!(concat!(env!(\"CARGO_MANIFEST_DIR\"), {path:?}))),"
+            )
+            .unwrap();
+        }
+    }
+    out.push_str("];\n");
+
+    let target = PathBuf::from(env::var("OUT_DIR").expect("set by Cargo")).join(target);
+    fs::write(target, out).expect("OUT_DIR is writable");
 }
 
 /// Writes `OUT_DIR/<target>`: the Markdown files of `docs/components/` at

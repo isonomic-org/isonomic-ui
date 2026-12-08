@@ -47,6 +47,18 @@ impl AppTitleBar {
         }
     }
 
+    /// The app's menus, drawn in the window off macOS (see
+    /// [`AppState::show_app_menu_bar`]).
+    pub(crate) fn app_menu_bar(&self) -> Entity<AppMenuBar> {
+        self.app_menu_bar.clone()
+    }
+
+    /// The settings menu: font size, radius, scrollbars and the other
+    /// switches. It also handles their actions.
+    pub(crate) fn settings_menu(&self) -> Entity<FontSizeSelector> {
+        self.font_size_selector.clone()
+    }
+
     pub fn child<F, E>(mut self, f: F) -> Self
     where
         E: IntoElement,
@@ -102,7 +114,7 @@ impl Render for AppTitleBar {
     }
 }
 
-struct FontSizeSelector {
+pub(crate) struct FontSizeSelector {
     focus_handle: FocusHandle,
 }
 

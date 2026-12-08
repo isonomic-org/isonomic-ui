@@ -251,6 +251,12 @@ pub trait Story: Render + Sized {
 
     fn new_view(window: &mut Window, cx: &mut App) -> Entity<impl Render>;
 
+    /// A small demo for the story's card in the library, drawn in place of
+    /// the start of the full demo. `None` shows the full demo.
+    fn card_preview() -> Option<fn(&mut Window, &mut App) -> isonomic_ui::AnyElement> {
+        None
+    }
+
     fn on_active(&mut self, active: bool, window: &mut Window, cx: &mut App) {
         let _ = active;
         let _ = window;
