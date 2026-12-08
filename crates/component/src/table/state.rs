@@ -448,13 +448,18 @@ where
 
     /// When we update columns or rows, we need to refresh the table.
     pub fn refresh(&mut self, cx: &mut Context<Self>) {
+        let old_col_count = self.col_groups.len();
         self.prepare_col_groups(cx);
 
         // A pointer drag that started before the refresh may point at a
-        // column that is gone: drop the pending gap of a header drag, and
-        // stop a resize whose column no longer exists.
-        self.col_drag_gap = None;
+        // column that is gone: when the columns changed in number, drop the
+        // pending gap of a header drag, and stop a resize whose column no
+        // longer exists. A refresh that keeps the columns keeps the gap, so
+        // the drop still moves the column.
         let col_count = self.col_groups.len();
+        if col_count != old_col_count {
+            self.col_drag_gap = None;
+        }
         if self.resizing_col.is_some_and(|col_ix| col_ix >= col_count) {
             self.resizing_col = None;
             self.resize_origin = None;
@@ -471,7 +476,10 @@ where
         cx.notify();
     }
 
-    // Scroll to the column at the given index.
+    /// Scroll to the column at the given index.
+    ///
+    /// Fixed columns, left or right, are always in view, so scrolling to one
+    /// keeps the horizontal offset.
     pub fn scroll_to_col(&mut self, col_ix: usize, cx: &mut Context<Self>) {
         let scrollable_cols = self.scrollable_cols();
         // Fixed columns, on either side, are always in view.

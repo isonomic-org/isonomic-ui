@@ -285,3 +285,37 @@ fn a_refresh_to_fewer_columns_during_a_header_drag_is_safe(cx: &mut TestAppConte
     assert_eq!(table.read(|table| table.delegate().moves.clone()), []);
     assert_eq!(table.moves.take(), []);
 }
+
+#[gpui::test]
+fn a_refresh_that_keeps_the_columns_keeps_a_header_drag(cx: &mut TestAppContext) {
+    let mut table = Pointer::new(cx, abcd(), None);
+    let start = table.header(3).center();
+    let end = right(table.header(0).center(), -5.);
+    table.press(start);
+    table.drag_to(right(start, -10.));
+    table.drag_to(end);
+    assert_eq!(table.read(|table| table.col_drag_gap), Some(0));
+
+    table.update(|table, cx| {
+        table.refresh(cx);
+        cx.notify();
+    });
+    table.release(end);
+    assert_eq!(table.read(keys), ["d", "a", "b", "c"]);
+    assert_eq!(table.moves.take(), [(3, 0)]);
+}
+
+#[gpui::test]
+fn a_move_past_the_last_column_does_nothing(cx: &mut TestAppContext) {
+    let mut table = Pointer::new(cx, abcd(), None);
+    table.update(|table, cx| {
+        table.delegate_mut().columns.truncate(2);
+        table.refresh(cx);
+    });
+    for (from, to) in [(3, 0), (0, 3), (2, 2)] {
+        table.update_in(|table, window, cx| table.move_column(from, to, window, cx));
+    }
+    assert_eq!(table.read(keys), ["a", "b"]);
+    assert_eq!(table.read(|table| table.delegate().moves.clone()), []);
+    assert_eq!(table.moves.take(), []);
+}
