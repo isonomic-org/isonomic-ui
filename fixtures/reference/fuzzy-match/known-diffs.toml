@@ -1,0 +1,63 @@
+# Cases where the search picker differs from the reference on purpose. Each
+# names the rule it follows; the rules are in docs/components/search_picker.md.
+# A listed case that starts to match fails as stale.
+
+[[diff]]
+id = "order/edge-0004"
+reason = "the picker ranks by where the letters start and how far they spread, so `suspend` (letters at 0 and 2) comes before `SearchPicker` (0 and 6); the reference ranks runs of consecutive letters first"
+decided_in = "docs/components/search_picker.md#ranking"
+
+[[diff]]
+id = "order/edge-0005"
+reason = "the picker ranks by where the letters start and how far they spread; the reference ranks runs of consecutive letters first"
+decided_in = "docs/components/search_picker.md#ranking"
+
+[[diff]]
+id = "order/gen-0020"
+reason = "the picker ranks the option whose letter comes earliest first; the reference ties both single letters and keeps the list's order"
+decided_in = "docs/components/search_picker.md#ranking"
+
+[[diff]]
+id = "order/gen-0088"
+reason = "the picker ranks the option whose letter comes earliest first; the reference ties both single letters and keeps the list's order"
+decided_in = "docs/components/search_picker.md#ranking"
+
+[[diff]]
+id = "order/gen-0051"
+reason = "the picker skips the typed tab, so `R` alone has to match; the reference needs the tab too"
+decided_in = "docs/components/search_picker.md#spaces"
+
+[[diff]]
+id = "order/gen-0133"
+reason = "the picker skips the typed tab; the reference needs it, and also matches the emoji's code units separately"
+decided_in = "docs/components/search_picker.md#spaces"
+
+[[diff]]
+id = "order/gen-0071"
+reason = "an option holds U+0130; the reference lower-cases the whole option into a longer string and stops comparing before its end, so it misses the last letter"
+decided_in = "docs/components/search_picker.md#case"
+
+[[diff]]
+id = "order/gen-0106"
+reason = "an option holds U+0130; the reference lower-cases the whole option into a longer string and stops comparing before its end, so it misses the last letter"
+decided_in = "docs/components/search_picker.md#case"
+
+[[diff]]
+id = "order/gen-0139"
+reason = "an option holds U+0130; the reference lower-cases the whole option into a longer string and stops comparing before its end, so it misses the last letter"
+decided_in = "docs/components/search_picker.md#case"
+
+[[diff]]
+id = "positions/edge-0021"
+reason = "the picker takes a final sigma as sigma, so `οδοσ` finds `ΟΔΟΣ`; the reference lower-cases the last capital sigma to a final sigma and misses it"
+decided_in = "docs/components/search_picker.md#case"
+
+[[diff]]
+id = "positions/gen-0100"
+reason = "the picker takes a final sigma as sigma; the reference lower-cases the typed capital sigma at the end to a final sigma and misses the sigma in the text"
+decided_in = "docs/components/search_picker.md#case"
+
+[[diff]]
+id = "positions/gen-0111"
+reason = "the picker takes a final sigma as sigma, so the typed `ς` matches the capital sigma before the next final sigma"
+decided_in = "docs/components/search_picker.md#case"

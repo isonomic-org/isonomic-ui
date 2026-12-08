@@ -48,3 +48,13 @@ looks for the `isonomic-ui` umbrella crate.
 Copyright Zed Industries, Inc. Licensed under the Apache License, Version 2.0.
 
 License text: [vendor/gpui-pre-macros/LICENSE-APACHE](vendor/gpui-pre-macros/LICENSE-APACHE)
+
+## Recorded reference outputs
+
+`fixtures/reference/fuzzy-match/cases.jsonl` holds outputs recorded from
+the `fuzzy` package, version 0.1.3, for inputs of our own; no source or
+test suite of it is included. The recorder is in `tools/reference-recorder`.
+
+Copyright (c) 2012 Matt York. Licensed under the MIT License.
+
+License text: [LICENSES/MIT-fuzzy.txt](LICENSES/MIT-fuzzy.txt)

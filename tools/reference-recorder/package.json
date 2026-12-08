@@ -1,0 +1,14 @@
+{
+  "name": "reference-recorder",
+  "private": true,
+  "version": "0.0.0",
+  "description": "Records reference outputs for the replay tests in crates/replay; never part of cargo test.",
+  "license": "GPL-3.0-or-later",
+  "type": "module",
+  "engines": { "node": "22.23.5" },
+  "scripts": {
+    "record": "TZ=UTC LC_ALL=C.UTF-8 LANG=C.UTF-8 node record.mjs",
+    "check": "TZ=UTC LC_ALL=C.UTF-8 LANG=C.UTF-8 node record.mjs --check"
+  },
+  "dependencies": { "fuzzy": "0.1.3" }
+}
