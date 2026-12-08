@@ -20,11 +20,10 @@ pub(crate) enum Glyph {
     ChevronDown,
     ChevronRight,
     Code,
-    Copy,
     CopyFilled,
     Eye,
-    LayoutGrid,
     Library,
+    Mark,
     Moon,
     Palette,
     PanelLeft,
@@ -49,11 +48,10 @@ impl Glyph {
             Glyph::ChevronDown => icon!("chevron-down"),
             Glyph::ChevronRight => icon!("chevron-right"),
             Glyph::Code => icon!("code"),
-            Glyph::Copy => icon!("copy"),
             Glyph::CopyFilled => icon!("copy-filled"),
             Glyph::Eye => icon!("eye"),
-            Glyph::LayoutGrid => icon!("layout-grid"),
             Glyph::Library => icon!("library"),
+            Glyph::Mark => icon!("mark"),
             Glyph::Moon => icon!("moon"),
             Glyph::Palette => icon!("palette"),
             Glyph::PanelLeft => icon!("panel-left"),
@@ -73,30 +71,9 @@ impl Glyph {
     }
 }
 
-/// The app's mark: the app icon, drawn at `size`.
-pub(crate) fn logo_mark(size: f32) -> impl IntoElement {
-    static MARK: std::sync::OnceLock<std::sync::Arc<Image>> = std::sync::OnceLock::new();
-    let image = MARK
-        .get_or_init(|| {
-            std::sync::Arc::new(Image::from_bytes(
-                ImageFormat::Svg,
-                include_bytes!("../../resources/app-icon.svg").to_vec(),
-            ))
-        })
-        .clone();
-    // The icon's body fills 824 of its 1024 pixels; the mark shows the body.
-    let body = size * 1024. / 824.;
-    div()
-        .size(px(size))
-        .flex_none()
-        .overflow_hidden()
-        .rounded(px(size * 0.26))
-        .child(
-            img(image)
-                .size(px(body))
-                .ml(px(-(body - size) / 2.))
-                .mt(px(-(body - size) / 2.)),
-        )
+/// The app's mark, drawn at `size` in the colour of headings.
+pub(crate) fn logo_mark(size: f32, chrome: &Chrome) -> impl IntoElement {
+    Glyph::Mark.icon(size, chrome.strong)
 }
 
 /// The chrome's colours.
@@ -121,6 +98,8 @@ pub(crate) struct Chrome {
     pub faint: Hsla,
     /// Placeholders and line numbers.
     pub ghost: Hsla,
+    /// The quietest text: the category under a search result.
+    pub dim: Hsla,
     /// Icons in rows and controls.
     pub icon: Hsla,
     /// Strokes of small icons in controls.
@@ -137,6 +116,8 @@ pub(crate) struct Chrome {
     pub tray: Hsla,
     /// Fields and raised controls.
     pub raised: Hsla,
+    /// The chosen tab of a tray.
+    pub tab_on: Hsla,
     /// The fine edge of a raised control.
     pub raised_border: Hsla,
     /// The edge of a raised control under the pointer.
@@ -186,6 +167,7 @@ impl Chrome {
             soft: black(0.61),
             faint: black(0.45),
             ghost: black(0.30),
+            dim: black(0.27),
             icon: hex(0x737373),
             icon_soft: black(0.45),
             chevron: black(0.40),
@@ -194,6 +176,7 @@ impl Chrome {
             selected: black(0.06),
             tray: black(0.04),
             raised: hex(0xffffff),
+            tab_on: hex(0xffffff),
             raised_border: black(0.08),
             raised_border_hover: black(0.16),
             ring: hex(0xe5e5e5),
@@ -220,31 +203,33 @@ impl Chrome {
     fn dark() -> Chrome {
         Chrome {
             dark: true,
-            window: hex(0x0f0f0f),
-            panel: hex(0x171717),
-            panel_border: white(0.08),
-            ink: hex(0xf5f5f5),
-            strong: white(0.92),
-            muted: hex(0xa1a1a1),
-            soft: white(0.66),
-            faint: white(0.50),
-            ghost: white(0.34),
-            icon: hex(0xa1a1a1),
+            window: hex(0x2a2a2d),
+            panel: hex(0x1c1c1e),
+            panel_border: white(0.14),
+            ink: white(0.90),
+            strong: white(0.90),
+            muted: white(0.46),
+            soft: white(0.62),
+            faint: white(0.45),
+            ghost: white(0.30),
+            dim: white(0.30),
+            icon: white(0.46),
             icon_soft: white(0.50),
-            chevron: white(0.40),
+            chevron: white(0.46),
             hover: white(0.05),
             pressed: white(0.10),
             selected: white(0.08),
-            tray: white(0.06),
-            raised: hex(0x262626),
-            raised_border: white(0.10),
-            raised_border_hover: white(0.18),
-            ring: white(0.12),
-            stage: hex(0x121212),
-            stage_border: white(0.10),
-            primary: white(0.92),
-            primary_hover: white(0.82),
-            on_primary: hex(0x0a0a0a),
+            tray: white(0.04),
+            raised: hex(0x1c1c1e),
+            tab_on: hex(0x2c2c2f),
+            raised_border: white(0.14),
+            raised_border_hover: white(0.24),
+            ring: white(0.14),
+            stage: white(0.04),
+            stage_border: white(0.20),
+            primary: white(0.90),
+            primary_hover: white(0.80),
+            on_primary: hex(0x161618),
             rule: white(0.08),
             code_keyword: hex(0xff7a93),
             code_string: hex(0x6fd394),
@@ -304,6 +289,15 @@ pub(crate) fn text(size: f32, line: f32, weight: FontWeight, color: Hsla) -> Div
         .text_color(color)
 }
 
+/// The face of running text.
+pub(crate) const SERIF: &str = isonomic_ui::assets::SERIF;
+
+/// Running text: descriptions and paragraphs, in Plex Serif at `size` on a
+/// line of `line`.
+pub(crate) fn body(size: f32, line: f32, color: Hsla) -> Div {
+    text(size, line, FontWeight::NORMAL, color).font_family(SERIF)
+}
+
 /// A label of a control: 500 at 13 on 20.
 pub(crate) fn label(content: impl Into<SharedString>, color: Hsla) -> Div {
     text(13., 20., FontWeight::MEDIUM, color)
@@ -333,10 +327,7 @@ pub(crate) fn icon_button(
         .when(on, |this| this.bg(chrome.tray))
         .hover(move |this| this.bg(chrome.hover))
         .active(move |this| this.bg(chrome.pressed))
-        .child(glyph.icon(
-            icon_size,
-            if on { chrome.ink } else { chrome.chevron },
-        ))
+        .child(glyph.icon(icon_size, if on { chrome.ink } else { chrome.chevron }))
 }
 
 /// A pill of the header: the tray's fill, 28 high, round ends.
@@ -378,7 +369,7 @@ pub(crate) fn picker(
         .pr(px(10.))
         .rounded(px(6.))
         .cursor_pointer()
-        .when(open, |this| this.bg(chrome.selected))
+        .when(open, |this| this.bg(chrome.tray))
         .hover(move |this| this.bg(chrome.hover))
         .active(move |this| this.bg(chrome.pressed))
         .child(glyph.icon(16., chrome.icon))
@@ -416,7 +407,7 @@ pub(crate) fn menu_title(title: &'static str, chrome: &Chrome) -> Div {
         .pt(px(6.))
         .pb(px(4.))
         .px(px(10.))
-        .child(text(12., 16., FontWeight::MEDIUM, chrome.ghost).child(title))
+        .child(text(12., 16., FontWeight::MEDIUM, chrome.dim).child(title))
 }
 
 /// An option of a menu, checked when it is the one in force.
@@ -439,6 +430,11 @@ pub(crate) fn menu_item(
         .cursor_pointer()
         .hover(move |this| this.bg(chrome.hover))
         .active(move |this| this.bg(chrome.pressed))
-        .child(label(title, if checked { chrome.strong } else { chrome.soft }))
-        .when(checked, |this| this.child(Glyph::Check.icon(16., chrome.strong)))
+        .child(
+            label(title, if checked { chrome.strong } else { chrome.soft })
+                .when(!checked, |this| this.font_weight(FontWeight::NORMAL)),
+        )
+        .when(checked, |this| {
+            this.child(Glyph::Check.icon(14., chrome.strong))
+        })
 }

@@ -4,7 +4,7 @@
 //! The documentation's pages: what the library is, how to add it to an app,
 //! and how its theme works.
 
-use super::chrome::{Chrome, Glyph, MONO, label, text};
+use super::chrome::{Chrome, Glyph, MONO, body, label, text};
 use super::page::{COLUMN_WIDTH, breadcrumb, page_title};
 use super::*;
 use isonomic_ui::component::notification::Notification;
@@ -80,7 +80,7 @@ fn paragraph(runs: Vec<Run>, gap: f32, chrome: &Chrome) -> impl IntoElement {
             ));
         }
     }
-    text(14., 22., FontWeight::NORMAL, chrome.muted)
+    body(14., 22., chrome.muted)
         .mt(px(gap))
         .child(StyledText::new(content).with_highlights(highlights))
 }
@@ -275,15 +275,12 @@ impl Gallery {
                         h_flex()
                             .h(px(40.))
                             .px(px(14.))
-                            .child(
-                                label("Category", chrome.muted)
-                                    .w(px(160.))
-                                    .flex_none(),
-                            )
+                            .child(label("Category", chrome.muted).w(px(160.)).flex_none())
                             .child(label("Components", chrome.muted)),
                     )
                     .children(rows.into_iter().enumerate().map(|(ix, (category, names))| {
                         h_flex()
+                            .w_full()
                             .items_start()
                             .px(px(14.))
                             .py(px(12.))
@@ -299,6 +296,7 @@ impl Gallery {
                             .child(
                                 text(13., 20., FontWeight::NORMAL, chrome.muted)
                                     .flex_1()
+                                    .min_w_0()
                                     .child(names),
                             )
                     })),
@@ -309,46 +307,47 @@ impl Gallery {
         let chrome = *chrome;
         let repository = crate::doc_sections::REPOSITORY;
         let tab = self.install_tab;
-        let tabs = h_flex()
-            .m(px(8.))
-            .mb(px(0.))
-            .h(px(28.))
-            .p(px(2.))
-            .gap(px(2.))
-            .rounded(px(14.))
-            .bg(chrome.tray)
-            .w_auto()
-            .children(["cargo add", "Cargo.toml"].into_iter().enumerate().map(
-                |(ix, title)| {
-                    let on = ix == tab;
-                    div()
-                        .id(ElementId::NamedInteger("install-tab".into(), ix as u64))
-                        .h(px(24.))
-                        .px(px(10.))
-                        .flex()
-                        .items_center()
-                        .rounded(px(12.))
-                        .cursor_pointer()
-                        .when(on, |this| this.bg(chrome.selected))
-                        .when(!on, |this| {
-                            this.hover(move |this| this.bg(chrome.hover))
-                                .active(move |this| this.bg(chrome.pressed))
-                        })
-                        .child(
-                            text(
-                                12.,
-                                16.,
-                                FontWeight::MEDIUM,
-                                if on { chrome.ink } else { chrome.muted },
+        let tabs =
+            h_flex()
+                .m(px(8.))
+                .mb(px(0.))
+                .h(px(28.))
+                .p(px(2.))
+                .gap(px(2.))
+                .rounded(px(14.))
+                .bg(chrome.tray)
+                .w_auto()
+                .children(["cargo add", "Cargo.toml"].into_iter().enumerate().map(
+                    |(ix, title)| {
+                        let on = ix == tab;
+                        div()
+                            .id(ElementId::NamedInteger("install-tab".into(), ix as u64))
+                            .h(px(24.))
+                            .px(px(10.))
+                            .flex()
+                            .items_center()
+                            .rounded(px(12.))
+                            .cursor_pointer()
+                            .when(on, |this| this.bg(chrome.selected))
+                            .when(!on, |this| {
+                                this.hover(move |this| this.bg(chrome.hover))
+                                    .active(move |this| this.bg(chrome.pressed))
+                            })
+                            .child(
+                                text(
+                                    12.,
+                                    16.,
+                                    FontWeight::MEDIUM,
+                                    if on { chrome.ink } else { chrome.muted },
+                                )
+                                .child(title),
                             )
-                            .child(title),
-                        )
-                        .on_click(cx.listener(move |this, _, _, cx| {
-                            this.install_tab = ix;
-                            cx.notify();
-                        }))
-                },
-            ));
+                            .on_click(cx.listener(move |this, _, _, cx| {
+                                this.install_tab = ix;
+                                cx.notify();
+                            }))
+                    },
+                ));
         let add = if tab == 0 {
             format!("cargo add isonomic-ui --git {repository}")
         } else {

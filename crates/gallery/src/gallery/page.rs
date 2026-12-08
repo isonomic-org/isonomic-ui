@@ -5,7 +5,7 @@
 //! name and what it is, the line that installs it, and its demo or its code
 //! over its documentation.
 
-use super::chrome::{Chrome, Glyph, icon_button, label, logo_mark, picker, pill, text};
+use super::chrome::{Chrome, Glyph, body, icon_button, label, logo_mark, picker, pill, text};
 use super::*;
 use isonomic_ui::component::notification::Notification;
 
@@ -38,7 +38,10 @@ pub(super) fn install_command(extra: bool) -> String {
     } else {
         "isonomic-ui"
     };
-    format!("cargo add {krate} --git {}", crate::doc_sections::REPOSITORY)
+    format!(
+        "cargo add {krate} --git {}",
+        crate::doc_sections::REPOSITORY
+    )
 }
 
 /// A page's path, its last part the page itself. Each earlier part may be
@@ -49,44 +52,47 @@ pub(super) fn breadcrumb(
 ) -> impl IntoElement {
     let chrome = *chrome;
     let last = parts.len().saturating_sub(1);
-    h_flex().h(px(20.)).children(parts.into_iter().enumerate().map(
-        move |(ix, (title, on_click))| {
-            let current = ix == last;
-            let part = div()
-                .id(ElementId::NamedInteger("crumb".into(), ix as u64))
-                .rounded(px(4.))
-                .child(
-                    text(
-                        13.,
-                        20.,
-                        if current {
-                            FontWeight::MEDIUM
-                        } else {
-                            FontWeight::NORMAL
-                        },
-                        if current { chrome.strong } else { chrome.faint },
-                    )
-                    .whitespace_nowrap()
-                    .child(title),
-                )
-                .when_some(on_click, |this, on_click| {
-                    this.cursor_pointer()
-                        .hover(move |this| this.text_color(chrome.ink))
-                        .on_click(move |_, window, cx| on_click(window, cx))
-                });
-            h_flex()
-                .child(part)
-                .when(!current, |this| {
-                    this.child(
-                        div()
-                            .w(px(20.))
-                            .flex()
-                            .justify_center()
-                            .child(Glyph::CaretRight.icon(12., chrome.muted)),
-                    )
-                })
-        },
-    ))
+    h_flex()
+        .h(px(20.))
+        .children(
+            parts
+                .into_iter()
+                .enumerate()
+                .map(move |(ix, (title, on_click))| {
+                    let current = ix == last;
+                    let part = div()
+                        .id(ElementId::NamedInteger("crumb".into(), ix as u64))
+                        .rounded(px(4.))
+                        .child(
+                            text(
+                                13.,
+                                20.,
+                                if current {
+                                    FontWeight::MEDIUM
+                                } else {
+                                    FontWeight::NORMAL
+                                },
+                                if current { chrome.strong } else { chrome.faint },
+                            )
+                            .whitespace_nowrap()
+                            .child(title),
+                        )
+                        .when_some(on_click, |this, on_click| {
+                            this.cursor_pointer()
+                                .hover(move |this| this.text_color(chrome.ink))
+                                .on_click(move |_, window, cx| on_click(window, cx))
+                        });
+                    h_flex().child(part).when(!current, |this| {
+                        this.child(
+                            div()
+                                .w(px(20.))
+                                .flex()
+                                .justify_center()
+                                .child(Glyph::CaretRight.icon(12., chrome.muted)),
+                        )
+                    })
+                }),
+        )
 }
 
 /// A page's name, over what it is.
@@ -102,7 +108,7 @@ pub(super) fn page_title(
                 .child(title.into()),
         )
         .child(
-            text(16., 24., FontWeight::NORMAL, chrome.muted)
+            body(16., 24., chrome.muted)
                 .mt(px(10.))
                 .child(description.into()),
         )
@@ -128,10 +134,8 @@ impl Gallery {
             .child(
                 h_flex()
                     .gap(px(8.))
-                    .child(logo_mark(20.))
-                    .child(
-                        text(15., 20., FontWeight::NORMAL, chrome.strong).child("Isonomic UI"),
-                    ),
+                    .child(logo_mark(20., chrome))
+                    .child(text(15., 20., FontWeight::NORMAL, chrome.strong).child("Isonomic UI")),
             )
             .child(
                 h_flex()
@@ -191,7 +195,7 @@ impl Gallery {
             })),
         ));
         if let Some(category) = category {
-            let to_section = entity.clone();
+            let to_section = entity;
             crumbs.push((
                 category.label().into(),
                 Some(Box::new(move |_, cx| {
@@ -205,9 +209,7 @@ impl Gallery {
         crumbs.push((name.clone(), None));
 
         let stage = match self.tab {
-            Tab::Preview => self
-                .render_stage(view, paddings, chrome)
-                .into_any_element(),
+            Tab::Preview => self.render_stage(view, paddings, chrome).into_any_element(),
             Tab::Code => super::code::code_panel(source, chrome, window, cx).into_any_element(),
         };
 
@@ -231,7 +233,7 @@ impl Gallery {
                             .mt(px(16.))
                             .gap(px(10.))
                             .child(install_line(command, chrome))
-                            .child(self.save_button(name.clone(), saved, chrome, cx)),
+                            .child(self.save_button(name, saved, chrome, cx)),
                     )
                     .child(self.render_toolbar(ix, source, chrome, cx))
                     .child(div().mt(px(12.)).child(stage))
@@ -261,7 +263,10 @@ impl Gallery {
             .border_1()
             .border_color(chrome.stage_border)
             .cursor_pointer()
-            .hover(move |this| this.bg(chrome.stage).border_color(chrome.raised_border_hover))
+            .hover(move |this| {
+                this.bg(chrome.stage)
+                    .border_color(chrome.raised_border_hover)
+            })
             .active(move |this| this.bg(chrome.selected))
             .child(
                 if saved {
@@ -309,8 +314,14 @@ impl Gallery {
                     .rounded(px(18.))
                     .bg(chrome.tray)
                     .child(
-                        tab_item("tab-preview", Glyph::Eye, "Preview", tab == Tab::Preview, chrome)
-                            .on_click(cx.listener(|this, _, _, cx| this.show_code(false, cx))),
+                        tab_item(
+                            "tab-preview",
+                            Glyph::Eye,
+                            "Preview",
+                            tab == Tab::Preview,
+                            chrome,
+                        )
+                        .on_click(cx.listener(|this, _, _, cx| this.show_code(false, cx))),
                     )
                     .child(
                         tab_item("tab-code", Glyph::Code, "Code", tab == Tab::Code, chrome)
@@ -334,9 +345,9 @@ impl Gallery {
                                         style_open,
                                         chrome,
                                     )
-                                    .on_click(cx.listener(|this, _, _, cx| {
-                                        this.toggle_menu(Menu::PreviewStyle, cx)
-                                    })),
+                                    .on_click(cx.listener(
+                                        |this, _, _, cx| this.toggle_menu(Menu::PreviewStyle, cx),
+                                    )),
                                 )
                                 .when(style_open, |this| {
                                     this.child(self.style_menu(Menu::PreviewStyle, chrome, cx))
@@ -346,16 +357,34 @@ impl Gallery {
                             h_flex()
                                 .gap(px(2.))
                                 .child(
-                                    icon_button("preview-light", Glyph::Sun, 28., 14., !dark, chrome)
-                                        .on_click(|_, window, cx| {
+                                    icon_button(
+                                        "preview-light",
+                                        Glyph::Sun,
+                                        28.,
+                                        14.,
+                                        !dark,
+                                        chrome,
+                                    )
+                                    .on_click(
+                                        |_, window, cx| {
                                             Gallery::set_mode(ThemeMode::Light, window, cx)
-                                        }),
+                                        },
+                                    ),
                                 )
                                 .child(
-                                    icon_button("preview-dark", Glyph::Moon, 28., 14., dark, chrome)
-                                        .on_click(|_, window, cx| {
+                                    icon_button(
+                                        "preview-dark",
+                                        Glyph::Moon,
+                                        28.,
+                                        14.,
+                                        dark,
+                                        chrome,
+                                    )
+                                    .on_click(
+                                        |_, window, cx| {
                                             Gallery::set_mode(ThemeMode::Dark, window, cx)
-                                        }),
+                                        },
+                                    ),
                                 ),
                         )
                         .child(div().w(px(1.)).h(px(14.)).bg(chrome_copy.rule))
@@ -438,9 +467,7 @@ fn mode_tray(id: &'static str, dark: bool, chrome: &Chrome) -> impl IntoElement 
             .rounded_full()
             .cursor_pointer()
             .when(on, |this| {
-                this.bg(chrome.raised)
-                    .border_1()
-                    .border_color(chrome.ring)
+                this.bg(chrome.raised).border_1().border_color(chrome.ring)
             })
             .when(!on, |this| {
                 this.hover(move |this| this.bg(chrome.hover))
@@ -477,7 +504,7 @@ fn tab_item(
         .rounded(px(15.))
         .cursor_pointer()
         .when(on, |this| {
-            this.bg(chrome.raised)
+            this.bg(chrome.tab_on)
                 .border(px(0.5))
                 .border_color(chrome.rule)
                 .shadow(chrome.raised_shadow())

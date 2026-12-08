@@ -266,7 +266,9 @@ mod tests {
 
     #[test]
     fn keywords_strings_and_comments_are_coloured() {
-        let lines = tokenize("pub fn a() -> &'static str { \"x\\\"y\" } // done\n/* one\ntwo */ let c = 'z';");
+        let lines = tokenize(
+            "pub fn a() -> &'static str { \"x\\\"y\" } // done\n/* one\ntwo */ let c = 'z';",
+        );
         let first: Vec<_> = lines[0].iter().map(|(_, token)| *token).collect();
         assert_eq!(
             first,
@@ -281,7 +283,11 @@ mod tests {
         assert_eq!(lines[1], [(0..6, Token::Comment)]);
         assert_eq!(
             lines[2],
-            [(0..6, Token::Comment), (7..10, Token::Keyword), (15..18, Token::Str)]
+            [
+                (0..6, Token::Comment),
+                (7..10, Token::Keyword),
+                (15..18, Token::Str)
+            ]
         );
     }
 }

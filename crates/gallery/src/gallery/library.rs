@@ -4,7 +4,7 @@
 //! The library: every component as a card, by section, with the pickers of
 //! the section and the style.
 
-use super::chrome::{Chrome, Glyph, menu_item, menu_panel, menu_title, picker, text};
+use super::chrome::{Chrome, Glyph, body, menu_item, menu_panel, menu_title, picker, text};
 use super::page::story_source;
 use super::*;
 use isonomic_ui::component::Icon;
@@ -14,7 +14,7 @@ use isonomic_ui::component::notification::Notification;
 const LIBRARY_INSET: Pixels = px(29.);
 
 /// A card's least width, its height, and the room between cards.
-const CARD_MIN_WIDTH: f32 = 280.;
+const CARD_MIN_WIDTH: f32 = 300.;
 const CARD_HEIGHT: Pixels = px(295.);
 const CARD_GAP: f32 = 14.;
 
@@ -29,7 +29,6 @@ enum SectionChoice {
 impl Gallery {
     /// The stories the library shows, in the catalog's order of sections.
     fn library_stories(&self, saved_only: bool, cx: &App) -> Vec<usize> {
-        let query = self.search_input.read(cx).value().trim().to_lowercase();
         let rank = |category: Option<Category>| {
             category
                 .and_then(|category| Category::ALL.iter().position(|c| *c == category))
@@ -46,9 +45,7 @@ impl Gallery {
                     None => shelf == Shelf::Components,
                 };
                 let name = &story.read(cx).name;
-                in_section
-                    && story_matches(name, &query)
-                    && (!saved_only || self.saved.contains(name))
+                in_section && (!saved_only || self.saved.contains(name))
             })
             .collect();
         found.sort_by_key(|ix| rank(self.categories.get(&self.stories[*ix].entity_id()).copied()));
@@ -73,7 +70,7 @@ impl Gallery {
             }
             - px(2.);
         let room = (panel_width - LIBRARY_INSET * 2.).max(px(CARD_MIN_WIDTH));
-        let columns = ((f32::from(room) + CARD_GAP) / (CARD_MIN_WIDTH + 30. + CARD_GAP))
+        let columns = ((f32::from(room) + CARD_GAP) / (CARD_MIN_WIDTH + CARD_GAP))
             .floor()
             .max(1.) as usize;
         let card_width = (f32::from(room) - CARD_GAP * (columns - 1) as f32) / columns as f32;
@@ -127,9 +124,11 @@ impl Gallery {
                                             section_open,
                                             chrome,
                                         )
-                                        .on_click(cx.listener(|this, _, _, cx| {
-                                            this.toggle_menu(Menu::LibrarySection, cx)
-                                        })),
+                                        .on_click(
+                                            cx.listener(|this, _, _, cx| {
+                                                this.toggle_menu(Menu::LibrarySection, cx)
+                                            }),
+                                        ),
                                     )
                                     .when(section_open, |this| {
                                         this.child(self.section_menu(chrome, cx))
@@ -148,38 +147,31 @@ impl Gallery {
                                             style_open,
                                             chrome,
                                         )
-                                        .on_click(cx.listener(|this, _, _, cx| {
-                                            this.toggle_menu(Menu::LibraryStyle, cx)
-                                        })),
+                                        .on_click(
+                                            cx.listener(|this, _, _, cx| {
+                                                this.toggle_menu(Menu::LibraryStyle, cx)
+                                            }),
+                                        ),
                                     )
                                     .when(style_open, |this| {
                                         this.child(self.style_menu(Menu::LibraryStyle, chrome, cx))
                                     }),
                             ),
                     )
-                    .child(
-                        v_flex()
-                            .mt(px(32.))
-                            .gap(px(CARD_GAP))
-                            .children(rows)
-                            .when(stories.is_empty(), |this| {
-                                this.child(
-                                    text(13., 20., FontWeight::NORMAL, chrome.muted)
-                                        .child("No component matches."),
-                                )
-                            }),
-                    ),
+                    .child(v_flex().mt(px(32.)).gap(px(CARD_GAP)).children(rows).when(
+                        stories.is_empty(),
+                        |this| {
+                            this.child(
+                                text(13., 20., FontWeight::NORMAL, chrome.muted)
+                                    .child("No component matches."),
+                            )
+                        },
+                    )),
             )
     }
 
     /// The card of the story at `ix`.
-    fn card(
-        &self,
-        ix: usize,
-        width: f32,
-        chrome: &Chrome,
-        cx: &mut Context<Self>,
-    ) -> AnyElement {
+    fn card(&self, ix: usize, width: f32, chrome: &Chrome, cx: &mut Context<Self>) -> AnyElement {
         let chrome = *chrome;
         let story = self.stories[ix].read(cx);
         let name = story.name.clone();
@@ -221,10 +213,10 @@ impl Gallery {
                     .items_center()
                     .justify_center()
                     .child(
-                        Icon::new(category.map_or(
-                            isonomic_ui::assets::IconName::Information,
-                            Category::icon,
-                        ))
+                        Icon::new(
+                            category
+                                .map_or(isonomic_ui::assets::IconName::Information, Category::icon),
+                        )
                         .size(px(36.))
                         .text_color(chrome.ghost),
                     )
@@ -296,7 +288,7 @@ impl Gallery {
                                     .child(name),
                             )
                             .child(
-                                text(13., 20., FontWeight::NORMAL, chrome.muted)
+                                body(13., 20., chrome.muted)
                                     .whitespace_nowrap()
                                     .overflow_hidden()
                                     .text_ellipsis()
@@ -343,10 +335,7 @@ impl Gallery {
             (None, true) => SectionChoice::Saved,
             (None, false) => SectionChoice::All,
         };
-        let mut choices = vec![
-            (SectionChoice::All, "All"),
-            (SectionChoice::Saved, "Saved"),
-        ];
+        let mut choices = vec![(SectionChoice::All, "All"), (SectionChoice::Saved, "Saved")];
         choices.extend(
             Category::ALL
                 .iter()
@@ -377,24 +366,26 @@ impl Gallery {
                                         choice == current,
                                         chrome,
                                     )
-                                    .on_click(cx.listener(move |this, _, _, cx| {
-                                        match choice {
-                                            SectionChoice::All => {
-                                                this.section = None;
-                                                this.saved_only = false;
+                                    .on_click(cx.listener(
+                                        move |this, _, _, cx| {
+                                            match choice {
+                                                SectionChoice::All => {
+                                                    this.section = None;
+                                                    this.saved_only = false;
+                                                }
+                                                SectionChoice::Saved => {
+                                                    this.section = None;
+                                                    this.saved_only = true;
+                                                }
+                                                SectionChoice::Category(category) => {
+                                                    this.section = Some(category);
+                                                    this.saved_only = false;
+                                                }
                                             }
-                                            SectionChoice::Saved => {
-                                                this.section = None;
-                                                this.saved_only = true;
-                                            }
-                                            SectionChoice::Category(category) => {
-                                                this.section = Some(category);
-                                                this.saved_only = false;
-                                            }
-                                        }
-                                        this.menu = None;
-                                        cx.notify();
-                                    }))
+                                            this.menu = None;
+                                            cx.notify();
+                                        },
+                                    ))
                                 },
                             )),
                     ),

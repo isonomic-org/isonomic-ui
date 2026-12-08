@@ -68,7 +68,9 @@ impl Shelf {
 enum Fold {
     Docs,
     DesignSystem,
-    Components,
+    /// A category of components; `None` holds the stories no category
+    /// places.
+    Category(Option<Category>),
 }
 
 /// What the panel shows.
@@ -144,6 +146,8 @@ pub struct Gallery {
     shelves: HashMap<EntityId, Shelf>,
     /// The parts of the sidebar folded open.
     open: HashSet<Fold>,
+    /// The result of the search the arrow keys and Enter act on.
+    search_highlight: usize,
     /// The components saved with the bookmark, by name.
     saved: HashSet<SharedString>,
     /// The library's section, or all of them.
@@ -169,14 +173,18 @@ impl Gallery {
         cx: &mut Context<Self>,
     ) -> Self {
         let search_input = cx.new(|cx| InputState::new(window, cx).placeholder("Search..."));
-        let _subscriptions = vec![cx.subscribe(&search_input, |this, _, e, cx| {
-            if let InputEvent::Change = e {
-                // What the search finds shows, whatever was folded.
-                this.open.insert(Fold::DesignSystem);
-                this.open.insert(Fold::Components);
-                cx.notify()
-            }
-        })];
+        let _subscriptions =
+            vec![
+                cx.subscribe_in(&search_input, window, |this, _, e, window, cx| match e {
+                    InputEvent::Change => {
+                        // The results list opens on its first match.
+                        this.search_highlight = 0;
+                        cx.notify()
+                    }
+                    InputEvent::PressEnter { .. } => this.open_search_result(None, window, cx),
+                    _ => {}
+                }),
+            ];
         let mut stories = vec![
             StoryContainer::panel::<WelcomeStory>(window, cx),
             StoryContainer::panel::<AccordionStory>(window, cx),
@@ -284,7 +292,6 @@ impl Gallery {
         let duplicates = crate::stories::duplicates::panels(window, cx);
         stories.extend(duplicates);
 
-
         let categories: HashMap<EntityId, Category> = stories
             .iter()
             .filter_map(|story| {
@@ -310,7 +317,12 @@ impl Gallery {
             search_input,
             categories,
             shelves,
-            open: HashSet::from([Fold::Components]),
+            open: Category::ALL
+                .into_iter()
+                .map(|category| Fold::Category(Some(category)))
+                .chain([Fold::Category(None)])
+                .collect(),
+            search_highlight: 0,
             saved: HashSet::new(),
             section: None,
             saved_only: false,
@@ -357,10 +369,8 @@ impl Gallery {
     /// The stories of `shelf` the search keeps, by their place in
     /// [`Self::stories`]; the components in name order.
     fn shelf_stories(&self, shelf: Shelf, cx: &App) -> Vec<usize> {
-        let query = self.search_input.read(cx).value().trim().to_lowercase();
         let mut found: Vec<usize> = (0..self.stories.len())
             .filter(|ix| self.shelf(&self.stories[*ix]) == shelf)
-            .filter(|ix| story_matches(&self.stories[*ix].read(cx).name, &query))
             .collect();
         if shelf == Shelf::Components {
             found.sort_by_cached_key(|ix| self.stories[*ix].read(cx).name.to_lowercase());
@@ -368,13 +378,28 @@ impl Gallery {
         found
     }
 
-    /// How many components the library holds: every story but the welcome
-    /// page, the design system's pages and the duplicate sets.
-    fn component_count(&self) -> usize {
-        self.stories
-            .iter()
-            .filter(|story| self.shelf(story) == Shelf::Components)
-            .count()
+    /// The stories whose names hold the search text: the design system's
+    /// pages and the components, those whose names start with it first,
+    /// then by name.
+    fn search_results(&self, cx: &App) -> Vec<usize> {
+        let query = self.search_input.read(cx).value().trim().to_lowercase();
+        if query.is_empty() {
+            return Vec::new();
+        }
+        let mut found: Vec<(bool, String, usize)> = (0..self.stories.len())
+            .filter(|ix| {
+                matches!(
+                    self.shelf(&self.stories[*ix]),
+                    Shelf::DesignSystem | Shelf::Components
+                )
+            })
+            .filter_map(|ix| {
+                let name = self.stories[ix].read(cx).name.to_lowercase();
+                story_matches(&name, &query).then(|| (!name.starts_with(&query), name, ix))
+            })
+            .collect();
+        found.sort();
+        found.into_iter().map(|(_, _, ix)| ix).collect()
     }
 
     pub(crate) fn command_entries(&self, cx: &App) -> Vec<CommandEntry> {
@@ -404,6 +429,11 @@ impl Gallery {
             .collect()
     }
 
+    /// The catalog category of `story`, if the catalog places it.
+    fn category_of(&self, story: &Entity<StoryContainer>) -> Option<Category> {
+        self.categories.get(&story.entity_id()).copied()
+    }
+
     fn is_duplicate_set(&self, story: &Entity<StoryContainer>) -> bool {
         self.categories.get(&story.entity_id()) == Some(&Category::DuplicateSets)
     }
@@ -424,6 +454,34 @@ impl Gallery {
         true
     }
 
+    /// Shows the search result at `ix` of the list, or the one highlighted,
+    /// and empties the search.
+    fn open_search_result(
+        &mut self,
+        ix: Option<usize>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let results = self.search_results(cx);
+        let Some(story) = results.get(ix.unwrap_or(self.search_highlight)).copied() else {
+            return;
+        };
+        self.search_input
+            .update(cx, |input, cx| input.set_value("", window, cx));
+        self.show_story(story, cx);
+    }
+
+    /// Moves the search's highlight `by` results, within the list.
+    fn move_search_highlight(&mut self, by: isize, cx: &mut Context<Self>) {
+        let count = self.search_results(cx).len();
+        if count == 0 {
+            return;
+        }
+        self.search_highlight =
+            (self.search_highlight as isize + by).clamp(0, count as isize - 1) as usize;
+        cx.notify();
+    }
+
     fn show_story(&mut self, ix: usize, cx: &mut Context<Self>) {
         // The story shows in the sidebar, its part open.
         match self.shelf(&self.stories[ix]) {
@@ -431,7 +489,8 @@ impl Gallery {
                 self.open.insert(Fold::DesignSystem);
             }
             Shelf::Components => {
-                self.open.insert(Fold::Components);
+                self.open
+                    .insert(Fold::Category(self.category_of(&self.stories[ix])));
             }
             Shelf::Hidden | Shelf::DuplicateSet => {}
         }
@@ -458,6 +517,15 @@ impl Gallery {
             return false;
         };
         self.select_story(&name, window, cx)
+    }
+
+    /// Puts `query` in the sidebar's search, as if typed there.
+    pub fn set_search(&mut self, query: &str, window: &mut Window, cx: &mut Context<Self>) {
+        self.search_input.update(cx, |input, cx| {
+            input.set_value(query.to_string(), window, cx)
+        });
+        self.search_highlight = 0;
+        cx.notify();
     }
 
     /// Shows the library of every component.
@@ -598,7 +666,9 @@ impl Render for Gallery {
         let body = match self.page {
             Page::Library => self.render_library(&chrome, window, cx).into_any_element(),
             Page::Doc(doc) => self.render_doc(doc, &chrome, cx).into_any_element(),
-            Page::Story(ix) => self.render_story(ix, &chrome, window, cx).into_any_element(),
+            Page::Story(ix) => self
+                .render_story(ix, &chrome, window, cx)
+                .into_any_element(),
         };
 
         // The page sits on a panel of its own: inset from the window's

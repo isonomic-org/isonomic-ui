@@ -38,13 +38,19 @@ mod window {
 
     const STATES: &[(&str, Setup)] = &[
         ("library", |gallery, _, cx| gallery.show_library(cx)),
+        ("library-search", |gallery, window, cx| {
+            gallery.show_library(cx);
+            gallery.set_search("but", window, cx);
+        }),
         ("introduction", |gallery, _, cx| {
             gallery.show_doc(DocPage::Introduction, cx)
         }),
         ("installation", |gallery, _, cx| {
             gallery.show_doc(DocPage::Installation, cx)
         }),
-        ("theming", |gallery, _, cx| gallery.show_doc(DocPage::Theming, cx)),
+        ("theming", |gallery, _, cx| {
+            gallery.show_doc(DocPage::Theming, cx)
+        }),
         ("button", |gallery, window, cx| {
             gallery.select_story("Button", window, cx);
         }),
@@ -119,6 +125,7 @@ mod window {
                 cx.update_window(handle, |_, window, cx| {
                     gallery.update(cx, |gallery, cx| {
                         gallery.set_sidebar_hidden(false, cx);
+                        gallery.set_search("", window, cx);
                         gallery.show_code(false, cx);
                         setup(gallery, window, cx);
                     });
