@@ -479,9 +479,9 @@ pub fn wire_light(points: &[(f32, f32)], t: f32, color: Hsla, window: &mut Windo
 }
 
 /// Why an ask card takes no answer any more.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 ///
 /// Lives here, in `isonomic_ui_extra::common`, for every card that asks.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Unanswered {
     /// The person pressed Skip.
     Skipped,

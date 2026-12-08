@@ -6,11 +6,14 @@
 use std::time::Duration;
 
 use crate::Story;
-use isonomic_ui::component::{ActiveTheme as _, Sizable as _, button::Button, v_flex};
+use isonomic_ui::component::{
+    ActiveTheme as _, Disableable as _, Sizable as _, button::Button, v_flex,
+};
 use isonomic_ui::{
     App, AppContext as _, Context, Entity, IntoElement, ParentElement as _, Render, SharedString,
     Styled as _, Subscription, Window, div,
 };
+use isonomic_ui_extra::common::Unanswered;
 use isonomic_ui_extra::form_card::{FieldKind, FormCard, FormCardEvent, FormField, FormStatus};
 
 /// An assistant asking for the details of a table booking.
@@ -120,7 +123,10 @@ impl Story for FormCardStory {
 
 impl Render for FormCardStory {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let moved_on = self.form.read(cx).unanswered().is_some();
+        let unanswered = self.form.read(cx).unanswered();
+        let moved_on = unanswered == Some(Unanswered::MovedOn);
+        // A skip is final: the button only stands in for moving on.
+        let skipped = unanswered == Some(Unanswered::Skipped);
         v_flex()
             .gap_4()
             .child(self.form.clone())
@@ -136,6 +142,7 @@ impl Render for FormCardStory {
                 Button::new("moved-on")
                     .outline()
                     .small()
+                    .disabled(skipped)
                     .label(if moved_on {
                         "Bring the form back"
                     } else {
