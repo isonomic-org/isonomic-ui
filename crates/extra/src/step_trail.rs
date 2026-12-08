@@ -108,7 +108,7 @@ pub struct TrailStep {
     status: Option<SharedString>,
     started: Option<Instant>,
     /// A line of detail under the title, in any state.
-    line: Option<SharedString>,
+    status_line: Option<SharedString>,
     gate: bool,
     ask: Option<SharedString>,
     icon: Option<IconName>,
@@ -125,7 +125,7 @@ impl TrailStep {
             took: None,
             status: None,
             started: None,
-            line: None,
+            status_line: None,
             gate: false,
             ask: None,
             icon: None,
@@ -160,7 +160,7 @@ impl TrailStep {
     /// and starts no timer; a running step without [`Self::running`]'s start
     /// shows its marker and this line, and no elapsed time.
     pub fn status(mut self, line: impl Into<SharedString>) -> Self {
-        self.line = Some(line.into());
+        self.status_line = Some(line.into());
         self
     }
 
@@ -468,10 +468,13 @@ impl RenderOnce for StepTrail {
                                 .clone()
                                 .map(|status| div().text_color(accent).font_medium().child(status)),
                         )
-                        .children(
-                            step.elapsed()
-                                .map(|took| div().text_color(quiet).child(took_words(took))),
-                        )
+                        .children(step.elapsed().map(|took| {
+                            let key = format!("trail-elapsed-{}", step.id);
+                            div()
+                                .debug_selector(|| key)
+                                .text_color(quiet)
+                                .child(took_words(took))
+                        }))
                         .into_any_element(),
                 ),
                 TrailState::Waiting if can_answer => {
@@ -704,21 +707,23 @@ impl RenderOnce for StepTrail {
                         .flex_1()
                         .min_w_0()
                         .child(head)
-                        .children(step.line.clone().map(|line| {
+                        .children(step.status_line.clone().map(|status_line| {
+                            let key = format!("trail-line-{}", step.id);
                             div()
+                                .debug_selector(|| key)
                                 .mt(px(-6.))
                                 .mb_1()
                                 .min_w_0()
+                                // One line: a long status ends in an ellipsis.
+                                .truncate()
                                 .text_caption()
-                                .text_color(if step.state == TrailState::Running {
-                                    ink
-                                } else {
-                                    quiet
+                                .text_color(match step.state {
+                                    TrailState::Running => ink,
+                                    TrailState::Failed => danger,
+                                    TrailState::Declined => quiet.opacity(0.6),
+                                    _ => quiet,
                                 })
-                                .when(step.state == TrailState::Failed, |this| {
-                                    this.text_color(danger)
-                                })
-                                .child(line)
+                                .child(status_line)
                         }))
                         .children(substeps)
                         .children(answer),
@@ -780,19 +785,19 @@ mod tests {
             .state(TrailState::Running)
             .status("Use a USB drive or the local network");
         assert_eq!(
-            running.line.as_deref(),
+            running.status_line.as_deref(),
             Some("Use a USB drive or the local network")
         );
         assert_eq!(running.elapsed(), None);
         let done = TrailStep::new("plan", "Plan")
             .done(Duration::from_secs(3))
             .status("Three files to move");
-        assert_eq!(done.line.as_deref(), Some("Three files to move"));
+        assert_eq!(done.status_line.as_deref(), Some("Three files to move"));
         assert_eq!(done.elapsed(), None);
         // The live timer is still the running start's.
         let timed = TrailStep::new("sync", "Sync").running("Copying", Instant::now());
         assert!(timed.elapsed().is_some());
-        assert_eq!(timed.line, None);
+        assert_eq!(timed.status_line, None);
     }
 
     #[test]
