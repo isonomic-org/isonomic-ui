@@ -151,6 +151,39 @@ fn page_up_selects_nothing_in_a_table_without_rows(cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
+fn keys_select_no_column_when_columns_are_not_selectable(cx: &mut TestAppContext) {
+    let (table, events, cx) = open(cx, grid(3, 3), |table| table.col_selectable(false));
+    for key in ["right", "left"] {
+        assert_eq!(press(key, &table, cx), TableSelection::None, "`{key}`");
+    }
+    assert_eq!(take(&events), Vec::<String>::new());
+}
+
+#[gpui::test]
+fn home_end_select_no_column_when_nothing_is_selectable(cx: &mut TestAppContext) {
+    let (table, events, cx) = open(cx, grid(3, 3), |table| {
+        table.col_selectable(false).row_selectable(false)
+    });
+    for key in ["home", "end"] {
+        assert_eq!(press(key, &table, cx), TableSelection::None, "`{key}`");
+    }
+    assert_eq!(take(&events), Vec::<String>::new());
+}
+
+#[gpui::test]
+fn keys_select_no_column_in_a_table_without_columns(cx: &mut TestAppContext) {
+    for cell_selectable in [false, true] {
+        let (table, events, cx) = open(cx, grid(3, 0), move |table| {
+            table.cell_selectable(cell_selectable)
+        });
+        for key in ["right", "left"] {
+            assert_eq!(press(key, &table, cx), TableSelection::None, "`{key}`");
+        }
+        assert_eq!(take(&events), Vec::<String>::new());
+    }
+}
+
+#[gpui::test]
 fn scrolling_to_a_left_fixed_column_keeps_the_offset(cx: &mut TestAppContext) {
     let shape = Grid {
         fixed_left: 1,
@@ -180,6 +213,81 @@ fn scrolling_to_a_left_fixed_column_keeps_the_offset(cx: &mut TestAppContext) {
     table.update(cx, |table, cx| table.scroll_to_col(1, cx));
     draw(cx);
     assert_eq!(offset_x(cx), px(0.));
+}
+
+#[gpui::test]
+fn column_keys_skip_a_column_that_is_not_selectable(cx: &mut TestAppContext) {
+    let shape = Grid {
+        unselectable: vec![1],
+        ..grid(3, 3)
+    };
+    let (table, events, cx) = open(cx, shape, |table| table);
+    table.update(cx, |table, cx| table.set_selected_col(0, cx));
+    take(&events);
+    assert_eq!(press("right", &table, cx), TableSelection::Column(2));
+    assert_eq!(press("left", &table, cx), TableSelection::Column(0));
+    assert_eq!(take(&events), ["col 2", "col 0"]);
+
+    // Home and End go to the first and last selectable columns.
+    let shape = Grid {
+        unselectable: vec![0, 3],
+        ..grid(3, 4)
+    };
+    let (table, _, cx) = open(cx, shape, |table| table.row_selectable(false));
+    assert_eq!(press("home", &table, cx), TableSelection::Column(1));
+    assert_eq!(press("end", &table, cx), TableSelection::Column(2));
+}
+
+#[gpui::test]
+fn column_keys_stop_before_a_column_that_is_not_selectable(cx: &mut TestAppContext) {
+    let shape = Grid {
+        unselectable: vec![0, 3],
+        ..grid(3, 4)
+    };
+    let (table, _, cx) = open(cx, shape, |table| table.loop_selection(false));
+    table.update(cx, |table, cx| table.set_selected_col(1, cx));
+    assert_eq!(press("right", &table, cx), TableSelection::Column(2));
+    assert_eq!(press("right", &table, cx), TableSelection::Column(2));
+    assert_eq!(press("left", &table, cx), TableSelection::Column(1));
+    assert_eq!(press("left", &table, cx), TableSelection::Column(1));
+}
+
+#[gpui::test]
+fn no_column_is_selected_when_none_is_selectable(cx: &mut TestAppContext) {
+    let shape = Grid {
+        unselectable: vec![0, 1, 2],
+        ..grid(3, 3)
+    };
+    let (table, events, cx) = open(cx, shape, |table| table.row_selectable(false));
+    for key in ["right", "left", "home", "end"] {
+        assert_eq!(press(key, &table, cx), TableSelection::None, "`{key}`");
+    }
+    assert_eq!(take(&events), Vec::<String>::new());
+}
+
+#[gpui::test]
+fn cell_keys_skip_a_column_that_is_not_selectable(cx: &mut TestAppContext) {
+    let shape = Grid {
+        unselectable: vec![1],
+        ..grid(3, 3)
+    };
+    let (table, _, cx) = open(cx, shape, |table| table.cell_selectable(true));
+    table.update(cx, |table, cx| table.set_selected_cell(0, 0, cx));
+    assert_eq!(press("right", &table, cx), TableSelection::Cell(0, 2));
+    assert_eq!(press("left", &table, cx), TableSelection::Cell(0, 0));
+
+    let shape = Grid {
+        unselectable: vec![0, 3],
+        ..grid(3, 4)
+    };
+    let (table, _, cx) = open(cx, shape, |table| {
+        table.cell_selectable(true).loop_selection(false)
+    });
+    table.update(cx, |table, cx| table.set_selected_cell(1, 2, cx));
+    assert_eq!(press("right", &table, cx), TableSelection::Cell(1, 2));
+    assert_eq!(press("home", &table, cx), TableSelection::Cell(1, 1));
+    assert_eq!(press("left", &table, cx), TableSelection::Cell(1, 1));
+    assert_eq!(press("end", &table, cx), TableSelection::Cell(1, 2));
 }
 
 #[gpui::test]

@@ -1090,11 +1090,10 @@ where
     ) {
         // Cell selection mode: move to first cell in current row
         if self.selection_mode.is_cell() {
-            if let Some((row_ix, _)) = self.selected_cell {
-                self.set_selected_cell(row_ix, 0, cx);
-            } else {
-                // No cell selected, select first cell of first row
-                self.set_selected_cell(0, 0, cx);
+            if let Some(col_ix) = self.edge_selectable_col(false) {
+                // With no cell selected, the first row
+                let row_ix = self.selected_cell.map_or(0, |(row_ix, _)| row_ix);
+                self.set_selected_cell(row_ix, col_ix, cx);
             }
             return;
         }
@@ -1108,7 +1107,12 @@ where
         }
 
         // Column selection mode
-        self.set_selected_col(0, cx);
+        if !self.col_selectable {
+            return;
+        }
+        if let Some(col_ix) = self.edge_selectable_col(false) {
+            self.set_selected_col(col_ix, cx);
+        }
     }
 
     pub(super) fn action_select_last_column(
@@ -1117,15 +1121,12 @@ where
         _: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let columns_count = self.delegate.columns_count(cx);
-
         // Cell selection mode: move to last cell in current row
         if self.selection_mode.is_cell() {
-            if let Some((row_ix, _)) = self.selected_cell {
-                self.set_selected_cell(row_ix, columns_count.saturating_sub(1), cx);
-            } else {
-                // No cell selected, select last cell of first row
-                self.set_selected_cell(0, columns_count.saturating_sub(1), cx);
+            if let Some(col_ix) = self.edge_selectable_col(true) {
+                // With no cell selected, the first row
+                let row_ix = self.selected_cell.map_or(0, |(row_ix, _)| row_ix);
+                self.set_selected_cell(row_ix, col_ix, cx);
             }
             return;
         }
@@ -1140,7 +1141,12 @@ where
         }
 
         // Column selection mode
-        self.set_selected_col(columns_count.saturating_sub(1), cx);
+        if !self.col_selectable {
+            return;
+        }
+        if let Some(col_ix) = self.edge_selectable_col(true) {
+            self.set_selected_col(col_ix, cx);
+        }
     }
 
     pub(super) fn action_select_page_up(
@@ -1220,36 +1226,28 @@ where
         _: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let columns_count = self.delegate.columns_count(cx);
-
-        // Cell selection mode: move left within the same row
+        // Cell selection mode: move left within the same row, skipping
+        // columns that cannot be selected
         if self.selection_mode.is_cell() {
             if let Some((row_ix, col_ix)) = self.selected_cell {
-                let new_col = if col_ix > 0 {
-                    col_ix.saturating_sub(1)
-                } else if self.loop_selection {
-                    columns_count.saturating_sub(1)
-                } else {
-                    col_ix
-                };
-                self.set_selected_cell(row_ix, new_col, cx);
-            } else {
+                if let Some(new_col) = self.step_selectable_col(col_ix, false) {
+                    self.set_selected_cell(row_ix, new_col, cx);
+                }
+            } else if let Some(col_ix) = self.edge_selectable_col(false) {
                 // No cell selected, select first cell
-                self.set_selected_cell(0, 0, cx);
+                self.set_selected_cell(0, col_ix, cx);
             }
             return;
         }
 
         // Column selection mode
-        let mut selected_col = self.selected_col.unwrap_or(0);
-        if selected_col > 0 {
-            selected_col = selected_col.saturating_sub(1);
-        } else {
-            if self.loop_selection {
-                selected_col = columns_count.saturating_sub(1);
-            }
+        if !self.col_selectable {
+            return;
         }
-        self.set_selected_col(selected_col, cx);
+        let selected_col = self.selected_col.unwrap_or(0);
+        if let Some(selected_col) = self.step_selectable_col(selected_col, false) {
+            self.set_selected_col(selected_col, cx);
+        }
     }
 
     pub(super) fn action_select_next_col(
@@ -1258,37 +1256,28 @@ where
         _: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let columns_count = self.delegate.columns_count(cx);
-
-        // Cell selection mode: move right within the same row
+        // Cell selection mode: move right within the same row, skipping
+        // columns that cannot be selected
         if self.selection_mode.is_cell() {
             if let Some((row_ix, col_ix)) = self.selected_cell {
-                let new_col = if col_ix < columns_count.saturating_sub(1) {
-                    col_ix + 1
-                } else if self.loop_selection {
-                    0
-                } else {
-                    col_ix
-                };
-                self.set_selected_cell(row_ix, new_col, cx);
-            } else {
+                if let Some(new_col) = self.step_selectable_col(col_ix, true) {
+                    self.set_selected_cell(row_ix, new_col, cx);
+                }
+            } else if let Some(col_ix) = self.edge_selectable_col(false) {
                 // No cell selected, select first cell
-                self.set_selected_cell(0, 0, cx);
+                self.set_selected_cell(0, col_ix, cx);
             }
             return;
         }
 
         // Column selection mode
-        let mut selected_col = self.selected_col.unwrap_or(0);
-        if selected_col < columns_count.saturating_sub(1) {
-            selected_col += 1;
-        } else {
-            if self.loop_selection {
-                selected_col = 0;
-            }
+        if !self.col_selectable {
+            return;
         }
-
-        self.set_selected_col(selected_col, cx);
+        let selected_col = self.selected_col.unwrap_or(0);
+        if let Some(selected_col) = self.step_selectable_col(selected_col, true) {
+            self.set_selected_col(selected_col, cx);
+        }
     }
 
     /// Scroll table when mouse position is near the edge of the table bounds.
@@ -3033,6 +3022,8 @@ where
             })
     }
 }
+
+mod selectable_cols;
 
 #[cfg(test)]
 mod column_tests;
