@@ -383,10 +383,12 @@ impl SidebarItem for SidebarMenuItem {
                             .on_key_down(arrow_keys_move_focus)
                     })
                     .when(is_hoverable, |this| {
-                        this.hover(|this| {
-                            this.bg(crate::look::ink::wash(cx))
-                                .text_color(crate::look::ink::strong(cx))
-                        })
+                        // Held, the wash deepens until the press lands.
+                        let held = crate::press_fills(gpui::transparent_black(), cx).1;
+                        let (wash, strong) =
+                            (crate::look::ink::wash(cx), crate::look::ink::strong(cx));
+                        this.hover(move |this| this.bg(wash).text_color(strong))
+                            .active(move |this| this.bg(held).text_color(strong))
                     })
                     .when(is_active, |this| {
                         this.font_medium()
