@@ -30,8 +30,7 @@ name: rust-ci
 # times as much, and the monthly budget is fixed.
 #
 # Every action is pinned to a full commit hash, with its version in a
-# comment; move a pin by hand after reading what changed. Checkouts of other
-# repositories keep no credentials in their git config afterwards.
+# comment; move a pin by hand after reading what changed.
 
 on:
   workflow_call:
@@ -94,8 +93,7 @@ on:
         default: false
       id:
         description: >-
-          Check out isonomic-account, into the directory isonomic-id next to this
-          repository, at the commit in
+          Check out isonomic-id next to this repository, at the commit in
           ID_REF. Needs the ID_DEPLOY_KEY secret.
         type: boolean
         default: false
@@ -209,7 +207,6 @@ jobs:
           ref: ${{ steps.sdk.outputs.ref }}
           path: isonomic-sdk
           ssh-key: ${{ secrets.SDK_DEPLOY_KEY }}
-          persist-credentials: false
 
       - name: Read the pinned UI commit
         if: inputs.ui
@@ -240,7 +237,6 @@ jobs:
           ref: ${{ steps.ui.outputs.ref }}
           path: isonomic-ui
           ssh-key: ${{ secrets.UI_DEPLOY_KEY }}
-          persist-credentials: false
 
       - name: Read the pinned inference commit
         if: inputs.inference
@@ -261,7 +257,6 @@ jobs:
           ref: ${{ steps.inference.outputs.ref }}
           path: isonomic-inference
           ssh-key: ${{ secrets.INFERENCE_DEPLOY_KEY }}
-          persist-credentials: false
 
       - name: Read the pinned Chat commit
         if: inputs.chat
@@ -282,7 +277,6 @@ jobs:
           ref: ${{ steps.chat.outputs.ref }}
           path: isonomic-chat
           ssh-key: ${{ secrets.CHAT_DEPLOY_KEY }}
-          persist-credentials: false
 
       - name: Read the pinned identity commit
         if: inputs.id
@@ -291,7 +285,7 @@ jobs:
           KEY: ${{ secrets.ID_DEPLOY_KEY }}
         run: |
           if [ -z "$KEY" ]; then
-            echo "::error::Secret ID_DEPLOY_KEY is not set, so the private isonomic-account repo cannot be checked out."
+            echo "::error::Secret ID_DEPLOY_KEY is not set, so the private isonomic-id repo cannot be checked out."
             exit 1
           fi
           echo "ref=$(tr -d '[:space:]' < ID_REF)" >> "$GITHUB_OUTPUT"
@@ -299,11 +293,10 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         if: inputs.id
         with:
-          repository: isonomic-org/isonomic-account
+          repository: isonomic-org/isonomic-id
           ref: ${{ steps.identity.outputs.ref }}
           path: isonomic-id
           ssh-key: ${{ secrets.ID_DEPLOY_KEY }}
-          persist-credentials: false
 
       - name: Git access to isonomic-harness
         if: inputs.harness
