@@ -36,6 +36,7 @@ mod stories;
 mod themes;
 mod title_bar;
 use crate::themes::SelectTheme;
+pub use crate::themes::keep_no_settings;
 pub use crate::title_bar::AppTitleBar;
 pub use gallery::Gallery;
 pub use stories::*;
