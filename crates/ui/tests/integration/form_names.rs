@@ -152,6 +152,10 @@ fn every_form_control_exposes_its_accessibility_label(cx: &mut TestAppContext) {
         }
         // The rating reads its score in words.
         assert_eq!(window.find_by_label("Hotel rating").value(), Some("3 of 5"));
+        // The number input's step buttons are named after its own label.
+        for label in ["Decrease Quantity", "Increase Quantity"] {
+            assert_eq!(window.find_by_label(label).role(), Some(Role::Button));
+        }
     })
     .unwrap();
 }
@@ -254,16 +258,11 @@ fn a_form_field_label_names_the_control_inside_it(cx: &mut TestAppContext) {
         // repeat it.
         let quantity = window.find_all_by_label("Quantity");
         assert_eq!(quantity.len(), 1, "one node named Quantity");
-        // Its step buttons are named after it, from the field's label.
-        assert_eq!(
-            window.find_by_label("Decrease Quantity").role(),
-            Some(Role::Button)
-        );
-        assert_eq!(
-            window.find_by_label("Increase Quantity").role(),
-            Some(Role::Button)
-        );
         assert_eq!(quantity[0].role(), Some(Role::SpinButton));
+        // Its step buttons are named after it, from the field's label.
+        for label in ["Decrease Quantity", "Increase Quantity"] {
+            assert_eq!(window.find_by_label(label).role(), Some(Role::Button));
+        }
         // The field's label goes to no other control, inside the field or
         // after it.
         assert!(window.try_find_by_label("Consent").is_none());
@@ -523,8 +522,9 @@ fn step_buttons_of_an_unnamed_number_input_keep_their_action_names(cx: &mut Test
     });
     cx.update_window(handle.into(), |_, window, cx| {
         window.render_frame(cx);
-        assert!(window.try_find_by_label("Increment").is_some());
-        assert!(window.try_find_by_label("Decrement").is_some());
+        for label in ["Increment", "Decrement"] {
+            assert_eq!(window.find_by_label(label).role(), Some(Role::Button));
+        }
     })
     .unwrap();
 }
