@@ -475,8 +475,7 @@ impl RenderOnce for ConfirmationCard {
                                     part(format!("count-{}", item.id)),
                                     quantity.to_string(),
                                 )
-                                .text_size(px(12.))
-                                .line_height(px(16.)),
+                                .text_caption(),
                             ),
                     )
                     .child(
@@ -547,8 +546,7 @@ impl RenderOnce for ConfirmationCard {
                                 part(format!("amount-{}", item.id)),
                                 money(item.line_total(), &symbol),
                             )
-                            .text_size(px(13.))
-                            .line_height(px(20.)),
+                            .text_body(),
                         ),
                 )
                 .children(remove)

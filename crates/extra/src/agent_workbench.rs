@@ -22,17 +22,18 @@ use std::time::Duration;
 
 use isonomic_ui::assets::IconName as AssetIcon;
 use isonomic_ui::base::{Presence, Transition};
+use isonomic_ui::component::TextRole as _;
 use isonomic_ui::component::shimmer::ShimmerText;
 use isonomic_ui::component::spinner::Spinner;
 use isonomic_ui::component::{
     ActiveTheme as _, Icon, Sizable as _, ThemeStyled as _, avatar::Avatar, h_flex, look, v_flex,
 };
 use isonomic_ui::{
-    Animation, AnimationExt as _, AnyElement, App, Bounds, BoxShadow, ClickEvent, Context,
-    ElementId, EventEmitter, FocusHandle, Focusable, FontWeight, Hsla, InteractiveElement as _,
-    IntoElement, KeyDownEvent, MouseDownEvent, ParentElement as _, Pixels, Render, Role,
-    SharedString, StatefulInteractiveElement as _, Styled as _, TestSupportExt as _, Window,
-    canvas, deferred, div, point, prelude::FluentBuilder as _, px, relative,
+    Animation, AnimationExt as _, AnyElement, App, Bounds, ClickEvent, Context, ElementId,
+    EventEmitter, FocusHandle, Focusable, FontWeight, Hsla, InteractiveElement as _, IntoElement,
+    KeyDownEvent, MouseDownEvent, ParentElement as _, Pixels, Render, Role, SharedString,
+    StatefulInteractiveElement as _, Styled as _, TestSupportExt as _, Window, canvas, deferred,
+    div, prelude::FluentBuilder as _, px, relative,
 };
 
 use crate::common::{
@@ -609,13 +610,9 @@ fn card(cx: &App) -> isonomic_ui::Div {
 
 /// A sunken well with a hairline edge.
 fn well(cx: &App) -> isonomic_ui::Div {
-    div().bg(look::ink::wash(cx)).shadow(vec![BoxShadow {
-        color: look::ink::hairline(cx),
-        offset: point(px(0.), px(0.)),
-        blur_radius: px(0.),
-        spread_radius: px(0.5),
-        inset: true,
-    }])
+    div()
+        .bg(look::ink::wash(cx))
+        .shadow(look::surface::well(cx))
 }
 
 /// The small rounded tile holding a logo or mark.
@@ -796,8 +793,7 @@ impl AgentWorkbench {
                         div()
                             .min_w_0()
                             .truncate()
-                            .text_size(px(13.))
-                            .line_height(px(20.))
+                            .text_body()
                             .font_weight(FontWeight::MEDIUM)
                             .text_color(look::ink::strong(cx))
                             .child(self.user.name.clone()),
@@ -812,8 +808,7 @@ impl AgentWorkbench {
                     .rounded_b(px(10.))
                     .child(
                         div()
-                            .text_size(px(13.))
-                            .line_height(px(20.))
+                            .text_body()
                             .text_color(cx.theme().foreground)
                             .line_clamp(4)
                             .text_ellipsis()
@@ -984,8 +979,7 @@ impl AgentWorkbench {
                     .px(px(10.))
                     .rounded(px(8.))
                     .overflow_hidden()
-                    .text_size(px(13.))
-                    .line_height(px(20.))
+                    .text_body()
                     .children(rows),
             );
         let id = self.key("agent", cx);
@@ -1036,8 +1030,7 @@ impl AgentWorkbench {
                         .flex_1()
                         .min_w_0()
                         .truncate()
-                        .text_size(px(13.))
-                        .line_height(px(20.))
+                        .text_body()
                         .text_color(theme.foreground)
                         .child(file.name.clone()),
                 )
@@ -1592,8 +1585,7 @@ impl Render for AgentWorkbench {
             .on_key_down(cx.listener(Self::key_down))
             .relative()
             .w_full()
-            .text_size(px(13.))
-            .line_height(px(20.))
+            .text_body()
             .text_color(theme.foreground)
             .child(ruler)
             .child(stage)

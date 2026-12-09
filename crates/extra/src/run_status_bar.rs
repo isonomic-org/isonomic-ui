@@ -701,6 +701,7 @@ mod agent_line {
     };
 
     use isonomic_ui::assets::IconName as CatalogIcon;
+    use isonomic_ui::component::TextRole as _;
     use isonomic_ui::component::{
         ActiveTheme as _, Icon, StyledExt as _,
         button::{Button, ButtonVariants as _},
@@ -1088,8 +1089,7 @@ mod agent_line {
                             .gap_3()
                             .px(px(6.))
                             .py(px(6.))
-                            .text_size(px(13.))
-                            .line_height(px(20.))
+                            .text_body()
                             .text_color(quiet)
                             .child(
                                 div()

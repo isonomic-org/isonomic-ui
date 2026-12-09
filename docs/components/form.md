@@ -228,6 +228,39 @@ fn debug_field(is_developer: bool) -> Field {
 }
 ```
 
+### Naming controls for screen readers
+
+A field with a text label also names the control inside it, so a screen
+reader announces "Project name" on the input below. The control's own
+`accessibility_label`, and then its own visible label (such as a
+checkbox's), still come first. When the label is an element built with
+`label_fn`, name the control with `Field::accessibility_label`.
+
+```rust
+use isonomic_ui::component::form::{field, v_form};
+use isonomic_ui::component::input::{Input, InputState};
+use isonomic_ui::component::rating::Rating;
+use isonomic_ui::*;
+
+fn project(name: &Entity<InputState>) -> impl IntoElement {
+    v_form()
+        .child(field().label("Project name").child(Input::new(name)))
+        .child(
+            field()
+                .label_fn(|_, _| div().child("★ Stars"))
+                .accessibility_label("Hotel rating")
+                .child(Rating::new("hotel-rating")),
+        )
+}
+```
+
+The first form control laid out in the field takes the label. A control
+built from others, such as a number input with its text box, is named
+once; a second control in the same field needs its own
+`accessibility_label`. In a field that holds no form control, such as a
+button that opens a popover, a control in the open popover takes the label,
+so name that control itself.
+
 ## Submit Handling
 
 ### Basic submit pattern
@@ -623,7 +656,8 @@ fn budget_field(budget: &Entity<InputState>, cx: &App) -> Field {
 | `label_text_size` | `Rems` | the form's size | Label text size. |
 | `child` / `children` | `impl Into<Field>` / `impl IntoIterator<Item = Field>` | none | Adds fields. |
 | `footer` | `impl IntoElement` | none | A full-width row after the fields. |
-| `Field::label` / `label_fn` | text or element | none | The label, or a closure that builds it. |
+| `Field::label` / `label_fn` | text or element | none | The label, or a closure that builds it. A text label also names the control inside. |
+| `Field::accessibility_label` | `impl Into<SharedString>` | the text label | The name given to the control inside, for an element label or a different spoken name. |
 | `Field::description` / `description_fn` | text or element | none | A quiet line under the control. |
 | `Field::required` | `bool` | `false` | A red asterisk after the label. |
 | `Field::visible` | `bool` | `true` | Hides the field and the space it takes. |
@@ -639,8 +673,10 @@ fn budget_field(budget: &Entity<InputState>, cx: &App) -> Field {
 
 ## Accessibility
 
-- The field's label is drawn text: give each control an accessible name
-  of its own, such as an `accessibility_label`.
+- A text label names the first form control inside the field for
+  assistive technology. The control's own `accessibility_label` or visible
+  label comes first; `Field::accessibility_label` names it when the label
+  is an element.
 - Say what is required in the description too, so the red asterisk is not
   the only cue.
 

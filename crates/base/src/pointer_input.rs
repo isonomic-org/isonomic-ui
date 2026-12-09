@@ -13,6 +13,7 @@
 mod native;
 #[cfg(test)]
 mod tests;
+mod tools;
 
 use std::cell::Cell;
 
@@ -215,7 +216,7 @@ thread_local! {
 }
 
 /// Starts watching what the system says about a stylus between pointer
-/// events.
+/// events, such as which end of it comes near the tablet.
 pub(crate) fn init() {
     native::watch();
 }
@@ -270,6 +271,13 @@ impl Reading {
             tilt_y: -lean_y * 90.,
             twist: rotation,
         }
+    }
+
+    /// The same reading from another tool.
+    #[cfg_attr(not(any(test, target_os = "macos")), allow(dead_code))]
+    fn with_kind(mut self, kind: PointerKind) -> Self {
+        self.kind = kind;
+        self
     }
 
     /// A reading from a pen's information as Windows gives it. Pressure

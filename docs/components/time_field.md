@@ -38,7 +38,7 @@ impl Alarm {
 
 impl Render for Alarm {
     fn render(&mut self, _window: &mut Window, _cx: &mut Context<Self>) -> impl IntoElement {
-        TimeField::new(&self.wake).aria_label("Wake-up time")
+        TimeField::new(&self.wake).accessibility_label("Wake-up time")
     }
 }
 ```
@@ -150,7 +150,7 @@ impl Render for Departure {
     fn render(&mut self, _window: &mut Window, _cx: &mut Context<Self>) -> impl IntoElement {
         v_flex()
             .gap_2()
-            .child(TimeField::new(&self.leaves).aria_label("Departure"))
+            .child(TimeField::new(&self.leaves).accessibility_label("Departure"))
             .child(self.summary.clone())
     }
 }

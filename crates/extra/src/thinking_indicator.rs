@@ -25,8 +25,8 @@ use std::{rc::Rc, time::Instant};
 use isonomic_ui::assets::IconName as CatalogIcon;
 use isonomic_ui::base::Button as Pressable;
 use isonomic_ui::component::{
-    ActiveTheme as _, Icon, IconName, Sizable, Size, StyledExt as _, ThemeStyled as _, h_flex,
-    shimmer::ShimmerText, v_flex,
+    ActiveTheme as _, Icon, IconName, PressTintExt as _, Sizable, Size, StyledExt as _,
+    ThemeStyled as _, h_flex, shimmer::ShimmerText, v_flex,
 };
 use isonomic_ui::{
     AnyElement, App, Bounds, ElementId, Hsla, InteractiveElement as _, IntoElement,
@@ -585,6 +585,7 @@ impl RenderOnce for ThinkingIndicator {
             .gap(px(m.gap))
             .rounded(px(4.))
             .cursor_pointer()
+            .press_tint(cx)
             .when(focused, |this| this.focus_ring_style(window, cx))
             .child(mark)
             .child(words_el)

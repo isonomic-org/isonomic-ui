@@ -300,14 +300,7 @@ impl Render for IntegrationPicker {
         let success = theme.success;
         let radius = theme.radius;
         let radius_lg = theme.radius_lg;
-        let palette = [
-            theme.blue,
-            theme.magenta,
-            theme.green,
-            theme.cyan,
-            theme.yellow,
-            theme.red,
-        ];
+        let palette = isonomic_ui::component::look::data_palette(cx);
 
         let query = self.search.read(cx).value();
         let (connected, available) = visible(&self.services, &query);

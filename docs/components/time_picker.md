@@ -62,7 +62,7 @@ impl Render for DigestSettings {
     fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
         div()
             .w(px(180.))
-            .child(TimePicker::new(&self.send_at).aria_label("Send the digest at"))
+            .child(TimePicker::new(&self.send_at).accessibility_label("Send the digest at"))
     }
 }
 ```
@@ -92,7 +92,7 @@ fn same_as(
 | Method | Type | Default | Description |
 | --- | --- | --- | --- |
 | `new` | `&Entity<TimePickerState>` | none | The field and its popup for a state. |
-| `aria_label` | `impl Into<SharedString>` | none | Names the field for assistive technology when no visible label does, such as "Start time". |
+| `accessibility_label` | `impl Into<SharedString>` | the form field's label | Names the field for assistive technology when no visible label does, such as "Start time"; `aria_label` is the same builder. |
 | `invalid` | `bool` | `false` | Shows your validation result with the error edge; it does not reject edits. |
 | `disabled` | `bool` | `false` | Dims the field and ignores input; the popup button is disabled too. |
 | `Sizable` | `small()`, `medium()`, `large()` | medium | The field's height, matching inputs, and the size of the popup's rows. |
@@ -146,13 +146,13 @@ impl Render for LapTimes {
             .gap_2()
             .child(
                 TimePicker::new(&self.lap)
-                    .aria_label("Lap time")
+                    .accessibility_label("Lap time")
                     .large()
                     .invalid(!self.lap_is_valid),
             )
             .child(
                 TimePicker::new(&self.locked)
-                    .aria_label("Fixed start")
+                    .accessibility_label("Fixed start")
                     .small()
                     .disabled(true),
             )
@@ -174,8 +174,9 @@ impl Render for LapTimes {
 
 ## Accessibility
 
-- The field takes its name from `aria_label`; set it whenever no visible
-  label names the field
+- The field takes its name from `accessibility_label`, or from the label
+  of the form field around it; set it whenever no visible label names the
+  field
 - The clock button is named "Choose time" and shows the same words as a
   tooltip
 - Each popup column is a list box named for what it holds (hours, minutes,

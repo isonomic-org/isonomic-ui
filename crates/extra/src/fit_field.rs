@@ -533,9 +533,7 @@ impl RenderOnce for FitField {
                     div()
                         .flex_none()
                         .whitespace_nowrap()
-                        .text_size(px(11.))
-                        .line_height(px(16.))
-                        .font_medium()
+                        .text_badge()
                         .text_color(quiet)
                         .child(name.clone()),
                 )

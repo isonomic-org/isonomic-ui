@@ -290,20 +290,30 @@ impl Render for RunReview {
 | `max` | `usize` | `5` | How many stars are drawn. |
 | `color` | `impl Into<Hsla>` | theme yellow | Colour of lit and previewed stars. |
 | `with_size` | `impl Into<Size>` | `Size::Medium` | The size of each star; `xsmall`, `small`, `large` through `Sizable`. |
-| `disabled` | `bool` | `false` | Fades the stars, turns hover preview off and ignores presses. |
-| `on_click` | `Fn(&usize, &mut Window, &mut App)` | none | Called with the score after a press; `0` when it was cleared. |
+| `disabled` | `bool` | `false` | Fades the stars, turns hover preview off, ignores presses and keys, leaves the Tab order and reports the rating disabled to assistive technology. |
+| `accessibility_label` | `impl Into<SharedString>` | the form field's label, else "Rating" | The name of the rating. |
+| `on_click` | `Fn(&usize, &mut Window, &mut App)` | none | Called with the new score whenever it changes: from a press, a key or assistive technology; `0` when it was cleared. |
 
 ## Keyboard interactions
 
-The stars respond to the pointer only: a press sets or lowers the score.
-For keyboard users, offer another way to choose a score alongside it, such
-as a select or a stepper.
+| Key | Action |
+| --- | --- |
+| `Tab` | Focuses the rating; a disabled one is skipped |
+| `→` or `↑` | Raises the score by one star; `←` in a right-to-left layout |
+| `←` or `↓` | Lowers the score by one star; `→` in a right-to-left layout |
+| `Home` / `End` | Sets the score to none or to every star |
+
+A press on an unlit star sets the score to it; a press on a lit star sets
+the score to the star before it, so pressing the first lit star clears it.
 
 ## Accessibility
 
 - Empty stars use the theme's icon ink and lit ones the rating colour, and
   they also differ in shape (outlined or filled), so the score does not rest
   on colour alone
+- The rating is one adjustable control named "Rating", or by
+  `accessibility_label` or the form field around it. It reads its score as
+  "3 of 5", and reports when it is disabled
 - When the score matters to a screen reader, repeat it in text beside the
   stars, as the caption example does
 

@@ -1083,8 +1083,7 @@ impl Render for EventLogBrush {
                                 div()
                                     .pl(px(84.))
                                     .font_family(mono.clone())
-                                    .text_size(px(12.))
-                                    .line_height(px(16.))
+                                    .text_caption()
                                     .text_color(tone)
                                     .child(error),
                             )

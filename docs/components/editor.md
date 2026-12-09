@@ -556,7 +556,7 @@ fn framed(state: &Entity<EditorState>) -> impl IntoElement {
         .bordered(true)
         .disabled(false)
         .readonly(false)
-        .aria_label("Build script")
+        .accessibility_label("Build script")
 }
 
 fn preview(state: &Entity<EditorState>) -> impl IntoElement {

@@ -19,6 +19,7 @@ use std::time::Duration;
 
 use isonomic_ui::assets::IconName as AssetIcon;
 use isonomic_ui::base::Presence;
+use isonomic_ui::component::TextRole as _;
 use isonomic_ui::component::button::{Button, ButtonVariants as _};
 use isonomic_ui::component::rolling_number::RollingNumber;
 use isonomic_ui::component::shimmer::ShimmerText;
@@ -1063,13 +1064,7 @@ impl DeepResearchProgress {
                     .px(px(10.))
                     .rounded(px(8.))
                     .bg(look::ink::wash(cx))
-                    .shadow(vec![BoxShadow {
-                        color: look::ink::hairline(cx),
-                        offset: point(px(0.), px(0.)),
-                        blur_radius: px(0.),
-                        spread_radius: px(0.5),
-                        inset: true,
-                    }])
+                    .shadow(look::surface::well(cx))
                     .text_size(px(12.5))
                     .line_height(px(19.))
                     .text_color(theme.foreground)
@@ -1653,8 +1648,7 @@ impl Render for DeepResearchProgress {
             .rounded(px(12.))
             .bg(theme.background)
             .shadow(look::surface::resting(cx))
-            .text_size(px(13.))
-            .line_height(px(20.))
+            .text_body()
             .text_color(theme.foreground)
             .child(ruler)
             .child(head)

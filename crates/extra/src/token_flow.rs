@@ -64,13 +64,14 @@ impl SourceKind {
 
     fn color(self, cx: &App) -> Hsla {
         let theme = cx.theme();
+        let data = isonomic_ui::component::look::data_palette(cx);
         match self {
             SourceKind::System => theme.muted_foreground.opacity(0.55),
-            SourceKind::User => theme.blue,
-            SourceKind::Agent => theme.magenta,
-            SourceKind::Tool => theme.cyan,
-            SourceKind::File => theme.yellow,
-            SourceKind::Memory => theme.green,
+            SourceKind::User => data[0],
+            SourceKind::Agent => data[1],
+            SourceKind::Tool => data[2],
+            SourceKind::File => data[3],
+            SourceKind::Memory => data[4],
         }
     }
 }

@@ -21,6 +21,7 @@ use std::rc::Rc;
 
 use isonomic_ui::assets::IconName as AssetIcon;
 use isonomic_ui::base::TestSupportExt as _;
+use isonomic_ui::component::TextRole as _;
 use isonomic_ui::component::button::{Button, ButtonVariants as _};
 use isonomic_ui::component::tab::{Tab, TabBar};
 use isonomic_ui::component::{
@@ -430,8 +431,7 @@ impl PricingPlans {
                                 .child(
                                     div()
                                         .truncate()
-                                        .text_size(px(12.))
-                                        .line_height(px(16.))
+                                        .text_caption()
                                         .text_color(look::ink::subtle(cx))
                                         .child(every.clone()),
                                 ),
@@ -455,8 +455,7 @@ impl PricingPlans {
                                 .child(
                                     div()
                                         .truncate()
-                                        .text_size(px(12.))
-                                        .line_height(px(16.))
+                                        .text_caption()
                                         .text_color(look::ink::subtle(cx))
                                         .child(choose.clone()),
                                 ),
@@ -509,8 +508,7 @@ impl PricingPlans {
                             .child(
                                 div()
                                     .min_w_0()
-                                    .text_size(px(13.))
-                                    .line_height(px(20.))
+                                    .text_body()
                                     .text_color(if f.included {
                                         look::ink::strong(cx)
                                     } else {
@@ -584,8 +582,7 @@ impl PricingPlans {
                                 div()
                                     .min_w_0()
                                     .truncate()
-                                    .text_size(px(13.))
-                                    .line_height(px(20.))
+                                    .text_body()
                                     .font_weight(FontWeight::MEDIUM)
                                     .text_color(look::ink::muted(cx))
                                     .child(plan.name.clone()),
@@ -626,8 +623,7 @@ impl PricingPlans {
                             .when(price.is_some(), |d| {
                                 d.child(
                                     div()
-                                        .text_size(px(12.))
-                                        .line_height(px(16.))
+                                        .text_caption()
                                         .text_color(look::ink::subtle(cx))
                                         .child("per month"),
                                 )
@@ -635,8 +631,7 @@ impl PricingPlans {
                     )
                     .child(
                         div()
-                            .text_size(px(12.))
-                            .line_height(px(16.))
+                            .text_caption()
                             .text_color(look::ink::subtle(cx))
                             .child(match self.billing {
                                 Billing::Monthly => "Billed monthly",
@@ -655,8 +650,7 @@ impl PricingPlans {
                         .children(plan.limits.iter().map(|l| {
                             h_flex()
                                 .gap(px(10.))
-                                .text_size(px(13.))
-                                .line_height(px(20.))
+                                .text_body()
                                 .child(
                                     Icon::new(l.icon)
                                         .size(px(16.))
@@ -796,8 +790,7 @@ impl Render for PricingPlans {
                                 d.child(
                                     div()
                                         .text_center()
-                                        .text_size(px(13.))
-                                        .line_height(px(20.))
+                                        .text_body()
                                         .text_color(look::ink::muted(cx))
                                         .child(s),
                                 )
@@ -840,8 +833,7 @@ impl Render for PricingPlans {
                 d.child(
                     div()
                         .text_center()
-                        .text_size(px(13.))
-                        .line_height(px(20.))
+                        .text_body()
                         .text_color(look::ink::subtle(cx))
                         .child("No plans to show yet."),
                 )

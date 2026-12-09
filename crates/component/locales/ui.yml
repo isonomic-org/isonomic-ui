@@ -946,3 +946,18 @@ Diff:
     ru: "Изменения в файлах: %{count}"
     zh-CN: "%{count} 个文件的差异"
     zh-HK: "%{count} 個檔案的差異"
+Rating:
+  Name:
+    en: Rating
+    pt-BR: "Avaliação"
+    ru: "Оценка"
+    zh-CN: 评分
+    zh-HK: 評分
+    zh-TW: 評分
+  Star:
+    en: "%{value} of %{max}"
+    pt-BR: "%{value} de %{max}"
+    ru: "%{value} из %{max}"
+    zh-CN: "%{value} / %{max}"
+    zh-HK: "%{value} / %{max}"
+    zh-TW: "%{value} / %{max}"

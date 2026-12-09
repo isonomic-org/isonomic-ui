@@ -59,6 +59,12 @@ pub trait TextRole: Styled + Sized {
             .font_weight(FontWeight::MEDIUM)
     }
 
+    /// A chat message's text: 14px on a 22px line, for reading in a
+    /// thread. Leaves the weight alone.
+    fn text_message(self) -> Self {
+        self.text_size(px(14.)).line_height(px(22.))
+    }
+
     /// A panel or dialog title: 15px on 22px, medium.
     fn text_title(self) -> Self {
         self.text_size(px(15.))
@@ -68,6 +74,21 @@ pub trait TextRole: Styled + Sized {
 }
 
 impl<T: Styled> TextRole for T {}
+
+/// The theme's data palette, in the order chart series and other categories
+/// take it (`docs/design-language.md`, "Data palette"). It has a light and a
+/// dark set, so data stays readable in both. Past the fifth, categories take
+/// the colours again from the first.
+pub fn data_palette(cx: &App) -> [Hsla; 5] {
+    let theme = cx.theme();
+    [
+        theme.chart_1,
+        theme.chart_2,
+        theme.chart_3,
+        theme.chart_4,
+        theme.chart_5,
+    ]
+}
 
 /// Ink levels, all taken from the theme's foreground so they hold in light
 /// and dark.
@@ -203,6 +224,43 @@ pub mod surface {
             }
             v
         }
+    }
+
+    /// A chosen surface that sinks: a firmer ring than at rest, with only
+    /// the contact shadow left under it.
+    pub fn sunken(cx: &App) -> Vec<BoxShadow> {
+        let (edge, contact) = if dark(cx) {
+            (hsla(0., 0., 1., 0.2), hsla(0., 0., 0., 0.3))
+        } else {
+            (hsla(0., 0., 0., 0.14), hsla(0., 0., 0., 0.05))
+        };
+        let mut v = vec![ring(0.5, edge)];
+        if cx.theme().shadow {
+            v.push(layer(1., 2., 0., contact));
+        }
+        v
+    }
+
+    /// A surface that waits above the page, such as a question or the front
+    /// card of a stack: the resting edge plus a long, soft drop.
+    pub fn raised(cx: &App) -> Vec<BoxShadow> {
+        let mut v = resting(cx);
+        if cx.theme().shadow {
+            let alpha = if dark(cx) { 0.6 } else { 0.16 };
+            v.push(layer(10., 28., -12., hsla(0., 0., 0., alpha)));
+        }
+        v
+    }
+
+    /// A well sunk into its surface: a hairline drawn inside the edge.
+    pub fn well(cx: &App) -> Vec<BoxShadow> {
+        vec![BoxShadow {
+            color: super::ink::hairline(cx),
+            offset: point(px(0.), px(0.)),
+            blur_radius: px(0.),
+            spread_radius: px(0.5),
+            inset: true,
+        }]
     }
 
     /// A text field's box: a slightly firmer ring than a card.

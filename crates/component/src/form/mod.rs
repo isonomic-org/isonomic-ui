@@ -3,6 +3,9 @@
 
 mod field;
 mod form;
+mod label_scope;
+
+pub(crate) use label_scope::resolve_accessible_name;
 
 pub use field::*;
 pub use form::*;

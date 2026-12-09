@@ -14,6 +14,7 @@ use std::time::Duration;
 
 use isonomic_ui::assets::IconName as CatalogIcon;
 use isonomic_ui::base::TestSupportExt as _;
+use isonomic_ui::component::TextRole as _;
 use isonomic_ui::component::{
     ActiveTheme as _, Icon, IconName, Sizable as _, StyledExt as _,
     avatar::Avatar,
@@ -388,7 +389,10 @@ fn divider(id: ElementId, label: String, unread: bool, cx: &App) -> impl IntoEle
     let (fill, ink) = if unread {
         (theme.info.opacity(0.15), theme.info)
     } else {
-        (theme.foreground.opacity(0.05), theme.muted_foreground)
+        (
+            isonomic_ui::component::look::ink::wash_strong(cx),
+            theme.muted_foreground,
+        )
     };
     h_flex()
         .id(id)
@@ -404,9 +408,7 @@ fn divider(id: ElementId, label: String, unread: bool, cx: &App) -> impl IntoEle
                 .py(px(2.))
                 .bg(fill)
                 .text_color(ink)
-                .text_size(px(11.))
-                .line_height(px(16.))
-                .font_medium()
+                .text_badge()
                 .child(label),
         )
 }
@@ -524,13 +526,11 @@ impl RenderOnce for ChatThread {
                     .items_baseline()
                     .gap_2()
                     .when(person, |this| this.flex_row_reverse())
-                    .text_size(px(13.))
-                    .line_height(px(20.))
+                    .text_body()
                     .child(div().font_medium().child(name.clone()))
                     .child(
                         div()
-                            .text_size(px(12.))
-                            .line_height(px(16.))
+                            .text_caption()
                             .text_color(quiet)
                             .opacity(0.)
                             .group_hover(hover.clone(), |this| this.opacity(1.))
@@ -602,18 +602,14 @@ impl RenderOnce for ChatThread {
                             .when(!place.grouped, |this| this.rounded_tr(px(10.)))
                             .px(px(14.))
                             .py_2()
-                            .text_size(px(14.))
-                            .line_height(px(22.))
+                            .text_message()
                             .text_color(ink)
                             .child(body),
                     )
             } else {
-                Bubble::new().with_variant(BubbleVariant::Ghost).content(
-                    BubbleContent::new()
-                        .text_size(px(14.))
-                        .line_height(px(22.))
-                        .child(body),
-                )
+                Bubble::new()
+                    .with_variant(BubbleVariant::Ghost)
+                    .content(BubbleContent::new().text_message().child(body))
             };
 
             let article = h_flex()

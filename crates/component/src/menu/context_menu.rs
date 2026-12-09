@@ -14,6 +14,7 @@ use gpui::{
     TouchPhase, Window, anchored, deferred, div, px,
 };
 
+use super::context_menu_handle::ContextMenuHandle;
 use crate::{input::AnyInputState, menu::PopupMenu, root::WindowState};
 
 /// A extension trait for adding a context menu to an element.
@@ -53,6 +54,7 @@ pub struct ContextMenu<E: ParentElement + Styled + Sized> {
     // This is not in use, just for style refinement forwarding.
     _ignore_style: StyleRefinement,
     anchor: Anchor,
+    handle: Option<ContextMenuHandle>,
 }
 
 impl<E: ParentElement + Styled> ContextMenu<E> {
@@ -64,7 +66,16 @@ impl<E: ParentElement + Styled> ContextMenu<E> {
             menu: None,
             anchor: Anchor::TopLeft,
             _ignore_style: StyleRefinement::default(),
+            handle: None,
         }
+    }
+
+    /// Lets `handle` open this menu from code, such as on Shift+F10 or the
+    /// Menu key. See [`ContextMenuHandle`].
+    #[must_use]
+    pub fn handle(mut self, handle: &ContextMenuHandle) -> Self {
+        self.handle = Some(handle.clone());
+        self
     }
 
     /// Build the context menu using the given builder function.
@@ -121,13 +132,17 @@ impl<E: ParentElement + Styled + IntoElement + 'static> IntoElement for ContextM
     }
 }
 
-struct ContextMenuSharedState {
+pub(super) struct ContextMenuSharedState {
     menu_view: Option<Entity<PopupMenu>>,
     /// Kept while open so replacing the menu preserves its input's selection
     /// after the input has left the focused-input registry.
     selection_input: Option<AnyInputState>,
-    open: bool,
+    pub(super) open: bool,
     position: Point<Pixels>,
+    /// The builder and bounds of the last frame the trigger was drawn in,
+    /// for a [`ContextMenuHandle`] to open the menu with.
+    pub(super) builder: Option<Rc<MenuBuilder>>,
+    pub(super) bounds: Bounds<Pixels>,
     /// Registered on this element's dispatch node every frame and never
     /// focused, so the menu can resolve its shortcut hints against the
     /// trigger's key contexts on the frame it opens: GPUI looks a handle up in
@@ -159,6 +174,8 @@ impl Default for ContextMenuState {
                 selection_input: None,
                 open: false,
                 position: Default::default(),
+                builder: None,
+                bounds: Bounds::default(),
                 trigger_focus_handle: None,
                 _subscription: None,
             })),
@@ -361,6 +378,14 @@ impl<E: ParentElement + Styled + IntoElement + 'static> Element for ContextMenu<
         {
             window.set_focus_handle(trigger_focus, cx);
         }
+        if let Some(handle) = &self.handle {
+            {
+                let mut shared_state = request_layout.shared_state.borrow_mut();
+                shared_state.builder = self.menu.clone();
+                shared_state.bounds = bounds;
+            }
+            handle.attach(&request_layout.shared_state);
+        }
         let position = request_layout.shared_state.borrow().position;
         request_layout.draws_menu.set(bounds.contains(&position));
         if let Some(element) = &mut request_layout.element {
@@ -423,10 +448,10 @@ impl<E: ParentElement + Styled + IntoElement + 'static> Element for ContextMenu<
     }
 }
 
-type MenuBuilder = dyn Fn(PopupMenu, &mut Window, &mut Context<PopupMenu>) -> PopupMenu;
+pub(super) type MenuBuilder = dyn Fn(PopupMenu, &mut Window, &mut Context<PopupMenu>) -> PopupMenu;
 
 /// Builds the menu and shows it at `position`.
-fn open_menu(
+pub(super) fn open_menu(
     shared_state: &Rc<RefCell<ContextMenuSharedState>>,
     builder: &Option<Rc<MenuBuilder>>,
     position: Point<Pixels>,

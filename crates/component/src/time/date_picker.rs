@@ -605,6 +605,7 @@ pub struct DatePicker {
     focus_ring_enabled: bool,
     disabled: bool,
     invalid: bool,
+    accessibility_label: Option<SharedString>,
 }
 
 impl Sizable for DatePicker {
@@ -665,7 +666,16 @@ impl DatePicker {
             focus_ring_enabled: true,
             disabled: false,
             invalid: false,
+            accessibility_label: None,
         }
+    }
+
+    /// Names the picker for assistive technology, e.g. "Due date", when no
+    /// visible label names it. Inside a form field with a text label the
+    /// field's label is the default; otherwise the placeholder is.
+    pub fn accessibility_label(mut self, label: impl Into<SharedString>) -> Self {
+        self.accessibility_label = Some(label.into());
+        self
     }
 
     /// Mark the date wrong: the trigger's ring and fill turn to the danger
@@ -737,6 +747,8 @@ impl RenderOnce for DatePicker {
         self.state.update(cx, |state, cx| {
             state.sync_children(window, cx);
         });
+        let accessibility_label =
+            crate::form::resolve_accessible_name(self.accessibility_label.clone(), None, cx);
         let month_count = self.number_of_months.max(1) as f32;
 
         // This for keep focus border style, when click on the popup.
@@ -759,6 +771,7 @@ impl RenderOnce for DatePicker {
             .placeholder
             .clone()
             .unwrap_or_else(|| t!("DatePicker.placeholder").into());
+        let accessibility_label = accessibility_label.unwrap_or_else(|| placeholder.clone());
         let display_title = state
             .date_time()
             .format(&state.display_format())
@@ -775,6 +788,7 @@ impl RenderOnce for DatePicker {
 
         BaseDatePicker::new(self.id, &state.focus_handle)
             .open(state.open)
+            .aria_label(accessibility_label)
             .when(state.date.is_some(), |this| {
                 this.aria_value(display_title.clone())
             })

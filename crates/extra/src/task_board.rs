@@ -22,6 +22,7 @@ use std::rc::Rc;
 
 use isonomic_ui::assets::IconName as AssetIcon;
 use isonomic_ui::base::{Presence, TestSupportExt as _};
+use isonomic_ui::component::TextRole as _;
 use isonomic_ui::component::button::{Button, ButtonVariants as _};
 use isonomic_ui::component::input::{Input, InputEvent, InputState};
 use isonomic_ui::component::menu::{DropdownMenu as _, PopupMenuItem};
@@ -33,7 +34,7 @@ use isonomic_ui::{
     AnyElement, App, AppContext as _, BoxShadow, Context, ElementId, Entity, EventEmitter,
     FocusHandle, Focusable, FontWeight, Hsla, InteractiveElement as _, IntoElement, KeyDownEvent,
     MouseButton, ParentElement as _, Render, Role, SharedString, StatefulInteractiveElement as _,
-    Styled as _, Subscription, Window, canvas, div, hsla, point, prelude::FluentBuilder as _, px,
+    Styled as _, Subscription, Window, canvas, div, hsla, prelude::FluentBuilder as _, px,
 };
 
 use crate::common::{ease, ease_out, over};
@@ -469,8 +470,7 @@ impl Render for DraggedTask {
             .rounded(px(10.))
             .bg(self.fill)
             .shadow(self.shadow.clone())
-            .text_size(px(13.))
-            .line_height(px(20.))
+            .text_body()
             .text_color(self.ink)
             .child(
                 div()
@@ -783,28 +783,11 @@ impl TaskBoard {
     }
 
     fn card_shadow(hover: f32, cx: &App) -> Vec<BoxShadow> {
-        let dark = cx.theme().mode.is_dark();
-        let ring = if dark {
-            hsla(0., 0., 1., 0.1 + 0.06 * hover)
-        } else {
-            hsla(0., 0., 0., 0.08 + 0.06 * hover)
-        };
-        vec![
-            BoxShadow {
-                color: ring,
-                offset: point(px(0.), px(0.)),
-                blur_radius: px(0.),
-                spread_radius: px(0.5),
-                inset: false,
-            },
-            BoxShadow {
-                color: hsla(0., 0., 0., if dark { 0.4 } else { 0.06 } + 0.04 * hover),
-                offset: point(px(0.), px(1.)),
-                blur_radius: px(1.),
-                spread_radius: px(0.),
-                inset: false,
-            },
-        ]
+        look::mix_shadows(
+            &look::surface::resting(cx),
+            &look::surface::resting_hover(cx),
+            hover,
+        )
     }
 
     fn render_bar(&self, shown: usize, cx: &mut Context<Self>) -> AnyElement {
@@ -820,8 +803,7 @@ impl TaskBoard {
             .min_w_0()
             .overflow_hidden()
             .gap(px(6.))
-            .text_size(px(13.))
-            .line_height(px(20.));
+            .text_body();
         for (ix, part) in self.path.iter().enumerate() {
             if ix > 0 {
                 crumbs = crumbs.child(
@@ -1088,23 +1070,15 @@ impl TaskBoard {
                     .flex_none()
                     .child(self.render_priority(task.priority, cx)),
             )
-            .child(
-                div()
-                    .flex_1()
-                    .min_w_0()
-                    .text_size(px(13.))
-                    .line_height(px(20.))
-                    .line_clamp(2)
-                    .map(|d| {
-                        if task.title.is_empty() {
-                            d.text_color(faint).child("Untitled")
-                        } else {
-                            d.font_weight(FontWeight::MEDIUM)
-                                .text_color(look::ink::strong(cx))
-                                .child(task.title.clone())
-                        }
-                    }),
-            );
+            .child(div().flex_1().min_w_0().text_body().line_clamp(2).map(|d| {
+                if task.title.is_empty() {
+                    d.text_color(faint).child("Untitled")
+                } else {
+                    d.font_weight(FontWeight::MEDIUM)
+                        .text_color(look::ink::strong(cx))
+                        .child(task.title.clone())
+                }
+            }));
         let text = (!self.compact).then(|| {
             v_flex()
                 .pl(px(23.))
@@ -1568,8 +1542,7 @@ impl TaskBoard {
                     .pb(px(8.))
                     .border_t_1()
                     .border_color(look::ink::hairline(cx))
-                    .text_size(px(12.))
-                    .line_height(px(16.))
+                    .text_caption()
                     .font_weight(FontWeight::MEDIUM)
                     .text_color(look::ink::muted(cx))
                     .child("Details"),

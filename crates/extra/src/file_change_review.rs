@@ -13,6 +13,7 @@ use std::{cell::Cell, rc::Rc, time::Duration};
 
 use isonomic_ui::assets::IconName as CatalogIcon;
 use isonomic_ui::base::{TestSupportExt as _, Transition, transition};
+use isonomic_ui::component::TextRole as _;
 use isonomic_ui::component::{
     ActiveTheme as _, Disableable as _, Icon, Sizable as _, StyledExt as _, ThemeStyled as _,
     button::{Button, ButtonVariants as _},
@@ -703,8 +704,7 @@ impl RenderOnce for FileChangeReview {
                 .gap_1()
                 .px_1()
                 .pb(px(6.))
-                .text_size(px(13.))
-                .line_height(px(20.))
+                .text_body()
                 .children((0..files.len()).map(|ix| file_row(ix, true)))
                 .into_any_element()
         } else {
@@ -784,8 +784,7 @@ impl RenderOnce for FileChangeReview {
                 .flex_none()
                 .p(px(6.))
                 .gap(px(2.))
-                .text_size(px(13.))
-                .line_height(px(20.))
+                .text_body()
                 .on_key_down(move |event: &KeyDownEvent, window, cx| {
                     let at = key_cursor
                         .as_ref()
@@ -945,8 +944,7 @@ impl RenderOnce for FileChangeReview {
                         .pt_1()
                         .pb(px(10.))
                         .font_family(inks.mono.clone())
-                        .text_size(px(12.))
-                        .line_height(px(16.))
+                        .text_caption()
                         .text_color(inks.quiet)
                         .child(
                             div()
@@ -971,8 +969,7 @@ impl RenderOnce for FileChangeReview {
             .py(px(6.))
             .pl_3()
             .pr(px(2.))
-            .text_size(px(13.))
-            .line_height(px(20.))
+            .text_body()
             .child(
                 h_flex()
                     .flex_1()
@@ -1038,8 +1035,7 @@ impl RenderOnce for FileChangeReview {
                         .px_4()
                         .py_10()
                         .text_center()
-                        .text_size(px(13.))
-                        .line_height(px(20.))
+                        .text_body()
                         .text_color(inks.quiet)
                         .child("No changes to review"),
                 ),

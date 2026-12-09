@@ -373,11 +373,17 @@ impl TimePicker {
         }
     }
 
-    /// Name the time field for assistive technology, e.g. "Start time", when
-    /// no visible label is associated with it.
-    pub fn aria_label(mut self, label: impl Into<SharedString>) -> Self {
+    /// Names the time picker for assistive technology, e.g. "Start time", when no
+    /// visible label names it. Inside a form field with a text label the
+    /// field's label is the default.
+    pub fn accessibility_label(mut self, label: impl Into<SharedString>) -> Self {
         self.aria_label = Some(label.into());
         self
+    }
+
+    /// Same as [`Self::accessibility_label`].
+    pub fn aria_label(self, label: impl Into<SharedString>) -> Self {
+        self.accessibility_label(label)
     }
 
     /// Display the caller's validation result. This does not reject edits.
@@ -491,6 +497,7 @@ impl Styled for TimePicker {
 
 impl RenderOnce for TimePicker {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let aria_label = crate::form::resolve_accessible_name(self.aria_label.clone(), None, cx);
         let size = self.size;
         self.state.update(cx, |state, cx| {
             state.sync(window, cx);
@@ -571,7 +578,7 @@ impl RenderOnce for TimePicker {
                             self.disabled,
                             cx,
                         )
-                        .when_some(self.aria_label, |this, label| this.aria_label(label))
+                        .when_some(aria_label, |this, label| this.aria_label(label))
                         .h_full()
                         .flex_1()
                         .pl_1(),

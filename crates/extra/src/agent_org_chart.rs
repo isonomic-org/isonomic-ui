@@ -812,72 +812,68 @@ impl AgentOrgChart {
             OrgKind::Agent => node.model.clone(),
         };
 
-        let top = h_flex()
-            .relative()
-            .h(px(TOP_H))
-            .px(px(10.))
-            .gap(px(9.))
-            .rounded(px(10.))
-            .bg(surface)
-            .shadow(look::surface::resting(cx))
-            .when(!asks.is_empty(), |this| {
-                this.bg(look::mix(surface, amber, 0.08))
-                    .border_1()
-                    .border_color(amber.opacity(0.35))
-            })
-            .when(node.kind == OrgKind::Agent && asks.is_empty(), |this| {
-                let color = node.color.unwrap_or(theme.info);
-                this.bg(look::mix(surface, color, 0.05))
-                    .border_1()
-                    .border_color(color.opacity(0.26))
-            })
-            .child(
-                div()
-                    .relative()
-                    .flex_none()
-                    .child(lead(node, 30., status == OrgStatus::Working, still, cx))
-                    .when(asking || !asks.is_empty(), |this| {
-                        let size = if node.kind == OrgKind::Person { 7. } else { 9. };
-                        let edge = if node.kind == OrgKind::Person {
-                            0.
-                        } else {
-                            -2.
-                        };
-                        this.child(
+        let top =
+            h_flex()
+                .relative()
+                .h(px(TOP_H))
+                .px(px(10.))
+                .gap(px(9.))
+                .rounded(px(10.))
+                .bg(surface)
+                .shadow(look::surface::resting(cx))
+                .when(!asks.is_empty(), |this| {
+                    this.bg(look::mix(surface, amber, 0.08))
+                        .border_1()
+                        .border_color(amber.opacity(0.35))
+                })
+                .when(node.kind == OrgKind::Agent && asks.is_empty(), |this| {
+                    let color = node.color.unwrap_or(theme.info);
+                    this.bg(look::mix(surface, color, 0.05))
+                        .border_1()
+                        .border_color(color.opacity(0.26))
+                })
+                .child(
+                    div()
+                        .relative()
+                        .flex_none()
+                        .child(lead(node, 30., status == OrgStatus::Working, still, cx))
+                        .when(asking || !asks.is_empty(), |this| {
+                            let size = if node.kind == OrgKind::Person { 7. } else { 9. };
+                            let edge = if node.kind == OrgKind::Person {
+                                0.
+                            } else {
+                                -2.
+                            };
+                            this.child(
+                                div()
+                                    .absolute()
+                                    .top(px(edge))
+                                    .right(px(edge))
+                                    .size(px(size))
+                                    .rounded_full()
+                                    .bg(amber)
+                                    .border_2()
+                                    .border_color(surface),
+                            )
+                        }),
+                )
+                .child(
+                    v_flex()
+                        .flex_1()
+                        .min_w_0()
+                        .child(
                             div()
-                                .absolute()
-                                .top(px(edge))
-                                .right(px(edge))
-                                .size(px(size))
-                                .rounded_full()
-                                .bg(amber)
-                                .border_2()
-                                .border_color(surface),
+                                .truncate()
+                                .text_size(px(13.))
+                                .line_height(px(17.))
+                                .font_weight(FontWeight::MEDIUM)
+                                .text_color(look::ink::strong(cx))
+                                .child(node.name.clone()),
                         )
-                    }),
-            )
-            .child(
-                v_flex()
-                    .flex_1()
-                    .min_w_0()
-                    .child(
-                        div()
-                            .truncate()
-                            .text_size(px(13.))
-                            .line_height(px(17.))
-                            .font_weight(FontWeight::MEDIUM)
-                            .text_color(look::ink::strong(cx))
-                            .child(node.name.clone()),
-                    )
-                    .children(sub_text.map(|sub| {
-                        div()
-                            .truncate()
-                            .text_size(px(12.))
-                            .line_height(px(16.))
-                            .text_color(muted)
-                            .child(sub)
-                    })),
-            );
+                        .children(sub_text.map(|sub| {
+                            div().truncate().text_caption().text_color(muted).child(sub)
+                        })),
+                );
 
         let foot =
             match node.kind {
@@ -1111,8 +1107,7 @@ impl AgentOrgChart {
                 .h(px(24.))
                 .px(px(7.))
                 .rounded(px(5.))
-                .text_size(px(12.))
-                .line_height(px(16.))
+                .text_caption()
                 .font_weight(FontWeight::MEDIUM)
                 .cursor_pointer()
                 .map(|this| {
@@ -1156,19 +1151,14 @@ impl AgentOrgChart {
                             .children(
                                 from.map(|from| lead(&self.nodes[from], 18., false, still, cx)),
                             )
-                            .child(
-                                div()
-                                    .truncate()
-                                    .text_size(px(12.))
-                                    .line_height(px(16.))
-                                    .text_color(amber)
-                                    .child(format!(
-                                        "{} asks",
-                                        from.map_or(esc.from.clone(), |from| self.nodes[from]
-                                            .name
-                                            .clone())
-                                    )),
-                            ),
+                            .child(div().truncate().text_caption().text_color(amber).child(
+                                format!(
+                                    "{} asks",
+                                    from.map_or(esc.from.clone(), |from| {
+                                        self.nodes[from].name.clone()
+                                    })
+                                ),
+                            )),
                     )
                     .child(
                         div()
@@ -1224,17 +1214,12 @@ impl AgentOrgChart {
                                     .text_color(ink)
                                     .child(node.name.clone()),
                             )
-                            .child(
-                                div()
-                                    .truncate()
-                                    .text_size(px(12.))
-                                    .line_height(px(16.))
-                                    .text_color(muted)
-                                    .child(match node.kind {
-                                        OrgKind::Person => node.role.clone().unwrap_or_default(),
-                                        OrgKind::Agent => node.model.clone().unwrap_or_default(),
-                                    }),
-                            ),
+                            .child(div().truncate().text_caption().text_color(muted).child(
+                                match node.kind {
+                                    OrgKind::Person => node.role.clone().unwrap_or_default(),
+                                    OrgKind::Agent => node.model.clone().unwrap_or_default(),
+                                },
+                            )),
                     ),
             )
             .children(ask_boxes)
@@ -1256,8 +1241,7 @@ impl AgentOrgChart {
                         .pt(px(10.))
                         .border_t_1()
                         .border_color(look::ink::hairline(cx))
-                        .text_size(px(12.))
-                        .line_height(px(16.))
+                        .text_caption()
                         .text_color(muted)
                         .child("Tools"),
                 )
@@ -1267,8 +1251,7 @@ impl AgentOrgChart {
                             .w(px((POP_W - 24. - 10.) / 2.))
                             .h(px(20.))
                             .gap(px(7.))
-                            .text_size(px(12.))
-                            .line_height(px(16.))
+                            .text_caption()
                             .text_color(ink)
                             .child(tool_tiles(std::slice::from_ref(tool), theme.popover, cx))
                             .child(div().truncate().child(tool.name.clone()))
@@ -1282,8 +1265,7 @@ impl AgentOrgChart {
                         .pt(px(10.))
                         .border_t_1()
                         .border_color(look::ink::hairline(cx))
-                        .text_size(px(12.))
-                        .line_height(px(16.))
+                        .text_caption()
                         .text_color(muted)
                         .child(foot_line(&self.nodes, ix)),
                 )
@@ -1296,8 +1278,7 @@ impl AgentOrgChart {
                             h_flex()
                                 .h(px(26.))
                                 .gap(px(7.))
-                                .text_size(px(12.))
-                                .line_height(px(16.))
+                                .text_caption()
                                 .text_color(ink)
                                 .child(lead(&self.nodes[kid], 18., false, true, cx))
                                 .child(
@@ -1533,8 +1514,7 @@ impl Render for AgentOrgChart {
                         div()
                             .flex_none()
                             .truncate()
-                            .text_size(px(13.))
-                            .line_height(px(20.))
+                            .text_body()
                             .font_weight(FontWeight::MEDIUM)
                             .text_color(look::ink::strong(cx))
                             .child(self.title.clone()),
@@ -1563,8 +1543,7 @@ impl Render for AgentOrgChart {
                                 div()
                                     .min_w_0()
                                     .truncate()
-                                    .text_size(px(12.))
-                                    .line_height(px(16.))
+                                    .text_caption()
                                     .text_color(look::ink::muted(cx))
                                     .child(count_line(&self.nodes, &self.escalations)),
                             ),

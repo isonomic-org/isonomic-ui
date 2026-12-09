@@ -17,6 +17,7 @@ use std::rc::Rc;
 use std::time::{Duration, Instant};
 
 use isonomic_ui::assets::IconName as AssetIcon;
+use isonomic_ui::component::TextRole as _;
 use isonomic_ui::component::button::{Button, ButtonVariants as _};
 use isonomic_ui::component::menu::{DropdownMenu as _, PopupMenuItem};
 use isonomic_ui::component::{
@@ -593,8 +594,7 @@ fn badge(word: impl Into<SharedString>, tone: Option<Hsla>, cx: &App) -> impl In
         .rounded(px(5.))
         .bg(bg)
         .text_color(fg)
-        .text_size(px(12.))
-        .line_height(px(16.))
+        .text_caption()
         .font_weight(FontWeight::MEDIUM)
         .child(word.into())
 }
@@ -865,8 +865,7 @@ impl VoiceCallMonitor {
                 .top(px(y - 8.))
                 .max_w(px(66.))
                 .gap(px(6.))
-                .text_size(px(12.))
-                .line_height(px(16.))
+                .text_caption()
                 .text_color(look::ink::muted(cx))
                 .child(self.speaker_lead(speaker, still, cx))
                 .when(!narrow, |this| {
@@ -1128,16 +1127,14 @@ impl VoiceCallMonitor {
                                 .flex_1()
                                 .min_w_0()
                                 .truncate()
-                                .text_size(px(12.))
-                                .line_height(px(16.))
+                                .text_caption()
                                 .text_color(look::ink::muted(cx))
                                 .child(name),
                         )
                         .child(
                             div()
                                 .flex_none()
-                                .text_size(px(12.))
-                                .line_height(px(16.))
+                                .text_caption()
                                 .font_weight(FontWeight::MEDIUM)
                                 .text_color(theme.foreground)
                                 .child(ms(value)),
@@ -1192,8 +1189,7 @@ impl VoiceCallMonitor {
                             )
                             .child(
                                 div()
-                                    .text_size(px(12.))
-                                    .line_height(px(16.))
+                                    .text_caption()
                                     .text_color(look::ink::muted(cx))
                                     .child("ms"),
                             )
@@ -1201,8 +1197,7 @@ impl VoiceCallMonitor {
                                 this.child(
                                     div()
                                         .ml(px(6.))
-                                        .text_size(px(12.))
-                                        .line_height(px(16.))
+                                        .text_caption()
                                         .text_color(look::ink::muted(cx))
                                         .child("voice to voice"),
                                 )
@@ -1217,8 +1212,7 @@ impl VoiceCallMonitor {
                     div()
                         .mt(px(16.))
                         .h(px(42.))
-                        .text_size(px(12.))
-                        .line_height(px(16.))
+                        .text_caption()
                         .text_color(look::ink::muted(cx))
                         .child("Where the time goes shows after the agent's first answer"),
                 )
@@ -1238,8 +1232,7 @@ impl VoiceCallMonitor {
                 .gap(px(5.))
                 .rounded(px(6.))
                 .bg(look::ink::wash_strong(cx))
-                .text_size(px(12.))
-                .line_height(px(16.))
+                .text_caption()
                 .text_color(look::ink::muted(cx))
                 .when(!narrow, |this| this.child(Icon::new(icon).size(px(14.))))
                 .child(text)
@@ -1376,8 +1369,7 @@ impl Render for VoiceCallMonitor {
             .rounded(px(12.))
             .bg(theme.background)
             .shadow(look::surface::resting(cx))
-            .text_size(px(13.))
-            .line_height(px(20.))
+            .text_body()
             .text_color(theme.foreground)
             .child(ruler)
             .child(

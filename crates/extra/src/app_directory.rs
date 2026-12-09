@@ -22,6 +22,7 @@ use std::rc::Rc;
 
 use isonomic_ui::assets::IconName as AssetIcon;
 use isonomic_ui::base::TestSupportExt as _;
+use isonomic_ui::component::TextRole as _;
 use isonomic_ui::component::button::{Button, ButtonVariants as _};
 use isonomic_ui::component::input::{Input, InputEvent, InputState};
 use isonomic_ui::component::menu::{DropdownMenu as _, PopupMenuItem};
@@ -507,8 +508,7 @@ impl AppDirectory {
                             .child(
                                 h_flex()
                                     .gap(px(4.))
-                                    .text_size(px(13.))
-                                    .line_height(px(20.))
+                                    .text_body()
                                     .font_weight(FontWeight::MEDIUM)
                                     .text_color(look::ink::strong(cx))
                                     .child(div().min_w_0().truncate().child(app.name.clone()))
@@ -523,8 +523,7 @@ impl AppDirectory {
                             .child(
                                 div()
                                     .truncate()
-                                    .text_size(px(12.))
-                                    .line_height(px(16.))
+                                    .text_caption()
                                     .text_color(look::ink::subtle(cx))
                                     .child(format!("By {}", app.vendor)),
                             ),
@@ -536,8 +535,7 @@ impl AppDirectory {
                     .mt(px(12.))
                     .mb(px(16.))
                     .min_h(px(40.))
-                    .text_size(px(13.))
-                    .line_height(px(20.))
+                    .text_body()
                     .line_clamp(2)
                     .text_color(look::ink::muted(cx))
                     .child(app.description.clone()),
@@ -573,8 +571,7 @@ impl AppDirectory {
             .child(
                 h_flex().gap(px(12.)).child(h_flex().children(stack)).child(
                     div()
-                        .text_size(px(13.))
-                        .line_height(px(20.))
+                        .text_body()
                         .font_weight(FontWeight::MEDIUM)
                         .text_color(look::ink::strong(cx))
                         .child("Discover more"),
@@ -722,8 +719,7 @@ impl Render for AppDirectory {
                 .px(px(16.))
                 .rounded(px(12.))
                 .bg(look::ink::wash(cx))
-                .text_size(px(13.))
-                .line_height(px(20.))
+                .text_body()
                 .text_color(look::ink::subtle(cx))
                 .child(if searching {
                     format!("No apps match \u{201c}{}\u{201d}", query.trim())
@@ -789,16 +785,14 @@ impl Render for AppDirectory {
                     .items_baseline()
                     .child(
                         div()
-                            .text_size(px(13.))
-                            .line_height(px(20.))
+                            .text_body()
                             .font_weight(FontWeight::MEDIUM)
                             .text_color(look::ink::strong(cx))
                             .child(heading),
                     )
                     .child(
                         div()
-                            .text_size(px(12.))
-                            .line_height(px(16.))
+                            .text_caption()
                             .text_color(look::ink::subtle(cx))
                             .child(shown.len().to_string()),
                     ),
@@ -834,8 +828,7 @@ impl Render for AppDirectory {
                                         .flex_wrap()
                                         .mt(px(4.))
                                         .gap(px(4.))
-                                        .text_size(px(13.))
-                                        .line_height(px(20.))
+                                        .text_body()
                                         .text_color(look::ink::muted(cx))
                                         .children(self.subtitle.clone())
                                         .children(self.learn_more.clone().map(|label| {

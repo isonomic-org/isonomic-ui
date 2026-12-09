@@ -26,6 +26,7 @@ use std::rc::Rc;
 
 use isonomic_ui::assets::IconName as AssetIcon;
 use isonomic_ui::base::TestSupportExt as _;
+use isonomic_ui::component::TextRole as _;
 use isonomic_ui::component::button::{Button, ButtonVariants as _};
 use isonomic_ui::component::input::{Input, InputEvent, InputState, Textarea, TextareaState};
 use isonomic_ui::component::menu::{DropdownMenu as _, PopupMenuItem};
@@ -682,8 +683,7 @@ impl ClientContext {
                             .child(
                                 div()
                                     .truncate()
-                                    .text_size(px(12.))
-                                    .line_height(px(16.))
+                                    .text_caption()
                                     .text_color(look::ink::subtle(cx))
                                     .child(self.client.detail.clone()),
                             ),
@@ -818,8 +818,7 @@ impl ClientContext {
                     .child(
                         div()
                             .truncate()
-                            .text_size(px(13.))
-                            .line_height(px(20.))
+                            .text_body()
                             .text_color(look::ink::muted(cx))
                             .child(figure.label.clone()),
                     )
@@ -859,8 +858,7 @@ impl ClientContext {
         h_flex()
             .flex_wrap()
             .items_center()
-            .text_size(px(13.))
-            .line_height(px(20.))
+            .text_body()
             .text_color(look::ink::strong(cx))
             .children(pieces(text).into_iter().flat_map(|(report, run)| {
                 if report {
@@ -1019,8 +1017,7 @@ impl ClientContext {
                         h_flex()
                             .items_start()
                             .gap(px(8.))
-                            .text_size(px(13.))
-                            .line_height(px(20.))
+                            .text_body()
                             .when(!entry.who.is_empty(), |d| {
                                 d.child(Avatar::new().name(entry.who.clone()).with_size(px(20.)))
                             })
@@ -1253,8 +1250,7 @@ impl ClientContext {
                                     .child(
                                         div()
                                             .truncate()
-                                            .text_size(px(13.))
-                                            .line_height(px(20.))
+                                            .text_body()
                                             .font_weight(FontWeight::MEDIUM)
                                             .text_color(look::ink::strong(cx))
                                             .child(report.name.clone()),
@@ -1262,8 +1258,7 @@ impl ClientContext {
                                     .child(
                                         div()
                                             .truncate()
-                                            .text_size(px(12.))
-                                            .line_height(px(16.))
+                                            .text_caption()
                                             .text_color(look::ink::subtle(cx))
                                             .child(report.meta.clone()),
                                     ),
@@ -1283,8 +1278,7 @@ impl ClientContext {
                             div()
                                 .px(px(52.))
                                 .pb(px(14.))
-                                .text_size(px(13.))
-                                .line_height(px(20.))
+                                .text_body()
                                 .text_color(look::ink::muted(cx))
                                 .child(report.summary.clone()),
                         )
@@ -1334,16 +1328,14 @@ impl ClientContext {
                             .min_w_0()
                             .child(
                                 div()
-                                    .text_size(px(13.))
-                                    .line_height(px(20.))
+                                    .text_body()
                                     .font_weight(FontWeight::MEDIUM)
                                     .text_color(look::ink::strong(cx))
                                     .child(figure.label.clone()),
                             )
                             .child(
                                 div()
-                                    .text_size(px(12.))
-                                    .line_height(px(16.))
+                                    .text_caption()
                                     .text_color(look::ink::subtle(cx))
                                     .child(format!("Previous month {}", figure.previous)),
                             ),
@@ -1354,8 +1346,7 @@ impl ClientContext {
                             .gap(px(2.))
                             .child(
                                 div()
-                                    .text_size(px(13.))
-                                    .line_height(px(20.))
+                                    .text_body()
                                     .font_weight(FontWeight::MEDIUM)
                                     .text_color(look::ink::strong(cx))
                                     .child(figure.value.clone()),
@@ -1388,16 +1379,14 @@ impl ClientContext {
                         .min_w_0()
                         .child(
                             div()
-                                .text_size(px(13.))
-                                .line_height(px(20.))
+                                .text_body()
                                 .font_weight(FontWeight::MEDIUM)
                                 .text_color(look::ink::strong(cx))
                                 .child(label),
                         )
                         .child(
                             div()
-                                .text_size(px(12.))
-                                .line_height(px(16.))
+                                .text_caption()
                                 .text_color(look::ink::subtle(cx))
                                 .child(hint),
                         ),

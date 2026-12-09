@@ -1,11 +1,15 @@
 // Copyright 2026 Anud Inc.
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-use crate::{StyledExt as _, input::blink_cursor::BlinkCursor};
+use crate::{
+    StyledExt as _, TestSupportExt as _, a11y_disabled::A11yDisabledExt as _,
+    input::blink_cursor::BlinkCursor,
+};
 use gpui::{
     AnyElement, App, AppContext as _, Context, Empty, Entity, EventEmitter, FocusHandle, Focusable,
-    InteractiveElement as _, IntoElement, KeyDownEvent, ParentElement, Render, RenderOnce,
-    SharedString, StyleRefinement, Styled, Subscription, Window, div, prelude::FluentBuilder as _,
+    InteractiveElement as _, IntoElement, KeyDownEvent, ParentElement, Render, RenderOnce, Role,
+    SharedString, StatefulInteractiveElement as _, StyleRefinement, Styled, Subscription, Window,
+    div, prelude::FluentBuilder as _,
 };
 
 /// A semantic notification from a one-time-code state.
@@ -168,6 +172,7 @@ impl Render for OtpState {
 pub struct OtpInput {
     state: Entity<OtpState>,
     disabled: bool,
+    accessibility_label: Option<SharedString>,
     style: StyleRefinement,
     children: Vec<AnyElement>,
 }
@@ -177,12 +182,18 @@ impl OtpInput {
         Self {
             state: state.clone(),
             disabled: false,
+            accessibility_label: None,
             style: StyleRefinement::default(),
             children: vec![],
         }
     }
     pub fn disabled(mut self, disabled: bool) -> Self {
         self.disabled = disabled;
+        self
+    }
+    /// Names the code field for assistive technology, e.g. "Verification code".
+    pub fn accessibility_label(mut self, label: impl Into<SharedString>) -> Self {
+        self.accessibility_label = Some(label.into());
         self
     }
 }
@@ -199,14 +210,34 @@ impl ParentElement for OtpInput {
 impl RenderOnce for OtpInput {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let state = self.state;
+        let masked = state.read(cx).is_masked();
+        let value = state.read(cx).value().clone();
         div()
             .id(("base-otp-input", state.entity_id()))
-            .track_focus(&state.read(cx).focus_handle)
+            .test_support()
+            // The cells read as one text field holding the whole code; a
+            // masked code is a password field and never speaks its digits.
+            .role(if masked {
+                Role::PasswordInput
+            } else {
+                Role::TextInput
+            })
+            .when_some(self.accessibility_label, |this, label| {
+                this.aria_label(label)
+            })
+            .when(!masked, |this| this.aria_value(value))
+            // A disabled field is no focus stop, unless it was disabled while
+            // focused, so focus is not lost.
+            .when(
+                !self.disabled || state.read(cx).focus_handle.is_focused(window),
+                |this| this.track_focus(&state.read(cx).focus_handle),
+            )
             .when(!self.disabled, |this| {
                 this.on_key_down(window.listener_for(&state, OtpState::on_key_down))
             })
             .children(self.children)
             .refine_style(&self.style)
+            .a11y_disabled(self.disabled)
     }
 }
 

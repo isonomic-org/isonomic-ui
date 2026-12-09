@@ -362,6 +362,7 @@ pub struct RadioGroup {
     layout: Axis,
     selected_index: Option<usize>,
     disabled: bool,
+    accessibility_label: Option<SharedString>,
     on_click: Option<Rc<dyn Fn(&usize, &mut Window, &mut App) + 'static>>,
 }
 
@@ -375,8 +376,16 @@ impl RadioGroup {
             layout: Axis::Vertical,
             selected_index: None,
             disabled: false,
+            accessibility_label: None,
             radios: vec![],
         }
+    }
+
+    /// Names the group for assistive technology, e.g. "Delivery speed".
+    /// Inside a form field with a text label the field's label is the default.
+    pub fn accessibility_label(mut self, label: impl Into<SharedString>) -> Self {
+        self.accessibility_label = Some(label.into());
+        self
     }
 
     /// Create a new Radio group with default Vertical layout.
@@ -548,8 +557,13 @@ impl RenderOnce for RadioGroup {
         let focus_handles: Vec<gpui::FocusHandle> = handles.read(cx).clone();
         let tab_stop = radio_tab_stop(selected_ix, &enabled);
         let rtl = isonomic_ui_base::LayoutDirection::global(cx).is_rtl();
+        let accessibility_label =
+            crate::form::resolve_accessible_name(self.accessibility_label, None, cx);
         BaseRadioGroup::new(self.id)
             .axis(self.layout)
+            .when_some(accessibility_label, |this, label| {
+                this.accessibility_label(label)
+            })
             .refine_style(&self.style)
             .when_some(on_click.clone(), |this, on_click| {
                 let focus_handles = focus_handles.clone();

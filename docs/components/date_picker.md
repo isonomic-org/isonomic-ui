@@ -584,6 +584,7 @@ fn first_run_row(state: &Entity<DatePickerState>, missing: bool, cx: &App) -> im
 | `invalid` | `bool` | `false` | The danger ring and fill of an invalid input. |
 | `appearance` | `bool` | `true` | `false` drops the field's frame. |
 | `disabled` | `bool` | `false` | Dims the field and ignores input. |
+| `accessibility_label` | `impl Into<SharedString>` | the form field's label, else the placeholder | The name read by screen readers. |
 | `small` / `large` | `Sizable` | medium | The kit's shared sizes. |
 
 ## More API reference
@@ -617,7 +618,8 @@ fn first_run_row(state: &Entity<DatePickerState>, missing: bool, cx: &App) -> im
 ## Accessibility
 
 - The field is a combo box that reports whether its popup is open, and
-  reads its value once a day is chosen
+  reads its value once a day is chosen. It is named by
+  `accessibility_label`, the form field around it, or else its placeholder
 - The calendar is a group named "Calendar"; days are buttons that report
   whether they are selected, weekday heads are column headers, and the
   month arrows are named Previous and Next

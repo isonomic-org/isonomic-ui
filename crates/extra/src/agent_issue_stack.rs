@@ -28,10 +28,10 @@ use isonomic_ui::component::PressTintExt as _;
 use isonomic_ui::component::TextRole as _;
 use isonomic_ui::component::{ActiveTheme as _, Icon, h_flex, look, v_flex};
 use isonomic_ui::{
-    AnyElement, App, BoxShadow, ClickEvent, Context, ElementId, EventEmitter, FocusHandle,
-    Focusable, Hsla, InteractiveElement as _, IntoElement, KeyDownEvent, ParentElement as _,
-    Render, Role, SharedString, StatefulInteractiveElement as _, Styled as _, Task,
-    TestSupportExt as _, Window, div, hsla, point, prelude::FluentBuilder as _, px, relative,
+    AnyElement, App, ClickEvent, Context, ElementId, EventEmitter, FocusHandle, Focusable, Hsla,
+    InteractiveElement as _, IntoElement, KeyDownEvent, ParentElement as _, Render, Role,
+    SharedString, StatefulInteractiveElement as _, Styled as _, Task, TestSupportExt as _, Window,
+    div, prelude::FluentBuilder as _, px, relative,
 };
 
 use crate::common::{ease, hover_state, over, pixel_mark, track_hover};
@@ -479,19 +479,6 @@ impl AgentIssueStack {
     }
 }
 
-fn front_shadow(cx: &App) -> Vec<BoxShadow> {
-    let dark = cx.theme().is_dark();
-    let mut shadows = look::surface::resting(cx);
-    shadows.push(BoxShadow {
-        color: hsla(0., 0., 0., if dark { 0.7 } else { 0.16 }),
-        offset: point(px(0.), px(10.)),
-        blur_radius: px(14.),
-        spread_radius: px(-12.),
-        inset: false,
-    });
-    shadows
-}
-
 fn tint_of(issue: &StackIssue, cx: &App) -> Hsla {
     issue.tint.unwrap_or(cx.theme().muted_foreground)
 }
@@ -525,8 +512,7 @@ fn reference(issue: &StackIssue, cx: &App) -> Option<impl IntoElement> {
             .flex_shrink(1.)
             .min_w_0()
             .gap(px(4.))
-            .text_size(px(12.))
-            .line_height(px(16.))
+            .text_caption()
             .font_weight(isonomic_ui::FontWeight::MEDIUM)
             .text_color(look::ink::muted(cx))
             .child(
@@ -586,8 +572,7 @@ fn full_card(issue: &StackIssue, still: bool, cx: &App) -> impl IntoElement {
                         .min_w_0()
                         .truncate()
                         .text_right()
-                        .text_size(px(12.))
-                        .line_height(px(16.))
+                        .text_caption()
                         .text_color(muted)
                         .children(issue.time.clone()),
                 ),
@@ -605,8 +590,7 @@ fn full_card(issue: &StackIssue, still: bool, cx: &App) -> impl IntoElement {
             this.child(
                 div()
                     .mt(px(4.))
-                    .text_size(px(13.))
-                    .line_height(px(20.))
+                    .text_body()
                     .line_clamp(2)
                     .text_ellipsis()
                     .text_color(text)
@@ -620,8 +604,7 @@ fn full_card(issue: &StackIssue, still: bool, cx: &App) -> impl IntoElement {
                 .h(px(20.))
                 .mb(px(14.))
                 .gap(px(10.))
-                .text_size(px(12.))
-                .line_height(px(16.))
+                .text_caption()
                 .text_color(text)
                 .when_some(issue.priority, |this, priority| {
                     this.child(
@@ -692,8 +675,7 @@ fn strip(issue: &StackIssue, cx: &App) -> impl IntoElement {
                 .flex_1()
                 .min_w_0()
                 .truncate()
-                .text_size(px(12.))
-                .line_height(px(16.))
+                .text_caption()
                 .font_weight(isonomic_ui::FontWeight::MEDIUM)
                 .text_color(look::ink::strong(cx).opacity(0.9))
                 .child(issue.title.clone()),
@@ -750,7 +732,7 @@ impl AgentIssueStack {
                 .rounded(px(14.))
                 .bg(card)
                 .shadow(if rel == 0 {
-                    front_shadow(cx)
+                    look::surface::raised(cx)
                 } else {
                     look::surface::resting(cx)
                 })
@@ -796,7 +778,7 @@ impl AgentIssueStack {
                     .overflow_hidden()
                     .rounded(px(14.))
                     .bg(card)
-                    .shadow(front_shadow(cx))
+                    .shadow(look::surface::raised(cx))
                     .opacity(p)
                     .child(full_card(issue, still, cx))
                     .into_any_element(),
@@ -883,7 +865,7 @@ impl AgentIssueStack {
                 .rounded(px(radius))
                 .bg(card)
                 .shadow(if open {
-                    front_shadow(cx)
+                    look::surface::raised(cx)
                 } else {
                     look::surface::resting(cx)
                 })
@@ -1060,8 +1042,7 @@ impl Render for AgentIssueStack {
                             div()
                                 .min_w(px(44.))
                                 .text_center()
-                                .text_size(px(12.))
-                                .line_height(px(16.))
+                                .text_caption()
                                 .text_color(look::ink::muted(cx))
                                 .child(count_label(self.index(), count)),
                         )

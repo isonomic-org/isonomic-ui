@@ -73,7 +73,29 @@ The primary action is ink on the surface, not a brand hue.
 
 ### Data palette
 
-Used in order for chart series.
+Used in order for chart series, and for any other set of categories told
+apart by colour alone: agents, lanes, sources, kinds of span. Components
+take it from `look::data_palette`, which follows the theme into dark mode;
+past the fifth category the colours start again from the first.
+
+Fixed colours stay only where the colour itself carries meaning:
+
+- Status: failed or error in the danger red, waiting or needing a person
+  in amber, done in green, in every diagram and timeline.
+- The free part of a context or usage meter, in the muted foreground.
+- Decorative gradients that are the component's point: the gradient text
+  and the gradient floor.
+- Views that already colour status in amber and green keep their own
+  category colours, since the data palette's second and third colours are
+  those same green and amber: the agent timing, the handoff swimlanes, the
+  agent metro map, the Petri net and the repository map.
+- The reasoning summary, whose six built-in kinds are more than the data
+  palette holds.
+- Shades that mean a part of one whole rather than separate categories:
+  the parts of the context usage grid and the models of the usage summary.
+- Colours that carry their own meaning in a view: the memory panel's scope
+  pills, the latency range's over-target and latest-hour marks, and a
+  renamed file in a file change review.
 
 | # | Light | Dark |
 |---|---|---|
@@ -109,6 +131,7 @@ Used in order for chart series.
 | `text_label_small` | 12 / 16 | 500 | Small controls |
 | `text_badge` | 11 / 16 | 500 | Counts and status pills |
 | `text_eyebrow` | 10 / 16 | 500 | Small section headings, in capitals, spaced |
+| `text_message` | 14 / 22 | 400 | A chat message's text, for reading in a thread |
 | `text_title` | 15 / 22 | 500 | Panel and dialog titles |
 
 - Headings step up in size, not weight: 15, 18, 24px at weight 600.
@@ -136,12 +159,20 @@ drawn on raised surfaces.
 | Level | Used for | Shadow |
 |---|---|---|
 | Card (`look::surface::resting`) | Raised controls, cards, the default button | 0.5px ring (black 6%, white 10% in dark), 0 1px 1px -1px at 10% and 0 1px 2px at 5%; the ring firms to 10% (16%) under the pointer |
+| Sunken (`look::surface::sunken`) | A chosen card | A firmer 0.5px ring (black 14%, white 20% in dark) with only the contact shadow, 0 1px 2px at 5% (30%) |
+| Raised (`look::surface::raised`) | A question waiting for an answer, the front card of a stack | The card level plus 0 10px 28px -12px at 16% (60% in dark) |
+| Well (`look::surface::well`) | A recessed area inside a surface | A 0.5px hairline drawn inside the edge |
 | Field (`look::surface::field`) | Text fields | 0.5px ring at 8% (14%), firming to 13% (20%) on hover and a full 1px at 28% (30%) with the caret in it; no blue halo |
 | Popover (`look::surface::floating`) | Menus, popovers, tooltips | 0.5px ring at 10%, plus 0 12px 32px -8px at 16% |
+| Modal | Dialogs, drawers | Popover shadow over a dimmed page |
+
+The card, sunken, raised and field levels drop their soft shadows when the
+theme turns shadows off; the ring stays, as it is the edge. Shadows that carry
+meaning, such as a status ring, a selected span or a tilting card, are drawn by
+their component.
 
 GPUI's shadow blur is the gaussian's deviation, half of what CSS calls the
 blur radius, so `look` halves every CSS blur it stands for.
-| Modal | Dialogs, drawers | Popover shadow over a dimmed page |
 
 Stacking order, top first: modal, overlays, toasts, page.
 

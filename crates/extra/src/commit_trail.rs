@@ -21,6 +21,7 @@ use std::collections::HashSet;
 
 use isonomic_ui::assets::IconName as AssetIcon;
 use isonomic_ui::base::TestSupportExt as _;
+use isonomic_ui::component::TextRole as _;
 use isonomic_ui::component::button::{Button, ButtonVariants as _};
 use isonomic_ui::component::copy_button::CopyButton;
 use isonomic_ui::component::menu::{DropdownMenu as _, PopupMenuItem};
@@ -637,8 +638,7 @@ impl CommitTrail {
             .pr(px(8.))
             .pb(px(10.))
             .gap(px(4.))
-            .text_size(px(12.))
-            .line_height(px(16.))
+            .text_caption()
             .child(
                 h_flex()
                     .flex_wrap()
@@ -816,8 +816,7 @@ impl CommitTrail {
             .child(if commit.pending {
                 div()
                     .flex_none()
-                    .text_size(px(12.))
-                    .line_height(px(16.))
+                    .text_caption()
                     .child(
                         ShimmerText::new("Committing").id(self.key(format!("{}-busy", commit.id))),
                     )
@@ -950,8 +949,7 @@ impl Render for CommitTrail {
         let branches = self.branches.clone();
         let current = self.branch.clone();
         let title = div()
-            .text_size(px(13.))
-            .line_height(px(20.))
+            .text_body()
             .font_weight(FontWeight::MEDIUM)
             .text_color(look::ink::strong(cx))
             .child(self.branch.clone());
@@ -1006,8 +1004,7 @@ impl Render for CommitTrail {
                             .test_support()
                             .role(Role::Status)
                             .aria_label(format!("{count} commits"))
-                            .text_size(px(12.))
-                            .line_height(px(16.))
+                            .text_caption()
                             .text_color(look::ink::subtle(cx))
                             .child(if count == 1 {
                                 "1 commit".to_string()
@@ -1028,8 +1025,7 @@ impl Render for CommitTrail {
                             div()
                                 .py(px(16.))
                                 .text_center()
-                                .text_size(px(13.))
-                                .line_height(px(20.))
+                                .text_body()
                                 .text_color(look::ink::subtle(cx))
                                 .child("No commits yet"),
                         )

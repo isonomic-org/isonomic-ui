@@ -307,9 +307,9 @@ impl RenderOnce for Checkbox {
 
         let base = self.base;
         let children = self.children;
-        let accessibility_label = self
-            .accessibility_label
-            .or_else(|| self.label.as_ref().map(|label| label.get_text(cx)));
+        let visible_label = self.label.as_ref().map(|label| label.get_text(cx));
+        let accessibility_label =
+            crate::form::resolve_accessible_name(self.accessibility_label, visible_label, cx);
         let on_click = self.on_click.clone();
         let focus_handle = window
             .use_keyed_state(self.id.clone(), cx, |_, cx| cx.focus_handle())

@@ -173,10 +173,12 @@ impl RenderOnce for Switch {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let checked = self.checked;
         let on_click = self.on_click.clone();
-        let accessibility_label = self
-            .accessibility_label
-            .clone()
-            .or_else(|| self.label.as_ref().map(|label| label.get_text(cx)));
+        let visible_label = self.label.as_ref().map(|label| label.get_text(cx));
+        let accessibility_label = crate::form::resolve_accessible_name(
+            self.accessibility_label.clone(),
+            visible_label,
+            cx,
+        );
         let focus_handle = window
             .use_keyed_state(self.id.clone(), cx, |_, cx| cx.focus_handle())
             .read(cx)

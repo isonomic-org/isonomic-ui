@@ -53,11 +53,17 @@ impl DateField {
         self
     }
 
-    /// Name the field for assistive technology, e.g. "Start date", when no
-    /// visible label is associated with it.
-    pub fn aria_label(mut self, label: impl Into<SharedString>) -> Self {
+    /// Names the date field for assistive technology, e.g. "Start time", when no
+    /// visible label names it. Inside a form field with a text label the
+    /// field's label is the default.
+    pub fn accessibility_label(mut self, label: impl Into<SharedString>) -> Self {
         self.aria_label = Some(label.into());
         self
+    }
+
+    /// Same as [`Self::accessibility_label`].
+    pub fn aria_label(self, label: impl Into<SharedString>) -> Self {
+        self.accessibility_label(label)
     }
 
     /// Display the caller's validation result. This does not reject edits.
@@ -89,6 +95,7 @@ impl Styled for DateField {
 
 impl RenderOnce for DateField {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let aria_label = crate::form::resolve_accessible_name(self.aria_label.clone(), None, cx);
         // The frame is a field: a hairline ring that firms under the pointer
         // and steps to a full pixel with the caret in it. Fields show no halo.
         let (fade, on_hover) = crate::look::tracked_hover(
@@ -131,7 +138,7 @@ impl RenderOnce for DateField {
                 BaseDateField::new(self.id, &self.state)
                     .disabled(self.disabled)
                     .when_some(self.separator, |this, separator| this.separator(separator))
-                    .when_some(self.aria_label, |this, label| this.aria_label(label))
+                    .when_some(aria_label, |this, label| this.aria_label(label))
                     // The base field fills the frame, so a press anywhere inside it lands on the
                     // field rather than on the frame around it.
                     .flex()

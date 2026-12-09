@@ -95,11 +95,17 @@ impl TimeField {
         }
     }
 
-    /// Name the field for assistive technology, e.g. "Start time", when no
-    /// visible label is associated with it.
-    pub fn aria_label(mut self, label: impl Into<SharedString>) -> Self {
+    /// Names the time field for assistive technology, e.g. "Start time", when no
+    /// visible label names it. Inside a form field with a text label the
+    /// field's label is the default.
+    pub fn accessibility_label(mut self, label: impl Into<SharedString>) -> Self {
         self.aria_label = Some(label.into());
         self
+    }
+
+    /// Same as [`Self::accessibility_label`].
+    pub fn aria_label(self, label: impl Into<SharedString>) -> Self {
+        self.accessibility_label(label)
     }
 
     pub(crate) fn with_id(mut self, id: impl Into<ElementId>) -> Self {
@@ -136,6 +142,7 @@ impl Styled for TimeField {
 
 impl RenderOnce for TimeField {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let aria_label = crate::form::resolve_accessible_name(self.aria_label.clone(), None, cx);
         // The frame is a field: a hairline ring that firms under the pointer
         // and steps to a full pixel with the caret in it. Fields show no halo.
         let (fade, on_hover) = crate::look::tracked_hover(
@@ -175,7 +182,7 @@ impl RenderOnce for TimeField {
                 // The base field fills the frame, so a press anywhere inside it lands on the
                 // field rather than on the frame around it.
                 styled_base_field(self.id, &self.state, self.disabled, cx)
-                    .when_some(self.aria_label, |this, label| this.aria_label(label))
+                    .when_some(aria_label, |this, label| this.aria_label(label))
                     .size_full()
                     // Segments carry 2px of their own: 8 + 2 is a field's 10px inset.
                     .px_2(),

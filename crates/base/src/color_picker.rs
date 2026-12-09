@@ -14,7 +14,7 @@ use gpui::{
 use smallvec::SmallVec;
 
 use crate::{
-    RoleOverride, StyledExt as _,
+    RoleOverride, StyledExt as _, TestSupportExt as _,
     actions::{Cancel, Confirm},
     input::InputEvent,
     pressable::PressableExt as _,
@@ -461,7 +461,7 @@ type OpenChangeHandler = Rc<dyn Fn(bool, &mut Window, &mut App)>;
 /// that opens and dismisses the picker.
 #[derive(IntoElement)]
 pub struct ColorPicker {
-    base: Stateful<Div>,
+    base: crate::ObservedElement<Stateful<Div>>,
     open: bool,
     disabled: bool,
     focus_handle: Option<FocusHandle>,
@@ -476,7 +476,7 @@ pub struct ColorPicker {
 impl ColorPicker {
     pub fn new(id: impl Into<ElementId>) -> Self {
         Self {
-            base: div().id(id),
+            base: div().id(id).test_support(),
             open: false,
             disabled: false,
             focus_handle: None,

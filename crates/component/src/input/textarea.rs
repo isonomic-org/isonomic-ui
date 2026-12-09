@@ -155,9 +155,17 @@ impl Textarea {
         self
     }
 
-    pub fn aria_label(mut self, label: impl Into<SharedString>) -> Self {
+    /// Names the text area for assistive technology when no visible label names
+    /// it. Inside a form field with a text label the field's label is the
+    /// default.
+    pub fn accessibility_label(mut self, label: impl Into<SharedString>) -> Self {
         self.aria_label = Some(label.into());
         self
+    }
+
+    /// Same as [`Self::accessibility_label`].
+    pub fn aria_label(self, label: impl Into<SharedString>) -> Self {
+        self.accessibility_label(label)
     }
 
     /// Replace the built-in context menu shown on right-click.
