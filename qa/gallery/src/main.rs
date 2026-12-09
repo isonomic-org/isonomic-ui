@@ -17,7 +17,8 @@
 //! components with exactly the sample data of the reference it is checked
 //! against (see `parity/`). `--story __empty__` shows an empty window, which the runner times
 //! redraws against. `--list` prints every story name in gallery order, one per
-//! line as `story<TAB>name`, and exits.
+//! line as `story<TAB>name<TAB>file`, where file is the story's file under the
+//! gallery's `src/stories/` (empty when unknown), and exits.
 //!
 //! Stdin commands (one per line), used by the QA runner:
 //!   theme light|dark      switch theme
@@ -354,13 +355,13 @@ fn main() {
         .expect("open window");
 
         if let Some(gallery) = stage.read(cx).gallery.clone() {
-            let names = gallery.read(cx).story_names(cx);
             if args.list {
                 use std::io::Write as _;
                 let mut out = std::io::stdout().lock();
-                for name in &names {
-                    // The marker tells names apart from log lines on the same stream.
-                    let _ = writeln!(out, "story\t{name}");
+                for (name, file) in gallery.read(cx).story_files(cx) {
+                    // The marker tells names apart from log lines on the same
+                    // stream; the file, when known, tells stories apart.
+                    let _ = writeln!(out, "story\t{name}\t{}", file.unwrap_or_default());
                 }
                 for name in parity::NAMES {
                     let _ = writeln!(out, "story\t{}{name}", parity::PREFIX);

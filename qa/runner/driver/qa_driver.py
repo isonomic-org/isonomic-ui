@@ -34,12 +34,15 @@ import subprocess
 import sys
 import tempfile
 import time
+import traceback
 from pathlib import Path
 
 import yaml
 from PIL import Image, ImageChops, ImageStat
 
 HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+import story_list  # noqa: E402 (beside this file)
 QA = HERE.parent.parent  # qa/
 REPO = QA.parent
 STORIES_DIR = Path(os.environ.get("QA_STORIES_DIR", REPO / "crates/gallery/src/stories/extra"))
@@ -367,9 +370,10 @@ class App:
             args += ["--at", str(r["x"] + x * self.scale), str(r["y"] + y * self.scale)]
         r = subprocess.run([PY, "-I", str(CURSOR_PROBE), *args], capture_output=True, text=True, timeout=30)
         try:
-            return json.loads(r.stdout).get("cursor", "unknown")
+            reading = json.loads(r.stdout)
         except json.JSONDecodeError:
             return "unknown"
+        return reading.get("cursor") or "unknown" if isinstance(reading, dict) else "unknown"
 
     def focus_window(self):
         if NATIVE:
@@ -445,17 +449,19 @@ def flatten_tree(data) -> list[dict]:
     """
     if isinstance(data, list):
         data = data[0] if data else {}
-    nodes = data.get("nodes", {})
+    # JSON nulls read as absent, here and for each node's parts.
+    data = data if isinstance(data, dict) else {}
+    nodes = data.get("nodes") or {}
     focus = data.get("gpui_focus")
     out = []
 
     def walk(key, depth):
         n = nodes.get(key)
-        if not n:
+        if not isinstance(n, dict):
             return
-        aria = n.get("aria", {})
+        aria = n.get("aria") or {}
         out.append({"key": key, "element_id": n.get("element_id", ""), "role": aria.get("role", ""),
-                    "label": aria.get("label") or aria.get("value") or "", "on_action": aria.get("on_action", []),
+                    "label": aria.get("label") or aria.get("value") or "", "on_action": aria.get("on_action") or [],
                     "aria": aria, "view": n.get("view", ""), "depth": depth,
                     "focused": focus is not None and (focus == key or focus == n.get("element_id")
                                                       or (isinstance(focus, dict) and focus.get("node") == key))})
@@ -554,26 +560,20 @@ STORIES: dict[str, str] = {}
 def stories() -> dict[str, str]:
     """Every story the gallery lists, as slug -> story name, in gallery order.
 
-    The gallery lists its own stories first, then one story per file in
-    `stories/extra`, in file-name order, and last one per file in
-    `stories/screens`. Screens are compositions, not components, so they
-    are left out here.
+    Each story is placed by the file that declares it (see story_list.py).
+    Screens are compositions, not components, so they are left out here.
     """
     if STORIES:
         return STORIES
     r = subprocess.run([str(GALLERY), "--list"], capture_output=True, text=True, timeout=120)
-    names = [line.split("\t", 1)[1] for line in r.stdout.splitlines() if line.startswith("story\t")]
+    rows = story_list.rows(r.stdout)
+    names = [row[0] for row in rows]
     if not names:
         log("the QA gallery listed no stories:", r.stderr[-2000:])
         return STORIES
     extra = sorted(p.stem for p in STORIES_DIR.glob("*.rs") if p.stem != "mod")
     screens = [p for p in SCREENS_DIR.glob("*.rs") if p.stem != "mod"]
-    names = names[: len(names) - len(screens)]
-    split = len(names) - len(extra)
-    for name in names[:split]:
-        STORIES["base-" + slugify(name)] = name
-    for stem, name in zip(extra, names[split:]):
-        STORIES[stem.replace("_", "-")] = name
+    STORIES.update(story_list.slugs(rows, extra, len(screens), slugify))
     twice = {n for n in names if names.count(n) > 1}
     if twice:
         log("warning: stories that share a name can only show the first:", ", ".join(sorted(twice)))
@@ -1113,7 +1113,11 @@ def run_component(slug: str, out_root: Path, only_step: int | None, themes, widt
         result["checks"]["C12"] = {"status": c12["status"], "note": c12["note"],
                                    "facets": {f: v["status"] for f, v in c12["facets"].items()}}
     except Exception as err:  # noqa: BLE001 (keep the other checks' results)
-        result["checks"]["C12"] = {"status": "fail", "note": f"driver error: {type(err).__name__}: {err}"}
+        # Where it broke, so a driver error can be told from a story's.
+        where = traceback.extract_tb(err.__traceback__)[-1]
+        result["checks"]["C12"] = {"status": "fail", "note": f"driver error: {type(err).__name__}: {err} "
+                                   f"({Path(where.filename).name}:{where.lineno})",
+                                   "traceback": traceback.format_exc()}
     app = App(slug, "light", 960, out)
 
     # Script steps (C4 and on)
