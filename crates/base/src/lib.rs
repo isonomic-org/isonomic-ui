@@ -129,9 +129,6 @@ pub use dialog::{
     DialogPopup, DialogTitle, DialogTrigger,
 };
 pub use drawer::Drawer;
-/// Former name of [`Drawer`].
-#[deprecated(note = "renamed to `Drawer`")]
-pub type Sheet = Drawer;
 pub use element_ext::ElementExt;
 pub use event::{InteractiveElementExt, OngoingScrollExt};
 pub use focus_trap::FocusTrapElement;

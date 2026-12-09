@@ -11,8 +11,6 @@ selected item, or anything else that supports the main screen.
 use isonomic_ui::component::{Placement, WindowExt as _};
 ```
 
-The former names still build, deprecated, and go in a later release: `sheet::Sheet` and `sheet::SheetSettings` name `drawer::Drawer` and `drawer::DrawerSettings`, `base::Sheet` names `base::Drawer`, and the window's `open_sheet`, `open_sheet_at`, `has_active_sheet` and `close_sheet` call the drawer methods.
-
 ## Usage
 
 ### Where drawers render

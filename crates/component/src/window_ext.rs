@@ -40,36 +40,6 @@ pub trait WindowExt: Sized {
     /// Closes the active Drawer.
     fn close_drawer(&mut self, cx: &mut App);
 
-    /// Former name of [`WindowExt::open_drawer`].
-    #[deprecated(note = "renamed to `open_drawer`")]
-    fn open_sheet<F>(&mut self, cx: &mut App, build: F)
-    where
-        F: Fn(Drawer, &mut Window, &mut App) -> Drawer + 'static,
-    {
-        self.open_drawer(cx, build)
-    }
-
-    /// Former name of [`WindowExt::open_drawer_at`].
-    #[deprecated(note = "renamed to `open_drawer_at`")]
-    fn open_sheet_at<F>(&mut self, placement: Placement, cx: &mut App, build: F)
-    where
-        F: Fn(Drawer, &mut Window, &mut App) -> Drawer + 'static,
-    {
-        self.open_drawer_at(placement, cx, build)
-    }
-
-    /// Former name of [`WindowExt::has_active_drawer`].
-    #[deprecated(note = "renamed to `has_active_drawer`")]
-    fn has_active_sheet(&mut self, cx: &mut App) -> bool {
-        self.has_active_drawer(cx)
-    }
-
-    /// Former name of [`WindowExt::close_drawer`].
-    #[deprecated(note = "renamed to `close_drawer`")]
-    fn close_sheet(&mut self, cx: &mut App) {
-        self.close_drawer(cx)
-    }
-
     /// Opens a Dialog.
     ///
     /// The builder is a render closure, not a one-shot constructor. It may

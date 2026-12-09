@@ -16,8 +16,6 @@ never sets the name.
 use isonomic_ui::component::copy_button::CopyButton;
 ```
 
-The former name `clipboard::Clipboard` still builds as a deprecated alias of `copy_button::CopyButton`, and goes in a later release.
-
 ## Usage
 
 ### Basic copy button
