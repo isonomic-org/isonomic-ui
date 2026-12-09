@@ -2,7 +2,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 //! An element crate can write accessibility nodes naming `isonomic_ui::a11y`
-//! alone.
+//! alone. This is mostly a compile test: each type an element writes is
+//! named through the module, and the checks confirm they are the types the
+//! tree reads. Adding a tree to an element's node needs a frame with
+//! accessibility on, which test windows cannot build yet.
 
 use isonomic_ui::a11y::{
     Action, Node, NodeId, Orientation, Rect, Role, SortDirection, SyntheticNode, Toggled,
