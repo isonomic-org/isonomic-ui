@@ -6,7 +6,7 @@ use isonomic_ui::{
     Styled, Window, div, px,
 };
 
-use isonomic_ui::component::{ActiveTheme as _, v_flex};
+use isonomic_ui::component::{ActiveTheme as _, TextRole as _, h_flex, v_flex};
 
 use crate::section;
 
@@ -20,7 +20,7 @@ impl super::Story for TypographyStory {
     }
 
     fn description() -> &'static str {
-        "The three bundled families: sans for the interface and wordmarks, mono for code and figures, serif for long-form reading"
+        "The text roles, then the three bundled families: sans for the interface and wordmarks, mono for code and figures, serif for long-form reading"
     }
 
     fn new_view(window: &mut Window, cx: &mut App) -> Entity<impl Render> {
@@ -59,6 +59,31 @@ impl Render for TypographyStory {
             .w_full()
             .items_center()
             .gap_6()
+            .child(
+                section("Text roles")
+                    .description(
+                        "Each role sets a size, a line height and a weight together. \
+                         Headings step up in size at one weight.",
+                    )
+                    .w_full()
+                    .max_w(px(720.))
+                    .child(v_flex().w_full().gap_3().children(ROLES.iter().map(
+                        |(name, spec, role)| {
+                            h_flex()
+                                .w_full()
+                                .gap_4()
+                                .items_baseline()
+                                .child(
+                                    v_flex()
+                                        .w(px(160.))
+                                        .flex_none()
+                                        .child(div().text_label_small().child(*name))
+                                        .child(div().text_caption().text_color(quiet).child(*spec)),
+                                )
+                                .child(role(div().min_w_0()).child("Reconcile the March ledger"))
+                        },
+                    ))),
+            )
             .child(
                 section("Sans, for the interface and wordmarks")
                     .description(
@@ -138,3 +163,26 @@ impl Render for TypographyStory {
             )
     }
 }
+
+/// Every text role, largest first: its name, its size on its line and
+/// weight, and the role itself.
+const ROLES: &[(&str, &str, fn(isonomic_ui::Div) -> isonomic_ui::Div)] = &[
+    ("text_display", "32 / 40, 600", |d| d.text_display()),
+    ("text_heading", "24 / 32, 600", |d| d.text_heading()),
+    ("text_step_title", "20 / 28, 600", |d| d.text_step_title()),
+    ("text_subheading", "18 / 26, 600", |d| d.text_subheading()),
+    ("text_sheet_title", "16 / 24, 600", |d| d.text_sheet_title()),
+    ("text_heading_small", "15 / 22, 600", |d| {
+        d.text_heading_small()
+    }),
+    ("text_title", "15 / 22, 500", |d| d.text_title()),
+    ("text_lead", "15 / 24, 400", |d| d.text_lead()),
+    ("text_body_large", "14 / 20, 400", |d| d.text_body_large()),
+    ("text_message", "14 / 22, 400", |d| d.text_message()),
+    ("text_label", "13 / 20, 500", |d| d.text_label()),
+    ("text_body", "13 / 20, 400", |d| d.text_body()),
+    ("text_label_small", "12 / 16, 500", |d| d.text_label_small()),
+    ("text_caption", "12 / 16, 400", |d| d.text_caption()),
+    ("text_badge", "11 / 16, 500", |d| d.text_badge()),
+    ("text_eyebrow", "10 / 16, 500", |d| d.text_eyebrow()),
+];
