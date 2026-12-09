@@ -71,9 +71,60 @@ pub trait TextRole: Styled + Sized {
             .line_height(px(22.))
             .font_weight(FontWeight::MEDIUM)
     }
+
+    /// Body text a step above the default, for roomy interface text such as
+    /// a setup step's explanation: 14px on 20px. Leaves the weight alone.
+    /// Long reading takes [`TextRole::text_message`]'s looser line.
+    fn text_body_large(self) -> Self {
+        self.text_size(px(14.)).line_height(px(20.))
+    }
+
+    /// A lead paragraph under a heading: 15px on 24px. Leaves the weight
+    /// alone.
+    fn text_lead(self) -> Self {
+        self.text_size(px(15.)).line_height(px(24.))
+    }
+
+    /// The smallest heading, inside a page or a card: 15px on 22px,
+    /// semibold. Headings step up in size, not weight.
+    fn text_heading_small(self) -> Self {
+        heading(self, 15., 22.)
+    }
+
+    /// A sheet's or a clause's title: 16px on 24px, semibold.
+    fn text_sheet_title(self) -> Self {
+        heading(self, 16., 24.)
+    }
+
+    /// A section heading: 18px on 26px, semibold.
+    fn text_subheading(self) -> Self {
+        heading(self, 18., 26.)
+    }
+
+    /// A step's title in a setup or onboarding flow: 20px on 28px, semibold.
+    fn text_step_title(self) -> Self {
+        heading(self, 20., 28.)
+    }
+
+    /// A page heading: 24px on 32px, semibold.
+    fn text_heading(self) -> Self {
+        heading(self, 24., 32.)
+    }
+
+    /// The largest heading, one to a page or a window, such as a welcome:
+    /// 32px on 40px, semibold.
+    fn text_display(self) -> Self {
+        heading(self, 32., 40.)
+    }
 }
 
 impl<T: Styled> TextRole for T {}
+
+fn heading<T: Styled>(this: T, size: f32, line: f32) -> T {
+    this.text_size(px(size))
+        .line_height(px(line))
+        .font_weight(FontWeight::SEMIBOLD)
+}
 
 /// The theme's data palette, in the order chart series and other categories
 /// take it (`docs/design-language.md`, "Data palette"). It has a light and a
@@ -492,6 +543,44 @@ pub fn mix_shadows(from: &[BoxShadow], to: &[BoxShadow], t: f32) -> Vec<BoxShado
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn role_of(mut el: gpui::Div) -> (f32, f32, Option<FontWeight>) {
+        let text = el.style().text.clone();
+        let size = match text.font_size {
+            Some(gpui::AbsoluteLength::Pixels(p)) => f32::from(p),
+            other => panic!("a size in pixels, not {other:?}"),
+        };
+        let line = match text.line_height {
+            Some(gpui::DefiniteLength::Absolute(gpui::AbsoluteLength::Pixels(p))) => f32::from(p),
+            other => panic!("a line height in pixels, not {other:?}"),
+        };
+        (size, line, text.font_weight)
+    }
+
+    #[test]
+    fn heading_roles_step_up_in_size_at_one_weight() {
+        let semibold = Some(FontWeight::SEMIBOLD);
+        let headings = [
+            (role_of(gpui::div().text_heading_small()), (15., 22.)),
+            (role_of(gpui::div().text_sheet_title()), (16., 24.)),
+            (role_of(gpui::div().text_subheading()), (18., 26.)),
+            (role_of(gpui::div().text_step_title()), (20., 28.)),
+            (role_of(gpui::div().text_heading()), (24., 32.)),
+            (role_of(gpui::div().text_display()), (32., 40.)),
+        ];
+        for ((size, line, weight), want) in headings {
+            assert_eq!((size, line), want);
+            assert_eq!(weight, semibold);
+        }
+    }
+
+    #[test]
+    fn reading_roles_leave_the_weight_alone() {
+        assert_eq!(role_of(gpui::div().text_lead()), (15., 24., None));
+        assert_eq!(role_of(gpui::div().text_body_large()), (14., 20., None));
+        let (_, _, weight) = role_of(gpui::div().font_weight(FontWeight::MEDIUM).text_lead());
+        assert_eq!(weight, Some(FontWeight::MEDIUM));
+    }
 
     #[test]
     fn mixing_reaches_both_ends() {

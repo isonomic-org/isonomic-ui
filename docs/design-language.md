@@ -133,8 +133,17 @@ Fixed colours stay only where the colour itself carries meaning:
 | `text_eyebrow` | 10 / 16 | 500 | Small section headings, in capitals, spaced |
 | `text_message` | 14 / 22 | 400 | A chat message's text, for reading in a thread |
 | `text_title` | 15 / 22 | 500 | Panel and dialog titles |
+| `text_body_large` | 14 / 20 | 400 | Roomy interface text, such as a setup step's explanation |
+| `text_lead` | 15 / 24 | 400 | A lead paragraph under a heading |
+| `text_heading_small` | 15 / 22 | 600 | The smallest heading, inside a page or a card |
+| `text_sheet_title` | 16 / 24 | 600 | A sheet's or a clause's title |
+| `text_subheading` | 18 / 26 | 600 | A section heading |
+| `text_step_title` | 20 / 28 | 600 | A step's title in a setup or onboarding flow |
+| `text_heading` | 24 / 32 | 600 | A page heading |
+| `text_display` | 32 / 40 | 600 | The largest heading, one to a page or a window |
 
-- Headings step up in size, not weight: 15, 18, 24px at weight 600.
+- Headings step up in size, not weight: 15, 16, 18, 20, 24 and 32px, all at
+  weight 600. Long reading pages take `text_message`'s looser line.
 - Ink levels (`look::ink`) are the foreground at fixed strengths: strong
   (titles, values), muted (quiet controls at rest, about 61% black), icon,
   subtle (hints, the muted-foreground token) and faint (shortcuts, counters).
