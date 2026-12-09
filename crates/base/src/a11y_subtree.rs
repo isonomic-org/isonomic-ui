@@ -41,8 +41,9 @@ use gpui::{A11ySubtreeBuilder, accesskit};
 
 /// One synthetic node and the nodes it holds.
 ///
-/// Make ids with `A11ySubtreeBuilder::synthetic_node_id`; they must be unique
-/// in the whole tree.
+/// Make ids with `A11ySubtreeBuilder::synthetic_node_id`, from keys that
+/// differ across everything one `a11y_synthetic_children` call adds, through
+/// `push_tree` and `push_child` alike.
 pub struct SyntheticNode {
     id: accesskit::NodeId,
     node: accesskit::Node,
@@ -84,10 +85,11 @@ pub trait A11ySubtreeExt {
     /// element, and every node in it the child of the node that holds it.
     ///
     /// A node whose id comes up again later in `tree` is left out there,
-    /// with everything it holds. Ids must also differ from the rest of the
-    /// frame's tree: a node whose id is already there is left out of its
-    /// parent, as the framework does for a repeated leaf. Returns whether the
-    /// root was added.
+    /// with everything it holds. An id that is already in the frame's tree is
+    /// a bug in the caller: debug builds stop on it, as for a repeated leaf.
+    /// Release builds leave that node out with everything it holds, but its
+    /// parent still lists the id, which then names the node already there.
+    /// Returns whether the root was added.
     fn push_tree(&mut self, tree: SyntheticNode) -> bool;
 }
 
@@ -102,7 +104,7 @@ impl A11ySubtreeExt for A11ySubtreeBuilder<'_> {
         let Some(tree) = without_repeats(tree, &mut seen) else {
             return false;
         };
-        let pushed = push_post_order(tree, &mut |id, node| self.push_child(id, node));
+        let pushed = push_pre_order(tree, &mut |id, node| self.push_child(id, node));
         let mut children = before;
         if pushed {
             children.push(root);
@@ -129,10 +131,10 @@ fn without_repeats(
     Some(SyntheticNode { id, node, children })
 }
 
-/// Pushes the nodes a tree holds before the tree's own node, so each node
-/// lists only the children that were added. `push` returns whether a node
-/// was added.
-fn push_post_order(
+/// Pushes a tree's own node before the nodes it holds, and nothing it holds
+/// when the node itself is refused, so a refusal leaves no node that nothing
+/// holds. `push` returns whether a node was added.
+fn push_pre_order(
     tree: SyntheticNode,
     push: &mut impl FnMut(accesskit::NodeId, accesskit::Node) -> bool,
 ) -> bool {
@@ -141,20 +143,19 @@ fn push_post_order(
         mut node,
         children,
     } = tree;
-    let added: Vec<_> = children
-        .into_iter()
-        .filter_map(|child| {
-            let child_id = child.id;
-            push_post_order(child, push).then_some(child_id)
-        })
-        .collect();
-    node.set_children(added);
-    push(id, node)
+    node.set_children(children.iter().map(|child| child.id).collect::<Vec<_>>());
+    if !push(id, node) {
+        return false;
+    }
+    for child in children {
+        push_pre_order(child, push);
+    }
+    true
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{SyntheticNode, push_post_order, without_repeats};
+    use super::{SyntheticNode, push_pre_order, without_repeats};
     use gpui::accesskit::{Node, NodeId, Role};
     use std::collections::HashSet;
 
@@ -169,14 +170,14 @@ mod tests {
             SyntheticNode::new(NodeId(20), Node::new(Role::Row)).child(cell(21)),
         ]);
         let mut added = Vec::new();
-        assert!(push_post_order(grid, &mut |id, node| {
+        assert!(push_pre_order(grid, &mut |id, node| {
             added.push((id, node));
             true
         }));
 
         let ids: Vec<_> = added.iter().map(|(id, _)| id.0).collect();
-        // Children before the node that holds them; the root last.
-        assert_eq!(ids, [11, 12, 10, 21, 20, 1]);
+        // Each node before the nodes it holds; the root first.
+        assert_eq!(ids, [1, 10, 11, 12, 20, 21]);
         let children = |id: u64| {
             let (_, node) = added.iter().find(|(node_id, _)| node_id.0 == id).unwrap();
             node.children().iter().map(|id| id.0).collect::<Vec<_>>()
@@ -192,23 +193,33 @@ mod tests {
     }
 
     #[test]
-    fn a_node_that_is_not_added_is_dropped_from_its_parent() {
-        let row = SyntheticNode::new(NodeId(10), Node::new(Role::Row)).children([
-            cell(11),
-            cell(12),
-            cell(13),
+    fn a_refused_node_adds_nothing_it_holds() {
+        let grid = SyntheticNode::new(NodeId(1), Node::new(Role::RowGroup)).children([
+            SyntheticNode::new(NodeId(10), Node::new(Role::Row)).children([cell(11), cell(12)]),
+            SyntheticNode::new(NodeId(20), Node::new(Role::Row)).child(cell(21)),
         ]);
-        let mut added = Vec::new();
-        assert!(push_post_order(row, &mut |id, node| {
-            // The tree already holds 12.
-            if id.0 == 12 {
+        let mut ids = Vec::new();
+        assert!(push_pre_order(grid, &mut |id, _| {
+            // The frame's tree already holds 10.
+            if id.0 == 10 {
                 return false;
             }
-            added.push((id, node));
+            ids.push(id.0);
             true
         }));
-        let (_, row) = added.iter().find(|(id, _)| id.0 == 10).unwrap();
-        assert_eq!(row.children(), [NodeId(11), NodeId(13)]);
+        // Nothing row 10 holds is added, so no node is left without a parent.
+        assert_eq!(ids, [1, 20, 21]);
+    }
+
+    #[test]
+    fn a_refused_root_adds_nothing() {
+        let row = SyntheticNode::new(NodeId(10), Node::new(Role::Row)).child(cell(11));
+        let mut ids = Vec::new();
+        assert!(!push_pre_order(row, &mut |id, _| {
+            ids.push(id.0);
+            false
+        }));
+        assert_eq!(ids, [10]);
     }
 
     #[test]
@@ -219,11 +230,11 @@ mod tests {
         ]);
         let tree = without_repeats(tree, &mut HashSet::new()).unwrap();
         let mut ids = Vec::new();
-        push_post_order(tree, &mut |id, _| {
+        push_pre_order(tree, &mut |id, _| {
             ids.push(id.0);
             true
         });
-        assert_eq!(ids, [11, 10, 1]);
+        assert_eq!(ids, [1, 10, 11]);
     }
 
     #[test]
@@ -232,10 +243,10 @@ mod tests {
         node.push_child(NodeId(99));
         let row = SyntheticNode::new(NodeId(10), node).child(cell(11));
         let mut added = Vec::new();
-        push_post_order(row, &mut |id, node| {
+        push_pre_order(row, &mut |id, node| {
             added.push((id, node));
             true
         });
-        assert_eq!(added.last().unwrap().1.children(), [NodeId(11)]);
+        assert_eq!(added[0].1.children(), [NodeId(11)]);
     }
 }
