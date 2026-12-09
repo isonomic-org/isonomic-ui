@@ -12,11 +12,13 @@
 //!
 //! Nodes are named by keys, not ids. A tree's root is keyed among the trees
 //! of its element, and every other node among its siblings. Their ids are
-//! derived from those keys, apart from the ids `synthetic_node_id` gives, so
-//! a tree's nodes do not collide with each other or with leaves the element
-//! adds with `push_child`. [`A11ySubtreeExt::tree_node_id`] and
-//! [`tree_child_id`] give a node's id back, for example to name it as the
-//! active descendant.
+//! 64-bit hashes of those keys, kept apart from the ids `synthetic_node_id`
+//! gives, so a tree's nodes collide with each other or with leaves the
+//! element adds with `push_child` only by hash chance.
+//! [`A11ySubtreeExt::tree_node_id`] and [`tree_child_id`] give a node's id
+//! back, for example to name it as the active descendant. A key is hashed
+//! with its type, so pass the same type there as to [`SyntheticNode::new`]:
+//! `0usize` and `0i32` are different keys.
 //!
 //! ```
 //! use gpui::A11ySubtreeBuilder;
@@ -111,7 +113,10 @@ pub trait A11ySubtreeExt {
     /// everything it holds. Root keys must differ across the trees one
     /// `a11y_synthetic_children` call adds: a repeated root is refused whole,
     /// as the framework refuses a repeated leaf (debug builds stop on it), and
-    /// the tree stays well formed. Returns whether the tree was added.
+    /// the frame's tree stays well formed. A node below the root can only be
+    /// refused if its derived id happens to equal another node's; its parent
+    /// then lists that other node too, and the frame's tree is malformed.
+    /// Returns whether the tree was added.
     fn push_tree(&mut self, tree: SyntheticNode) -> bool;
 
     /// The id of the root of the tree keyed `key`, as
@@ -240,6 +245,28 @@ mod tests {
             false
         }));
         assert_eq!(ids, [root]);
+    }
+
+    #[test]
+    fn a_refused_child_stays_listed_in_its_parent() {
+        // Only a derived id that equals another node's is refused below the
+        // root; the parent was added first and still lists it.
+        let root = NodeId(1);
+        let row = SyntheticNode::new(0usize, Node::new(Role::Row)).children([cell(0), cell(1)]);
+        let refused = tree_child_id(root, 0usize);
+        let mut added = Vec::new();
+        assert!(push_pre_order(root, row, &mut |id, node| {
+            if id == refused {
+                return false;
+            }
+            added.push((id, node));
+            true
+        }));
+        assert_eq!(added.len(), 2);
+        assert_eq!(
+            added[0].1.children(),
+            [refused, tree_child_id(root, 1usize)]
+        );
     }
 
     #[test]
