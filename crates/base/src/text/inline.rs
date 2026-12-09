@@ -3,7 +3,7 @@
 
 mod selection_paint;
 
-use super::align::{AlignedLayout, AlignedRows, RowAlign, paint_rows};
+use super::align::{AlignedLayout, AlignedRows, RowAlign, is_gap, paint_rows};
 use super::editor_host::{TextLine, TextLineKind};
 use super::state::ParagraphRows;
 #[cfg(target_family = "wasm")]
@@ -28,7 +28,7 @@ use gpui::{
     ForegroundExecutor, Global, GlobalElementId, Half, HighlightStyle, Hitbox, HitboxBehavior,
     Hsla, InspectorElementId, IntoElement, LayoutId, MouseButton, MouseClickEvent, MouseDownEvent,
     MouseMoveEvent, MouseUpEvent, Pixels, Point, SharedString, StyleRefinement, StyledText, Task,
-    TextLayout, TextRun, TextStyle, Window, point, px, size,
+    TextAlign, TextLayout, TextRun, TextStyle, Window, point, px, size,
 };
 
 use crate::{
@@ -826,6 +826,17 @@ impl Inline {
         self
     }
 
+    /// Where the text is drawn: at the paint origin a flow gives it, and as
+    /// wide as its widened spaces make it.
+    fn drawn_bounds(&self, bounds: Bounds<Pixels>) -> Bounds<Pixels> {
+        let mut bounds = Bounds::new(self.paint_origin.unwrap_or(bounds.origin), bounds.size);
+        if let Some((extra, gap_end)) = self.stretch {
+            let text = self.text.get(..gap_end).unwrap_or(&self.text);
+            bounds.size.width += extra * text.chars().filter(|&c| is_gap(c)).count() as f32;
+        }
+        bounds
+    }
+
     /// The laid-out text, with its rows where they are drawn.
     fn aligned_layout(&self) -> AlignedLayout {
         AlignedLayout {
@@ -1211,9 +1222,9 @@ impl Inline {
         window: &mut Window,
         cx: &mut App,
     ) {
-        if self.rows.is_identity() && self.align.is_none() && self.stretch.is_none() {
-            // GPUI paints the rows itself, aligned by the inherited style,
-            // which `rows` follows.
+        if self.rows.is_identity() && window.text_style().text_align == TextAlign::Left {
+            // Every row starts at its left edge, where GPUI paints it under
+            // a left-aligned style.
             _ = if background {
                 text_layout.paint_background(window, cx)
             } else {
@@ -1396,7 +1407,7 @@ impl Element for Inline {
         window: &mut Window,
         cx: &mut App,
     ) -> Self::PrepaintState {
-        let bounds = Bounds::new(self.paint_origin.unwrap_or(bounds.origin), bounds.size);
+        let bounds = self.drawn_bounds(bounds);
         self.styled_text
             .prepaint(id, inspector_id, bounds, &mut (), window, cx);
         let rows = self.layout_rows(window);
@@ -1440,7 +1451,7 @@ impl Element for Inline {
         window: &mut Window,
         cx: &mut App,
     ) {
-        let bounds = Bounds::new(self.paint_origin.unwrap_or(bounds.origin), bounds.size);
+        let bounds = self.drawn_bounds(bounds);
         #[cfg(feature = "test-support")]
         crate::test_support::record_text(self.text.clone(), false, bounds, window);
         let current_view = window.current_view();
@@ -2239,7 +2250,8 @@ mod line_bounds_tests {
                     );
                     element.prepaint_at(origin, window, cx);
                     let line_height = layout.line_height();
-                    let painted_layout = PaintedSelectionLayout::new(&layout);
+                    let painted_layout =
+                        PaintedSelectionLayout::new(&layout, Arc::new(AlignedRows::identity()));
                     for mask in [mask, clipped] {
                         let expected = by_character(text, &layout, line_height, mask);
                         let actual = Inline::text_line_bounds(&painted_layout, line_height, mask);
@@ -2303,9 +2315,10 @@ mod range_highlight_tests {
     fn boxes(
         text: &'static str,
         wrap_width: f32,
-        align: TextAlign,
+        align: impl Into<RowAlign>,
         range: Range<usize>,
     ) -> Vec<(Pixels, Pixels, usize)> {
+        let align = align.into();
         let mut app = TestApp::with_text_system(Arc::new(WideMonoTextSystem));
         in_prepaint(&mut app, move |window, cx| {
             let style = TextStyle {
@@ -2330,10 +2343,16 @@ mod range_highlight_tests {
             );
             let origin = point(px(7.), px(11.));
             element.prepaint_at(origin, window, cx);
-            let glyphs = glyph_boxes(&layout, align, layout.bounds().size.width);
+            let rows = Arc::new(AlignedRows::new(
+                &layout.line_layouts(),
+                text,
+                align,
+                layout.bounds().size.width,
+            ));
+            let glyphs = glyph_boxes(&layout, &rows);
             let expected = range_boxes(&glyphs, range.clone());
             let mut selection_boxes = Vec::new();
-            selection_paint::visit(&layout, align, range, layout.bounds(), &mut None, |rect| {
+            selection_paint::visit(&layout, &rows, range, layout.bounds(), &mut None, |rect| {
                 let row = ((rect.top() - origin.y) / layout.line_height()).round() as usize;
                 selection_boxes.push((row, rect.left() - origin.x, rect.right() - origin.x));
             });
@@ -2713,10 +2732,10 @@ pub(super) mod test_fonts {
 #[cfg(test)]
 mod tests {
     use super::{
-        GlyphBox, InlineHighlight, aligned_row_left, combine_highlights, point_in_text_selection,
-        range_boxes, text_runs,
+        GlyphBox, InlineHighlight, combine_highlights, point_in_text_selection, range_boxes,
+        text_runs,
     };
-    use gpui::{FontWeight, HighlightStyle, SharedString, TextAlign, TextStyle, point, px};
+    use gpui::{FontWeight, HighlightStyle, SharedString, TextStyle, point, px};
     use std::ops::Range;
 
     fn mono(style: HighlightStyle) -> InlineHighlight {
@@ -2743,14 +2762,6 @@ mod tests {
             .map(|run| (run.len, run.font.family.as_ref()))
             .collect::<Vec<_>>();
         assert_eq!(families, vec![(4, "Body"), (4, "Mono"), (4, "Body")]);
-    }
-
-    #[test]
-    fn rows_align_the_way_gpui_paints_them() {
-        let width = px(100.);
-        assert_eq!(aligned_row_left(TextAlign::Left, width, px(40.)), px(0.));
-        assert_eq!(aligned_row_left(TextAlign::Center, width, px(40.)), px(30.));
-        assert_eq!(aligned_row_left(TextAlign::Right, width, px(40.)), px(60.));
     }
 
     fn glyph(text: Range<usize>, row: usize, left: f32, right: f32) -> GlyphBox {

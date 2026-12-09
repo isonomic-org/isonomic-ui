@@ -188,7 +188,7 @@ fn line_rows(line: &WrappedLineLayout) -> Vec<LineRow<'_>> {
 }
 
 /// Whether a space is widened on a justified row.
-fn is_gap(ch: char) -> bool {
+pub(crate) fn is_gap(ch: char) -> bool {
     ch.is_whitespace() && ch != '\n'
 }
 

@@ -23,7 +23,9 @@ use crate::{
     scrollable_mask::horizontal_scroll_area,
     text::{
         CodeBlockActionsFn, CodeBlockHighlighterFn, Link, LinkClickHandlerFn, LinkFn,
-        MarkdownExtensions, MarkdownNode, TableActionsFn, TaskToggleEvent, TaskToggleHandlerFn,
+        MarkdownExtensions, MarkdownNode, ParagraphAlign, TableActionsFn, TaskToggleEvent,
+        TaskToggleHandlerFn,
+        align::RowAlign,
         document::{NodeRenderOptions, PrevBlock, flow_position},
         inline::{
             Inline, InlineHighlight, InlineState, code_insets, combine_highlights, fade_highlights,
@@ -1624,6 +1626,10 @@ pub struct Paragraph {
     ///
     /// The key is the identifier, the value is the url.
     pub(super) link_refs: HashMap<SharedString, SharedString>,
+    /// How the rows sit in the width; `None` takes the view's default.
+    pub(super) align: Option<ParagraphAlign>,
+    /// The direction the paragraph reads in; `None` is the application's.
+    pub(super) direction: Option<crate::LayoutDirection>,
 
     pub(crate) state: Arc<Mutex<InlineState>>,
     /// What the plain (text-only) render path derives from `children`, kept
@@ -1693,6 +1699,8 @@ impl PartialEq for Paragraph {
         self.span == other.span
             && self.children == other.children
             && self.link_refs == other.link_refs
+            && self.align == other.align
+            && self.direction == other.direction
     }
 }
 
@@ -1702,6 +1710,8 @@ impl Paragraph {
             span: None,
             children: vec![InlineNode::new(&text)],
             link_refs: HashMap::new(),
+            align: None,
+            direction: None,
             state: Arc::new(Mutex::new(InlineState::default())),
             render_cache: ParagraphRenderCache::default(),
         }
@@ -2378,6 +2388,8 @@ impl Paragraph {
                 span: None,
                 children: vec![],
                 link_refs: Default::default(),
+                align: None,
+                direction: None,
                 state: Arc::new(Mutex::new(InlineState::default())),
                 render_cache: ParagraphRenderCache::default(),
             },
@@ -2417,6 +2429,48 @@ impl Paragraph {
     pub fn with_leaf_key(mut self, key: u64) -> Self {
         set_leaf_key(&mut self.state, key);
         self
+    }
+
+    /// Aligns the paragraph's rows: [`ParagraphAlign::Start`] and
+    /// [`ParagraphAlign::End`] follow its direction, and
+    /// [`ParagraphAlign::Justify`] widens the spaces of every row but the
+    /// last and those ending in a hard line break. Without one, the paragraph
+    /// takes [`TextViewStyle::with_paragraph_align`], else the alignment of
+    /// the text style around it.
+    pub fn with_align(mut self, align: ParagraphAlign) -> Self {
+        self.align = Some(align);
+        self
+    }
+
+    /// The alignment set with [`Self::with_align`].
+    pub fn align(&self) -> Option<ParagraphAlign> {
+        self.align
+    }
+
+    /// Sets the direction the paragraph reads in, which places its start
+    /// and end edges. Without one it reads in the application's
+    /// [`LayoutDirection`](crate::LayoutDirection).
+    pub fn with_direction(mut self, direction: crate::LayoutDirection) -> Self {
+        self.direction = Some(direction);
+        self
+    }
+
+    /// The direction set with [`Self::with_direction`].
+    pub fn direction(&self) -> Option<crate::LayoutDirection> {
+        self.direction
+    }
+
+    /// The physical alignment the paragraph's rows are drawn with, or `None`
+    /// to follow the text style around it.
+    fn row_align(&self, node_cx: &NodeContext, cx: &App) -> Option<RowAlign> {
+        let align = self.align.or(node_cx.style.paragraph_align());
+        if align.is_none() && self.direction.is_none() {
+            return None;
+        }
+        let direction = self
+            .direction
+            .unwrap_or_else(|| crate::LayoutDirection::global(cx));
+        Some(align.unwrap_or_default().resolve(direction))
     }
 
     pub(crate) fn push_image(&mut self, image: ImageNode) {
@@ -3026,12 +3080,14 @@ impl Paragraph {
         let fades = node_cx.stream_fades(fade_key);
         let backgrounds = node_cx.range_backgrounds(fade_key);
 
+        let row_align = self.row_align(node_cx, cx);
         if self.should_render_inline_flow() {
             return InlineFlow::new(
                 self.element_id(fade_key),
                 self.inline_flow_items(fade_key, fades, backgrounds, node_cx, cx),
                 node_cx.link_click_handler.clone(),
             )
+            .align(row_align)
             .editor_key(self.leaf_key())
             .into_any_element();
         }
@@ -3058,6 +3114,7 @@ impl Paragraph {
                 highlights,
                 node_cx.link_click_handler.clone(),
             )
+            .align(row_align)
             .range_backgrounds(backgrounds)
             .reveal(reveal)
             .into_any_element();
@@ -3092,6 +3149,7 @@ impl Paragraph {
                             ),
                             node_cx.link_click_handler.clone(),
                         )
+                        .align(row_align)
                         .range_backgrounds(slice_backgrounds(
                             backgrounds,
                             consumed,
@@ -3181,6 +3239,7 @@ impl Paragraph {
                     highlights,
                     node_cx.link_click_handler.clone(),
                 )
+                .align(row_align)
                 .range_backgrounds(slice_backgrounds(backgrounds, consumed, text_end))
                 .reveal(node_cx.reveal_at(fade_key, consumed, text_end))
                 .into_any_element(),
@@ -6096,6 +6155,8 @@ mod tests {
             span: None,
             children,
             link_refs: HashMap::new(),
+            align: None,
+            direction: None,
             state: Arc::new(Mutex::new(InlineState::default())),
             render_cache: ParagraphRenderCache::default(),
         };
@@ -6789,6 +6850,8 @@ mod tests {
             span: None,
             children: vec![InlineNode::image(image)],
             link_refs: HashMap::new(),
+            align: None,
+            direction: None,
             state: Arc::new(Mutex::new(InlineState::default())),
             render_cache: ParagraphRenderCache::default(),
         }
