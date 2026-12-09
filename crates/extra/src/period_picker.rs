@@ -17,12 +17,12 @@ use isonomic_ui::component::{
     h_flex, v_flex,
 };
 use isonomic_ui::{
-    App, ElementId, InteractiveElement as _, IntoElement, ParentElement as _, RenderOnce, Role,
-    SharedString, StatefulInteractiveElement as _, StyleRefinement, Styled, Window, div,
-    prelude::FluentBuilder as _, px,
+    App, ElementId, InteractiveElement as _, IntoElement, KeyDownEvent, ParentElement as _,
+    RenderOnce, Role, SharedString, StatefulInteractiveElement as _, StyleRefinement, Styled,
+    Window, div, prelude::FluentBuilder as _, px,
 };
 
-use crate::common::resting_shadow;
+use crate::common::{Unanswered, resting_shadow, unanswered_note};
 
 const MONTHS: [&str; 12] = [
     "January",
@@ -150,6 +150,8 @@ pub struct PeriodPicker {
     on_span: Option<SpanHandler>,
     on_hover: Option<HoverHandler>,
     on_month: Option<MonthHandler>,
+    on_skip: Option<Rc<dyn Fn(&mut Window, &mut App)>>,
+    unanswered: Option<Unanswered>,
 }
 
 impl PeriodPicker {
@@ -166,6 +168,8 @@ impl PeriodPicker {
             on_span: None,
             on_hover: None,
             on_month: None,
+            on_skip: None,
+            unanswered: None,
         }
     }
 
@@ -206,6 +210,22 @@ impl PeriodPicker {
         self
     }
 
+    /// Offer Skip under the months, and run `handler` when it, or Escape in
+    /// the picker, is pressed. The host then shows the picker as
+    /// [`Unanswered::Skipped`].
+    pub fn on_skip(mut self, handler: impl Fn(&mut Window, &mut App) + 'static) -> Self {
+        self.on_skip = Some(Rc::new(handler));
+        self
+    }
+
+    /// Show that the picker takes no answer any more: skipped, or moved on
+    /// from because the person sent a new message instead. It says so and
+    /// takes no input.
+    pub fn unanswered(mut self, unanswered: Option<Unanswered>) -> Self {
+        self.unanswered = unanswered;
+        self
+    }
+
     /// Run with -1 or 1 when the month buttons are clicked.
     pub fn on_month(mut self, handler: impl Fn(i32, &mut Window, &mut App) + 'static) -> Self {
         self.on_month = Some(Rc::new(handler));
@@ -221,6 +241,26 @@ impl Styled for PeriodPicker {
 
 impl RenderOnce for PeriodPicker {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        // The picker keeps the keyboard once a skip takes its months away.
+        let focus = window
+            .use_keyed_state((self.id.clone(), "picker-focus"), cx, |_, cx| {
+                cx.focus_handle()
+            })
+            .read(cx)
+            .clone();
+        if let Some(why) = self.unanswered {
+            // No months to press: only what became of the question.
+            return div()
+                .id(self.id.clone())
+                .track_focus(&focus)
+                .rounded(cx.theme().radius_lg)
+                .bg(cx.theme().background)
+                .shadow(resting_shadow(cx))
+                .p_3()
+                .child(unanswered_note(why, cx))
+                .refine_style(&self.style)
+                .into_any_element();
+        }
         let theme = cx.theme();
         let ink = theme.foreground;
         let quiet = theme.muted_foreground;
@@ -389,8 +429,16 @@ impl RenderOnce for PeriodPicker {
             _ => "Pick the first day, or a period.".into(),
         };
 
+        let skip = self.on_skip.clone().map(|skip| {
+            let focus = focus.clone();
+            Rc::new(move |window: &mut Window, cx: &mut App| {
+                focus.focus(window, cx);
+                skip(window, cx);
+            }) as Rc<dyn Fn(&mut Window, &mut App)>
+        });
         h_flex()
             .id(self.id.clone())
+            .track_focus(&focus)
             .items_start()
             .flex_wrap()
             .rounded(radius_lg)
@@ -418,9 +466,40 @@ impl RenderOnce for PeriodPicker {
                             .child(month_view(month_shift(self.first_month, 1)))
                             .child(step(1)),
                     )
-                    .child(div().text_caption().text_color(quiet).child(summary)),
+                    .child(
+                        h_flex()
+                            .gap_2()
+                            .child(
+                                div()
+                                    .flex_1()
+                                    .text_caption()
+                                    .text_color(quiet)
+                                    .child(summary),
+                            )
+                            .when_some(skip.clone(), |this, skip| {
+                                this.child(
+                                    Button::new(ElementId::NamedChild(
+                                        self.id.clone().into(),
+                                        "skip".into(),
+                                    ))
+                                    .xsmall()
+                                    .ghost()
+                                    .label("Skip")
+                                    .on_click(move |_, window, cx| skip(window, cx)),
+                                )
+                            }),
+                    ),
             )
+            .when_some(skip, |this, skip| {
+                this.on_key_down(move |event: &KeyDownEvent, window, cx| {
+                    if event.keystroke.key == "escape" {
+                        skip(window, cx);
+                        cx.stop_propagation();
+                    }
+                })
+            })
             .refine_style(&self.style)
+            .into_any_element()
     }
 }
 

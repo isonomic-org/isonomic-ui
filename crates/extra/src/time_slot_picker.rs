@@ -26,12 +26,12 @@ use isonomic_ui::component::{
     v_flex,
 };
 use isonomic_ui::{
-    App, ElementId, InteractiveElement as _, IntoElement, ParentElement as _, RenderOnce, Role,
-    SharedString, StatefulInteractiveElement as _, StyleRefinement, Styled, Window, div,
-    prelude::FluentBuilder as _, px, relative,
+    App, ElementId, InteractiveElement as _, IntoElement, KeyDownEvent, ParentElement as _,
+    RenderOnce, Role, SharedString, StatefulInteractiveElement as _, StyleRefinement, Styled,
+    Window, div, prelude::FluentBuilder as _, px, relative,
 };
 
-use crate::common::resting_shadow;
+use crate::common::{Unanswered, resting_shadow, unanswered_note};
 
 /// A day to offer slots on.
 #[derive(Debug, Clone, PartialEq)]
@@ -203,6 +203,8 @@ pub struct TimeSlotPicker {
     on_zone: Option<ZoneHandler>,
     on_confirm: Option<ConfirmHandler>,
     on_back: Option<Rc<dyn Fn(&mut Window, &mut App)>>,
+    on_skip: Option<Rc<dyn Fn(&mut Window, &mut App)>>,
+    unanswered: Option<Unanswered>,
 }
 
 impl TimeSlotPicker {
@@ -230,6 +232,8 @@ impl TimeSlotPicker {
             on_zone: None,
             on_confirm: None,
             on_back: None,
+            on_skip: None,
+            unanswered: None,
         }
     }
 
@@ -293,6 +297,22 @@ impl TimeSlotPicker {
         self
     }
 
+    /// Offer Skip in the panel's header, and run `handler` when it, or
+    /// Escape in the panel, is pressed. The host then shows the panel as
+    /// [`Unanswered::Skipped`].
+    pub fn on_skip(mut self, handler: impl Fn(&mut Window, &mut App) + 'static) -> Self {
+        self.on_skip = Some(Rc::new(handler));
+        self
+    }
+
+    /// Show that the panel takes no answer any more: skipped, or moved on
+    /// from because the person sent a new message instead. It says so and
+    /// takes no input.
+    pub fn unanswered(mut self, unanswered: Option<Unanswered>) -> Self {
+        self.unanswered = unanswered;
+        self
+    }
+
     /// Run when the confirm step's Change is pressed, to go back to picking.
     pub fn on_back(mut self, handler: impl Fn(&mut Window, &mut App) + 'static) -> Self {
         self.on_back = Some(Rc::new(handler));
@@ -345,7 +365,7 @@ impl Styled for TimeSlotPicker {
 }
 
 impl TimeSlotPicker {
-    fn render_panel(self, cx: &mut App) -> isonomic_ui::AnyElement {
+    fn render_panel(self, window: &mut Window, cx: &mut App) -> isonomic_ui::AnyElement {
         let theme = cx.theme();
         let ink = theme.foreground;
         let quiet = theme.muted_foreground;
@@ -608,10 +628,45 @@ impl TimeSlotPicker {
                 .into_any_element(),
         };
 
+        let unanswered = self.unanswered;
+        let body = match unanswered {
+            Some(why) => unanswered_note(why, cx).py_2().into_any_element(),
+            None => body,
+        };
+        // Skip stays until the time is confirmed or the panel is put away.
+        // The panel keeps the keyboard once a skip takes its days away.
+        let focus = window
+            .use_keyed_state((self.id.clone(), "panel-focus"), cx, |_, cx| {
+                cx.focus_handle()
+            })
+            .read(cx)
+            .clone();
+        let skip = self
+            .on_skip
+            .clone()
+            .filter(|_| unanswered.is_none() && !self.confirmed)
+            .map(|skip| {
+                let focus = focus.clone();
+                Rc::new(move |window: &mut Window, cx: &mut App| {
+                    focus.focus(window, cx);
+                    skip(window, cx);
+                }) as Rc<dyn Fn(&mut Window, &mut App)>
+            });
+        let zone_menu = zone_menu.filter(|_| unanswered.is_none());
+
         v_flex()
             .id(self.id.clone())
+            .track_focus(&focus)
             .w_full()
             .max_w(px(380.))
+            .when_some(skip.clone(), |this, skip| {
+                this.on_key_down(move |event: &KeyDownEvent, window, cx| {
+                    if event.keystroke.key == "escape" {
+                        skip(window, cx);
+                        cx.stop_propagation();
+                    }
+                })
+            })
             .gap_3()
             .p_4()
             .rounded(radius_lg)
@@ -634,9 +689,20 @@ impl TimeSlotPicker {
                                 .child(format!("{len} min")),
                         )
                     })
-                    .children(zone_menu),
+                    .children(zone_menu)
+                    .when_some(skip, |this, skip| {
+                        this.child(
+                            Button::new(part("skip".into()))
+                                .ghost()
+                                .xsmall()
+                                .label("Skip")
+                                .on_click(move |_, window, cx| skip(window, cx)),
+                        )
+                    }),
             )
-            .when(!self.confirming, |this| this.child(strip))
+            .when(!self.confirming && unanswered.is_none(), |this| {
+                this.child(strip)
+            })
             .child(div().h(px(1.)).bg(line))
             .child(body)
             .refine_style(&self.style)
@@ -645,9 +711,9 @@ impl TimeSlotPicker {
 }
 
 impl RenderOnce for TimeSlotPicker {
-    fn render(self, _: &mut Window, cx: &mut App) -> impl IntoElement {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         if !self.days.is_empty() {
-            return self.render_panel(cx);
+            return self.render_panel(window, cx);
         }
         let quiet = cx.theme().muted_foreground;
         let twelve = self.twelve_hour;

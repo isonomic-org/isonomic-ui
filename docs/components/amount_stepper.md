@@ -61,7 +61,9 @@ impl PlanLimits {
         });
         let _subscriptions = vec![
             cx.subscribe(&seats, |_, _, event: &AmountEvent, cx| {
-                let AmountEvent::Change(count) = event;
+                let AmountEvent::Change(count) = event else {
+                    return;
+                };
                 println!("seats now {count}");
                 cx.notify();
             }),
@@ -101,6 +103,9 @@ impl Render for PlanLimits {
 | `set_value` | `(f64, &mut Window, &mut Context<Self>)` | none | Replaces the value, clamped, without emitting an event. |
 | `set_disabled` | `(bool, &mut Context<Self>)` | `false` | Turns the field and both buttons off or on. |
 | `AmountEvent::Change` | `f64` | none | Emitted after a step, and after leaving the field or pressing Enter when the typed value differs. |
+| `skippable` | `bool` | `false` | Escape in the stepper declines to answer: it emits `AmountEvent::Skipped`, drops what was typed and not settled, says it was skipped and takes no input. |
+| `set_moved_on` | `(bool, &mut Context<Self>)` | `false` | Shows that the person sent a new message instead of answering: the stepper says it was not answered and takes no input. `false` brings a moved-on stepper back; a skipped one stays skipped. |
+| `unanswered` | `-> Option<Unanswered>` | `None` | `Skipped` or `MovedOn` once the stepper takes no input. |
 
 ## More props
 
@@ -134,6 +139,7 @@ fn next_tier(current: f64) -> f64 {
 | `Shift` + `Up` / `Down` | Moves ten steps at once. |
 | `Enter` | Settles what was typed: reads it, clamps it and tidies the text. |
 | `Tab` | Moves focus into the field, then on to the step buttons. |
+| `Escape` | On a stepper made `skippable`, skips. |
 
 ## Accessibility
 

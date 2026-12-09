@@ -60,6 +60,8 @@ fn inbox() -> impl IntoElement {
 | `decision` | `QuickDecision` | none | Adds one decision. |
 | `decisions` | `impl IntoIterator<Item = QuickDecision>` | none | Adds several decisions at once. |
 | `on_decide` | `Fn(&SharedString, DecisionAnswer, &mut Window, &mut App)` | none | Runs with the decision's id and `Primary` or `Secondary` when an answer is picked. |
+| `on_skip` | `Fn(&SharedString, &mut Window, &mut App)` | none | Offers Skip beside each decision's answers and runs with its id; a skipped decision says so for a moment, then leaves like an answered one. |
+| `moved_on` | `bool` | `false` | The person sent a new message instead: every decision still waiting says it was not answered and takes no input. |
 
 The card also takes `Styled` methods for its outer box.
 
@@ -78,6 +80,7 @@ The card also takes `Styled` methods for its outer box.
 | --- | --- |
 | `Tab` | Moves between the answer buttons and the folded decisions. |
 | `Enter` or `Space` | Picks the focused answer, or opens the focused folded decision. |
+| `Escape` | With `on_skip`, skips the decision whose answers have the keyboard. |
 
 ## Accessibility
 

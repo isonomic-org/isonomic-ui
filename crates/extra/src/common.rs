@@ -478,6 +478,52 @@ pub fn wire_light(points: &[(f32, f32)], t: f32, color: Hsla, window: &mut Windo
     }
 }
 
+/// Why an ask card takes no answer any more.
+///
+/// Lives here, in `isonomic_ui_extra::common`, for every card that asks.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Unanswered {
+    /// The person pressed Skip.
+    Skipped,
+    /// The person sent a new message instead of answering.
+    MovedOn,
+}
+
+impl Unanswered {
+    /// What moving on does to a card in this state: a skipped card stays
+    /// skipped; anything else is moved on from.
+    pub fn moved_on(current: Option<Unanswered>, moved_on: bool) -> Option<Unanswered> {
+        match (current, moved_on) {
+            (Some(Unanswered::Skipped), _) => Some(Unanswered::Skipped),
+            (_, true) => Some(Unanswered::MovedOn),
+            (_, false) => None,
+        }
+    }
+
+    /// What the card says in place of its answers.
+    pub fn words(self) -> &'static str {
+        match self {
+            Unanswered::Skipped => "Skipped",
+            Unanswered::MovedOn => "Not answered \u{2013} the conversation moved on",
+        }
+    }
+}
+
+/// The quiet line an ask card shows in place of its answers once it takes
+/// none any more.
+pub fn unanswered_note(why: Unanswered, cx: &App) -> Div {
+    h_flex()
+        .gap_1p5()
+        .text_caption()
+        .text_color(cx.theme().muted_foreground)
+        .child(
+            Icon::new(isonomic_ui::assets::IconName::SkipForward)
+                .size(px(14.))
+                .flex_none(),
+        )
+        .child(why.words())
+}
+
 #[cfg(test)]
 mod tests {
     use super::{Tone, round_corners, stretch};

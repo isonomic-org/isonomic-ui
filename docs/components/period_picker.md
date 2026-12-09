@@ -125,6 +125,8 @@ For 14 April 2026, "Last month" reads "1 Mar – 31 Mar 2026, 31 days".
 | `on_span` | `Fn(Option<Ymd>, Option<Ymd>, &mut Window, &mut App)` | none | Called with the new start, and the end once there is one. |
 | `on_hover` | `Fn(Option<Ymd>, &mut Window, &mut App)` | none | Called as the pointer moves over days. |
 | `on_month` | `Fn(i32, &mut Window, &mut App)` | none | Called with `-1` or `1` from the month arrows. |
+| `on_skip` | `Fn(&mut Window, &mut App)` | none | Offers Skip under the months, run when it or Escape is pressed. |
+| `unanswered` | `Option<Unanswered>` | `None` | `Skipped` or `MovedOn` (the person sent a new message instead): the picker says so and takes no input. |
 | `Styled` methods | GPUI styles | none | Margin and other styles of the panel. |
 
 ### Helpers
@@ -141,6 +143,7 @@ For 14 April 2026, "Last month" reads "1 Mar – 31 Mar 2026, 31 days".
 | --- | --- |
 | `Tab` | Moves between the presets and the month arrows. |
 | `Enter` or `Space` | Presses the preset or arrow in focus. |
+| `Escape` | With `on_skip`, skips. |
 
 Days are picked with the pointer.
 

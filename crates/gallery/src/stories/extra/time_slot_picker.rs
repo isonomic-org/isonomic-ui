@@ -4,11 +4,12 @@
 //! Gallery story for the time slot picker.
 
 use crate::Story;
-use isonomic_ui::component::{ActiveTheme as _, h_flex, v_flex};
+use isonomic_ui::component::{ActiveTheme as _, Sizable as _, button::Button, h_flex, v_flex};
 use isonomic_ui::{
     App, AppContext as _, Context, Entity, IntoElement, ParentElement as _, Render, SharedString,
     Styled as _, Window, div, px,
 };
+use isonomic_ui_extra::common::Unanswered;
 use isonomic_ui_extra::time_slot_picker::{SlotDay, SlotZone, TimeSlotPicker, write_span};
 
 /// Booking a 30-minute review call with a client, with some slots taken,
@@ -25,6 +26,17 @@ pub struct TimeSlotPickerStory {
     slot: Option<u32>,
     confirming: bool,
     confirmed: bool,
+    unanswered: Option<Unanswered>,
+}
+
+/// The button that stands in for the person writing a new message instead
+/// of answering, or brings the question back.
+fn moved_on_button(id: &'static str, moved_on: bool) -> Button {
+    Button::new(id).outline().small().label(if moved_on {
+        "Bring the question back"
+    } else {
+        "Send a new message instead"
+    })
 }
 
 fn week() -> Vec<SlotDay> {
@@ -53,6 +65,7 @@ impl TimeSlotPickerStory {
             slot: Some(10 * 60 + 30),
             confirming: false,
             confirmed: false,
+            unanswered: None,
         })
     }
 }
@@ -116,7 +129,8 @@ impl Render for TimeSlotPickerStory {
             }))
             .child(div().h(px(12.)))
             .child({
-                let (day, zone, pick, confirm, back) = (
+                let (day, zone, pick, confirm, back, skip) = (
+                    cx.entity(),
                     cx.entity(),
                     cx.entity(),
                     cx.entity(),
@@ -124,6 +138,13 @@ impl Render for TimeSlotPickerStory {
                     cx.entity(),
                 );
                 TimeSlotPicker::new("week", self.slot)
+                    .unanswered(self.unanswered)
+                    .on_skip(move |_, cx| {
+                        skip.update(cx, |this, cx| {
+                            this.unanswered = Some(Unanswered::Skipped);
+                            cx.notify();
+                        })
+                    })
                     .label("Book a review call")
                     .hours(9 * 60, 16 * 60, 30)
                     .length(30)
@@ -172,6 +193,15 @@ impl Render for TimeSlotPickerStory {
                             cx.notify();
                         })
                     })
+            })
+            .child({
+                let moved_on = self.unanswered.is_some();
+                moved_on_button("moved-on", moved_on).on_click(cx.listener(
+                    move |this, _, _, cx| {
+                        this.unanswered = (!moved_on).then_some(Unanswered::MovedOn);
+                        cx.notify();
+                    },
+                ))
             })
     }
 }

@@ -14,7 +14,10 @@ use isonomic_ui::component::{
     button::Button,
     h_flex,
     input::{Input, InputEvent, InputState},
+    v_flex,
 };
+
+use crate::common::{Unanswered, unanswered_note};
 use isonomic_ui::{
     App, AppContext as _, Context, Entity, EventEmitter, FocusHandle, Focusable,
     InteractiveElement as _, IntoElement, KeyDownEvent, ParentElement as _, Render, SharedString,
@@ -77,6 +80,9 @@ pub fn step_amount(value: f64, step: f64, steps: i32, min: f64, max: f64) -> f64
 pub enum AmountEvent {
     /// The value settled on, after a step or leaving the field.
     Change(f64),
+    /// The person declined to answer, with Escape, on a stepper that takes
+    /// a skip.
+    Skipped,
 }
 
 /// A number field with steps.
@@ -91,6 +97,8 @@ pub struct AmountStepper {
     unit_first: bool,
     label: SharedString,
     disabled: bool,
+    skippable: bool,
+    unanswered: Option<Unanswered>,
     _events: Subscription,
 }
 
@@ -140,6 +148,8 @@ impl AmountStepper {
             unit_first: true,
             label: label.into(),
             disabled: false,
+            skippable: false,
+            unanswered: None,
             _events: events,
         };
         this.show(window, cx);
@@ -204,6 +214,44 @@ impl AmountStepper {
         self.show(window, cx);
     }
 
+    /// Let Escape in the stepper decline to answer: the stepper reports
+    /// [`AmountEvent::Skipped`], says it was skipped and takes no input. For
+    /// a stepper that is the answer an ask card waits for.
+    pub fn skippable(mut self, skippable: bool) -> Self {
+        self.skippable = skippable;
+        self
+    }
+
+    /// Show that the person moved on without answering, as when they sent a
+    /// new message instead: the stepper says it was not answered and takes
+    /// no input. `false` brings a moved-on stepper back; a skipped one stays
+    /// skipped either way.
+    pub fn set_moved_on(&mut self, moved_on: bool, cx: &mut Context<Self>) {
+        self.unanswered = Unanswered::moved_on(self.unanswered, moved_on);
+        cx.notify();
+    }
+
+    /// Whether the stepper was skipped or moved on from.
+    pub fn unanswered(&self) -> Option<Unanswered> {
+        self.unanswered
+    }
+
+    /// Whether Escape skips now.
+    fn can_skip(&self) -> bool {
+        self.skippable && !self.disabled && self.unanswered.is_none()
+    }
+
+    fn skip(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if !self.can_skip() {
+            return;
+        }
+        self.unanswered = Some(Unanswered::Skipped);
+        // What was typed and not settled is dropped with the answer.
+        self.show(window, cx);
+        cx.emit(AmountEvent::Skipped);
+        cx.notify();
+    }
+
     /// Turn the stepper off or on.
     pub fn set_disabled(&mut self, disabled: bool, cx: &mut Context<Self>) {
         self.disabled = disabled;
@@ -218,6 +266,10 @@ impl AmountStepper {
     }
 
     fn settle(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        // A skipped or moved-on stepper reports no value.
+        if self.unanswered.is_some() {
+            return;
+        }
         let typed = self.field.read(cx).value().to_string();
         if let Some(value) = parse_amount(&typed) {
             let value = value.clamp(self.min, self.max);
@@ -230,7 +282,7 @@ impl AmountStepper {
     }
 
     fn nudge(&mut self, steps: i32, window: &mut Window, cx: &mut Context<Self>) {
-        if self.disabled {
+        if self.disabled || self.unanswered.is_some() {
             return;
         }
         let base = parse_amount(&self.field.read(cx).value()).unwrap_or(self.value);
@@ -247,8 +299,9 @@ impl Render for AmountStepper {
         let unit = self.unit.clone();
         let at_min = self.value <= self.min;
         let at_max = self.value >= self.max;
-        let disabled = self.disabled;
-        h_flex()
+        let disabled = self.disabled || self.unanswered.is_some();
+        let unanswered = self.unanswered;
+        let stepper = h_flex()
             .gap_1()
             .w(px(200.))
             .capture_key_down(cx.listener(|this, event: &KeyDownEvent, window, cx| {
@@ -264,6 +317,10 @@ impl Render for AmountStepper {
                     }
                     "down" => {
                         this.nudge(-big, window, cx);
+                        cx.stop_propagation();
+                    }
+                    "escape" if this.can_skip() => {
+                        this.skip(window, cx);
                         cx.stop_propagation();
                     }
                     _ => {}
@@ -300,7 +357,11 @@ impl Render for AmountStepper {
                     .accessibility_label(format!("Increase {}", self.label))
                     .disabled(disabled || at_max)
                     .on_click(cx.listener(|this, _, window, cx| this.nudge(1, window, cx))),
-            )
+            );
+        v_flex()
+            .gap_1()
+            .child(stepper)
+            .when_some(unanswered, |this, why| this.child(unanswered_note(why, cx)))
     }
 }
 

@@ -42,7 +42,9 @@ impl ExpenseRequest {
             FormCard::new("File an expense", fields, window, cx).submit_label("Send for approval")
         });
         let submitted = cx.subscribe(&form, |_this, form, event: &FormCardEvent, cx| {
-            let FormCardEvent::Submit(answers) = event;
+            let FormCardEvent::Submit(answers) = event else {
+                return;
+            };
             let accepted = !answers.is_empty();
             form.update(cx, |form, cx| {
                 let next = if accepted {
@@ -83,6 +85,10 @@ subscription and set the status once it confirms they arrived.
 | `set_status` | `(FormStatus, &mut Context<Self>)` | none | `Submitted` folds the card into a summary with an edit button; `Editing` returns to the fields. |
 | `values` | `&Context<Self> -> Vec<(SharedString, FormValue)>` | none | Every answer by field name, in field order. |
 | `FormCardEvent::Submit` | `Vec<(SharedString, FormValue)>` | none | Emitted on a submit with no problems; the card switches to `Submitting`. |
+| `skippable` | `bool` | `false` | Offers Skip beside the submit button; Skip, or Escape in the form, emits `FormCardEvent::Skipped` and the card says it was skipped. |
+| `set_moved_on` | `(bool, &mut Context<Self>)` | `false` | Shows that the person sent a new message instead of answering: the card says it was not answered and takes no input. `false` brings a moved-on card back; a skipped card stays skipped. |
+| `unanswered` | `-> Option<Unanswered>` | `None` | `Skipped` or `MovedOn` once the card takes no input; `Unanswered` is in `isonomic_ui_extra::common`. Escape skips at once, and a skip is final; a form moved on from keeps what was typed and gets it back when the host brings the form back. |
+| `FormCardEvent::Skipped` | none | none | Emitted when the person declines to fill in the form. |
 
 Built-in checks cover required fields (a checkbox or switch counts as
 answered when it is on), the shape of an email address and the bounds of a
