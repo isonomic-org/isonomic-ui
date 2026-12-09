@@ -11,6 +11,8 @@ selected item, or anything else that supports the main screen.
 use isonomic_ui::component::{Placement, WindowExt as _};
 ```
 
+The former names `sheet::Sheet` and `sheet::SheetSettings` still build as deprecated aliases of `drawer::Drawer` and `drawer::DrawerSettings`, and go in a later release.
+
 ## Usage
 
 ### Where drawers render

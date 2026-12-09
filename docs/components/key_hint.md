@@ -11,6 +11,8 @@ use isonomic_ui::Keystroke;
 use isonomic_ui::component::key_hint::KeyHint;
 ```
 
+The former name `kbd::Kbd` still builds as a deprecated alias of `key_hint::KeyHint`, and goes in a later release; the `kbd` module also re-exports `KeyPlatform`, `spoken_keystroke` and `spoken_keystroke_for`.
+
 ## Usage
 
 ### A keystroke
