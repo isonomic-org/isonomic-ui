@@ -36,9 +36,9 @@ range, so the same drawing code serves a mouse and a pen.
 
 Pressure, tilt and twist are read from a stylus on macOS. The end of the
 stylus near the tablet is taken from the proximity events the system sends
-as it comes into range: the eraser end reports `Eraser`, the writing tip
-`Pen`. A stylus already in range when the application starts reads as a `Pen`
-until it leaves and comes back. Touch is not told apart yet. On other systems
+as it comes into range, whichever application is in front: the eraser end
+reports `Eraser`, the writing tip `Pen`. A stylus already in range when the
+application starts reads as a `Pen` until it leaves and comes back. Touch is not told apart yet. On other systems
 every event reports the defaults.
 
 ## Pressure to width
@@ -95,7 +95,8 @@ With a tablet, check:
    first Tilt value and the degrees from upright read about 45. Note the
    values at the steepest lean the tablet reports, too.
 5. Turn the stylus over, eraser end down. Kind reads Eraser; turned back, it
-   reads Pen.
+   reads Pen. Then, with the eraser end in range, switch to another
+   application, turn the stylus over there and come back: Kind reads Pen.
 6. Press lightly, then hard. Pressure goes from near 0 to near 1, and the
    stroke widens.
 

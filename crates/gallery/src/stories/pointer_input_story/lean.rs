@@ -8,7 +8,8 @@ use isonomic_ui::base::PointerSample;
 use isonomic_ui::component::{ActiveTheme as _, h_flex, v_flex};
 use isonomic_ui::*;
 
-/// A lean smaller than this, in degrees, does not count as leaning.
+/// A lean smaller than this, in degrees from upright, does not count as
+/// leaning, and an axis leaning less than this is not named.
 const UPRIGHT: f32 = 5.;
 
 const DIAL: f32 = 56.;
@@ -30,6 +31,9 @@ pub(super) fn lean_words(sample: &PointerSample) -> String {
     } else {
         None
     };
+    if 90. - sample.altitude() < UPRIGHT {
+        return "upright".into();
+    }
     match (across, along) {
         (None, None) => "upright".into(),
         (Some(one), None) | (None, Some(one)) => one.into(),

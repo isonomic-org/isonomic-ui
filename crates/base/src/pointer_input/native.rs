@@ -19,14 +19,16 @@ pub(super) fn watch() {}
 thread_local! {
     /// The tool near the tablet for each stylus.
     static TOOLS: std::cell::RefCell<super::tools::Tools> = std::cell::RefCell::default();
-    /// The application's watch on proximity events, once set up.
-    static MONITOR: std::cell::OnceCell<Option<objc2::rc::Retained<objc2::runtime::AnyObject>>> =
+    /// The application's watches on proximity events, once set up: one for
+    /// the events sent to it, one for those sent to other applications.
+    static MONITORS: std::cell::OnceCell<[Option<objc2::rc::Retained<objc2::runtime::AnyObject>>; 2]> =
         const { std::cell::OnceCell::new() };
 }
 
 /// Starts watching the proximity events that say which end of a stylus
-/// comes near the tablet. Does nothing off the main thread, or when already
-/// watching.
+/// comes near the tablet, in this application and in the others, so a stylus
+/// turned over while another application is in front is still seen. Does
+/// nothing off the main thread, or when already watching.
 #[cfg(target_os = "macos")]
 pub(super) fn watch() {
     use std::ptr::NonNull;
@@ -38,20 +40,31 @@ pub(super) fn watch() {
     if MainThreadMarker::new().is_none() {
         return;
     }
-    MONITOR.with(|monitor| {
-        monitor.get_or_init(|| {
-            let handler = RcBlock::new(|event: NonNull<NSEvent>| -> *mut NSEvent {
+    MONITORS.with(|monitors| {
+        monitors.get_or_init(|| {
+            let local = RcBlock::new(|event: NonNull<NSEvent>| -> *mut NSEvent {
                 // SAFETY: the system hands the handler a live event.
                 note_proximity(unsafe { event.as_ref() });
                 event.as_ptr()
             });
-            // SAFETY: the handler returns the event it was given, unchanged.
-            unsafe {
-                NSEvent::addLocalMonitorForEventsMatchingMask_handler(
+            let global = RcBlock::new(|event: NonNull<NSEvent>| {
+                // SAFETY: the system hands the handler a live event.
+                note_proximity(unsafe { event.as_ref() });
+            });
+            [
+                // SAFETY: the handler returns the event it was given,
+                // unchanged.
+                unsafe {
+                    NSEvent::addLocalMonitorForEventsMatchingMask_handler(
+                        NSEventMask::TabletProximity,
+                        &local,
+                    )
+                },
+                NSEvent::addGlobalMonitorForEventsMatchingMask_handler(
                     NSEventMask::TabletProximity,
-                    &handler,
-                )
-            }
+                    &global,
+                ),
+            ]
         });
     });
 }
@@ -81,7 +94,7 @@ pub(super) fn read(phase: Phase) -> Native {
     use objc2::MainThreadMarker;
     use objc2_app_kit::{NSApplication, NSEventSubtype, NSEventType};
 
-    use super::Reading;
+    use super::{PointerKind, Reading};
 
     // Pointer listeners run on the main thread. For an event the system
     // delivers, they run inside its delivery, so the application's current
@@ -121,7 +134,8 @@ pub(super) fn read(phase: Phase) -> Native {
     match event.subtype() {
         NSEventSubtype::TabletPoint => {}
         // Some tablets send proximity as a mouse event of its own subtype,
-        // which the watch on proximity events does not see.
+        // which the watch on proximity events does not see. It is read here
+        // when a pointer listener asks for it.
         NSEventSubtype::TabletProximity => {
             note_proximity(&event);
             return Native::Plain;
@@ -137,6 +151,10 @@ pub(super) fn read(phase: Phase) -> Native {
     };
     let tilt = event.tilt();
     let kind = TOOLS.with_borrow(|tools| tools.kind(event.deviceID()));
+    // A puck is read as a mouse is, with the mouse's defaults.
+    if kind == PointerKind::Mouse {
+        return Native::Plain;
+    }
     Native::Stylus(
         Reading::from_scaled(pressure, tilt.x as f32, tilt.y as f32, event.rotation())
             .with_kind(kind),
