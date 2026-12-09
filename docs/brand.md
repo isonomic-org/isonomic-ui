@@ -49,5 +49,6 @@ Bundled weights:
 ## Icons
 
 Isonomic uses IBM Carbon icons and no others. The one exception is the
-Isonomic mark itself. Refer to icons by `IconName`; see the Icons section of
+Isonomic mark itself, drawn by the `IsonomicMark` component (still) and
+`IsonomicMarkIntro` (its intro); see `docs/components/isonomic_mark.md`. Refer to icons by `IconName`; see the Icons section of
 the design language.

@@ -353,6 +353,7 @@ pub(crate) const PANEL_CATEGORIES: &[(Category, &[&str])] = &[
             "identity_avatar",
             "empty_state_panel",
             "wordmark",
+            "isonomic_mark",
             "code_block",
             "terminal_output",
         ],
