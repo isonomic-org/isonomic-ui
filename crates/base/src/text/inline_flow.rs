@@ -23,7 +23,9 @@ use crate::text::text_view::{LinkClickHandlerFn, handle_link_click};
 
 use super::{
     align::{RowAlign, is_gap},
-    inline::{Inline, InlineHighlight, InlineState, code_insets, text_runs, text_size_ranges},
+    inline::{
+        FlowPiece, Inline, InlineHighlight, InlineState, code_insets, text_runs, text_size_ranges,
+    },
     inline_object::{InlineObject, MeasuredInlineObject},
     node::LinkMark,
     range_highlight::RevealAt,
@@ -210,9 +212,9 @@ enum PositionedFragment {
         selection_bounds: Bounds<Pixels>,
         /// The rounded box behind a code span, relative to the flow.
         code_background: Option<CodeBox>,
-        /// How much wider each space before the byte is drawn, on a
+        /// How much wider each space in the byte range is drawn, on a
         /// justified row.
-        stretch: Option<(Pixels, usize)>,
+        stretch: Option<FlowPiece>,
     },
     Image {
         item_ix: usize,
@@ -281,16 +283,20 @@ struct LineFragmentLayout {
     size: Size<Pixels>,
     source_range: Range<usize>,
     baseline: Pixels,
-    /// For text: the bytes before its trailing spaces, their width, and the
-    /// spaces a justified row may widen before that byte.
+    /// For text: where its leading and trailing spaces are, and what a
+    /// justified row may widen.
     trim: Option<FragmentTrim>,
 }
 
 #[derive(Clone, Copy)]
 struct FragmentTrim {
+    /// The bytes of the spaces it starts with.
+    lead: usize,
+    /// The byte its trailing spaces start at, and their width.
     end: usize,
     trailing: Pixels,
-    gaps: usize,
+    /// Code keeps its spacing.
+    is_code: bool,
 }
 
 enum LineFragmentKind {
@@ -752,7 +758,7 @@ impl Element for InlineFlow {
                     .text_style(fragment_style.clone())
                     // The flow places the fragment; its text sits at its left.
                     .align(Some(RowAlign::Left))
-                    .stretch(*stretch);
+                    .stretch(stretch.clone());
                     let element = element.editor_piece(
                         editor
                             .as_ref()
@@ -1187,14 +1193,10 @@ fn layout_measured_flow(
                         let width = shaped_line.width() + insets.left + insets.right;
                         let trim_end = subtext.trim_end_matches(is_gap).len();
                         let trim = FragmentTrim {
+                            lead: subtext.len() - subtext.trim_start_matches(is_gap).len(),
                             end: trim_end,
                             trailing: shaped_line.width() - shaped_line.x_for_index(trim_end),
-                            // Code keeps its spacing.
-                            gaps: if is_code {
-                                0
-                            } else {
-                                subtext[..trim_end].chars().filter(|&c| is_gap(c)).count()
-                            },
+                            is_code,
                         };
                         // Measure the run by its glyph box. The body strut already
                         // carries the line's leading, so a run only has to fit its
@@ -1282,7 +1284,19 @@ fn layout_measured_flow(
         }
 
         let wraps = line_range.end < total_len && byte_at(items, line_range.end) != Some('\n');
-        let placement = place_line(&line_fragments, line_width, wrap_width, align, wraps);
+        let starts_line = line_range.start == 0
+            || line_range
+                .start
+                .checked_sub(1)
+                .is_some_and(|before| byte_at(items, before) == Some('\n'));
+        let placement = place_line(
+            &line_fragments,
+            line_width,
+            wrap_width,
+            align,
+            wraps,
+            starts_line,
+        );
         if line_range.is_empty() {
             empty_lines.push((
                 line_range.start,
@@ -1294,13 +1308,39 @@ fn layout_measured_flow(
         }
         let mut x = placement.offset;
         for (fragment_ix, mut fragment) in line_fragments.into_iter().enumerate() {
-            let stretch = placement.stretch.as_ref().and_then(|(extra, ends)| {
-                let (gap_end, gaps) = ends[fragment_ix];
-                (gaps > 0).then(|| {
-                    fragment.size.width += *extra * gaps as f32;
-                    (*extra, gap_end)
+            let mut stretch = placement.stretch.as_ref().and_then(|(extra, pieces)| {
+                let (gaps, count) = pieces[fragment_ix].clone();
+                (count > 0).then(|| {
+                    fragment.size.width += *extra * count as f32;
+                    FlowPiece {
+                        extra: *extra,
+                        gaps,
+                        clamp: false,
+                    }
                 })
             });
+            // Spaces hanging past the edge are cut at it, as is a caret
+            // after them.
+            let hang = placement
+                .hangs
+                .get(fragment_ix)
+                .copied()
+                .unwrap_or_default();
+            if let Some(wrap_width) = wrap_width
+                && hang > Pixels::ZERO
+                && matches!(fragment.kind, LineFragmentKind::Text { .. })
+            {
+                let over = (x + fragment.size.width - wrap_width).min(hang);
+                if over > Pixels::ZERO {
+                    fragment.size.width -= over;
+                    let piece = stretch.get_or_insert(FlowPiece {
+                        extra: Pixels::ZERO,
+                        gaps: 0..0,
+                        clamp: true,
+                    });
+                    piece.clamp = true;
+                }
+            }
             // Give a text run's glyph box equal leading on both sides, as
             // much as the line allows: its glyphs are painted centered in the
             // box, so this keeps them on the line's baseline, and a body run
@@ -1385,25 +1425,31 @@ fn byte_at(items: &[MeasureItem], offset: usize) -> Option<char> {
     None
 }
 
-/// Where a laid-out line of the flow starts, and on a justified line how
-/// much wider each space is drawn, with each fragment's last widened byte
-/// and count of widened spaces.
+/// Where a laid-out line of the flow starts, how wide the spaces hanging
+/// past its edge are, and on a justified line how much wider each space is
+/// drawn, with the bytes of each fragment whose spaces are widened and
+/// their count.
 struct LinePlacement {
     offset: Pixels,
-    stretch: Option<(Pixels, Vec<(usize, usize)>)>,
+    /// The width of each fragment's spaces hanging past the edge.
+    hangs: Vec<Pixels>,
+    stretch: Option<(Pixels, Vec<(Range<usize>, usize)>)>,
 }
 
 /// Places one line of `fragments`, `width` wide, in `wrap_width` by `align`.
-/// Spaces ending the line hang past the edge it is aligned to.
+/// Spaces ending the line hang past the edge it is aligned to; spaces
+/// starting a hard line (`starts_line`) are kept and never widened.
 fn place_line(
     fragments: &[LineFragmentLayout],
     width: Pixels,
     wrap_width: Option<Pixels>,
     align: RowAlign,
     wraps: bool,
+    starts_line: bool,
 ) -> LinePlacement {
     let left = LinePlacement {
         offset: Pixels::ZERO,
+        hangs: Vec::new(),
         stretch: None,
     };
     let Some(wrap_width) = wrap_width else {
@@ -1412,46 +1458,76 @@ fn place_line(
     if align == RowAlign::Left {
         return left;
     }
-    // Per fragment: the byte its widened spaces end before, and their count.
-    let mut ends = fragments
+    // Per fragment: the bytes whose spaces may be widened.
+    let mut pieces = fragments
         .iter()
         .map(|fragment| match fragment.trim {
-            Some(trim) => (fragment.source_range.len(), trim.gaps),
-            None => (0, 0),
+            Some(trim) if !trim.is_code => 0..fragment.source_range.len(),
+            _ => 0..0,
         })
         .collect::<Vec<_>>();
     let mut hang = Pixels::ZERO;
+    let mut hangs = vec![Pixels::ZERO; fragments.len()];
     for (ix, fragment) in fragments.iter().enumerate().rev() {
         let Some(trim) = fragment.trim else {
             break;
         };
         hang += trim.trailing;
-        ends[ix].0 = trim.end;
+        hangs[ix] = trim.trailing;
+        pieces[ix].end = pieces[ix].end.min(trim.end);
         if trim.end > 0 {
             break;
         }
     }
+    if starts_line {
+        for (ix, fragment) in fragments.iter().enumerate() {
+            let Some(trim) = fragment.trim else {
+                break;
+            };
+            pieces[ix].start = trim.lead.min(pieces[ix].end);
+            if trim.lead < fragment.source_range.len() {
+                break;
+            }
+        }
+    }
     let ink = width - hang;
-    let right = LinePlacement {
-        offset: wrap_width - ink,
+    // A line wider than the width starts at the left edge, as unaligned.
+    let at = |offset: Pixels| LinePlacement {
+        offset: offset.max(Pixels::ZERO),
+        hangs: hangs.clone(),
         stretch: None,
     };
     match align {
         RowAlign::Left => left,
-        RowAlign::Right => right,
-        RowAlign::Center => LinePlacement {
-            offset: (wrap_width - ink) / 2.,
-            stretch: None,
-        },
+        RowAlign::Right => at(wrap_width - ink),
+        RowAlign::Center => at((wrap_width - ink) / 2.),
         RowAlign::Justify { rest_right } => {
-            let gaps = ends.iter().map(|(_, gaps)| gaps).sum::<usize>();
+            let counted = fragments
+                .iter()
+                .zip(pieces)
+                .map(|(fragment, piece)| {
+                    let count = match &fragment.kind {
+                        LineFragmentKind::Text { text, .. } => text
+                            .get(piece.clone())
+                            .map_or(0, |text| text.chars().filter(|&c| is_gap(c)).count()),
+                        _ => 0,
+                    };
+                    (piece, count)
+                })
+                .collect::<Vec<_>>();
+            let gaps = counted.iter().map(|(_, count)| count).sum::<usize>();
             let slack = wrap_width - ink;
             if !wraps || gaps == 0 || slack <= Pixels::ZERO {
-                return if rest_right { right } else { left };
+                return if rest_right {
+                    at(wrap_width - ink)
+                } else {
+                    left
+                };
             }
             LinePlacement {
                 offset: Pixels::ZERO,
-                stretch: Some((slack / gaps as f32, ends)),
+                hangs,
+                stretch: Some((slack / gaps as f32, counted)),
             }
         }
     }

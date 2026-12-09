@@ -117,7 +117,8 @@ width:
   line break and a row of one word keep the start alignment.
 
 Spaces at the end of a row hang past the edge it is aligned to, so the last
-word meets the edge. Selection, the caret and clicks follow the rows where
+word meets the edge; spaces starting a paragraph are kept as written. The
+alignment also applies to the paragraphs inside table cells. Selection, the caret and clicks follow the rows where
 they are drawn under every alignment.
 
 ```rust

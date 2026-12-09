@@ -402,8 +402,8 @@ pub(super) struct Inline {
     /// The paragraph alignment; `None` follows the inherited text style.
     align: Option<RowAlign>,
     /// For one piece of a justified flow row: how much wider each space
-    /// before the byte is drawn.
-    stretch: Option<(Pixels, usize)>,
+    /// in the byte range is drawn.
+    stretch: Option<FlowPiece>,
     /// Where this frame's rows are drawn, set in prepaint.
     rows: Arc<AlignedRows>,
 
@@ -417,6 +417,8 @@ pub(crate) struct InlineState {
     pub(super) text: SharedString,
     pub(super) selection: Option<Selection>,
     pub(super) selection_rows: Option<Box<selection_paint::Rows>>,
+    /// The rows of the last layout and what they were measured from.
+    pub(super) aligned_rows: Option<(RowsKey, Arc<AlignedRows>)>,
     /// Set only through the editor host API (`Paragraph::with_leaf_key`):
     /// the leaf reports its geometry to the collector installed by
     /// `editor_host::collect_leaf_geometry`. `None` for every plain `TextView`.
@@ -431,6 +433,46 @@ impl PartialEq for InlineState {
             && self.selection == other.selection
             && self.editor_key == other.editor_key
     }
+}
+
+/// What [`AlignedRows`] were measured from: the shaped lines (shared
+/// between frames while the text and width hold), the width and the
+/// alignment.
+/// The lines are held, so a freed line's address cannot name another.
+#[derive(Debug)]
+pub(super) struct RowsKey {
+    lines: Vec<Arc<gpui::WrappedLineLayout>>,
+    width: Pixels,
+    align: RowsKeyAlign,
+}
+
+impl PartialEq for RowsKey {
+    fn eq(&self, other: &Self) -> bool {
+        self.width == other.width
+            && self.align == other.align
+            && self.lines.len() == other.lines.len()
+            && self
+                .lines
+                .iter()
+                .zip(&other.lines)
+                .all(|(a, b)| Arc::ptr_eq(a, b))
+    }
+}
+
+#[derive(Debug, PartialEq)]
+enum RowsKeyAlign {
+    Align(RowAlign),
+    Stretch(FlowPiece),
+}
+
+/// How a text piece of an aligned flow row is drawn: each space in `gaps`
+/// `extra` wider, and with `clamp` nothing past its box, where the spaces
+/// hanging past the row's edge are cut.
+#[derive(Clone, Debug, PartialEq)]
+pub(super) struct FlowPiece {
+    pub(super) extra: Pixels,
+    pub(super) gaps: Range<usize>,
+    pub(super) clamp: bool,
 }
 
 /// One frame's [`StyledText`], kept for the next frame's [`Inline`] of the
@@ -819,9 +861,8 @@ impl Inline {
         self
     }
 
-    /// Draw each space before byte `gap_end` `extra` wider: this text is
-    /// one piece of a justified row.
-    pub(super) fn stretch(mut self, stretch: Option<(Pixels, usize)>) -> Self {
+    /// Draw this text as one piece of an aligned flow row: see [`FlowPiece`].
+    pub(super) fn stretch(mut self, stretch: Option<FlowPiece>) -> Self {
         self.stretch = stretch;
         self
     }
@@ -835,19 +876,47 @@ impl Inline {
     }
 
     /// Where the rows of the laid-out text are drawn.
-    fn layout_rows(&self, window: &Window) -> AlignedRows {
+    /// Kept in the state across frames: rows are measured again only when
+    /// the shaped lines, the width or the alignment change.
+    fn layout_rows(&self, window: &Window) -> Arc<AlignedRows> {
         let layout = self.styled_text.layout();
         let lines = layout.line_layouts();
-        match self.stretch {
-            Some((extra, gap_end)) => AlignedRows::stretched(&lines, &self.text, extra, gap_end),
-            None => AlignedRows::new(
-                &lines,
-                &self.text,
+        let align = match &self.stretch {
+            Some(piece) => RowsKeyAlign::Stretch(piece.clone()),
+            None => RowsKeyAlign::Align(
                 self.align
                     .unwrap_or_else(|| window.text_style().text_align.into()),
-                layout.bounds().size.width,
             ),
+        };
+        if align == RowsKeyAlign::Align(RowAlign::Left) {
+            return Arc::new(AlignedRows::identity());
         }
+        let key = RowsKey {
+            lines: lines.to_vec(),
+            width: layout.bounds().size.width,
+            align,
+        };
+        let mut state = self.state.lock().ok();
+        if let Some(state) = &state
+            && let Some((cached, rows)) = &state.aligned_rows
+            && *cached == key
+        {
+            return rows.clone();
+        }
+        let rows = Arc::new(match &key.align {
+            RowsKeyAlign::Stretch(piece) => AlignedRows::stretched(
+                &lines,
+                &self.text,
+                piece.extra,
+                piece.gaps.clone(),
+                piece.clamp.then_some(key.width),
+            ),
+            RowsKeyAlign::Align(align) => AlignedRows::new(&lines, &self.text, *align, key.width),
+        });
+        if let Some(state) = &mut state {
+            state.aligned_rows = Some((key, rows.clone()));
+        }
+        rows
     }
 
     /// Use the resolved style captured by a deferred parent layout.
@@ -1399,10 +1468,7 @@ impl Element for Inline {
         let bounds = Bounds::new(self.paint_origin.unwrap_or(bounds.origin), bounds.size);
         self.styled_text
             .prepaint(id, inspector_id, bounds, &mut (), window, cx);
-        let rows = self.layout_rows(window);
-        if *self.rows != rows {
-            self.rows = Arc::new(rows);
-        }
+        self.rows = self.layout_rows(window);
         self.report_to_editor();
 
         // Report this element's laid-out extent so an ancestor TextView with

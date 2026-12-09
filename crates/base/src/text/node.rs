@@ -1098,6 +1098,7 @@ fn set_leaf_key(state: &mut Arc<Mutex<InlineState>>, key: u64) {
         text,
         editor_key: Some(key),
         selection_rows: None,
+        aligned_rows: None,
         cleanup_senders: Vec::new(),
         ..Default::default()
     }));

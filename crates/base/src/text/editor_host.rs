@@ -1228,6 +1228,13 @@ mod tests {
     /// Clicks the left and right edge of every visual line and checks the
     /// caret maps back to the clicked line ().
     fn assert_carets_keep_their_line(leaf: &LeafGeometry) {
+        assert_carets_keep_their_line_with(leaf, true);
+    }
+
+    /// [`assert_carets_keep_their_line`]; `wrapping` asks that some edge
+    /// click lands on a soft wrap, which a row whose spaces hang past the
+    /// edge it is aligned to need not do.
+    fn assert_carets_keep_their_line_with(leaf: &LeafGeometry, wrapping: bool) {
         let bounds = leaf.bounds();
         let line = leaf.line_height();
         let rows = (bounds.size.height / line).round() as usize;
@@ -1249,7 +1256,7 @@ mod tests {
                 }
             }
         }
-        assert!(wraps > 0, "some clicks land on a soft wrap");
+        assert!(!wrapping || wraps > 0, "some clicks land on a soft wrap");
     }
 
     #[gpui::test]
@@ -1532,14 +1539,25 @@ mod tests {
         ] {
             let leaf = aligned_leaf(cx, paragraph(align), atom_plugin());
             assert!(leaf.whole().is_none());
-            assert_carets_keep_their_line(&leaf);
+            assert_carets_keep_their_line_with(&leaf, align == ParagraphAlign::Start);
+            assert!(
+                leaf.bounds().right() <= px(120.5),
+                "{align:?}: {:?}",
+                leaf.bounds()
+            );
             let line = leaf.line_height();
             let atom = words.len()..words.len() + '\u{FFFC}'.len_utf8();
             for index in (0..=len).filter(|i| *i <= atom.start || *i >= atom.end) {
                 let caret = leaf.position_for_caret(Caret::new(index));
                 let hit = leaf.caret_for_position(point(caret.x, caret.y + line / 2.));
-                // An atom and the text after it share a caret index.
-                assert_eq!(hit.index, index, "{align:?} {index}");
+                // The hit lands on the caret, or on one drawn in the same
+                // place: a space hanging at the edge, or an atom and the
+                // text after it, which share a caret index.
+                let at = leaf.position_for_caret(hit);
+                assert!(
+                    hit.index == index || (near(at.x, caret.x) && near(at.y, caret.y)),
+                    "{align:?} {index}: {hit:?} at {at:?}, caret at {caret:?}"
+                );
             }
             // The first row is a wrapped one: it reaches the right edge.
             let first_y = leaf.position_for_index(0).y;
@@ -1556,6 +1574,49 @@ mod tests {
                     row_end > right - px(12.),
                     "{align:?}: {row_end:?} {right:?}"
                 ),
+            }
+        }
+    }
+
+    #[gpui::test]
+    fn justified_flows_widen_spaces_up_to_an_atom(cx: &mut TestAppContext) {
+        let mut paragraph = Paragraph::default();
+        paragraph.push(InlineNode::new("aa bb "));
+        paragraph.push(atom());
+        paragraph.push(InlineNode::new(
+            "cc dd ee ff gg hh ii jj kk ll mm nn oo pp qq rr ss tt",
+        ));
+        for align in [ParagraphAlign::Justify, ParagraphAlign::End] {
+            let leaf = aligned_leaf(cx, paragraph.clone().with_align(align), atom_plugin());
+            // The space before the atom ends where the atom starts.
+            let before = leaf.position_for_caret(Caret::upstream(6));
+            let after = leaf.position_for_caret(Caret::new(6));
+            assert_eq!(before.y, leaf.position_for_index(0).y);
+            assert!(near(before.x, after.x), "{align:?}: {before:?} {after:?}");
+            // Spaces hanging past the edge do not widen the paragraph.
+            assert!(leaf.bounds().right() <= px(120.5), "{:?}", leaf.bounds());
+        }
+    }
+
+    #[gpui::test]
+    fn justified_paragraphs_keep_their_leading_spaces(cx: &mut TestAppContext) {
+        let text = "  aa bb cc dd ee ff gg hh ii jj kk ll mm nn oo pp";
+        for align in [
+            ParagraphAlign::Justify,
+            ParagraphAlign::Center,
+            ParagraphAlign::End,
+        ] {
+            let leaf = aligned_leaf(cx, plain(text).with_align(align), Default::default());
+            let x = |index| leaf.position_for_index(index).x;
+            assert!(x(0) < x(1) && x(1) < x(2), "{align:?}");
+            // Each space is a caret of its own.
+            let line = leaf.line_height();
+            let y = leaf.position_for_index(0).y + line / 2.;
+            assert_eq!(leaf.index_for_position(point(x(1), y)), 1, "{align:?}");
+            if align == ParagraphAlign::Justify {
+                // They are kept as they are, not widened.
+                let start = aligned_leaf(cx, plain(text), Default::default());
+                assert!(near(x(2), start.position_for_index(2).x));
             }
         }
     }

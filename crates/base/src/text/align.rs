@@ -174,6 +174,8 @@ struct LineRow<'a> {
     end_x: Pixels,
     /// Whether a soft wrap ends the row.
     wraps: bool,
+    /// Whether the row starts its hard line.
+    first: bool,
 }
 
 fn line_rows(line: &WrappedLineLayout) -> Vec<LineRow<'_>> {
@@ -210,6 +212,7 @@ fn line_rows(line: &WrappedLineLayout) -> Vec<LineRow<'_>> {
             start_x,
             end_x,
             wraps: ix < starts.len(),
+            first: ix == 0,
         });
         from = to.max(from);
     }
@@ -257,13 +260,15 @@ impl AlignedRows {
         Self { rows, identity }
     }
 
-    /// One row with the spaces before byte `gap_end` widened by `extra`:
-    /// a piece of a justified row laid out by an inline flow.
+    /// One row with the spaces in bytes `gaps` widened by `extra`, drawn no
+    /// further right than `max`: a piece of an aligned row laid out by an
+    /// inline flow.
     pub(crate) fn stretched(
         lines: &[Arc<WrappedLineLayout>],
         text: &str,
         extra: Pixels,
-        gap_end: usize,
+        gaps_in: Range<usize>,
+        max: Option<Pixels>,
     ) -> Self {
         let Some(line) = lines.first() else {
             return Self::identity();
@@ -276,18 +281,21 @@ impl AlignedRows {
                     .get(ix + 1)
                     .map_or(row.end_x, |next| next.1.position.x);
                 let ch = text.get(glyph.index..).and_then(|rest| rest.chars().next());
-                if glyph.index < gap_end && ch.is_some_and(is_gap) {
+                if gaps_in.contains(&glyph.index) && ch.is_some_and(is_gap) {
                     gaps.push((glyph.position.x - row.start_x, right - glyph.position.x));
                 }
             }
         }
         gaps.sort_by(|a, b| a.0.partial_cmp(&b.0).unwrap_or(std::cmp::Ordering::Equal));
-        let row = RowShift {
+        let mut row = RowShift {
             extra,
             gaps,
             ..RowShift::default()
         };
-        let identity = row.is_identity();
+        if let Some(max) = max {
+            row.max = max;
+        }
+        let identity = row.is_identity() && max.is_none();
         Self {
             rows: vec![row],
             identity,
@@ -432,12 +440,21 @@ fn align_row(
             });
         }
     }
-    let (ink_left, ink_right) = ink.unwrap_or_default();
+    let (word_left, ink_right) = ink.unwrap_or_default();
+    // Spaces starting a hard line are part of it, not hung: only a soft
+    // wrap leaves spaces at a row's edge.
+    let ink_left = if row.first {
+        Pixels::ZERO.min(word_left)
+    } else {
+        word_left
+    };
     let ink_width = ink_right - ink_left;
+    // A row wider than the width starts at the left edge, as unaligned.
+    let fit = |offset: Pixels| offset.max(-ink_left);
     let ink = (ink_left, ink_right);
     let left = RowShift::default();
     let right = RowShift {
-        offset: width - ink_right,
+        offset: fit(width - ink_right),
         ..RowShift::default()
     }
     .hang(ink, width);
@@ -445,14 +462,14 @@ fn align_row(
         RowAlign::Left => left,
         RowAlign::Right => right,
         RowAlign::Center => RowShift {
-            offset: (width - ink_width) / 2. - ink_left,
+            offset: fit((width - ink_width) / 2. - ink_left),
             ..RowShift::default()
         }
         .hang(ink, width),
         RowAlign::Justify { rest_right } => {
             let mut gaps = spaces
                 .into_iter()
-                .filter(|&(left, w)| left >= ink_left && left + w <= ink_right)
+                .filter(|&(left, w)| left >= word_left && left + w <= ink_right)
                 .collect::<Vec<_>>();
             let slack = width - ink_width;
             if !row.wraps || gaps.is_empty() || slack <= Pixels::ZERO {
