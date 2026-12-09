@@ -153,7 +153,7 @@ fn with_key() -> impl IntoElement {
 ### Components with tooltips built in
 
 Several components take a tooltip directly. `Button`, `Toggle`, `Switch`,
-`Checkbox`, `Radio`, `Clipboard` and the input group's button also take
+`Checkbox`, `Radio`, `CopyButton` and the input group's button also take
 `tooltip_show_delay`; see Timing below.
 
 ```rust

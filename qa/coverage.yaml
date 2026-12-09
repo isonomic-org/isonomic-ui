@@ -12,7 +12,6 @@
 exempt:
   component_traits: traits that components implement; nothing to draw
   element_ext: element helper methods; nothing to draw
-  former_names: deprecated aliases of renamed components; drawn as copy_button, key_hint and drawer
   global_state: app-wide state store; nothing to draw
   history: undo and redo stack used by inputs; nothing to draw
   index_path: row and section index type; nothing to draw

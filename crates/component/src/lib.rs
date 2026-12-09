@@ -56,7 +56,6 @@ pub mod drawer;
 pub mod empty;
 pub mod form;
 pub mod formatted_value;
-mod former_names;
 pub mod grid_layout;
 pub mod group_box;
 pub mod highlighter;
@@ -112,8 +111,6 @@ pub mod tooltip;
 pub mod tour;
 pub mod tree;
 pub mod typeahead;
-/// Former names of renamed components, deprecated.
-pub use former_names::{clipboard, kbd, sheet};
 
 pub use crate::Disableable;
 pub use element_ext::*;
