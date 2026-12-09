@@ -175,6 +175,7 @@ pub(crate) const PANEL_CATEGORIES: &[(Category, &[&str])] = &[
         Category::ButtonsActions,
         &[
             "button",
+            "call_to_action",
             "dropdown_button",
             "toggle",
             "copy_button",

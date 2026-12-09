@@ -258,6 +258,7 @@ impl Gallery {
             StoryContainer::panel::<BreadcrumbStory>(window, cx),
             StoryContainer::panel::<BubbleStory>(window, cx),
             StoryContainer::panel::<ButtonStory>(window, cx),
+            StoryContainer::panel::<CallToActionStory>(window, cx),
             StoryContainer::panel::<CalendarStory>(window, cx),
             StoryContainer::panel::<CarouselStory>(window, cx),
             StoryContainer::panel::<ChartStory>(window, cx),
