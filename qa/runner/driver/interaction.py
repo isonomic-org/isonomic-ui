@@ -69,11 +69,12 @@ def disabled(n: dict) -> bool:
 def pick_parts(nodes: list[dict], width: int, height: int) -> list[dict]:
     """Interactive parts inside the window, a few of each role, top to bottom."""
     seen, per, out = set(), {}, []
-    for n in sorted(nodes, key=lambda n: (n.get("y", 0), n.get("x", 0))):
+    nodes = [n for n in nodes if isinstance(n, dict)]
+    for n in sorted(nodes, key=lambda n: (n.get("y") or 0, n.get("x") or 0)):
         k = kind_of(n.get("role", ""))
         if k is None:
             continue
-        x, y, w, h = n.get("x", 0), n.get("y", 0), n.get("w", 0), n.get("h", 0)
+        x, y, w, h = (n.get(k) or 0 for k in ("x", "y", "w", "h"))
         if w < 4 or h < 4 or x < 0 or y < 0 or x + w > width + 1 or y + h > height:
             continue
         box = (x, y, w, h)

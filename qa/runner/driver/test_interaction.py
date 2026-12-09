@@ -17,6 +17,13 @@ def node(role, name="", x=10, y=10, w=80, h=24, states=("enabled",), actions=())
 
 
 class PickParts(unittest.TestCase):
+    def test_null_nodes_and_null_coordinates_are_skipped(self):
+        # A platform tree can hold nulls; they must not stop the check.
+        nodes = [None, {"role": "push button", "name": "Save", "x": None, "y": 10, "w": 80, "h": 24,
+                        "states": ["enabled"]}, node("push button", "Send", y=40)]
+        names = [p["name"] for p in I.pick_parts(nodes, 960, 2400)]
+        self.assertIn("Send", names)
+
     def test_roles_window_and_sampling(self):
         nodes = [node("push button", "Save"), node("label", "Hello", y=40),
                  node("push button", "Off screen", x=2000), node("check box", "Agree", y=80, states=()),

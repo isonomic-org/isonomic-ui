@@ -33,6 +33,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import traceback
 import time
 from pathlib import Path
 
@@ -367,9 +368,10 @@ class App:
             args += ["--at", str(r["x"] + x * self.scale), str(r["y"] + y * self.scale)]
         r = subprocess.run([PY, "-I", str(CURSOR_PROBE), *args], capture_output=True, text=True, timeout=30)
         try:
-            return json.loads(r.stdout).get("cursor", "unknown")
+            reading = json.loads(r.stdout)
         except json.JSONDecodeError:
             return "unknown"
+        return reading.get("cursor") or "unknown" if isinstance(reading, dict) else "unknown"
 
     def focus_window(self):
         if NATIVE:
@@ -445,15 +447,17 @@ def flatten_tree(data) -> list[dict]:
     """
     if isinstance(data, list):
         data = data[0] if data else {}
-    nodes = data.get("nodes", {})
+    # JSON nulls read as absent, here and for each node's parts.
+    data = data if isinstance(data, dict) else {}
+    nodes = data.get("nodes") or {}
     focus = data.get("gpui_focus")
     out = []
 
     def walk(key, depth):
         n = nodes.get(key)
-        if not n:
+        if not isinstance(n, dict):
             return
-        aria = n.get("aria", {})
+        aria = n.get("aria") or {}
         out.append({"key": key, "element_id": n.get("element_id", ""), "role": aria.get("role", ""),
                     "label": aria.get("label") or aria.get("value") or "", "on_action": aria.get("on_action", []),
                     "aria": aria, "view": n.get("view", ""), "depth": depth,
@@ -1113,7 +1117,11 @@ def run_component(slug: str, out_root: Path, only_step: int | None, themes, widt
         result["checks"]["C12"] = {"status": c12["status"], "note": c12["note"],
                                    "facets": {f: v["status"] for f, v in c12["facets"].items()}}
     except Exception as err:  # noqa: BLE001 (keep the other checks' results)
-        result["checks"]["C12"] = {"status": "fail", "note": f"driver error: {type(err).__name__}: {err}"}
+        # Where it broke, so a driver error can be told from a story's.
+        where = traceback.extract_tb(err.__traceback__)[-1]
+        result["checks"]["C12"] = {"status": "fail", "note": f"driver error: {type(err).__name__}: {err} "
+                                   f"({Path(where.filename).name}:{where.lineno})",
+                                   "traceback": traceback.format_exc()}
     app = App(slug, "light", 960, out)
 
     # Script steps (C4 and on)
