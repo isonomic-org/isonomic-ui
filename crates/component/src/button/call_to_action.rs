@@ -113,9 +113,9 @@ impl RenderOnce for CallToAction {
             lift,
         );
         let has_ring = self.trailing_icon.is_some();
-        // The label takes the room left between the pill's ends and centres
-        // in it; a ring at the end is matched by as much room at the start,
-        // so the label stays centred on the pill.
+        // The row centres what it holds: the label alone, a spinner and the
+        // label together, or the label between the ring and as much room at
+        // the start, so the label stays centred on the pill.
         let content = {
             let mut row = div().text_title().justify_center().gap(px(GAP));
             row.style().clone()
@@ -142,11 +142,9 @@ impl RenderOnce for CallToAction {
             .when(has_ring, |this| this.child(div().flex_none().w(px(RING))))
             .child(
                 div()
-                    .flex_grow(1.)
                     .flex_shrink(1.)
                     .min_w_0()
                     .overflow_hidden()
-                    .text_center()
                     .text_ellipsis()
                     .debug_selector(|| "call-to-action-label".into())
                     .child(self.label),
@@ -208,7 +206,7 @@ mod tests {
     }
 
     #[gpui::test]
-    fn a_loading_pill_keeps_its_label_inside_it(cx: &mut TestAppContext) {
+    fn a_loading_pill_centres_its_spinner_and_label_together(cx: &mut TestAppContext) {
         cx.update(crate::init);
         let (_, cx) = cx.add_window_view(|_, _| Host {
             ring: false,
@@ -219,8 +217,15 @@ mod tests {
         let label = cx
             .debug_bounds("call-to-action-label")
             .expect("the label is drawn");
-        assert!(label.left() > pill.left() + px(PAD));
-        assert!(label.right() <= pill.right() - px(PAD - 1.));
+        // Centred as a pair, the room after the label equals the room before
+        // the spinner, which then measures as wide as a spinner is.
+        let after = f32::from(pill.right() - label.right());
+        let spinner = f32::from(label.left() - pill.left()) - GAP - after;
+        assert!(
+            (10.0..=20.0).contains(&spinner),
+            "the spinner and label are not centred together: {spinner}px for the spinner"
+        );
+        assert!(after > PAD, "the label sits against the pill's end");
     }
 
     #[test]
