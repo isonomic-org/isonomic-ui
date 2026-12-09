@@ -11,11 +11,11 @@ steps:
     expect: [{changed: true}]
   - name: thumbs down unfolds the reasons row
     check: C4
-    click: {at: [117, 105]}
+    click: {name: "Poor answer"}
     expect: [{changed: true}]
     shot: reasons
   - name: regenerate shows it busy and adds a version
     check: C4
-    click: {at: [73, 105]}
+    click: {name: "Regenerate"}
     expect: [{changed: true}]
     shot: regenerated
