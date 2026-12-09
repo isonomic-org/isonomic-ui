@@ -240,3 +240,50 @@ fn left_from_nothing_starts_on_a_selectable_column(cx: &mut TestAppContext) {
     let (table, cx) = open(cx, grid, |table| table.loop_selection(false));
     assert_eq!(press("left", &table, cx), TableSelection::Column(1));
 }
+
+#[gpui::test]
+fn cell_column_keys_bring_a_stale_row_back_into_the_table(cx: &mut TestAppContext) {
+    let (table, cx) = open(cx, grid(3, 3), |table| {
+        table.cell_selectable(true).loop_selection(false)
+    });
+    for (key, want) in [
+        ("right", TableSelection::Cell(2, 2)),
+        ("left", TableSelection::Cell(2, 0)),
+        ("home", TableSelection::Cell(2, 0)),
+        ("end", TableSelection::Cell(2, 2)),
+    ] {
+        table.update(cx, |table, cx| table.set_selected_cell(50, 1, cx));
+        assert_eq!(press(key, &table, cx), want, "`{key}`");
+    }
+}
+
+#[gpui::test]
+fn cell_row_keys_bring_a_stale_column_back_into_the_table(cx: &mut TestAppContext) {
+    let (table, cx) = open(cx, grid(3, 3), |table| {
+        table.cell_selectable(true).loop_selection(false)
+    });
+    for (key, want) in [
+        ("up", TableSelection::Cell(0, 2)),
+        ("down", TableSelection::Cell(2, 2)),
+        ("pageup", TableSelection::Cell(0, 2)),
+        ("pagedown", TableSelection::Cell(2, 2)),
+    ] {
+        table.update(cx, |table, cx| table.set_selected_cell(1, 50, cx));
+        assert_eq!(press(key, &table, cx), want, "`{key}`");
+    }
+}
+
+#[gpui::test]
+fn right_from_an_unselectable_last_column_does_not_move_left(cx: &mut TestAppContext) {
+    let grid = Grid {
+        unselectable: vec![3],
+        ..grid(3, 4)
+    };
+    let (table, cx) = open(cx, grid, |table| {
+        table.cell_selectable(true).loop_selection(false)
+    });
+    table.update(cx, |table, cx| table.set_selected_cell(1, 3, cx));
+    assert_eq!(press("right", &table, cx), TableSelection::Cell(1, 3));
+    // Left still moves left, onto the nearest column that can be selected.
+    assert_eq!(press("left", &table, cx), TableSelection::Cell(1, 2));
+}
