@@ -1,16 +1,23 @@
 // Copyright 2026 Anud Inc.
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+use crate::ThemeStyled as _;
 use crate::theme::ActiveTheme;
 use crate::{Disableable, Icon, IconName, Sizable, Size, StyledExt, h_flex};
-use isonomic_ui_base::{LogicalStyledExt as _, PressableExt as _, TestSupportExt as _};
+use isonomic_ui_base::{
+    A11yDisabledExt as _, LayoutDirection, LogicalStyledExt as _, PressableExt as _,
+    TestSupportExt as _,
+};
 use std::rc::Rc;
 
 use gpui::{
     App, ElementId, InteractiveElement, IntoElement, ParentElement, RenderOnce, StyleRefinement,
     Styled, Window, div, prelude::FluentBuilder as _,
 };
-use gpui::{ClickEvent, Hsla, Role, SharedString, StatefulInteractiveElement, accesskit::Toggled};
+use gpui::{
+    ClickEvent, FocusHandle, Hsla, KeyDownEvent, Role, SharedString, StatefulInteractiveElement,
+    accesskit::Orientation,
+};
 use rust_i18n::t;
 
 /// A simple star Rating element.
@@ -123,6 +130,21 @@ struct RaitingState {
     value: usize,
     /// To store the currently hovered value.
     hovered_value: usize,
+    focus_handle: FocusHandle,
+}
+
+/// The score a key asks for, or `None` for a key that does not change it.
+/// Left and right swap in a right-to-left layout, so "more" always follows
+/// the reading order.
+fn rating_step(key: &str, value: usize, max: usize, rtl: bool) -> Option<usize> {
+    let next = match (key, rtl) {
+        ("right", false) | ("left", true) | ("up", _) => (value + 1).min(max),
+        ("left", false) | ("right", true) | ("down", _) => value.saturating_sub(1),
+        ("home", _) => 0,
+        ("end", _) => max,
+        _ => return None,
+    };
+    Some(next)
 }
 
 impl RenderOnce for Rating {
@@ -134,15 +156,16 @@ impl RenderOnce for Rating {
         let default_value = self.value;
         let active_color = self.color.unwrap_or(cx.theme().yellow);
         let on_click = self.on_click.clone();
-        // A rating reads as a group of choices, one per star.
+        // A rating reads as one adjustable control holding the score.
         let accessibility_label =
             crate::form::resolve_accessible_name(self.accessibility_label.clone(), None, cx)
                 .unwrap_or_else(|| t!("Rating.Name").into());
 
-        let state = window.use_keyed_state(id.clone(), cx, |_, _| RaitingState {
+        let state = window.use_keyed_state(id.clone(), cx, |_, cx| RaitingState {
             default_value,
             value: default_value,
             hovered_value: 0,
+            focus_handle: cx.focus_handle(),
         });
 
         // Reset state if outside has changed `value` prop.
@@ -153,13 +176,52 @@ impl RenderOnce for Rating {
             });
         }
         let value = state.read(cx).value;
+        let focus_handle = state.read(cx).focus_handle.clone();
+        let focused = focus_handle.is_focused(window);
+        let rtl = LayoutDirection::global(cx).is_rtl();
+        let spoken_value: SharedString = t!("Rating.Star", value = value, max = max).into();
 
         h_flex()
             .flex_row_dir(cx)
             .id(id)
             .test_support()
-            .role(Role::RadioGroup)
+            .role(Role::Slider)
             .aria_label(accessibility_label)
+            .aria_orientation(Orientation::Horizontal)
+            .aria_min_numeric_value(0.)
+            .aria_max_numeric_value(max as f64)
+            .aria_numeric_value_step(1.)
+            .aria_numeric_value(value as f64)
+            .aria_value(spoken_value)
+            .track_focus(&focus_handle.tab_stop(!disabled))
+            .when(focused && !disabled, |this| {
+                this.focus_ring_style(window, cx)
+            })
+            .when(!disabled, |this| {
+                let state = state.clone();
+                let on_click = on_click.clone();
+                this.on_key_down(move |event: &KeyDownEvent, window, cx| {
+                    if event.keystroke.modifiers.modified() {
+                        return;
+                    }
+                    let current = state.read(cx).value;
+                    let Some(new) = rating_step(event.keystroke.key.as_str(), current, max, rtl)
+                    else {
+                        return;
+                    };
+                    cx.stop_propagation();
+                    if new == current {
+                        return;
+                    }
+                    state.update(cx, |state, cx| {
+                        state.value = new;
+                        cx.notify();
+                    });
+                    if let Some(on_click) = &on_click {
+                        on_click(&new, window, cx);
+                    }
+                })
+            })
             .flex_nowrap()
             // Disabled controls sit back at 40%.
             .when(disabled, |this| this.opacity(0.4))
@@ -178,19 +240,6 @@ impl RenderOnce for Rating {
                     this = this.child(
                         div()
                             .id(ix)
-                            .test_support()
-                            .role(Role::RadioButton)
-                            .aria_label(SharedString::from(
-                                t!("Rating.Star", value = ix, max = max).to_string(),
-                            ))
-                            .aria_toggled(if ix == value {
-                                Toggled::True
-                            } else {
-                                Toggled::False
-                            })
-                            .aria_selected(ix == value)
-                            .aria_position_in_set(ix)
-                            .aria_size_of_set(max)
                             .p_0p5()
                             .flex_none()
                             .flex_shrink_0()
@@ -243,5 +292,23 @@ impl RenderOnce for Rating {
 
                 this
             })
+            .a11y_disabled(disabled)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::rating_step;
+
+    #[test]
+    fn keys_step_the_score_within_its_range() {
+        assert_eq!(rating_step("right", 2, 5, false), Some(3));
+        assert_eq!(rating_step("right", 5, 5, false), Some(5));
+        assert_eq!(rating_step("left", 0, 5, false), Some(0));
+        assert_eq!(rating_step("left", 3, 5, true), Some(4));
+        assert_eq!(rating_step("down", 3, 5, false), Some(2));
+        assert_eq!(rating_step("home", 3, 5, false), Some(0));
+        assert_eq!(rating_step("end", 1, 5, false), Some(5));
+        assert_eq!(rating_step("a", 1, 5, false), None);
     }
 }

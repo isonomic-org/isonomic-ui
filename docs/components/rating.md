@@ -296,18 +296,24 @@ impl Render for RunReview {
 
 ## Keyboard interactions
 
-The stars respond to the pointer only: a press sets or lowers the score.
-For keyboard users, offer another way to choose a score alongside it, such
-as a select or a stepper.
+| Key | Action |
+| --- | --- |
+| `Tab` | Focuses the rating; a disabled one is skipped |
+| `→` or `↑` | Raises the score by one star; `←` in a right-to-left layout |
+| `←` or `↓` | Lowers the score by one star; `→` in a right-to-left layout |
+| `Home` / `End` | Sets the score to none or to every star |
+
+A press on a star sets the score to it; a press on the highest lit star
+lowers the score by one.
 
 ## Accessibility
 
 - Empty stars use the theme's icon ink and lit ones the rating colour, and
   they also differ in shape (outlined or filled), so the score does not rest
   on colour alone
-- The stars are a radio group named "Rating", or by `accessibility_label`
-  or the form field around it; each star is a choice read as "3 of 5" and
-  reports whether it is the current score
+- The rating is one adjustable control named "Rating", or by
+  `accessibility_label` or the form field around it. It reads its score as
+  "3 of 5", and reports when it is disabled
 - When the score matters to a screen reader, repeat it in text beside the
   stars, as the caption example does
 

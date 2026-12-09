@@ -257,7 +257,9 @@ fn project(name: &Entity<InputState>) -> impl IntoElement {
 The first form control laid out in the field takes the label. A control
 built from others, such as a number input with its text box, is named
 once; a second control in the same field needs its own
-`accessibility_label`.
+`accessibility_label`. In a field that holds no form control, such as a
+button that opens a popover, a control in the open popover takes the label,
+so name that control itself.
 
 ## Submit Handling
 

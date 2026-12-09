@@ -45,6 +45,9 @@ struct States {
     time_field: Entity<TimeFieldState>,
     time: Entity<TimePickerState>,
     color: Entity<ColorPickerState>,
+    second: Entity<InputState>,
+    third: Entity<InputState>,
+    fourth: Entity<InputState>,
 }
 
 impl States {
@@ -67,6 +70,9 @@ impl States {
             time_field: cx.new(|cx| TimeFieldState::new(window, cx)),
             time: cx.new(|cx| TimePickerState::new(window, cx)),
             color: cx.new(|cx| ColorPickerState::new(window, cx)),
+            second: cx.new(|cx| InputState::new(window, cx).placeholder("Phone")),
+            third: cx.new(|cx| InputState::new(window, cx).placeholder("Email")),
+            fourth: cx.new(|cx| InputState::new(window, cx).placeholder("Notes")),
         }
     }
 }
@@ -130,7 +136,7 @@ fn every_form_control_exposes_its_accessibility_label(cx: &mut TestAppContext) {
             ("Sync", Role::Switch),
             ("Delivery speed", Role::RadioGroup),
             ("Volume", Role::Slider),
-            ("Hotel rating", Role::RadioGroup),
+            ("Hotel rating", Role::Slider),
             ("Verification code", Role::TextInput),
             ("Due date", Role::ComboBox),
             ("Start date", Role::DateInput),
@@ -143,15 +149,8 @@ fn every_form_control_exposes_its_accessibility_label(cx: &mut TestAppContext) {
                 .unwrap_or_else(|| panic!("no control is named {label:?}"));
             assert_eq!(node.role(), Some(role), "role of {label:?}");
         }
-        // Each star in the rating is a choice of its own.
-        assert_eq!(
-            window
-                .within("stars")
-                .find_all_by_role(Role::RadioButton)
-                .len(),
-            5
-        );
-        assert!(window.try_find_by_label("3 of 5").is_some());
+        // The rating reads its score in words.
+        assert_eq!(window.find_by_label("Hotel rating").value(), Some("3 of 5"));
     })
     .unwrap();
 }
@@ -191,6 +190,13 @@ impl Render for Labelled {
                     .label("Start time")
                     .child(TimeField::new(&s.time_field)),
             )
+            // Only the first control in a field takes its label.
+            .child(
+                field()
+                    .label("Contact")
+                    .child(Input::new(&s.second))
+                    .child(Input::new(&s.third)),
+            )
             // A control's own visible label comes before the field's.
             .child(
                 field()
@@ -210,6 +216,9 @@ impl Render for Labelled {
                     .accessibility_label("Hotel rating")
                     .child(Rating::new("stars")),
             )
+            // A field with no control does not hand its label to the next one.
+            .child(field().label("Mode").child(div().child("Automatic")))
+            .child(field().child(Input::new(&s.fourth)))
     }
 }
 
@@ -233,7 +242,7 @@ fn a_form_field_label_names_the_control_inside_it(cx: &mut TestAppContext) {
             ("Start time", Role::TimeInput),
             ("Accept terms", Role::CheckBox),
             ("Accent color", Role::Button),
-            ("Hotel rating", Role::RadioGroup),
+            ("Hotel rating", Role::Slider),
         ] {
             let node = window
                 .try_find_by_label(label)
@@ -245,9 +254,17 @@ fn a_form_field_label_names_the_control_inside_it(cx: &mut TestAppContext) {
         let quantity = window.find_all_by_label("Quantity");
         assert_eq!(quantity.len(), 1, "one node named Quantity");
         assert_eq!(quantity[0].role(), Some(Role::SpinButton));
-        // A control that names itself leaves the field's label unspoken.
+        // The field's label goes to no other control, inside the field or
+        // after it.
         assert!(window.try_find_by_label("Consent").is_none());
         assert!(window.try_find_by_label("Hue").is_none());
+        assert!(window.try_find_by_label("Mode").is_none());
+        // Only the first control in a field takes its label; the second is
+        // named only by itself.
+        assert_eq!(window.find_all_by_label("Contact").len(), 1);
+        assert!(window.try_find_by_label("Phone").is_none());
+        assert!(window.try_find_by_label("Email").is_some());
+        assert!(window.try_find_by_label("Notes").is_some());
         // The radios keep their own names.
         assert!(window.try_find_by_label("Standard").is_some());
     })
@@ -281,6 +298,58 @@ fn outside_a_field_an_input_falls_back_to_its_placeholder(cx: &mut TestAppContex
         // The older builder name still names the input.
         assert!(window.try_find_by_label("Search").is_some());
         assert!(window.try_find_by_label("Query").is_none());
+    })
+    .unwrap();
+}
+
+struct MaskedCode(Entity<OtpState>);
+
+impl Render for MaskedCode {
+    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+        OtpInput::new(&self.0).accessibility_label("PIN")
+    }
+}
+
+#[isonomic_ui::test]
+fn a_masked_code_is_a_password_field_that_keeps_its_digits(cx: &mut TestAppContext) {
+    cx.update(isonomic_ui::init);
+    let (handle, _) = common::open_window(cx, Some(size(px(400.), px(200.))), |window, cx| {
+        cx.new(|cx| {
+            MaskedCode(cx.new(|cx| {
+                OtpState::new(4, window, cx)
+                    .masked(true)
+                    .default_value("12")
+            }))
+        })
+    });
+    cx.update_window(handle.into(), |_, window, cx| {
+        window.render_frame(cx);
+        let pin = window.find_by_label("PIN");
+        assert_eq!(pin.role(), Some(Role::PasswordInput));
+        assert_eq!(pin.value(), None);
+    })
+    .unwrap();
+}
+
+struct DisabledRating;
+
+impl Render for DisabledRating {
+    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+        Rating::new("fixed").value(2).disabled(true)
+    }
+}
+
+#[isonomic_ui::test]
+fn a_disabled_rating_reports_it(cx: &mut TestAppContext) {
+    cx.update(isonomic_ui::init);
+    let (handle, _) = common::open_window(cx, Some(size(px(400.), px(200.))), |_, cx| {
+        cx.new(|_| DisabledRating)
+    });
+    cx.update_window(handle.into(), |_, window, cx| {
+        window.render_frame(cx);
+        let rating = window.find_by_label("Rating");
+        assert_eq!(rating.disabled(), Some(true));
+        assert_eq!(rating.value(), Some("2 of 5"));
     })
     .unwrap();
 }
