@@ -28,11 +28,11 @@ use isonomic_ui::component::{
     ActiveTheme as _, Icon, Sizable as _, ThemeStyled as _, avatar::Avatar, h_flex, look, v_flex,
 };
 use isonomic_ui::{
-    Animation, AnimationExt as _, AnyElement, App, Bounds, BoxShadow, ClickEvent, Context,
-    ElementId, EventEmitter, FocusHandle, Focusable, FontWeight, Hsla, InteractiveElement as _,
-    IntoElement, KeyDownEvent, MouseDownEvent, ParentElement as _, Pixels, Render, Role,
-    SharedString, StatefulInteractiveElement as _, Styled as _, TestSupportExt as _, Window,
-    canvas, deferred, div, point, prelude::FluentBuilder as _, px, relative,
+    Animation, AnimationExt as _, AnyElement, App, Bounds, ClickEvent, Context, ElementId,
+    EventEmitter, FocusHandle, Focusable, FontWeight, Hsla, InteractiveElement as _, IntoElement,
+    KeyDownEvent, MouseDownEvent, ParentElement as _, Pixels, Render, Role, SharedString,
+    StatefulInteractiveElement as _, Styled as _, TestSupportExt as _, Window, canvas, deferred,
+    div, prelude::FluentBuilder as _, px, relative,
 };
 
 use crate::common::{
@@ -609,13 +609,9 @@ fn card(cx: &App) -> isonomic_ui::Div {
 
 /// A sunken well with a hairline edge.
 fn well(cx: &App) -> isonomic_ui::Div {
-    div().bg(look::ink::wash(cx)).shadow(vec![BoxShadow {
-        color: look::ink::hairline(cx),
-        offset: point(px(0.), px(0.)),
-        blur_radius: px(0.),
-        spread_radius: px(0.5),
-        inset: true,
-    }])
+    div()
+        .bg(look::ink::wash(cx))
+        .shadow(look::surface::well(cx))
 }
 
 /// The small rounded tile holding a logo or mark.

@@ -26,13 +26,11 @@ use isonomic_ui::component::{
     look, v_flex,
 };
 use isonomic_ui::{
-    AppContext as _, BoxShadow, Context, Entity, EventEmitter, FocusHandle, Focusable as _,
+    AppContext as _, Context, Entity, EventEmitter, FocusHandle, Focusable as _,
     InteractiveElement as _, IntoElement, KeyDownEvent, MouseButton, ParentElement as _, Render,
     Role, SharedString, StatefulInteractiveElement as _, Styled as _, Subscription, Window, div,
-    hsla, point, prelude::FluentBuilder as _, px,
+    prelude::FluentBuilder as _, px,
 };
-
-use crate::common::resting_shadow;
 
 /// One of the answers a question offers.
 #[derive(Debug, Clone)]
@@ -604,17 +602,7 @@ impl Render for QuestionCard {
             .text_body()
             // A question waits above the page: the raised edge plus a long,
             // soft drop.
-            .shadow({
-                let mut shadow = resting_shadow(cx);
-                shadow.push(BoxShadow {
-                    color: hsla(0., 0., 0., if theme.mode.is_dark() { 0.5 } else { 0.16 }),
-                    offset: point(px(0.), px(10.)),
-                    blur_radius: px(14.),
-                    spread_radius: px(-12.),
-                    inset: false,
-                });
-                shadow
-            });
+            .shadow(isonomic_ui::component::look::surface::raised(cx));
 
         if self.folded {
             return card

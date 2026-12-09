@@ -31,7 +31,7 @@ use isonomic_ui::{
     AnyElement, App, BoxShadow, ClickEvent, Context, ElementId, EventEmitter, FocusHandle,
     Focusable, Hsla, InteractiveElement as _, IntoElement, KeyDownEvent, ParentElement as _,
     Render, Role, SharedString, StatefulInteractiveElement as _, Styled as _, Task,
-    TestSupportExt as _, Window, div, hsla, point, prelude::FluentBuilder as _, px, relative,
+    TestSupportExt as _, Window, div, prelude::FluentBuilder as _, px, relative,
 };
 
 use crate::common::{ease, hover_state, over, pixel_mark, track_hover};
@@ -480,16 +480,7 @@ impl AgentIssueStack {
 }
 
 fn front_shadow(cx: &App) -> Vec<BoxShadow> {
-    let dark = cx.theme().is_dark();
-    let mut shadows = look::surface::resting(cx);
-    shadows.push(BoxShadow {
-        color: hsla(0., 0., 0., if dark { 0.7 } else { 0.16 }),
-        offset: point(px(0.), px(10.)),
-        blur_radius: px(14.),
-        spread_radius: px(-12.),
-        inset: false,
-    });
-    shadows
+    look::surface::raised(cx)
 }
 
 fn tint_of(issue: &StackIssue, cx: &App) -> Hsla {
