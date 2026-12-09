@@ -23,6 +23,40 @@ static MARKDOWN_EXTENSIONS_REVISION: AtomicU64 = AtomicU64::new(1);
 /// Re-export of the Markdown AST types used by custom parsers.
 pub use markdown::mdast as markdown_ast;
 
+/// The name of the nodes [`MarkdownExtensions::code_fence_renderer`] makes.
+pub const CODE_FENCE_NODE: &str = "code-fence";
+
+/// A code block, fenced or indented, as
+/// [`MarkdownExtensions::code_fence_renderer`] hands it to the host.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CodeFence {
+    /// The language the fence names, such as `rust` for a fence opened with
+    /// three backticks and `rust`; `None` for an indented block.
+    pub lang: Option<SharedString>,
+    /// The code inside the fences.
+    pub code: SharedString,
+    /// Where the block starts in the document's source, in bytes. It stays
+    /// put while text is appended, and no two blocks share it, so it makes a
+    /// stable key for the element that draws the block.
+    pub offset: usize,
+}
+
+impl CodeFence {
+    /// The block as a fenced block of Markdown, with a fence longer than any
+    /// run of backticks in the code.
+    pub fn to_markdown(&self) -> String {
+        let mut longest = 0;
+        let mut run = 0;
+        for ch in self.code.chars() {
+            run = if ch == '`' { run + 1 } else { 0 };
+            longest = longest.max(run);
+        }
+        let fence = "`".repeat((longest + 1).max(3));
+        let lang = self.lang.as_deref().unwrap_or_default();
+        format!("{fence}{lang}\n{}\n{fence}", self.code)
+    }
+}
+
 /// Type for a custom Markdown block parser.
 ///
 /// Parsers run during Markdown AST conversion, often on a background task. They
@@ -368,6 +402,56 @@ impl MarkdownExtensions {
         self.block_surfaces.insert(name, Arc::new(render));
         self.bump_revision();
         self
+    }
+
+    /// Render code blocks, fenced or indented, with an element of your own,
+    /// such as the library's code block, instead of the text view's.
+    ///
+    /// Each block becomes a [`MarkdownNode`] named [`CODE_FENCE_NODE`] that
+    /// carries a [`CodeFence`], and `renderer` draws it on every frame. It is
+    /// a block parser like any other, so streaming keeps its cost: an append
+    /// re-reads only the last block, a fence still being written included,
+    /// and the blocks before it are not parsed again.
+    ///
+    /// A block drawn this way is no longer the text view's code block: the
+    /// view's code block actions, highlighter and style do not apply to it,
+    /// it selects and copies as one unit, range highlights do not reach
+    /// inside it, and it appears whole rather than fading in piece by piece.
+    /// It copies as a fenced block of Markdown. The first parser that takes
+    /// a node wins, so register a parser for some languages of its own, such
+    /// as diagrams, before this one.
+    pub fn code_fence_renderer<F, E>(self, renderer: F) -> Self
+    where
+        F: Fn(&CodeFence, &mut Window, &mut App) -> E + Send + Sync + 'static,
+        E: IntoElement,
+    {
+        self.block_parser(|node, cx| {
+            let mdast::Node::Code(code) = node else {
+                return None;
+            };
+            let start = node.position().map_or(0, |position| position.start.offset);
+            let fence = CodeFence {
+                lang: code.lang.clone().map(SharedString::from),
+                code: SharedString::from(code.value.clone()),
+                offset: cx.offset() + start,
+            };
+            let text = fence.code.clone();
+            // Written afresh rather than sliced from the source, so a block
+            // inside a quote or a list copies without the container's marks,
+            // which the container adds itself.
+            let markdown = fence.to_markdown();
+            Some(
+                MarkdownNode::new(CODE_FENCE_NODE, fence)
+                    .text(text)
+                    .markdown(markdown),
+            )
+        })
+        .block_renderer(CODE_FENCE_NODE, move |node, window, cx| {
+            match node.data::<CodeFence>() {
+                Some(fence) => renderer(fence, window, cx).into_any_element(),
+                None => node.as_text().to_string().into_any_element(),
+            }
+        })
     }
 
     /// Apply a reusable Markdown plugin.

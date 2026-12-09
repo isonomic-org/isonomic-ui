@@ -12,10 +12,10 @@ pub use compat::{
 };
 pub use frontmatter::FrontmatterPlugin;
 pub use isonomic_ui_base::text::{
-    InlineElement, InlineRenderContext, MarkdownBlockParserFn, MarkdownBlockRenderFn,
-    MarkdownExtensions, MarkdownNode, MarkdownParseContext, MarkdownPlugin, RangeHighlight,
-    RangeHighlightError, RenderedText, SelectionFormat, TableData, TaskToggleEvent, TextViewMotion,
-    TextViewState, markdown_ast,
+    CODE_FENCE_NODE, CodeFence, InlineElement, InlineRenderContext, MarkdownBlockParserFn,
+    MarkdownBlockRenderFn, MarkdownExtensions, MarkdownNode, MarkdownParseContext, MarkdownPlugin,
+    RangeHighlight, RangeHighlightError, RenderedText, SelectionFormat, TableData, TaskToggleEvent,
+    TextViewMotion, TextViewState, markdown_ast,
 };
 pub use style::TextViewStyle;
 
