@@ -353,3 +353,49 @@ fn a_disabled_rating_reports_it(cx: &mut TestAppContext) {
     })
     .unwrap();
 }
+
+struct KeyedRating(Vec<usize>);
+
+impl Render for KeyedRating {
+    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        div()
+            .p_4()
+            .child(Rating::new("keyed").max(5).on_click(cx.listener(
+                |this, value: &usize, _, cx| {
+                    this.0.push(*value);
+                    cx.notify();
+                },
+            )))
+    }
+}
+
+#[isonomic_ui::test]
+fn the_keyboard_steps_a_focused_rating(cx: &mut TestAppContext) {
+    cx.update(isonomic_ui::init);
+    let (handle, view) = common::open_window(cx, Some(size(px(400.), px(200.))), |_, cx| {
+        cx.new(|_| KeyedRating(Vec::new()))
+    });
+    cx.update_window(handle.into(), |_, window, cx| {
+        window.render_frame(cx);
+        window.click("keyed", cx);
+    })
+    .unwrap();
+    cx.run_until_parked();
+    // The press lands beside the stars: it focuses the rating and leaves the
+    // score at none.
+    for key in ["up", "end", "down", "home", "right"] {
+        cx.update_window(handle.into(), |_, window, cx| {
+            window.render_frame(cx);
+            assert_eq!(window.find_by_label("Rating").focused(), Some(true));
+            window.press(key, cx);
+        })
+        .unwrap();
+        cx.run_until_parked();
+    }
+    cx.update_window(handle.into(), |_, window, cx| {
+        window.render_frame(cx);
+        assert_eq!(window.find_by_label("Rating").value(), Some("1 of 5"));
+    })
+    .unwrap();
+    view.read_with(cx, |view, _| assert_eq!(view.0, [1, 5, 4, 0, 1]));
+}

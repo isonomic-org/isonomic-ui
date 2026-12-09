@@ -11,12 +11,13 @@ use isonomic_ui_base::{
 use std::rc::Rc;
 
 use gpui::{
-    App, ElementId, InteractiveElement, IntoElement, ParentElement, RenderOnce, StyleRefinement,
-    Styled, Window, div, prelude::FluentBuilder as _,
+    AccessibleAction, ClickEvent, Entity, FocusHandle, Hsla, KeyDownEvent, Role, SharedString,
+    StatefulInteractiveElement,
+    accesskit::{ActionData, Orientation},
 };
 use gpui::{
-    ClickEvent, FocusHandle, Hsla, KeyDownEvent, Role, SharedString, StatefulInteractiveElement,
-    accesskit::Orientation,
+    App, ElementId, InteractiveElement, IntoElement, ParentElement, RenderOnce, StyleRefinement,
+    Styled, Window, div, prelude::FluentBuilder as _,
 };
 use rust_i18n::t;
 
@@ -133,6 +134,28 @@ struct RaitingState {
     focus_handle: FocusHandle,
 }
 
+type OnClick = Rc<dyn Fn(&usize, &mut Window, &mut App) + 'static>;
+
+/// Commits a score asked for from the keyboard or assistive technology.
+fn set_score(
+    state: &Entity<RaitingState>,
+    on_click: &Option<OnClick>,
+    new: usize,
+    window: &mut Window,
+    cx: &mut App,
+) {
+    if state.read(cx).value == new {
+        return;
+    }
+    state.update(cx, |state, cx| {
+        state.value = new;
+        cx.notify();
+    });
+    if let Some(on_click) = on_click {
+        on_click(&new, window, cx);
+    }
+}
+
 /// The score a key asks for, or `None` for a key that does not change it.
 /// Left and right swap in a right-to-left layout, so "more" always follows
 /// the reading order.
@@ -210,16 +233,36 @@ impl RenderOnce for Rating {
                         return;
                     };
                     cx.stop_propagation();
-                    if new == current {
+                    set_score(&state, &on_click, new, window, cx);
+                })
+            })
+            // Assistive technology adjusts the score as it would a slider's.
+            .when(!disabled, |this| {
+                let steps = [
+                    (AccessibleAction::Increment, "right"),
+                    (AccessibleAction::Decrement, "left"),
+                ];
+                let this = steps.into_iter().fold(this, |this, (action, key)| {
+                    let state = state.clone();
+                    let on_click = on_click.clone();
+                    this.on_a11y_action(action, move |_, window, cx| {
+                        let current = state.read(cx).value;
+                        if let Some(new) = rating_step(key, current, max, false) {
+                            set_score(&state, &on_click, new, window, cx);
+                        }
+                    })
+                });
+                let state = state.clone();
+                let on_click = on_click.clone();
+                this.on_a11y_action(AccessibleAction::SetValue, move |data, window, cx| {
+                    let Some(ActionData::NumericValue(target)) = data else {
+                        return;
+                    };
+                    if !target.is_finite() {
                         return;
                     }
-                    state.update(cx, |state, cx| {
-                        state.value = new;
-                        cx.notify();
-                    });
-                    if let Some(on_click) = &on_click {
-                        on_click(&new, window, cx);
-                    }
+                    let new = target.round().clamp(0., max as f64) as usize;
+                    set_score(&state, &on_click, new, window, cx);
                 })
             })
             .flex_nowrap()

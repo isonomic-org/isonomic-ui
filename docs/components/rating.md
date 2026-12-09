@@ -303,8 +303,8 @@ impl Render for RunReview {
 | `←` or `↓` | Lowers the score by one star; `→` in a right-to-left layout |
 | `Home` / `End` | Sets the score to none or to every star |
 
-A press on a star sets the score to it; a press on the highest lit star
-lowers the score by one.
+A press on an unlit star sets the score to it; a press on a lit star sets
+the score to the star before it, so pressing the first lit star clears it.
 
 ## Accessibility
 
