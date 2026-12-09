@@ -324,7 +324,11 @@ impl StreamedAnswer {
             // answer is reading its sources, or thinking.
             self.reasoning_shown = reasoning_steps(&self.reasoning);
             self.shown = total_steps(&self.blocks);
-            self.thought_for = None;
+            // A time given for a settled answer stays; a streaming one is
+            // measured again.
+            if self.streaming {
+                self.thought_for = None;
+            }
             self._ticker = None;
             self.phase = markdown_phase(self.streaming, &self.answer, &self.reasoning);
             self.took = (self.phase == Phase::Done).then(|| self.started.elapsed());
