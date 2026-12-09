@@ -319,6 +319,7 @@ class App:
         try:
             r = subprocess.run([PY, "-I", str(PROBE), *args], capture_output=True, text=True, timeout=30)
         except subprocess.TimeoutExpired:
+            print(f"{self.slug}: the accessibility probe timed out; reading the tree as empty", file=sys.stderr)
             return []
         try:
             data = json.loads(r.stdout)
@@ -998,8 +999,6 @@ def check(app: App, c: dict, before, after) -> tuple[bool, str]:
         pt = ctx_point(app)
         cur = app.cursor_at(*pt) if pt else "unknown"
         rest = getattr(app, "rest_cursor", "unknown")
-        sys.path.insert(0, str(HERE))
-        import interaction
         verdict = interaction.cursor_is(cur, rest, want)
         if verdict == "info":
             return True, f"cursor not readable here ({cur})"
@@ -1120,8 +1119,6 @@ def run_component(slug: str, out_root: Path, only_step: int | None, themes, widt
     app.close()
 
     # C12 interaction states: hover, pressed, cursor, focus, disabled and keyboard, in a fresh window.
-    sys.path.insert(0, str(HERE))
-    import interaction
     try:
         c12 = interaction.run(lambda: App(slug, "light", 960, out), focused, kb, out, 960, HEIGHT)
         result["interaction"] = c12
