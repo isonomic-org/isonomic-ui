@@ -250,6 +250,8 @@ impl Phase {
 struct Reading {
     kind: PointerKind,
     pressure: f32,
+    /// Whether the device measured `pressure`.
+    has_pressure: bool,
     tilt_x: f32,
     tilt_y: f32,
     twist: f32,
@@ -264,6 +266,7 @@ impl Reading {
         Self {
             kind: PointerKind::Pen,
             pressure,
+            has_pressure: true,
             tilt_x: lean_x * 90.,
             tilt_y: -lean_y * 90.,
             twist: rotation,
@@ -276,10 +279,79 @@ impl Reading {
         self.kind = kind;
         self
     }
+
+    /// A reading from a pen's information as Windows gives it. Pressure
+    /// runs from 0 to 1024, the lean is in degrees with positive `y` toward
+    /// the user, and a value the pen does not measure is left at its
+    /// default.
+    #[cfg_attr(not(any(test, target_os = "windows")), allow(dead_code))]
+    fn from_pen(info: PenInfo) -> Self {
+        // The pen's flags and the mask of the values it measures.
+        const INVERTED: u32 = 0x2;
+        const ERASER: u32 = 0x4;
+        const PRESSURE: u32 = 0x1;
+        const ROTATION: u32 = 0x2;
+        const TILT_X: u32 = 0x4;
+        const TILT_Y: u32 = 0x8;
+        let has = |bit: u32| info.mask & bit != 0;
+        Self {
+            // The eraser end touching, or near the surface.
+            kind: if info.flags & (ERASER | INVERTED) != 0 {
+                PointerKind::Eraser
+            } else {
+                PointerKind::Pen
+            },
+            pressure: if has(PRESSURE) {
+                info.pressure as f32 / 1024.
+            } else {
+                DEFAULT_PRESSURE
+            },
+            has_pressure: has(PRESSURE),
+            tilt_x: if has(TILT_X) { info.tilt_x as f32 } else { 0. },
+            tilt_y: if has(TILT_Y) { info.tilt_y as f32 } else { 0. },
+            twist: if has(ROTATION) {
+                info.rotation as f32
+            } else {
+                0.
+            },
+        }
+    }
+}
+
+impl Reading {
+    /// The sample for this reading while a button is held (`pressed`) or
+    /// not. Without a measured pressure, a pressed stylus presses with
+    /// [`DEFAULT_PRESSURE`], as a mouse does.
+    fn sample(self, pressed: bool) -> PointerSample {
+        let mut sample = PointerSample::pen(self.pressure)
+            .with_kind(self.kind)
+            .with_tilt(self.tilt_x, self.tilt_y)
+            .with_twist(self.twist);
+        if !self.has_pressure {
+            sample.has_pressure = false;
+            sample.pressure = PointerSample::mouse(pressed).pressure;
+        }
+        sample
+    }
+}
+
+/// A pen's information as Windows gives it with a pointer message.
+#[cfg_attr(not(any(test, target_os = "windows")), allow(dead_code))]
+#[derive(Clone, Copy, Debug, Default)]
+struct PenInfo {
+    flags: u32,
+    mask: u32,
+    pressure: u32,
+    rotation: u32,
+    tilt_x: i32,
+    tilt_y: i32,
 }
 
 /// What the system event being handled says about a pointer event.
-#[cfg_attr(not(any(test, target_os = "macos")), allow(dead_code))]
+#[cfg_attr(
+    not(any(test, target_os = "macos", target_os = "windows")),
+    allow(dead_code)
+)]
 #[derive(Clone, Copy, Debug, PartialEq)]
 enum Native {
     /// It is this pointer event, and it comes from a stylus.
@@ -288,6 +360,7 @@ enum Native {
     Plain,
     /// It is some other event: the pointer event was made up from an
     /// earlier one, as a repeated move is while a button is held still.
+    #[cfg_attr(not(any(test, target_os = "macos")), allow(dead_code))]
     Other,
 }
 
@@ -318,12 +391,7 @@ fn current_sample(phase: Phase) -> PointerSample {
         return lifted(sample);
     }
     match STROKE.with(|stroke| resolve(phase, native::read(phase), stroke)) {
-        Some(reading) => lifted(
-            PointerSample::pen(reading.pressure)
-                .with_kind(reading.kind)
-                .with_tilt(reading.tilt_x, reading.tilt_y)
-                .with_twist(reading.twist),
-        ),
+        Some(reading) => lifted(reading.sample(pressed)),
         None => PointerSample::mouse(pressed),
     }
 }

@@ -22,7 +22,9 @@
 # - Linux: GitHub's Linux machines in ten shards, free for a public
 #   repository, on every run.
 # - Windows: GitHub's Windows machines in ten shards on the nightly and manual
-#   runs, until a self-hosted machine with "os": "windows" is listed.
+#   runs, until a self-hosted machine with "os": "windows" is listed. On the
+#   same runs, one more Windows job checks the pen reading with a synthetic
+#   pen.
 #
 # Coverage
 # - The plan fails when a component has no story (qa/report/coverage.py
@@ -363,6 +365,36 @@ jobs:
       - name: Remove the reference harness
         if: always()
         run: qa/ci/reference.sh clean ".parity-ref/$PARITY_REF_PATH" .parity-ref
+
+  # The pen reading on Windows: a synthetic pen pressed, dragged and lifted
+  # in a window of the library's own (crates/ui/tests/pen_input.rs).
+  pen-input:
+    name: Windows pen input
+    needs: plan
+    if: needs.plan.outputs.run == 'true' && github.event_name != 'pull_request'
+    runs-on: windows-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - name: Rust toolchain
+        run: rustup toolchain install 1.98 --profile minimal && rustup default 1.98
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: pen-input-${{ runner.os }}-${{ hashFiles('Cargo.lock') }}
+          restore-keys: pen-input-${{ runner.os }}-
+      - name: Check the pen reading
+        env:
+          PEN_INPUT_CHECK: "1"
+        run: cargo test -p isonomic-ui --test pen_input
 
   machines:
     name: ${{ matrix.machine.name }}

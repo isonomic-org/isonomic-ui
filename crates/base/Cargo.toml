@@ -58,8 +58,9 @@ objc2-app-kit = { version = "0.3", features = ["block2", "NSAccessibility", "NSA
 objc2-foundation = { version = "0.3", features = ["NSGeometry", "NSString"] }
 
 [target.'cfg(target_os = "windows")'.dependencies]
-# The reduced-motion preference (SystemParametersInfoW).
-windows = { workspace = true, features = ["Win32_Foundation", "Win32_UI_WindowsAndMessaging"] }
+# The reduced-motion preference (SystemParametersInfoW), and the pen
+# information of pointer messages.
+windows = { workspace = true, features = ["Win32_Foundation", "Win32_System_Threading", "Win32_UI_Input_Pointer", "Win32_UI_WindowsAndMessaging"] }
 
 [target.'cfg(target_os = "linux")'.dependencies]
 # The reduced-motion preference, through the XDG desktop portal's Settings

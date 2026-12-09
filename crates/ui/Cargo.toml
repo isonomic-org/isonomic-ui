@@ -101,6 +101,18 @@ test = false
 harness = false
 required-features = ["test-support", "component", "assets"]
 
+[target.'cfg(target_os = "windows")'.dev-dependencies]
+# The pen input check injects a synthetic pen into its own window.
+raw-window-handle.workspace = true
+windows = { workspace = true, features = ["Win32_Foundation", "Win32_Graphics_Gdi", "Win32_System_Threading", "Win32_UI_Controls", "Win32_UI_Input_Pointer", "Win32_UI_WindowsAndMessaging"] }
+
+[[test]]
+name = "pen_input"
+# Injects pen input into a window of its own; requires Windows and a desktop
+# session. Run with `PEN_INPUT_CHECK=1 cargo test -p isonomic-ui --test pen_input`.
+test = false
+harness = false
+
 [[test]]
 name = "native_shutdown"
 # Uses the native event loop and a hidden window; requires a desktop session.
