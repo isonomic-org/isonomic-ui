@@ -376,6 +376,15 @@ impl Gallery {
             })
             .collect();
 
+        // A story shown on its own, as the component checks open it, leaves
+        // out its documentation: the checks are about the component, and the
+        // documents' controls would join its Tab order.
+        if embedded {
+            for story in &stories {
+                story.update(cx, |story, _| story.docs = None);
+            }
+        }
+
         let mut this = Self {
             search_input,
             categories,
@@ -857,6 +866,15 @@ impl Gallery {
 
     pub fn view(init_story: Option<&str>, window: &mut Window, cx: &mut App) -> Entity<Self> {
         cx.new(|cx| Self::new(init_story, window, cx))
+    }
+
+    /// How many of the gallery's stories carry their documentation.
+    #[cfg(test)]
+    pub(crate) fn documented_stories(&self, cx: &App) -> usize {
+        self.stories
+            .iter()
+            .filter(|story| story.read(cx).docs.is_some())
+            .count()
     }
 
     pub fn embedded_view(story: &str, window: &mut Window, cx: &mut App) -> Entity<Self> {
