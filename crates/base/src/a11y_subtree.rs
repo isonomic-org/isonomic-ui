@@ -130,16 +130,16 @@ pub trait A11ySubtreeExt {
     fn tree_node_id(&self, key: impl Hash) -> accesskit::NodeId;
 
     /// Names `id`, one of this element's synthetic nodes, as the active
-    /// descendant of the element's node, so assistive technology that
-    /// follows the relation announces it, for example the active cell of a
-    /// drawn grid. Call it from the focused element, with an id from
-    /// [`tree_node_id`](Self::tree_node_id), [`tree_child_id`] or
-    /// `synthetic_node_id`; the last call in a frame wins.
+    /// descendant of the element's node, for example the active cell of a
+    /// drawn grid. Pass an id from [`tree_node_id`](Self::tree_node_id),
+    /// [`tree_child_id`] or `synthetic_node_id`; the last call in a frame
+    /// wins.
     ///
-    /// This sets the active-descendant relation only. The window still
-    /// reports the element itself as focused, so a screen reader that tracks
-    /// focus rather than the relation keeps announcing the element; keep its
-    /// value or description current too.
+    /// While the element is focused, the platform's accessibility layer
+    /// treats that node as the focused one, so a screen reader announces it
+    /// and follows it as it changes. While the element is not focused, the
+    /// relation has no effect. An id that is not in the frame's tree is
+    /// ignored, and focus stays on the element.
     fn set_active_descendant(&mut self, id: accesskit::NodeId);
 }
 
