@@ -39,7 +39,9 @@ fn host_fences_keep_the_streaming_reparse_to_the_tail(cx: &mut TestAppContext) {
     state.update(cx, |state, cx| state.set_text(DOC, cx));
     cx.run_until_parked();
     let after_first = read.load(Ordering::SeqCst);
-    assert!(after_first >= 3, "every fence is read once at first");
+    // Read once by the parse on the spot, and once more by the background
+    // parser, which keeps its own copy to append to.
+    assert_eq!(after_first, 6, "every fence is read twice at first");
 
     // Each append re-reads the last block alone: the open fence.
     let mut first_blocks = None;
@@ -73,7 +75,10 @@ fn host_fences_keep_the_streaming_reparse_to_the_tail(cx: &mut TestAppContext) {
                 other => panic!("not a host fence: {other:?}"),
             })
             .collect();
-        assert_eq!(fences[0].lang.as_deref(), Some("rust"));
+        for fence in &fences {
+            assert_eq!(fence.lang.as_deref(), Some("rust"));
+        }
+        assert_eq!(fences[1].offset, DOC.find("```rust\nfn b").unwrap());
         assert_eq!(fences[0].code.as_ref(), "fn a() {}");
         assert_eq!(
             fences[2].code.as_ref(),
@@ -94,4 +99,35 @@ fn host_fences_keep_the_streaming_reparse_to_the_tail(cx: &mut TestAppContext) {
             ));
         }
     });
+}
+
+#[gpui::test]
+fn a_host_fence_in_a_quote_copies_as_a_fence_in_the_quote(cx: &mut TestAppContext) {
+    let extensions = MarkdownExtensions::default()
+        .code_fence_renderer(|fence, _, _| div().child(fence.code.clone()));
+    let state = cx.new(|cx| {
+        let mut state = TextViewState::markdown("", cx);
+        state.set_markdown_extensions(Arc::new(extensions), cx);
+        state
+    });
+    state.update(cx, |state, cx| {
+        state.set_text("> ```rust\n> let x = 1;\n> ```", cx)
+    });
+    cx.run_until_parked();
+    state.read_with(cx, |state, _| {
+        assert_eq!(
+            state.parsed_content.document.to_markdown().trim_end(),
+            "> ```rust\n> let x = 1;\n> ```"
+        );
+    });
+}
+
+#[test]
+fn a_fence_is_longer_than_the_backticks_in_its_code() {
+    let fence = CodeFence {
+        lang: None,
+        code: "````\ninner\n````".into(),
+        offset: 0,
+    };
+    assert!(fence.to_markdown().starts_with("`````\n"));
 }
