@@ -61,7 +61,7 @@ fn waiting(creating: bool, ready: bool) -> impl IntoElement {
 | Height | 44px, fully rounded |
 | Label | 15px on 22px, medium (`text_title`) |
 | Padding | 20px at each end; 8px beside a trailing ring, with as much room at the start so the label stays centred |
-| Label room | The label is centred on the pill; a spinner sits 12px before it and the pair is centred together; the ring sits 12px after it |
+| Label room | The label is centred on the pill; a spinner sits 12px before it and the pair is centred together; the ring sits 12px after it; while loading, the spinner stands at the start in place of the room that matches the ring, and the start pads out the difference |
 | Radius | Half the 44px height; a caller who sets another height sets `rounded` to half of it |
 | Ring | 28px, a hairline edge, a small icon |
 | Glow | `look::surface::call_to_action`, deepening to `call_to_action_hover` under the pointer; none when the theme turns shadows off, or when disabled |

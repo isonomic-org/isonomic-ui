@@ -24,6 +24,8 @@ const PAD: f32 = 20.;
 const RING_PAD: f32 = 8.;
 /// Room between the label and the ring, or a spinner.
 const GAP: f32 = 12.;
+/// The width of the spinner a loading pill shows: the small size.
+const SPINNER: f32 = 14.;
 
 /// A page's single main call to action, such as "Start new account" on a
 /// welcome screen: 44px high, fully rounded, its label at the title size,
@@ -115,7 +117,8 @@ impl RenderOnce for CallToAction {
         let has_ring = self.trailing_icon.is_some();
         // The row centres what it holds: the label alone, a spinner and the
         // label together, or the label between the ring and as much room at
-        // the start, so the label stays centred on the pill.
+        // the start (the spinner, while loading), so the label stays centred
+        // on the pill.
         let content = {
             let mut row = div().text_title().justify_center().gap(px(GAP));
             row.style().clone()
@@ -139,7 +142,10 @@ impl RenderOnce for CallToAction {
             .rounded(ButtonRounded::Size(px(HEIGHT / 2.)))
             .content_style(content, Size::Small)
             .on_hover(on_hover)
-            .when(has_ring, |this| this.child(div().flex_none().w(px(RING))))
+            // While loading, the spinner stands where the spacer would.
+            .when(has_ring && !self.loading, |this| {
+                this.child(div().flex_none().w(px(RING)))
+            })
             .child(
                 div()
                     .flex_shrink(1.)
@@ -154,7 +160,13 @@ impl RenderOnce for CallToAction {
         let caller = button.style().clone();
         button
             .h(px(HEIGHT))
-            .pl(px(if has_ring { RING_PAD } else { PAD }))
+            .pl(px(match (has_ring, self.loading) {
+                // The spinner is narrower than the ring: the start makes up
+                // the difference, so the label stays centred.
+                (true, true) => RING_PAD + RING - SPINNER,
+                (true, false) => RING_PAD,
+                (false, _) => PAD,
+            }))
             .pr(px(if has_ring { RING_PAD } else { PAD }))
             .when(enabled, |this| this.shadow(glow))
             .refine_style(&caller)
@@ -241,5 +253,23 @@ mod tests {
     fn disabling_reaches_the_button_underneath() {
         let cta = CallToAction::new("start", "Start").disabled(true);
         assert!(cta.button.is_disabled());
+    }
+
+    #[gpui::test]
+    fn a_loading_pill_with_a_ring_keeps_its_label_centred(cx: &mut TestAppContext) {
+        cx.update(crate::init);
+        let (_, cx) = cx.add_window_view(|_, _| Host {
+            ring: true,
+            loading: true,
+        });
+        cx.update(|window, cx| window.draw(cx).clear(cx));
+        let pill = cx.debug_bounds("pill").expect("the pill is drawn");
+        let label = cx
+            .debug_bounds("call-to-action-label")
+            .expect("the label is drawn");
+        // A spacer left in before the spinner, or a start too narrow for the
+        // ring's side, would both push the label off centre.
+        let off = (f32::from(label.center().x) - f32::from(pill.center().x)).abs();
+        assert!(off <= 1., "the label is {off}px off centre");
     }
 }
