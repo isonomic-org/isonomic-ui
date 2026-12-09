@@ -15,13 +15,17 @@ pub(super) fn read(_: Phase) -> Native {
 #[cfg(not(target_os = "macos"))]
 pub(super) fn watch() {}
 
+/// A watch on events, kept for as long as it should run.
+#[cfg(target_os = "macos")]
+type Monitor = objc2::rc::Retained<objc2::runtime::AnyObject>;
+
 #[cfg(target_os = "macos")]
 thread_local! {
     /// The tool near the tablet for each stylus.
     static TOOLS: std::cell::RefCell<super::tools::Tools> = std::cell::RefCell::default();
     /// The application's watches on proximity events, once set up: one for
     /// the events sent to it, one for those sent to other applications.
-    static MONITORS: std::cell::OnceCell<[Option<objc2::rc::Retained<objc2::runtime::AnyObject>>; 2]> =
+    static MONITORS: std::cell::OnceCell<[Option<Monitor>; 2]> =
         const { std::cell::OnceCell::new() };
 }
 

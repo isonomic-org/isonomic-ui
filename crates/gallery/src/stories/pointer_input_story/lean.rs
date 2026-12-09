@@ -35,7 +35,17 @@ pub(super) fn lean_words(sample: &PointerSample) -> String {
         return "upright".into();
     }
     match (across, along) {
-        (None, None) => "upright".into(),
+        // Leaning, but less than the threshold on each axis: name the
+        // larger one.
+        (None, None) if sample.tilt_x.abs() >= sample.tilt_y.abs() => {
+            if sample.tilt_x > 0. { "right" } else { "left" }.into()
+        }
+        (None, None) => if sample.tilt_y > 0. {
+            "toward you"
+        } else {
+            "away from you"
+        }
+        .into(),
         (Some(one), None) | (None, Some(one)) => one.into(),
         (Some(across), Some(along)) => format!("{across}, {along}"),
     }
@@ -116,6 +126,8 @@ mod tests {
         let pen = PointerSample::pen(0.5);
         assert_eq!(lean_words(&pen), "upright");
         assert_eq!(lean_words(&pen.with_tilt(3., -4.)), "upright");
+        // About 5.6° from upright, though under 5° on each axis.
+        assert_eq!(lean_words(&pen.with_tilt(4., -4.5)), "away from you");
         assert_eq!(lean_words(&pen.with_tilt(30., 0.)), "right");
         assert_eq!(lean_words(&pen.with_tilt(-30., 0.)), "left");
         assert_eq!(lean_words(&pen.with_tilt(0., 20.)), "toward you");
