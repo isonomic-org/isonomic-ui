@@ -209,11 +209,12 @@ type DecideAllHandler = Rc<dyn Fn(bool, &mut Window, &mut App)>;
 pub struct InlineDiffReview {
     id: ElementId,
     style: StyleRefinement,
-    title: SharedString,
+    title: Option<SharedString>,
     parts: Vec<DiffPart>,
     decisions: Option<Vec<Option<bool>>>,
     on_decide: Option<DecideHandler>,
     on_decide_all: Option<DecideAllHandler>,
+    read_only: bool,
 }
 
 impl InlineDiffReview {
@@ -227,17 +228,26 @@ impl InlineDiffReview {
         Self {
             id: id.into(),
             style: StyleRefinement::default(),
-            title: "Suggested edits".into(),
+            title: None,
             parts,
             decisions: None,
             on_decide: None,
             on_decide_all: None,
+            read_only: false,
         }
+    }
+
+    /// Show the changes only, with nothing to accept or reject: no bar, no
+    /// "Accept all" or "Reject all", and no keys that decide. For a change
+    /// already made, such as the one a tool call wrote.
+    pub fn read_only(mut self, read_only: bool) -> Self {
+        self.read_only = read_only;
+        self
     }
 
     /// Set the heading.
     pub fn title(mut self, title: impl Into<SharedString>) -> Self {
-        self.title = title.into();
+        self.title = Some(title.into());
         self
     }
 
@@ -449,23 +459,39 @@ impl RenderOnce for InlineDiffReview {
             })
         };
 
+        let read_only = self.read_only;
+        // A change already made reads as one, not as a suggestion.
+        let title = self.title.clone().unwrap_or_else(|| {
+            if read_only {
+                "Changes".into()
+            } else {
+                "Suggested edits".into()
+            }
+        });
+        // A read-only review marks no change as the current one.
+        let marked = if read_only { usize::MAX } else { current };
         let (text, highlights, ranges) =
-            paint(&self.parts, &decisions, current, (danger, success, quiet));
+            paint(&self.parts, &decisions, marked, (danger, success, quiet));
         let paragraph = InteractiveText::new(
             (self.id.clone(), "text"),
             StyledText::new(text).with_highlights(highlights),
-        )
-        .on_click(ranges, {
-            let state = state.clone();
-            let focus = focus.clone();
-            move |ix, window, cx| {
-                focus.focus(window, cx);
-                state.update(cx, |state, cx| {
-                    state.current = ix;
-                    cx.notify();
-                })
-            }
-        });
+        );
+        // A read-only review has no change to pick.
+        let paragraph = if read_only {
+            paragraph
+        } else {
+            paragraph.on_click(ranges, {
+                let state = state.clone();
+                let focus = focus.clone();
+                move |ix, window, cx| {
+                    focus.focus(window, cx);
+                    state.update(cx, |state, cx| {
+                        state.current = ix;
+                        cx.notify();
+                    })
+                }
+            })
+        };
 
         let current_part = self
             .parts
@@ -522,7 +548,7 @@ impl RenderOnce for InlineDiffReview {
             }
         };
 
-        let bar = (count > 0).then(|| {
+        let bar = (count > 0 && !read_only).then(|| {
             let decide_reject = decide.clone();
             let decide_accept = decide.clone();
             let decide_undo = decide.clone();
@@ -598,7 +624,14 @@ impl RenderOnce for InlineDiffReview {
                 })
         });
 
-        let label = format!("{}, {open} of {count} changes left", self.title);
+        let label = if read_only {
+            match count {
+                1 => format!("{title}, 1 change"),
+                n => format!("{title}, {n} changes"),
+            }
+        } else {
+            format!("{title}, {open} of {count} changes left")
+        };
         let reject_all = decide_all.clone();
         let accept_all = decide_all;
         v_flex()
@@ -624,44 +657,51 @@ impl RenderOnce for InlineDiffReview {
                             .min_w_0()
                             .truncate()
                             .font_medium()
-                            .child(self.title),
+                            .child(title),
                     )
-                    .child(
-                        div()
-                            .flex_none()
-                            .text_caption()
-                            .text_color(quiet)
-                            .child(if open == 0 {
+                    .when(read_only, |this| {
+                        this.child(div().flex_none().text_caption().text_color(quiet).child(
+                            match count {
+                                1 => "1 change".to_string(),
+                                n => format!("{n} changes"),
+                            },
+                        ))
+                    })
+                    .when(!read_only, |this| {
+                        this.child(div().flex_none().text_caption().text_color(quiet).child(
+                            if open == 0 {
                                 "All reviewed".to_string()
                             } else {
                                 format!("{open} left")
-                            }),
-                    )
-                    .child(
-                        Button::new((self.id.clone(), "reject-all"))
-                            .ghost()
-                            .xsmall()
-                            .label("Reject all")
-                            .disabled(open == 0)
-                            .on_click(move |_, window, cx| reject_all(false, window, cx)),
-                    )
-                    .child(
-                        Button::new((self.id.clone(), "accept-all"))
-                            .ghost()
-                            .xsmall()
-                            .label("Accept all")
-                            .disabled(open == 0)
-                            .on_click(move |_, window, cx| accept_all(true, window, cx)),
-                    ),
+                            },
+                        ))
+                        .child(
+                            Button::new((self.id.clone(), "reject-all"))
+                                .ghost()
+                                .xsmall()
+                                .label("Reject all")
+                                .disabled(open == 0)
+                                .on_click(move |_, window, cx| reject_all(false, window, cx)),
+                        )
+                        .child(
+                            Button::new((self.id.clone(), "accept-all"))
+                                .ghost()
+                                .xsmall()
+                                .label("Accept all")
+                                .disabled(open == 0)
+                                .on_click(move |_, window, cx| accept_all(true, window, cx)),
+                        )
+                    }),
             )
             .child(
                 div()
                     .id((self.id.clone(), "paragraph"))
                     .test_support()
-                    .track_focus(&focus)
+                    // Nothing to decide, so no Tab stop.
+                    .when(!read_only, |this| this.track_focus(&focus))
                     .role(Role::Group)
                     .aria_label(label)
-                    .on_key_down(key_down)
+                    .when(!read_only, |this| this.on_key_down(key_down))
                     .mx_2()
                     .mb_2()
                     .px_2()

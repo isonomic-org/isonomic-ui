@@ -164,10 +164,11 @@ impl Render for ShippingCopy {
 | --- | --- | --- | --- |
 | `InlineDiffReview::new` | `impl Into<ElementId>`, `impl AsRef<str>`, `impl AsRef<str>` | none | Reviews the word-level changes from the first text to the second. |
 | `InlineDiffReview::from_parts` | `impl Into<ElementId>`, `Vec<DiffPart>` | none | Reviews a diff made elsewhere. |
-| `title` | `impl Into<SharedString>` | `"Suggested edits"` | The heading, such as the action that made the edits. |
+| `title` | `impl Into<SharedString>` | `"Suggested edits"`, or `"Changes"` when read only | The heading, such as the action that made the edits. |
 | `decisions` | `Vec<Option<bool>>` | kept by the review | One entry per change: `Some(true)` accepted, `Some(false)` rejected, `None` open. |
 | `on_decide` | `Fn(usize, Option<bool>, &mut Window, &mut App)` | none | Runs with a change's index and its new decision; `None` when reopened. |
 | `on_decide_all` | `Fn(bool, &mut Window, &mut App)` | none | Runs with `true` for Accept all and `false` for Reject all. |
+| `read_only` | `bool` | `false` | Shows the changes only: no Accept or Reject, no Accept all or Reject all, no keys that decide, no change marked as current, nothing to click and no Tab stop. For a change already made, such as the detail of a tool call card. |
 | `Styled` methods | | | Refine the card; it is at most 560 pixels wide. |
 
 ## More API reference

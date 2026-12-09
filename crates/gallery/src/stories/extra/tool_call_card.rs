@@ -11,6 +11,8 @@ use isonomic_ui::{
     App, AppContext as _, Context, Entity, IntoElement, ParentElement as _, Render, Styled as _,
     Task, Window, div, px,
 };
+use isonomic_ui_extra::inline_diff_review::InlineDiffReview;
+use isonomic_ui_extra::terminal_output::{RunStatus, TerminalLine, TerminalOutput};
 use isonomic_ui_extra::tool_call_card::{ToolCallCard, ToolCallGroup, ToolCallStatus};
 
 /// Shows a group whose last call runs, fails, and succeeds when retried.
@@ -142,6 +144,50 @@ impl Render for ToolCallCardStory {
                         "Folded cards can preview what came back; open ones can fold their \
                          arguments down to the names of their fields.",
                     ),
+            )
+            .child(
+                // A question the person answered, on two lines.
+                ToolCallCard::new("ask", "ask_user", ToolCallStatus::Success)
+                    .icon(IconName::Info)
+                    .question("Which account should the unbilled March hours be booked to?")
+                    .summary("The open project, not the retainer")
+                    .duration(Duration::from_secs(41)),
+            )
+            .child(
+                // A file edit opens to the change it made.
+                ToolCallCard::new("edit", "files.edit", ToolCallStatus::Success)
+                    .icon(IconName::FileText)
+                    .summary("contracts/terms.md")
+                    .arguments(r#"{"path":"contracts/terms.md"}"#)
+                    .detail(
+                        InlineDiffReview::new(
+                            "terms-change",
+                            "Invoices are due within thirty days.",
+                            "Invoices are due within 14 days of delivery.",
+                        )
+                        .title("Edits to the terms")
+                        .read_only(true),
+                    )
+                    .duration(Duration::from_millis(210))
+                    .default_open(true),
+            )
+            .child(
+                // A command opens to its output.
+                ToolCallCard::new("build", "shell.run", ToolCallStatus::Success)
+                    .icon(IconName::SquareTerminal)
+                    .summary("npm run build")
+                    .detail(
+                        TerminalOutput::new("build-output", "npm run build")
+                            .lines(vec![
+                                TerminalLine::new("> bakery@1.4.0 build"),
+                                TerminalLine::new("compiled 42 files in 1.8s"),
+                                TerminalLine::info("dist/ is ready"),
+                            ])
+                            .status(RunStatus::Succeeded)
+                            .exit_code(0)
+                            .time(Duration::from_millis(1800)),
+                    )
+                    .duration(Duration::from_millis(1900)),
             )
     }
 }

@@ -87,6 +87,8 @@ pub struct ToolCallCard {
     result_preview: bool,
     foldable_arguments: bool,
     arguments_open: bool,
+    question: Option<SharedString>,
+    detail: Option<AnyElement>,
 }
 
 impl ToolCallCard {
@@ -116,7 +118,26 @@ impl ToolCallCard {
             result_preview: false,
             foldable_arguments: false,
             arguments_open: true,
+            question: None,
+            detail: None,
         }
+    }
+
+    /// Draw the call's line as a question the person answered: the question
+    /// in the body face, wrapping onto as many lines as it needs, with the
+    /// [`Self::summary`] under it as the answer, in the muted colour. The
+    /// tool's name gives way to it; the status, the time and the fold stay.
+    pub fn question(mut self, question: impl Into<SharedString>) -> Self {
+        self.question = Some(question.into());
+        self
+    }
+
+    /// An element shown when the card is open, above the result: the change
+    /// a file edit made (a read-only [`crate::inline_diff_review::InlineDiffReview`]),
+    /// or the output of a command. The arguments stay as they are.
+    pub fn detail(mut self, detail: impl IntoElement) -> Self {
+        self.detail = Some(detail.into_any_element());
+        self
     }
 
     /// Show the start of the result on one line under the folded card, with
@@ -827,14 +848,19 @@ impl RenderOnce for ToolCallCard {
             .opacity(entered)
             .child(glyph);
 
-        let mut head_words =
-            call_name(&self.name, self.summary.as_deref(), status, time.as_deref());
+        let mut head_words = call_name(
+            self.question.as_ref().unwrap_or(&self.name),
+            self.summary.as_deref(),
+            status,
+            time.as_deref(),
+        );
         if let Some((_, size)) = &preview {
             head_words.push_str(&match size {
                 Some(size) => format!(", returned {size}"),
                 None => ", returned a result".to_string(),
             });
         }
+        let asks = self.question.is_some();
         let head = Pressable::new((self.id.clone(), "head"))
             .accessibility_label(head_words)
             .aria_expanded(open)
@@ -867,30 +893,57 @@ impl RenderOnce for ToolCallCard {
             .rounded(px(14.))
             .bg(look::mix(wash.opacity(0.), wash.opacity(0.6), lit))
             .when(is_focused, |this| this.focus_ring_style(window, cx))
+            .when(asks, |this| this.items_start())
             .child(mark)
-            .child(
-                div()
-                    .flex_none()
-                    .max_w(relative(0.5))
-                    .truncate()
-                    .font_family(mono.clone())
-                    .text_size(px(13.))
-                    .font_medium()
-                    .child(self.name),
-            )
-            .child(
-                div()
-                    .flex_1()
-                    .min_w_0()
-                    .truncate()
-                    .font_family(mono.clone())
-                    .text_size(px(12.))
-                    .text_color(quiet)
-                    .children(self.summary),
-            )
+            .map(|this| match self.question.clone() {
+                // A question and its answer, on two lines or more.
+                Some(question) => this.child(
+                    v_flex()
+                        .flex_1()
+                        .min_w_0()
+                        .pt(px(2.))
+                        .child(
+                            div()
+                                .debug_selector(|| "tool-call-question".into())
+                                .text_body()
+                                .child(question),
+                        )
+                        .children(self.summary.clone().map(|answer| {
+                            div()
+                                .debug_selector(|| "tool-call-answer".into())
+                                .text_body()
+                                .text_color(quiet)
+                                .child(answer)
+                        })),
+                ),
+                None => this
+                    .child(
+                        div()
+                            .flex_none()
+                            .max_w(relative(0.5))
+                            .truncate()
+                            .font_family(mono.clone())
+                            .text_size(px(13.))
+                            .font_medium()
+                            .child(self.name.clone()),
+                    )
+                    .child(
+                        div()
+                            .flex_1()
+                            .min_w_0()
+                            .truncate()
+                            .font_family(mono.clone())
+                            .text_size(px(12.))
+                            .text_color(quiet)
+                            .children(self.summary.clone()),
+                    ),
+            })
             .children(time.map(|time| {
                 div()
                     .flex_none()
+                    // Beside a question, level with the disc's middle.
+                    .when(asks, |this| this.mt(px(2.)))
+                    .debug_selector(|| "tool-call-time".into())
                     .font_family(mono.clone())
                     .text_size(px(12.))
                     .text_color(if status == ToolCallStatus::Failed {
@@ -904,6 +957,7 @@ impl RenderOnce for ToolCallCard {
                 Icon::new(IconName::ChevronRight)
                     .size(px(16.))
                     .flex_none()
+                    .when(asks, |this| this.mt(px(4.)))
                     .text_color(quiet)
                     .rotate(percentage(turn * 0.5)),
             );
@@ -912,6 +966,7 @@ impl RenderOnce for ToolCallCard {
             let [arguments, result] = code;
             let has_arguments = arguments.is_some();
             let has_result = result.is_some();
+            let has_detail = self.detail.is_some();
             let toggle = |ix: usize| {
                 let state = state.clone();
                 move |_: &ClickEvent, _: &mut Window, cx: &mut App| {
@@ -1026,6 +1081,7 @@ impl RenderOnce for ToolCallCard {
                         )
                     }
                 })
+                .children(self.detail)
                 .when_some(result, |this, (text, styles)| {
                     let id = ElementId::from((self.id.clone(), "result"));
                     this.child(code_section(
@@ -1042,7 +1098,10 @@ impl RenderOnce for ToolCallCard {
                     this.child(note("Waiting for the result…"))
                 })
                 .when(
-                    !has_arguments && !has_result && status == ToolCallStatus::Success,
+                    !has_arguments
+                        && !has_result
+                        && !has_detail
+                        && status == ToolCallStatus::Success,
                     |this| this.child(note("No arguments or result.")),
                 );
             MotionReveal::new(child_id("body"), height, content.into_any_element())
