@@ -4,7 +4,9 @@ An assistant's reply together with the sources it relied on. The question
 sits on top, a row of source cards follows, and the answer streams in word
 by word underneath. Numbered citations in the text become small chips that
 preview their sources, and once the reply is complete, follow-up questions
-and actions to copy, regenerate and rate it appear below.
+and actions to copy, regenerate and rate it appear below. In a chat thread
+it can take its answer as Markdown, drawn by the text view, and leave out
+the question.
 
 ## When to use
 
@@ -16,8 +18,9 @@ and actions to copy, regenerate and rate it appear below.
 ## When not to use
 
 - Light chat with no sources behind it: a plain bubble is simpler
-- Long documents or code: the layout suits a handful of paragraphs and
-  bullet points
+- Long documents or code in the short markup: the layout suits a handful
+  of paragraphs and bullet points; turn on `markdown` for headings, tables
+  and code blocks
 
 ## Usage
 
@@ -66,6 +69,8 @@ fn refund_answer(cx: &mut App) -> Entity<StreamedAnswer> {
 | `follow_up` | `impl Into<SharedString>` | none | A related question offered under the finished answer. |
 | `feedback_reasons` | `impl IntoIterator<Item = impl Into<SharedString>>` | four, from "Not accurate" to "Out of date" | The choices a reader can give with a thumbs down. |
 | `framed` | `bool` | `false` | Puts the answer on a card of its own; without it, it takes on the surface it sits on. |
+| `markdown` | `bool` | `false` | Takes the answer as Markdown and draws it with the text view (headings, lists, tables, code blocks, links). Pushed text fades in as it arrives rather than word by word, with no writing cursor, and only the new tail is handed on, so the text view re-reads the last block. Until text arrives the header reads the sources or thinks. Citations stay as written, and Copy copies the Markdown. |
+| `show_question` | `bool` | `true` | `false` draws no question above the answer, as in a chat thread where the question is the message just above. |
 | `reasoning` / `reasoning_took` | `impl Into<SharedString>` / `Duration` | none | The thinking behind the answer, and how long it took. |
 | `start` | `&mut Context<Self>` | none | Streams the answer in from the top. |
 | `set_answer` / `push_text` | text, `&mut Context<Self>` | none | Replace the text, or add the next tokens to its end. Text that carries on keeps streaming; a different text starts over. |

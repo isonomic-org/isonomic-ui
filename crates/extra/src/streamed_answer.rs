@@ -28,13 +28,18 @@ use isonomic_ui::component::{
     v_flex,
 };
 use isonomic_ui::{
-    Animation, AnimationExt as _, App, ClipboardItem, Context, EventEmitter, FocusHandle,
-    Focusable, InteractiveElement as _, IntoElement, ParentElement as _, Render, SharedString,
-    StatefulInteractiveElement as _, Styled as _, Task, Window, anchored, deferred, div,
-    ease_in_out, point, prelude::FluentBuilder as _, px, relative,
+    Animation, AnimationExt as _, App, AppContext as _, ClipboardItem, Context, Entity,
+    EventEmitter, FocusHandle, Focusable, InteractiveElement as _, IntoElement, ParentElement as _,
+    Render, SharedString, StatefulInteractiveElement as _, Styled as _, Task, Window, anchored,
+    deferred, div, ease_in_out, point, prelude::FluentBuilder as _, px, relative,
 };
 
 use crate::common::resting_shadow;
+use isonomic_ui::component::text::{TextView, TextViewMotion, TextViewState};
+
+/// How long streamed Markdown takes to fade in, and the step between words.
+const MARKDOWN_FADE: Duration = Duration::from_millis(280);
+const MARKDOWN_FADE_STAGGER: Duration = Duration::from_millis(10);
 
 mod markup;
 
@@ -102,7 +107,8 @@ pub enum StreamedAnswerEvent {
         /// The reason given with a thumbs down.
         reason: Option<SharedString>,
     },
-    /// The answer was copied: plain text and a numbered source list.
+    /// The answer was copied: plain text and a numbered source list, or the
+    /// Markdown as written for a [`StreamedAnswer::markdown`] answer.
     Copied(String),
     /// A source card was clicked. The index counts from 0.
     OpenSource(usize),
@@ -117,6 +123,18 @@ enum Phase {
     Writing,
     Done,
     Stopped,
+}
+
+/// Where a Markdown answer stands from what has arrived: reading its
+/// sources or thinking before any text, writing while text comes, done once
+/// nothing more is coming.
+fn markdown_phase(streaming: bool, answer: &str, reasoning: &str) -> Phase {
+    match (streaming, answer.is_empty(), reasoning.is_empty()) {
+        (false, _, _) => Phase::Done,
+        (true, false, _) => Phase::Writing,
+        (true, true, true) => Phase::Reading,
+        (true, true, false) => Phase::Thinking,
+    }
 }
 
 /// An assistant's answer with its sources, streamed in.
@@ -149,6 +167,12 @@ pub struct StreamedAnswer {
     hovered_follow_up: Option<usize>,
     more_hovered: bool,
     focus: FocusHandle,
+    /// Whether the question shows above the answer.
+    show_question: bool,
+    /// Whether the answer is Markdown, drawn by the text view.
+    markdown: bool,
+    /// The text view's state for a Markdown answer, made on first draw.
+    markdown_view: Option<Entity<TextViewState>>,
     _ticker: Option<Task<()>>,
 }
 
@@ -194,8 +218,29 @@ impl StreamedAnswer {
             hovered_follow_up: None,
             more_hovered: false,
             focus: cx.focus_handle(),
+            show_question: true,
+            markdown: false,
+            markdown_view: None,
             _ticker: None,
         }
+    }
+
+    /// Draw no question above the answer, as in a chat thread where the
+    /// question is the message just above.
+    pub fn show_question(mut self, show: bool) -> Self {
+        self.show_question = show;
+        self
+    }
+
+    /// Take the answer as Markdown and draw it with the text view: headings,
+    /// lists, tables, code blocks, links and the rest. Text pushed while it
+    /// streams fades in as it arrives, rather than word by word, with no
+    /// writing cursor; citations stay as written. Until text arrives the
+    /// header reads the sources or thinks, as otherwise; sources, reasoning,
+    /// follow-ups and actions are unchanged.
+    pub fn markdown(mut self, markdown: bool) -> Self {
+        self.markdown = markdown;
+        self
     }
 
     /// Add a source. Citations count them from 1.
@@ -274,6 +319,22 @@ impl StreamedAnswer {
         self.copied = false;
         self.reasoning_open = None;
         self.started = Instant::now();
+        if self.markdown {
+            // The text view draws text as it arrives; until some does, the
+            // answer is reading its sources, or thinking.
+            self.reasoning_shown = reasoning_steps(&self.reasoning);
+            self.shown = total_steps(&self.blocks);
+            // A time given for a settled answer stays; a streaming one is
+            // measured again.
+            if self.streaming {
+                self.thought_for = None;
+            }
+            self._ticker = None;
+            self.phase = markdown_phase(self.streaming, &self.answer, &self.reasoning);
+            self.took = (self.phase == Phase::Done).then(|| self.started.elapsed());
+            cx.notify();
+            return;
+        }
         if !self.animate {
             self.reasoning_shown = reasoning_steps(&self.reasoning);
             self.shown = total_steps(&self.blocks);
@@ -303,13 +364,34 @@ impl StreamedAnswer {
     pub fn set_answer(&mut self, answer: impl Into<SharedString>, cx: &mut Context<Self>) {
         let answer = answer.into();
         let carries_on = answer.starts_with(self.answer.as_ref());
+        if let Some(view) = &self.markdown_view {
+            // Only the new tail is handed on, so the text view re-reads the
+            // last block rather than the whole answer.
+            let tail = carries_on.then(|| answer[self.answer.len()..].to_string());
+            view.update(cx, |view, cx| match tail {
+                Some(tail) => view.push_str(&tail, cx),
+                None => view.set_text(&answer, cx),
+            });
+        }
         self.answer = answer;
         self.blocks = parse_answer(&self.answer);
         if !carries_on {
             self.start(cx);
             return;
         }
-        if !self.animate {
+        if self.markdown {
+            self.shown = total_steps(&self.blocks);
+            if matches!(self.phase, Phase::Reading | Phase::Thinking) && !self.answer.is_empty() {
+                if self.phase == Phase::Thinking {
+                    self.thought_for = Some(self.started.elapsed());
+                }
+                self.phase = Phase::Writing;
+            } else if self.phase == Phase::Done && self.streaming {
+                // More text after the end: it is being written again.
+                self.phase = Phase::Writing;
+                self.took = None;
+            }
+        } else if !self.animate {
             self.shown = total_steps(&self.blocks);
         } else if self.phase == Phase::Done {
             self.phase = Phase::Writing;
@@ -330,8 +412,11 @@ impl StreamedAnswer {
     /// stream in after the ones shown.
     pub fn set_reasoning(&mut self, reasoning: impl Into<SharedString>, cx: &mut Context<Self>) {
         self.reasoning = reasoning.into();
-        if !self.animate {
+        if !self.animate || self.markdown {
             self.reasoning_shown = reasoning_steps(&self.reasoning);
+        }
+        if self.markdown && self.phase == Phase::Reading && !self.reasoning.is_empty() {
+            self.phase = Phase::Thinking;
         }
         cx.notify();
     }
@@ -339,7 +424,12 @@ impl StreamedAnswer {
     /// Say whether more text is still coming.
     pub fn set_streaming(&mut self, streaming: bool, cx: &mut Context<Self>) {
         self.streaming = streaming;
-        if !streaming && !self.animate && self.phase == Phase::Writing {
+        let settles = if self.markdown {
+            !matches!(self.phase, Phase::Done | Phase::Stopped)
+        } else {
+            !self.animate && self.phase == Phase::Writing
+        };
+        if !streaming && settles {
             self.finish();
         }
         cx.notify();
@@ -396,7 +486,12 @@ impl StreamedAnswer {
     }
 
     fn copy(&mut self, cx: &mut Context<Self>) {
-        let text = plain_text(&self.blocks, &self.sources);
+        // A Markdown answer copies as written.
+        let text = if self.markdown {
+            self.answer.to_string()
+        } else {
+            plain_text(&self.blocks, &self.sources)
+        };
         cx.write_to_clipboard(ClipboardItem::new_string(text.clone()));
         cx.emit(StreamedAnswerEvent::Copied(text));
         self.copied = true;
@@ -605,8 +700,26 @@ impl Render for StreamedAnswer {
                 })
         });
 
-        // The answer, cut at the number of steps streamed in so far.
-        let mut budget = self.shown;
+        // A Markdown answer goes to the text view, made once.
+        if self.markdown && self.markdown_view.is_none() {
+            let text = self.answer.to_string();
+            self.markdown_view = Some(cx.new(|cx| {
+                TextViewState::markdown(&text, cx).motion(
+                    TextViewMotion::default()
+                        .with_stream_fade(MARKDOWN_FADE)
+                        .with_stream_fade_stagger(MARKDOWN_FADE_STAGGER),
+                )
+            }));
+        }
+        let markdown_view = self.markdown_view.clone().filter(|_| self.markdown);
+
+        // The answer, cut at the number of steps streamed in so far; a
+        // Markdown answer is drawn by the text view instead.
+        let mut budget = if markdown_view.is_some() {
+            0
+        } else {
+            self.shown
+        };
         let mut chip_ix = 0;
         let mut blocks = Vec::new();
         let writing = matches!(
@@ -1057,13 +1170,16 @@ impl Render for StreamedAnswer {
                     .bg(fill)
                     .shadow(resting_shadow(cx))
             })
-            .child(
-                div()
-                    .text_base()
-                    .font_medium()
-                    .line_height(relative(1.35))
-                    .child(self.question.clone()),
-            )
+            .when(self.show_question, |this| {
+                this.child(
+                    div()
+                        .debug_selector(|| "streamed-answer-question".into())
+                        .text_base()
+                        .font_medium()
+                        .line_height(relative(1.35))
+                        .child(self.question.clone()),
+                )
+            })
             .children(cards)
             .child(
                 h_flex()
@@ -1080,9 +1196,110 @@ impl Render for StreamedAnswer {
                     .child(status),
             )
             .children(reasoning)
-            .child(answer)
+            .map(|this| match markdown_view {
+                Some(view) => this.child(
+                    div()
+                        .debug_selector(|| "streamed-answer-markdown".into())
+                        .child(TextView::new(&view).selectable(true)),
+                ),
+                None => this.child(answer),
+            })
             .children(follow_ups)
             .child(actions)
             .children(reasons)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use isonomic_ui::TestAppContext;
+
+    fn markdown_text(answer: &StreamedAnswer, cx: &App) -> Option<String> {
+        answer
+            .markdown_view
+            .as_ref()
+            .map(|view| view.read(cx).rendered_text().source().to_string())
+    }
+
+    struct Harness(Entity<StreamedAnswer>);
+
+    impl Render for Harness {
+        fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+            div().w(px(640.)).child(self.0.clone())
+        }
+    }
+
+    #[isonomic_ui::test]
+    fn a_markdown_answer_hands_the_text_view_what_arrives(cx: &mut TestAppContext) {
+        cx.update(isonomic_ui::init);
+        let (harness, cx) = cx.add_window_view(|_, cx| {
+            Harness(cx.new(|cx| {
+                let mut answer = StreamedAnswer::new("Why?", cx)
+                    .markdown(true)
+                    .streaming(true);
+                answer.start(cx);
+                // Before the first draw: the view is made with this text.
+                answer.set_answer("## Costs\n\n", cx);
+                answer
+            }))
+        });
+        let answer = harness.read_with(cx, |harness, _| harness.0.clone());
+        answer.read_with(cx, |answer, _| assert_eq!(answer.phase, Phase::Writing));
+        cx.update(|window, cx| window.draw(cx).clear(cx));
+        cx.run_until_parked();
+        answer.read_with(cx, |answer, cx| {
+            assert_eq!(markdown_text(answer, cx).as_deref(), Some("## Costs\n\n"));
+        });
+
+        // More text carries on, by its tail.
+        answer.update(cx, |answer, cx| answer.push_text("Two seats more.", cx));
+        cx.run_until_parked();
+        answer.read_with(cx, |answer, cx| {
+            assert_eq!(
+                markdown_text(answer, cx).as_deref(),
+                Some("## Costs\n\nTwo seats more.")
+            );
+        });
+
+        // A text that does not carry on replaces it.
+        answer.update(cx, |answer, cx| answer.set_answer("Short.", cx));
+        cx.run_until_parked();
+        answer.read_with(cx, |answer, cx| {
+            assert_eq!(markdown_text(answer, cx).as_deref(), Some("Short."));
+        });
+
+        // Nothing more coming: done, and timed.
+        answer.update(cx, |answer, cx| answer.set_streaming(false, cx));
+        answer.read_with(cx, |answer, _| {
+            assert_eq!(answer.phase, Phase::Done);
+            assert!(answer.took.is_some());
+        });
+    }
+
+    #[isonomic_ui::test]
+    fn a_markdown_answer_reads_then_thinks_before_its_text(cx: &mut TestAppContext) {
+        cx.update(isonomic_ui::init);
+        let answer = cx.new(|cx| {
+            let mut answer = StreamedAnswer::new("Why?", cx)
+                .markdown(true)
+                .streaming(true);
+            answer.start(cx);
+            answer
+        });
+        answer.read_with(cx, |answer, _| assert_eq!(answer.phase, Phase::Reading));
+        answer.update(cx, |answer, cx| {
+            answer.set_reasoning("Check August first.", cx)
+        });
+        answer.read_with(cx, |answer, _| {
+            assert_eq!(answer.phase, Phase::Thinking);
+            // The reasoning shows whole, as it arrives.
+            assert_eq!(answer.reasoning_shown, reasoning_steps(&answer.reasoning));
+        });
+        answer.update(cx, |answer, cx| answer.push_text("Because.", cx));
+        answer.read_with(cx, |answer, _| {
+            assert_eq!(answer.phase, Phase::Writing);
+            assert!(answer.thought_for.is_some());
+        });
     }
 }
