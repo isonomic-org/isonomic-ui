@@ -301,6 +301,7 @@ impl Render for RunReview {
 | `Tab` | Focuses the rating; a disabled one is skipped |
 | `→` or `↑` | Raises the score by one star; `←` in a right-to-left layout |
 | `←` or `↓` | Lowers the score by one star; `→` in a right-to-left layout |
+| `Page Up` / `Page Down` | Raises or lowers the score by a fifth of the stars, rounded up and at least one |
 | `Home` / `End` | Sets the score to none or to every star |
 
 A press on an unlit star sets the score to it; a press on a lit star sets

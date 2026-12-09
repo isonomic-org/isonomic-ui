@@ -169,7 +169,11 @@ fn score_for_target(target: f64, max: usize) -> Option<usize> {
 /// Left and right swap in a right-to-left layout, so "more" always follows
 /// the reading order.
 fn rating_step(key: &str, value: usize, max: usize, rtl: bool) -> Option<usize> {
+    // A page is a fifth of the stars, and at least one.
+    let page = max.div_ceil(5).max(1);
     let next = match (key, rtl) {
+        ("pageup", _) => (value + page).min(max),
+        ("pagedown", _) => value.saturating_sub(page),
         ("right", false) | ("left", true) | ("up", _) => (value + 1).min(max),
         ("left", false) | ("right", true) | ("down", _) => value.saturating_sub(1),
         ("home", _) => 0,
@@ -381,5 +385,18 @@ mod tests {
         assert_eq!(rating_step("home", 3, 5, false), Some(0));
         assert_eq!(rating_step("end", 1, 5, false), Some(5));
         assert_eq!(rating_step("a", 1, 5, false), None);
+    }
+
+    #[test]
+    fn page_keys_step_a_fifth_of_the_stars() {
+        // Five stars: a page is one star.
+        assert_eq!(rating_step("pageup", 2, 5, false), Some(3));
+        assert_eq!(rating_step("pagedown", 2, 5, false), Some(1));
+        // Ten stars: a page is two, and stops at the ends.
+        assert_eq!(rating_step("pageup", 3, 10, false), Some(5));
+        assert_eq!(rating_step("pageup", 9, 10, false), Some(10));
+        assert_eq!(rating_step("pagedown", 1, 10, true), Some(0));
+        // Seven stars: a fifth rounds up.
+        assert_eq!(rating_step("pageup", 0, 7, false), Some(2));
     }
 }
