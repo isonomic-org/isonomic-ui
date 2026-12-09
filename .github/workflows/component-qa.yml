@@ -115,7 +115,7 @@ jobs:
     env:
       HAS_REF: ${{ secrets.PARITY_REF_TOKEN != '' && secrets.PARITY_REF_REPO != '' }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           sparse-checkout: |
             qa
@@ -205,7 +205,7 @@ jobs:
       QA_SCREEN: 4000x5200
       QA_SCALES: "1 2"
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - name: System packages
         run: |
           script/bootstrap
@@ -216,7 +216,7 @@ jobs:
             libfontconfig1 libfreetype6 libwayland-client0 libasound2t64 libgtk-3-dev
       - name: Rust toolchain
         run: rustup toolchain install 1.98 --profile minimal && rustup default 1.98
-      - uses: actions/cache@v4
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: |
             ~/.cargo/registry
@@ -230,11 +230,12 @@ jobs:
         if: env.HAS_REF == 'true'
         # A token without access skips parity, as a missing token does.
         continue-on-error: true
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           repository: ${{ secrets.PARITY_REF_REPO }}
           ref: ${{ vars.PARITY_REF_BRANCH || 'main' }}
           token: ${{ secrets.PARITY_REF_TOKEN }}
+          persist-credentials: false
           sparse-checkout: ${{ secrets.PARITY_REF_PATH }}
           path: .parity-ref
       - name: Parity specs and review notes
@@ -262,7 +263,7 @@ jobs:
       - name: Store results
         if: always()
         run: qa/ci/store.sh qa/out-ci "${{ needs.plan.outputs.prefix }}/linux-${{ matrix.shard }}"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with:
           name: qa-linux-${{ matrix.shard }}
@@ -297,8 +298,8 @@ jobs:
       # A CI machine: C12 may move the real pointer to read the cursor.
       QA_CURSOR_POINTER: "1"
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
         with:
           python-version: "3.12"
       - name: Tools
@@ -308,7 +309,7 @@ jobs:
           python -m pip install -q uiautomation comtypes numpy pillow pyyaml playwright
       - name: Rust toolchain
         run: rustup toolchain install 1.98 --profile minimal && rustup default 1.98
-      - uses: actions/cache@v4
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: |
             ~/.cargo/registry
@@ -322,11 +323,12 @@ jobs:
         if: env.HAS_REF == 'true'
         # A token without access skips parity, as a missing token does.
         continue-on-error: true
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           repository: ${{ secrets.PARITY_REF_REPO }}
           ref: ${{ vars.PARITY_REF_BRANCH || 'main' }}
           token: ${{ secrets.PARITY_REF_TOKEN }}
+          persist-credentials: false
           sparse-checkout: ${{ secrets.PARITY_REF_PATH }}
           path: .parity-ref
       - name: Parity specs and review notes
@@ -351,7 +353,7 @@ jobs:
       - name: Store results
         if: always()
         run: qa/ci/store.sh qa/out-ci "${{ needs.plan.outputs.prefix }}/windows-${{ matrix.shard }}"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with:
           name: qa-windows-${{ matrix.shard }}
@@ -389,7 +391,7 @@ jobs:
       QA_DISPLAY: ":99"
       QA_SCREEN: 4000x5200
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           clean: true
       - name: Windows Python
@@ -405,11 +407,12 @@ jobs:
         if: env.HAS_REF == 'true'
         # A token without access skips parity, as a missing token does.
         continue-on-error: true
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           repository: ${{ secrets.PARITY_REF_REPO }}
           ref: ${{ vars.PARITY_REF_BRANCH || 'main' }}
           token: ${{ secrets.PARITY_REF_TOKEN }}
+          persist-credentials: false
           sparse-checkout: ${{ secrets.PARITY_REF_PATH }}
           path: .parity-ref
       - name: Parity specs and review notes
@@ -437,7 +440,7 @@ jobs:
       - name: Store results
         if: always()
         run: qa/ci/store.sh qa/out-ci "${{ needs.plan.outputs.prefix }}/${{ matrix.machine.name }}"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with:
           name: qa-${{ matrix.machine.name }}
@@ -463,7 +466,7 @@ jobs:
       HAS_REF: ${{ secrets.PARITY_REF_TOKEN != '' && secrets.PARITY_REF_REPO != '' }}
       PARITY_REF_PATH: ${{ secrets.PARITY_REF_PATH }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           sparse-checkout: |
             qa
@@ -475,18 +478,19 @@ jobs:
         id: ref
         if: env.HAS_REF == 'true'
         continue-on-error: true
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           repository: ${{ secrets.PARITY_REF_REPO }}
           ref: ${{ vars.PARITY_REF_BRANCH || 'main' }}
           token: ${{ secrets.PARITY_REF_TOKEN }}
+          persist-credentials: false
           sparse-checkout: ${{ secrets.PARITY_REF_PATH }}
           path: .parity-ref
       - name: Parity specs and review notes
         id: files
         if: steps.ref.outcome == 'success'
         run: qa/ci/reference.sh files ".parity-ref/$PARITY_REF_PATH"
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           pattern: qa-*
           path: all
@@ -511,7 +515,7 @@ jobs:
           python3 -c 'import yaml' 2>/dev/null || { sudo apt-get update -q && sudo apt-get install -y --no-install-recommends python3-yaml; }
           python3 -I qa/report/coverage.py --results all --out summary/coverage.md --json summary/coverage.json
           { echo; cat summary/coverage.md; } >> "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: qa-coverage
           path: summary/coverage.*
