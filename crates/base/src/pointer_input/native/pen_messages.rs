@@ -9,8 +9,10 @@
 //!
 //! The mouse message for a press can come late, after later pointer
 //! messages, while the system waits to tell a tap from a drag. So a press
-//! reads the pen as it was at the last pointer down, a lift as it was at the
-//! last pointer up, and a move as it is now.
+//! reads the pen as it was at the last pointer down, and a move as it is
+//! now. The mouse message for a lift can come before the pointer up, so a
+//! lift reads the pointer up when one came after the last pointer down, and
+//! the pen as it is now otherwise.
 
 use std::cell::{Cell, OnceCell};
 
@@ -72,15 +74,15 @@ pub(in super::super) fn read(phase: Phase) -> Native {
     if extra & SIGNATURE_MASK != FROM_PEN_OR_TOUCH || extra & FROM_TOUCH != 0 {
         return Native::Plain;
     }
-    let kept = match phase {
-        Phase::Down => &PEN_DOWN,
-        Phase::Up => &PEN_UP,
-        Phase::Move(_) => &PEN,
+    let kept = |pen: &'static std::thread::LocalKey<Cell<Option<Reading>>>| {
+        pen.try_with(Cell::get).ok().flatten()
     };
-    match kept.try_with(Cell::get) {
-        Ok(Some(reading)) => Native::Stylus(reading),
-        _ => Native::Plain,
-    }
+    let reading = match phase {
+        Phase::Down => kept(&PEN_DOWN),
+        Phase::Up => kept(&PEN_UP).or_else(|| kept(&PEN)),
+        Phase::Move(_) => kept(&PEN),
+    };
+    reading.map_or(Native::Plain, Native::Stylus)
 }
 
 /// Called for every message this thread takes from its queue, before it is
@@ -103,6 +105,10 @@ unsafe extern "system" fn take_message(code: i32, wparam: WPARAM, lparam: LPARAM
             };
             if let Some(edge) = edge {
                 let _ = edge.try_with(|pen| pen.set(reading));
+            }
+            // A new press: the lift of the last one no longer applies.
+            if message.message == WM_POINTERDOWN {
+                let _ = PEN_UP.try_with(|pen| pen.set(None));
             }
         }
     }

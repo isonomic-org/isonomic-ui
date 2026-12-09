@@ -217,11 +217,23 @@ mod check {
                     && close(sample.pressure, 0.75)
             }),
         );
+        let lifts: Vec<_> = log
+            .iter()
+            .filter(|(phase, _)| matches!(phase, Phase::Up))
+            .map(|(_, sample)| *sample)
+            .collect();
         expect(
-            "a lift that presses on nothing",
-            log.iter().any(|(phase, sample)| {
-                matches!(phase, Phase::Up) && sample.is_stylus() && sample.pressure == 0.
-            }),
+            "two lifts, each from the stylus and pressing on nothing",
+            lifts.len() == 2
+                && lifts
+                    .iter()
+                    .all(|sample| sample.is_stylus() && sample.pressure == 0.),
+        );
+        expect(
+            "the eraser lifted as the eraser",
+            lifts
+                .get(1)
+                .is_some_and(|sample| sample.kind == PointerKind::Eraser),
         );
         expect(
             "a press with the eraser",
