@@ -384,7 +384,7 @@ fn the_keyboard_steps_a_focused_rating(cx: &mut TestAppContext) {
     cx.run_until_parked();
     // The press lands beside the stars: it focuses the rating and leaves the
     // score at none.
-    for key in ["up", "end", "down", "home", "right"] {
+    for key in ["up", "end", "down", "home", "right", "pageup", "pagedown"] {
         cx.update_window(handle.into(), |_, window, cx| {
             window.render_frame(cx);
             assert_eq!(window.find_by_label("Rating").focused(), Some(true));
@@ -398,7 +398,7 @@ fn the_keyboard_steps_a_focused_rating(cx: &mut TestAppContext) {
         assert_eq!(window.find_by_label("Rating").value(), Some("1 of 5"));
     })
     .unwrap();
-    view.read_with(cx, |view, _| assert_eq!(view.0, [1, 5, 4, 0, 1]));
+    view.read_with(cx, |view, _| assert_eq!(view.0, [1, 5, 4, 0, 1, 2, 1]));
 }
 
 struct DisabledKeys(Vec<usize>);
