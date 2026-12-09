@@ -123,6 +123,8 @@ pub use badge_story::BadgeStory;
 pub use breadcrumb_story::BreadcrumbStory;
 pub use bubble_story::BubbleStory;
 pub use button_story::ButtonStory;
+mod call_to_action_story;
+pub use call_to_action_story::CallToActionStory;
 pub use calendar_story::CalendarStory;
 pub use carousel_story::CarouselStory;
 pub use chart_story::ChartStory;

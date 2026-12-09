@@ -263,6 +263,31 @@ pub mod surface {
         }]
     }
 
+    /// A page's single main call to action at rest: the card's edge plus a
+    /// wide, soft glow under it.
+    pub fn call_to_action(cx: &App) -> Vec<BoxShadow> {
+        call_to_action_with(cx, 0.14, 0.5, resting(cx))
+    }
+
+    /// The call to action under the pointer: its edge firms and its glow
+    /// deepens.
+    pub fn call_to_action_hover(cx: &App) -> Vec<BoxShadow> {
+        call_to_action_with(cx, 0.2, 0.6, resting_hover(cx))
+    }
+
+    fn call_to_action_with(
+        cx: &App,
+        light: f32,
+        dark_alpha: f32,
+        mut edge: Vec<BoxShadow>,
+    ) -> Vec<BoxShadow> {
+        if cx.theme().shadow {
+            let alpha = if dark(cx) { dark_alpha } else { light };
+            edge.push(layer(8., 24., -6., hsla(0., 0., 0., alpha)));
+        }
+        edge
+    }
+
     /// A text field's box: a slightly firmer ring than a card.
     pub fn field(cx: &App) -> Vec<BoxShadow> {
         field_with(cx, 0.08, 0.14, 0.5)
