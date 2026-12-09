@@ -243,26 +243,10 @@ impl Styled for AgentTimeSplit {
 
 fn palette(ix: usize, cx: &App) -> Hsla {
     let theme = cx.theme();
-    [
-        theme.blue,
-        theme.magenta.rotate_hue(-0.08),
-        theme.magenta,
-        theme.yellow,
-    ]
-    .get(ix)
-    .copied()
-    .unwrap_or(theme.muted_foreground)
-}
-
-trait RotateHue {
-    fn rotate_hue(self, turn: f32) -> Self;
-}
-
-impl RotateHue for Hsla {
-    fn rotate_hue(mut self, turn: f32) -> Self {
-        self.h = (self.h + turn).rem_euclid(1.);
-        self
-    }
+    isonomic_ui::component::look::data_palette(cx)
+        .get(ix)
+        .copied()
+        .unwrap_or(theme.muted_foreground)
 }
 
 impl RenderOnce for AgentTimeSplit {

@@ -551,14 +551,7 @@ impl Render for StreamedAnswer {
         let accent = theme.blue;
         let radius = theme.radius;
         let radius_lg = theme.radius_lg;
-        let palette = [
-            theme.blue,
-            theme.magenta,
-            theme.green,
-            theme.cyan,
-            theme.yellow,
-            theme.red,
-        ];
+        let palette = isonomic_ui::component::look::data_palette(cx);
 
         let mark = |source: &AnswerSource, ix: usize, size: f32| {
             div()

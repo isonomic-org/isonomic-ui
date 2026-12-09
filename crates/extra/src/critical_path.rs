@@ -495,13 +495,14 @@ impl RenderOnce for CriticalPath {
         let ink = theme.foreground;
         let quiet = theme.muted_foreground;
         let line = theme.foreground.opacity(0.08);
+        let data = isonomic_ui::component::look::data_palette(cx);
         let tint = |span: &CriticalSpan| -> Hsla {
             if span.failed {
                 theme.red
             } else {
                 match span.kind {
-                    SpanKind::Llm => theme.blue,
-                    SpanKind::Tool => theme.cyan,
+                    SpanKind::Llm => data[0],
+                    SpanKind::Tool => data[1],
                     SpanKind::Agent => theme.muted_foreground,
                 }
             }

@@ -543,14 +543,7 @@ impl Render for PromptTemplateLibrary {
         let radius_lg = theme.radius_lg;
         let font = isonomic_ui::font(theme.font_family.clone());
         let text_size = window.rem_size() * 0.875;
-        let palette = [
-            theme.blue,
-            theme.magenta,
-            theme.yellow,
-            theme.green,
-            theme.cyan,
-            theme.red,
-        ];
+        let palette = isonomic_ui::component::look::data_palette(cx);
 
         // Categories take colours in the order they first appear.
         let mut categories: Vec<SharedString> = Vec::new();
