@@ -23,6 +23,7 @@ class PickParts(unittest.TestCase):
                         "states": ["enabled"]}, node("push button", "Send", y=40)]
         names = [p["name"] for p in I.pick_parts(nodes, 960, 2400)]
         self.assertIn("Send", names)
+        self.assertNotIn("Save", names)
 
     def test_roles_window_and_sampling(self):
         nodes = [node("push button", "Save"), node("label", "Hello", y=40),

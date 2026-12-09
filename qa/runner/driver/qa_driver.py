@@ -461,7 +461,7 @@ def flatten_tree(data) -> list[dict]:
             return
         aria = n.get("aria") or {}
         out.append({"key": key, "element_id": n.get("element_id", ""), "role": aria.get("role", ""),
-                    "label": aria.get("label") or aria.get("value") or "", "on_action": aria.get("on_action", []),
+                    "label": aria.get("label") or aria.get("value") or "", "on_action": aria.get("on_action") or [],
                     "aria": aria, "view": n.get("view", ""), "depth": depth,
                     "focused": focus is not None and (focus == key or focus == n.get("element_id")
                                                       or (isinstance(focus, dict) and focus.get("node") == key))})
@@ -560,10 +560,8 @@ STORIES: dict[str, str] = {}
 def stories() -> dict[str, str]:
     """Every story the gallery lists, as slug -> story name, in gallery order.
 
-    The gallery lists its own stories first, then one story per file in
-    `stories/extra`, in file-name order, and last one per file in
-    `stories/screens`. Screens are compositions, not components, so they
-    are left out here.
+    Each story is placed by the file that declares it (see story_list.py).
+    Screens are compositions, not components, so they are left out here.
     """
     if STORIES:
         return STORIES

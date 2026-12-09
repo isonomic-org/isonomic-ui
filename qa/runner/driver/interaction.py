@@ -74,7 +74,11 @@ def pick_parts(nodes: list[dict], width: int, height: int) -> list[dict]:
         k = kind_of(n.get("role", ""))
         if k is None:
             continue
-        x, y, w, h = (n.get(k) or 0 for k in ("x", "y", "w", "h"))
+        box = [n.get(key) for key in ("x", "y", "w", "h")]
+        if any(v is None for v in box):
+            # Where it is is not known: never press at 0, 0 instead.
+            continue
+        x, y, w, h = box
         if w < 4 or h < 4 or x < 0 or y < 0 or x + w > width + 1 or y + h > height:
             continue
         box = (x, y, w, h)
