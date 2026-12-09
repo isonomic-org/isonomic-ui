@@ -38,21 +38,55 @@ mod check {
     use isonomic_ui::base::{PointerEventExt as _, PointerKind, PointerSample};
     use isonomic_ui::*;
     use raw_window_handle::{HasWindowHandle, RawWindowHandle};
-    use windows::Win32::Foundation::{HWND, POINT, RECT};
+    use windows::Win32::Foundation::{HINSTANCE, HWND, LPARAM, LRESULT, POINT, RECT, WPARAM};
     use windows::Win32::Graphics::Gdi::ClientToScreen;
+    use windows::Win32::System::Threading::GetCurrentThreadId;
     use windows::Win32::UI::Controls::{
         CreateSyntheticPointerDevice, DestroySyntheticPointerDevice, HSYNTHETICPOINTERDEVICE,
         POINTER_FEEDBACK_DEFAULT, POINTER_TYPE_INFO, POINTER_TYPE_INFO_0,
     };
     use windows::Win32::UI::Input::Pointer::{
-        InjectSyntheticPointerInput, POINTER_FLAG_DOWN, POINTER_FLAG_INCONTACT,
+        GetPointerPenInfo, InjectSyntheticPointerInput, POINTER_FLAG_DOWN, POINTER_FLAG_INCONTACT,
         POINTER_FLAG_INRANGE, POINTER_FLAG_PRIMARY, POINTER_FLAG_UP, POINTER_FLAG_UPDATE,
         POINTER_FLAGS, POINTER_INFO, POINTER_PEN_INFO,
     };
     use windows::Win32::UI::WindowsAndMessaging::{
-        GetClientRect, PEN_FLAG_ERASER, PEN_MASK_PRESSURE, PEN_MASK_ROTATION, PEN_MASK_TILT_X,
-        PEN_MASK_TILT_Y, PT_PEN, SetForegroundWindow,
+        CallNextHookEx, GetClientRect, GetMessageExtraInfo, HC_ACTION, HHOOK, MSG, PEN_FLAG_ERASER,
+        PEN_FLAG_INVERTED, PEN_MASK_PRESSURE, PEN_MASK_ROTATION, PEN_MASK_TILT_X, PEN_MASK_TILT_Y,
+        PM_REMOVE, PT_PEN, SetForegroundWindow, SetWindowsHookExW, WH_GETMESSAGE,
     };
+
+    /// Prints every pointer and mouse message the thread takes, with what the
+    /// system says about it, so a failing run shows what arrived and when.
+    unsafe extern "system" fn trace(code: i32, wparam: WPARAM, lparam: LPARAM) -> LRESULT {
+        if code == HC_ACTION as i32 && wparam.0 == PM_REMOVE.0 as usize && lparam.0 != 0 {
+            // SAFETY: for this hook, `lparam` points at the message taken.
+            let message = unsafe { &*(lparam.0 as *const MSG) };
+            let id = (message.wParam.0 & 0xFFFF) as u32;
+            match message.message {
+                0x0245..=0x024A => {
+                    let mut info = POINTER_PEN_INFO::default();
+                    // SAFETY: writes only to `info`.
+                    let read = unsafe { GetPointerPenInfo(id, &mut info) }.is_ok();
+                    eprintln!(
+                        "pen_input: trace pointer 0x{:04x} id {id} read {read} flags {:#x} mask {:#x} pressure {}",
+                        message.message, info.penFlags, info.penMask, info.pressure
+                    );
+                }
+                0x0200..=0x0202 => {
+                    // SAFETY: reads a value of the thread's message queue.
+                    let extra = unsafe { GetMessageExtraInfo() }.0 as u32;
+                    eprintln!(
+                        "pen_input: trace mouse 0x{:04x} extra {extra:#x}",
+                        message.message
+                    );
+                }
+                _ => {}
+            }
+        }
+        // SAFETY: hands the message on unchanged.
+        unsafe { CallNextHookEx(HHOOK::default(), code, wparam, lparam) }
+    }
 
     /// The exit code: 0 when every expectation held.
     static RESULT: AtomicI32 = AtomicI32::new(2);
@@ -209,6 +243,16 @@ mod check {
             .with_quit_mode(QuitMode::Explicit)
             .run(|cx| {
                 isonomic_ui::init(cx);
+                // Set after the library's hook, so it sees each message first.
+                // SAFETY: a plain function, on this thread only.
+                let _ = unsafe {
+                    SetWindowsHookExW(
+                        WH_GETMESSAGE,
+                        Some(trace),
+                        HINSTANCE::default(),
+                        GetCurrentThreadId(),
+                    )
+                };
                 let log: Log = Rc::default();
                 let options = WindowOptions {
                     window_bounds: Some(WindowBounds::Windowed(Bounds::centered(
@@ -257,7 +301,10 @@ mod check {
                             frame(at, press | POINTER_FLAG_DOWN, 0, 512),
                             frame(near, press | POINTER_FLAG_UPDATE, 0, 768),
                             frame(near, POINTER_FLAG_INRANGE | POINTER_FLAG_UP, 0, 0),
-                            frame(at, hover, PEN_FLAG_ERASER, 0),
+                            // The tip leaves range; the pen is turned over and
+                            // the eraser end comes near, then touches.
+                            frame(near, POINTER_FLAG_UPDATE, 0, 0),
+                            frame(at, hover, PEN_FLAG_INVERTED, 0),
                             frame(at, press | POINTER_FLAG_DOWN, PEN_FLAG_ERASER, 256),
                             frame(
                                 at,
