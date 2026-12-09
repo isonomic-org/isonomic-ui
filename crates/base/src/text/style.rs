@@ -45,6 +45,8 @@ pub struct TextViewStyle {
     /// The background of a hovered table body row, or no hover highlight
     /// when `None`.
     table_row_hover: Option<Hsla>,
+    /// The alignment of paragraphs that set none of their own.
+    paragraph_align: Option<super::ParagraphAlign>,
     is_dark: bool,
 }
 
@@ -71,6 +73,7 @@ impl PartialEq for TextViewStyle {
             && self.blockquote_style == other.blockquote_style
             && self.table_background == other.table_background
             && self.table_row_hover == other.table_row_hover
+            && self.paragraph_align == other.paragraph_align
             && self.is_dark == other.is_dark
     }
 }
@@ -120,6 +123,7 @@ impl TextViewStyle {
             blockquote_style: StyleRefinement::default(),
             table_background: None,
             table_row_hover: None,
+            paragraph_align: None,
             is_dark,
         }
     }
@@ -345,6 +349,19 @@ impl TextViewStyle {
     /// The gap between paragraphs.
     pub fn paragraph_gap(&self) -> Rems {
         self.paragraph_gap
+    }
+
+    /// Aligns every paragraph that sets no alignment of its own (see
+    /// [`Paragraph::with_align`](super::editor_host::Paragraph::with_align)). Without
+    /// one, paragraphs follow the alignment of the text style around them.
+    pub fn with_paragraph_align(mut self, align: super::ParagraphAlign) -> Self {
+        self.paragraph_align = Some(align);
+        self
+    }
+
+    /// The default paragraph alignment, if one is set.
+    pub fn paragraph_align(&self) -> Option<super::ParagraphAlign> {
+        self.paragraph_align
     }
 
     /// The style refinement for a heading at `level` (1-6).

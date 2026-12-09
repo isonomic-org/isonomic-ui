@@ -4,7 +4,7 @@
 //! Crate-private plumbing behind [`editor_host`](super::editor_host).
 //!
 //! A text leaf whose [`InlineState`](super::inline::InlineState) carries an
-//! `editor_key` reports its laid-out [`TextLayout`] to the sink installed for
+//! `editor_key` reports its laid-out [`TextLayout`](gpui::TextLayout) to the sink installed for
 //! the duration of `collect_leaf_geometry`, and takes extra range backgrounds
 //! (the host's selection and decorations) from it. `TextView` never sets a key
 //! or installs a sink, so read-only rendering is unchanged: outside a scope the
@@ -15,20 +15,20 @@
 
 use std::{cell::RefCell, ops::Range, rc::Rc};
 
-use gpui::{Bounds, Hsla, Pixels, TextLayout};
+use gpui::{Bounds, Hsla, Pixels};
 
-use super::editor_host::TextLine;
+use super::{align::AlignedLayout, editor_host::TextLine};
 
 pub(crate) trait EditorSink {
     /// The leaf `key` was laid out this frame as one `TextLayout`.
-    fn report(&self, key: u64, layout: &TextLayout);
+    fn report(&self, key: u64, layout: &AlignedLayout);
     /// The leaf `key` is laid out in pieces this frame (a mixed text /
     /// image / custom-inline paragraph rendered by `InlineFlow`); drops
     /// pieces reported for it earlier in the frame.
     fn begin_pieces(&self, key: u64);
     /// One single-line text fragment of `key`, whose index 0 is the leaf's
     /// byte `start`.
-    fn report_text_piece(&self, key: u64, start: usize, layout: &TextLayout);
+    fn report_text_piece(&self, key: u64, start: usize, layout: &AlignedLayout);
     /// An inline atom (image, custom node) of `key` covering the leaf bytes
     /// `range`, drawn in `bounds`.
     fn report_box_piece(&self, key: u64, range: Range<usize>, bounds: Bounds<Pixels>);
@@ -71,9 +71,9 @@ mod tests {
 
     struct Nop;
     impl EditorSink for Nop {
-        fn report(&self, _: u64, _: &TextLayout) {}
+        fn report(&self, _: u64, _: &AlignedLayout) {}
         fn begin_pieces(&self, _: u64) {}
-        fn report_text_piece(&self, _: u64, _: usize, _: &TextLayout) {}
+        fn report_text_piece(&self, _: u64, _: usize, _: &AlignedLayout) {}
         fn report_box_piece(&self, _: u64, _: Range<usize>, _: Bounds<Pixels>) {}
         fn report_empty_piece(&self, _: u64, _: usize, _: Bounds<Pixels>) {}
         fn backgrounds(&self, _: u64) -> Vec<(Range<usize>, Hsla)> {

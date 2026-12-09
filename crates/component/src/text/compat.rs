@@ -10,8 +10,8 @@ use gpui::{
 use std::time::Duration;
 
 use super::{
-    MarkdownExtensions, MarkdownNode, MarkdownParseContext, MarkdownPlugin, SelectionFormat,
-    TableData, TaskToggleEvent, TextViewMotion, TextViewState, TextViewStyle,
+    MarkdownExtensions, MarkdownNode, MarkdownParseContext, MarkdownPlugin, ParagraphAlign,
+    SelectionFormat, TableData, TaskToggleEvent, TextViewMotion, TextViewState, TextViewStyle,
 };
 use isonomic_ui_base::{Easing, text::CodeBlock};
 
@@ -120,6 +120,12 @@ impl TextView {
     /// Sets the style, folded onto the one derived from the active theme.
     pub fn style(mut self, style: TextViewStyle) -> Self {
         self.text_style = Some(style);
+        self
+    }
+    /// Aligns every paragraph that sets no alignment of its own: start,
+    /// center, end (both following the paragraph's direction) or justify.
+    pub fn paragraph_align(mut self, align: ParagraphAlign) -> Self {
+        self.inner = self.inner.paragraph_align(align);
         self
     }
     /// Sets whether the text can be selected with the mouse.

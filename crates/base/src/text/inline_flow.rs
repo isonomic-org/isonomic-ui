@@ -22,7 +22,10 @@ use super::state::ParagraphRows;
 use crate::text::text_view::{LinkClickHandlerFn, handle_link_click};
 
 use super::{
-    inline::{Inline, InlineHighlight, InlineState, code_insets, text_runs, text_size_ranges},
+    align::{RowAlign, is_gap},
+    inline::{
+        FlowPiece, Inline, InlineHighlight, InlineState, code_insets, text_runs, text_size_ranges,
+    },
     inline_object::{InlineObject, MeasuredInlineObject},
     node::LinkMark,
     range_highlight::RevealAt,
@@ -38,6 +41,8 @@ pub(super) struct InlineFlow {
     /// The block editor leaf this flow renders (design D3): its fragments
     /// and atoms are reported to the editor sink as pieces.
     editor_key: Option<u64>,
+    /// The paragraph alignment; `None` follows the inherited text style.
+    align: Option<RowAlign>,
 }
 
 /// Bytes an image or custom inline node occupies in an editor leaf (one
@@ -177,6 +182,7 @@ struct InlineFlowTypography {
     text_style: TextStyle,
     rem_size: Pixels,
     line_height: Pixels,
+    align: RowAlign,
 }
 
 #[derive(Default)]
@@ -206,6 +212,9 @@ enum PositionedFragment {
         selection_bounds: Bounds<Pixels>,
         /// The rounded box behind a code span, relative to the flow.
         code_background: Option<CodeBox>,
+        /// How much wider each space in the byte range is drawn, on a
+        /// justified row.
+        stretch: Option<FlowPiece>,
     },
     Image {
         item_ix: usize,
@@ -274,6 +283,20 @@ struct LineFragmentLayout {
     size: Size<Pixels>,
     source_range: Range<usize>,
     baseline: Pixels,
+    /// For text: where its leading and trailing spaces are, and what a
+    /// justified row may widen.
+    trim: Option<FragmentTrim>,
+}
+
+#[derive(Clone, Copy)]
+struct FragmentTrim {
+    /// The bytes of the spaces it starts with.
+    lead: usize,
+    /// The byte its trailing spaces start at, and their width.
+    end: usize,
+    trailing: Pixels,
+    /// Code keeps its spacing.
+    is_code: bool,
 }
 
 enum LineFragmentKind {
@@ -323,7 +346,14 @@ impl InlineFlow {
             items,
             link_click_handler,
             editor_key: None,
+            align: None,
         }
+    }
+
+    /// Align the rows of the flow; `None` follows the inherited text style.
+    pub(super) fn align(mut self, align: Option<RowAlign>) -> Self {
+        self.align = align;
+        self
     }
 
     pub(super) fn editor_key(mut self, key: Option<u64>) -> Self {
@@ -418,6 +448,9 @@ impl Element for InlineFlow {
             text_style: window.text_style(),
             rem_size: window.rem_size(),
             line_height: window.line_height(),
+            align: self
+                .align
+                .unwrap_or_else(|| window.text_style().text_align.into()),
         };
         let image_sizes = measure_items
             .iter()
@@ -454,7 +487,7 @@ impl Element for InlineFlow {
         let current = layout_state.current.clone();
 
         let layout_id = window.request_measured_layout(Default::default(), {
-            move |known_dimensions, available_space, window, cx| {
+            move |known_dimensions, available_space, window, _cx| {
                 let wrap_width = if typography.text_style.white_space == WhiteSpace::Normal {
                     known_dimensions.width.or(match available_space.width {
                         AvailableSpace::Definite(width) => Some(width),
@@ -481,8 +514,8 @@ impl Element for InlineFlow {
                                 &objects,
                                 &typography.text_style,
                                 wrap_width,
+                                typography.align,
                                 window,
-                                cx,
                             )
                         },
                     )
@@ -673,6 +706,7 @@ impl Element for InlineFlow {
                     highlights,
                     selection_bounds,
                     code_background,
+                    stretch,
                 } => {
                     let InlineFlowItem::Text {
                         state: source_state,
@@ -721,7 +755,10 @@ impl Element for InlineFlow {
                             .filter(|_| reveal_fragment == Some(fragment_ix))
                             .map(|reveal| reveal.clamp(source_range.start, source_range.end)),
                     )
-                    .text_style(fragment_style.clone());
+                    .text_style(fragment_style.clone())
+                    // The flow places the fragment; its text sits at its left.
+                    .align(Some(RowAlign::Left))
+                    .stretch(stretch.clone());
                     let element = element.editor_piece(
                         editor
                             .as_ref()
@@ -1028,8 +1065,8 @@ fn layout_flow(
         &objects,
         text_style,
         wrap_width,
+        RowAlign::Left,
         window,
-        cx,
     )
 }
 
@@ -1045,8 +1082,8 @@ fn layout_measured_flow(
     prepared_objects: &[Option<MeasuredInlineObject>],
     text_style: &TextStyle,
     wrap_width: Option<Pixels>,
+    align: RowAlign,
     window: &mut Window,
-    _cx: &mut App,
 ) -> InlineFlowLayout {
     #[cfg(test)]
     FLOW_LAYOUTS.with(|layouts| layouts.set(layouts.get() + 1));
@@ -1154,6 +1191,13 @@ fn layout_measured_flow(
                         let is_code = highlights.iter().any(|(_, h)| h.font_size_scale.is_some());
                         let insets = code_insets(&highlights, segment_font_size, window.rem_size());
                         let width = shaped_line.width() + insets.left + insets.right;
+                        let trim_end = subtext.trim_end_matches(is_gap).len();
+                        let trim = FragmentTrim {
+                            lead: subtext.len() - subtext.trim_start_matches(is_gap).len(),
+                            end: trim_end,
+                            trailing: shaped_line.width() - shaped_line.x_for_index(trim_end),
+                            is_code,
+                        };
                         // Measure the run by its glyph box. The body strut already
                         // carries the line's leading, so a run only has to fit its
                         // glyphs: leading of its own would make a smaller or
@@ -1195,6 +1239,7 @@ fn layout_measured_flow(
                             size: glyph_size,
                             source_range: start..end,
                             baseline: baseline,
+                            trim: Some(trim),
                         });
                     }
                 }
@@ -1210,6 +1255,7 @@ fn layout_measured_flow(
                         size: metrics.size,
                         source_range: 0..IMAGE_LEN,
                         baseline: metrics.baseline,
+                        trim: None,
                     });
                 }
                 MeasureItem::Image { .. } => {
@@ -1228,6 +1274,7 @@ fn layout_measured_flow(
                             size,
                             source_range: 0..IMAGE_LEN,
                             baseline: baseline,
+                            trim: None,
                         });
                     }
                 }
@@ -1236,17 +1283,64 @@ fn layout_measured_flow(
             item_start = item_end;
         }
 
+        let wraps = line_range.end < total_len && byte_at(items, line_range.end) != Some('\n');
+        let starts_line = line_range.start == 0
+            || line_range
+                .start
+                .checked_sub(1)
+                .is_some_and(|before| byte_at(items, before) == Some('\n'));
+        let placement = place_line(
+            &line_fragments,
+            line_width,
+            wrap_width,
+            align,
+            wraps,
+            starts_line,
+        );
         if line_range.is_empty() {
             empty_lines.push((
                 line_range.start,
                 Bounds::new(
-                    point(Pixels::ZERO, y),
+                    point(placement.offset, y),
                     size(Pixels::ZERO, line_ascent + line_descent),
                 ),
             ));
         }
-        let mut x = Pixels::ZERO;
-        for mut fragment in line_fragments {
+        let mut x = placement.offset;
+        for (fragment_ix, mut fragment) in line_fragments.into_iter().enumerate() {
+            let mut stretch = placement.stretch.as_ref().and_then(|(extra, pieces)| {
+                let (gaps, count) = pieces[fragment_ix].clone();
+                (count > 0).then(|| {
+                    fragment.size.width += *extra * count as f32;
+                    FlowPiece {
+                        extra: *extra,
+                        gaps,
+                        clamp: false,
+                    }
+                })
+            });
+            // Spaces hanging past the edge are cut at it, as is a caret
+            // after them.
+            let hang = placement
+                .hangs
+                .get(fragment_ix)
+                .copied()
+                .unwrap_or_default();
+            if let Some(wrap_width) = wrap_width
+                && hang > Pixels::ZERO
+                && matches!(fragment.kind, LineFragmentKind::Text { .. })
+            {
+                let over = (x + fragment.size.width - wrap_width).min(hang);
+                if over > Pixels::ZERO {
+                    fragment.size.width -= over;
+                    let piece = stretch.get_or_insert(FlowPiece {
+                        extra: Pixels::ZERO,
+                        gaps: 0..0,
+                        clamp: true,
+                    });
+                    piece.clamp = true;
+                }
+            }
             // Give a text run's glyph box equal leading on both sides, as
             // much as the line allows: its glyphs are painted centered in the
             // box, so this keeps them on the line's baseline, and a body run
@@ -1290,6 +1384,7 @@ fn layout_measured_flow(
                     highlights,
                     code_background: code_background
                         .map(|code| code.offset(origin + point(Pixels::ZERO, leading))),
+                    stretch,
                 },
                 LineFragmentKind::Image => PositionedFragment::Image {
                     item_ix: fragment.item_ix,
@@ -1301,7 +1396,7 @@ fn layout_measured_flow(
             fragments.push(positioned);
         }
 
-        max_width = max_width.max(line_width);
+        max_width = max_width.max(line_width).max(x);
         y += line_ascent + line_descent;
     }
 
@@ -1310,6 +1405,131 @@ fn layout_measured_flow(
         empty_lines,
         size: size(max_width, y),
         wrap_width,
+    }
+}
+
+/// The character at byte `offset` of the flow's text, `None` past its end or
+/// on an image or custom node.
+fn byte_at(items: &[MeasureItem], offset: usize) -> Option<char> {
+    let mut start = 0;
+    for item in items {
+        let end = start + item.len();
+        if offset < end {
+            return match item {
+                MeasureItem::Text { text, .. } => text.get(offset - start..)?.chars().next(),
+                _ => None,
+            };
+        }
+        start = end;
+    }
+    None
+}
+
+/// Where a laid-out line of the flow starts, how wide the spaces hanging
+/// past its edge are, and on a justified line how much wider each space is
+/// drawn, with the bytes of each fragment whose spaces are widened and
+/// their count.
+struct LinePlacement {
+    offset: Pixels,
+    /// The width of each fragment's spaces hanging past the edge.
+    hangs: Vec<Pixels>,
+    stretch: Option<(Pixels, Vec<(Range<usize>, usize)>)>,
+}
+
+/// Places one line of `fragments`, `width` wide, in `wrap_width` by `align`.
+/// Spaces ending the line hang past the edge it is aligned to; spaces
+/// starting a hard line (`starts_line`) are kept and never widened.
+fn place_line(
+    fragments: &[LineFragmentLayout],
+    width: Pixels,
+    wrap_width: Option<Pixels>,
+    align: RowAlign,
+    wraps: bool,
+    starts_line: bool,
+) -> LinePlacement {
+    let left = LinePlacement {
+        offset: Pixels::ZERO,
+        hangs: Vec::new(),
+        stretch: None,
+    };
+    let Some(wrap_width) = wrap_width else {
+        return left;
+    };
+    if align == RowAlign::Left {
+        return left;
+    }
+    // Per fragment: the bytes whose spaces may be widened.
+    let mut pieces = fragments
+        .iter()
+        .map(|fragment| match fragment.trim {
+            Some(trim) if !trim.is_code => 0..fragment.source_range.len(),
+            _ => 0..0,
+        })
+        .collect::<Vec<_>>();
+    let mut hang = Pixels::ZERO;
+    let mut hangs = vec![Pixels::ZERO; fragments.len()];
+    for (ix, fragment) in fragments.iter().enumerate().rev() {
+        let Some(trim) = fragment.trim else {
+            break;
+        };
+        hang += trim.trailing;
+        hangs[ix] = trim.trailing;
+        pieces[ix].end = pieces[ix].end.min(trim.end);
+        if trim.end > 0 {
+            break;
+        }
+    }
+    if starts_line {
+        for (ix, fragment) in fragments.iter().enumerate() {
+            let Some(trim) = fragment.trim else {
+                break;
+            };
+            pieces[ix].start = trim.lead.min(pieces[ix].end);
+            if trim.lead < fragment.source_range.len() {
+                break;
+            }
+        }
+    }
+    let ink = width - hang;
+    // A line wider than the width starts at the left edge, as unaligned.
+    let at = |offset: Pixels| LinePlacement {
+        offset: offset.max(Pixels::ZERO),
+        hangs: hangs.clone(),
+        stretch: None,
+    };
+    match align {
+        RowAlign::Left => left,
+        RowAlign::Right => at(wrap_width - ink),
+        RowAlign::Center => at((wrap_width - ink) / 2.),
+        RowAlign::Justify { rest_right } => {
+            let counted = fragments
+                .iter()
+                .zip(pieces)
+                .map(|(fragment, piece)| {
+                    let count = match &fragment.kind {
+                        LineFragmentKind::Text { text, .. } => text
+                            .get(piece.clone())
+                            .map_or(0, |text| text.chars().filter(|&c| is_gap(c)).count()),
+                        _ => 0,
+                    };
+                    (piece, count)
+                })
+                .collect::<Vec<_>>();
+            let gaps = counted.iter().map(|(_, count)| count).sum::<usize>();
+            let slack = wrap_width - ink;
+            if !wraps || gaps == 0 || slack <= Pixels::ZERO {
+                return if rest_right {
+                    at(wrap_width - ink)
+                } else {
+                    left
+                };
+            }
+            LinePlacement {
+                offset: Pixels::ZERO,
+                hangs,
+                stretch: Some((slack / gaps as f32, counted)),
+            }
+        }
     }
 }
 

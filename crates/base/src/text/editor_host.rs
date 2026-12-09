@@ -32,12 +32,13 @@ use std::{cell::RefCell, collections::HashMap, ops::Range, rc::Rc, sync::Arc};
 use gpui::{
     AnyElement, App, Bounds, ClickEvent, ElementId, HighlightStyle, Hsla, ImageSource,
     InteractiveElement as _, IntoElement as _, ParentElement as _, Pixels, Point, SharedString,
-    SharedUri, TextLayout, Window, WrappedLineLayout, div, point, px,
+    SharedUri, Window, WrappedLineLayout, div, point, px,
 };
 use unicode_segmentation::UnicodeSegmentation as _;
 
 use super::{
     TextViewDefaults, TextViewStyle,
+    align::{AlignedLayout, AlignedRows},
     document::{NodeRenderOptions, PrevBlock, flow_position},
     editor_seam::{self, EditorSink},
     format::markdown,
@@ -45,6 +46,7 @@ use super::{
     node::NodeContext,
 };
 
+pub use super::align::ParagraphAlign;
 pub use super::node::{
     BlockNode, BlockState, CodeBlock, ColumnumnAlign as ColumnAlign, ImageNode, InlineNode,
     LinkMark, Paragraph, Span, Table, TextMark,
@@ -352,7 +354,7 @@ struct Collector {
 }
 
 impl EditorSink for Collector {
-    fn report(&self, key: u64, layout: &TextLayout) {
+    fn report(&self, key: u64, layout: &AlignedLayout) {
         self.pieces
             .borrow_mut()
             .insert(key, vec![Piece::Whole(LayoutSnapshot::new(layout))]);
@@ -362,7 +364,7 @@ impl EditorSink for Collector {
         self.pieces.borrow_mut().insert(key, Vec::new());
     }
 
-    fn report_text_piece(&self, key: u64, start: usize, layout: &TextLayout) {
+    fn report_text_piece(&self, key: u64, start: usize, layout: &AlignedLayout) {
         self.pieces
             .borrow_mut()
             .entry(key)
@@ -406,16 +408,20 @@ struct LayoutSnapshot {
     line_height: Pixels,
     text: SharedString,
     lines: Vec<Arc<WrappedLineLayout>>,
+    /// Where each row is drawn.
+    rows: Arc<AlignedRows>,
 }
 
 impl LayoutSnapshot {
-    fn new(layout: &TextLayout) -> Self {
+    fn new(aligned: &AlignedLayout) -> Self {
+        let layout = &aligned.layout;
         Self {
             bounds: layout.bounds(),
             len: layout.len(),
             line_height: layout.line_height(),
             text: layout.text().into(),
             lines: layout.line_layouts().into_iter().collect(),
+            rows: aligned.rows.clone(),
         }
     }
 
@@ -442,7 +448,10 @@ impl LayoutSnapshot {
             if index <= start + line.len() {
                 return line
                     .position_for_index(index - start, self.line_height)
-                    .map(|p| origin + p);
+                    .map(|p| {
+                        self.rows
+                            .to_drawn(self.bounds.origin, self.line_height, origin + p)
+                    });
             }
             start += line.len() + 1;
             origin.y += line.size(self.line_height).height;
@@ -788,6 +797,7 @@ impl LeafGeometry {
 fn whole_index_at(layout: &LayoutSnapshot, at: Point<Pixels>) -> usize {
     let bounds = layout.bounds();
     let line_height = layout.line_height();
+    let at = layout.rows.to_shaped(bounds.origin, line_height, at);
     let mut top = bounds.top();
     let mut start = 0;
     let lines = layout.line_layouts();
@@ -850,6 +860,7 @@ fn whole_position_for_caret(layout: &LayoutSnapshot, caret: Caret) -> Option<Poi
     let line_height = layout.line_height();
     let mut origin = layout.bounds().origin;
     let mut start = 0;
+    let mut row_base = 0;
     for line in layout.line_layouts() {
         if index <= start + line.len() {
             let local = index - start;
@@ -867,9 +878,11 @@ fn whole_position_for_caret(layout: &LayoutSnapshot, caret: Caret) -> Option<Poi
                 }
             }
             let x = unwrapped.x_for_index(local) - unwrapped.x_for_index(row_start);
+            let x = layout.rows.x(row_base + row, x);
             return Some(origin + point(x, line_height * row as f32));
         }
         start += line.len() + 1;
+        row_base += line.wrap_boundaries.len() + 1;
         origin.y += line.size(line_height).height;
     }
     None
@@ -1215,6 +1228,13 @@ mod tests {
     /// Clicks the left and right edge of every visual line and checks the
     /// caret maps back to the clicked line ().
     fn assert_carets_keep_their_line(leaf: &LeafGeometry) {
+        assert_carets_keep_their_line_with(leaf, true);
+    }
+
+    /// [`assert_carets_keep_their_line`]; `wrapping` asks that some edge
+    /// click lands on a soft wrap, which a row whose spaces hang past the
+    /// edge it is aligned to need not do.
+    fn assert_carets_keep_their_line_with(leaf: &LeafGeometry, wrapping: bool) {
         let bounds = leaf.bounds();
         let line = leaf.line_height();
         let rows = (bounds.size.height / line).round() as usize;
@@ -1236,7 +1256,7 @@ mod tests {
                 }
             }
         }
-        assert!(wraps > 0, "some clicks land on a soft wrap");
+        assert!(!wrapping || wraps > 0, "some clicks land on a soft wrap");
     }
 
     #[gpui::test]
@@ -1252,6 +1272,352 @@ mod tests {
             let at = leaf.position_for_index(index);
             assert_eq!(leaf.position_for_caret(Caret::new(index)), at);
             assert_eq!(leaf.position_for_caret(Caret::upstream(index)), at);
+        }
+    }
+
+    const ALIGNED_TEXT: &str =
+        "the quick brown fox jumps over the lazy dog and keeps running far away";
+
+    fn aligned_leaf(
+        cx: &mut TestAppContext,
+        paragraph: Paragraph,
+        extensions: Arc<MarkdownExtensions>,
+    ) -> LeafGeometry {
+        let blocks = vec![BlockNode::Paragraph(paragraph.with_leaf_key(1))];
+        let mut geometries = draw(cx, blocks, HashMap::new(), extensions, px(120.));
+        geometries
+            .remove(&1)
+            .expect("the leaf reports its geometry")
+    }
+
+    /// The carets of each visual row, by row, in byte order.
+    fn caret_rows(leaf: &LeafGeometry, text: &str) -> Vec<Vec<(usize, Point<Pixels>)>> {
+        let mut rows: Vec<Vec<(usize, Point<Pixels>)>> = Vec::new();
+        for index in 0..=text.len() {
+            let at = leaf.position_for_caret(Caret::new(index));
+            match rows.last_mut() {
+                Some(row) if row[0].1.y == at.y => row.push((index, at)),
+                _ => rows.push(vec![(index, at)]),
+            }
+        }
+        rows
+    }
+
+    /// Every caret is hit where it is drawn, and lies inside the leaf.
+    fn assert_carets_round_trip(leaf: &LeafGeometry, text: &str) {
+        let line = leaf.line_height();
+        let bounds = leaf.bounds();
+        for index in 0..=text.len() {
+            let caret = leaf.position_for_index(index);
+            assert!(
+                caret.x >= bounds.left() - px(0.5) && caret.x <= bounds.right() + px(0.5),
+                "caret {index} at {caret:?} outside {bounds:?}"
+            );
+            let hit = leaf.index_for_position(point(caret.x, caret.y + line / 2.));
+            assert_eq!(
+                leaf.position_for_index(hit),
+                caret,
+                "index {index} hit {hit}"
+            );
+        }
+    }
+
+    /// The x where the ink of a caret row ends: before a space the row ends in.
+    fn ink_end(row: &[(usize, Point<Pixels>)], text: &str) -> Pixels {
+        let ink = row
+            .iter()
+            .rev()
+            .find(|(index, _)| *index == 0 || !text[..*index].ends_with(' '))
+            .unwrap_or(&row[0]);
+        ink.1.x
+    }
+
+    fn near(a: Pixels, b: Pixels) -> bool {
+        (a - b).abs() < px(0.75)
+    }
+
+    #[gpui::test]
+    fn aligned_leaves_keep_carets_and_hits_together(cx: &mut TestAppContext) {
+        for align in [
+            ParagraphAlign::Start,
+            ParagraphAlign::Center,
+            ParagraphAlign::End,
+            ParagraphAlign::Justify,
+        ] {
+            for direction in [crate::LayoutDirection::Ltr, crate::LayoutDirection::Rtl] {
+                let paragraph = plain(ALIGNED_TEXT)
+                    .with_align(align)
+                    .with_direction(direction);
+                let leaf = aligned_leaf(cx, paragraph, Default::default());
+                assert_carets_round_trip(&leaf, ALIGNED_TEXT);
+                assert_carets_keep_their_line(&leaf);
+            }
+        }
+    }
+
+    #[gpui::test]
+    fn end_and_center_move_rows_and_their_carets(cx: &mut TestAppContext) {
+        let text = ALIGNED_TEXT;
+        let start = aligned_leaf(cx, plain(text), Default::default());
+        let end = aligned_leaf(
+            cx,
+            plain(text).with_align(ParagraphAlign::End),
+            Default::default(),
+        );
+        let center = aligned_leaf(
+            cx,
+            plain(text).with_align(ParagraphAlign::Center),
+            Default::default(),
+        );
+        let right = end.bounds().right();
+        let left = start.bounds().left();
+        let (start_rows, end_rows) = (caret_rows(&start, text), caret_rows(&end, text));
+        let center_rows = caret_rows(&center, text);
+        assert!(start_rows.len() >= 3);
+        assert_eq!(start_rows.len(), end_rows.len());
+        for ((start_row, end_row), center_row) in start_rows.iter().zip(&end_rows).zip(&center_rows)
+        {
+            assert!(near(start_row[0].1.x, left), "start rows begin at the left");
+            // Every end row's ink meets the right edge, the row keeping its width.
+            assert!(near(ink_end(end_row, text), right), "{end_row:?}");
+            let shift = end_row[0].1.x - start_row[0].1.x;
+            for ((_, a), (_, b)) in start_row.iter().zip(end_row) {
+                assert!(near(b.x - a.x, shift));
+            }
+            // A centered row has equal room on both sides of its ink.
+            let ink_width = ink_end(start_row, text) - start_row[0].1.x;
+            let room = (right - left - ink_width) / 2.;
+            assert!(near(center_row[0].1.x, left + room), "{center_row:?}");
+        }
+        // A click right of a row's start lands on its first caret.
+        let row = &end_rows[1];
+        let y = row[0].1.y + end.line_height() / 2.;
+        assert_eq!(end.index_for_position(point(left + px(1.), y)), row[0].0);
+    }
+
+    #[gpui::test]
+    fn justified_rows_fill_the_width_except_the_last(cx: &mut TestAppContext) {
+        let text = ALIGNED_TEXT;
+        let start = aligned_leaf(cx, plain(text), Default::default());
+        let leaf = aligned_leaf(
+            cx,
+            plain(text).with_align(ParagraphAlign::Justify),
+            Default::default(),
+        );
+        let (left, right) = (leaf.bounds().left(), leaf.bounds().right());
+        let rows = caret_rows(&leaf, text);
+        let start_rows = caret_rows(&start, text);
+        let (last, wrapped) = rows.split_last().unwrap();
+        let mut justified = 0;
+        for (row, start_row) in wrapped.iter().zip(&start_rows) {
+            assert!(near(row[0].1.x, left));
+            // A row of one word has no space to widen and stays at the start.
+            let words = text[row[0].0..row.last().unwrap().0].trim_end();
+            if words.contains(' ') {
+                assert!(near(ink_end(row, text), right), "{row:?}");
+                justified += 1;
+            } else {
+                assert!(near(ink_end(row, text), ink_end(start_row, text)));
+            }
+        }
+        assert!(justified >= 3);
+        // The last row sits at the start, as it would unjustified.
+        let start_last = start_rows.last().unwrap();
+        for ((_, a), (_, b)) in last.iter().zip(start_last) {
+            assert!(near(a.x, b.x));
+        }
+        // Inside a word nothing is widened; across a space the row is.
+        let row = &rows[0];
+        let start_row = &start_rows[0];
+        let gap = |row: &[(usize, Point<Pixels>)], i: usize| row[i + 1].1.x - row[i].1.x;
+        assert!(near(gap(row, 0), gap(start_row, 0)), "t to h");
+        let space = text.find(' ').unwrap();
+        assert!(gap(row, space) > gap(start_row, space) + px(1.));
+        // A click in the middle of a widened space takes its nearer edge.
+        let y = row[0].1.y + leaf.line_height() / 2.;
+        let before = row[space].1.x;
+        let after = row[space + 1].1.x;
+        let quarter = |t: f32| point(before + (after - before) * t, y);
+        assert_eq!(leaf.index_for_position(quarter(0.25)), space);
+        assert_eq!(leaf.index_for_position(quarter(0.75)), space + 1);
+    }
+
+    #[gpui::test]
+    fn a_hard_break_ends_a_justified_row_at_the_start(cx: &mut TestAppContext) {
+        let text = "the quick brown fox jumps over the lazy dog\nand on";
+        for (direction, at_right) in [
+            (crate::LayoutDirection::Ltr, false),
+            (crate::LayoutDirection::Rtl, true),
+        ] {
+            let leaf = aligned_leaf(
+                cx,
+                plain(text)
+                    .with_align(ParagraphAlign::Justify)
+                    .with_direction(direction),
+                Default::default(),
+            );
+            let (left, right) = (leaf.bounds().left(), leaf.bounds().right());
+            let rows = caret_rows(&leaf, text);
+            let newline = text.find('\n').unwrap();
+            let broken = rows
+                .iter()
+                .position(|row| row.iter().any(|(index, _)| *index == newline))
+                .unwrap();
+            assert!(broken > 0, "the first line wraps");
+            for (ix, row) in rows.iter().enumerate() {
+                let filled = near(row[0].1.x, left) && near(ink_end(row, text), right);
+                if ix < broken {
+                    assert!(filled, "row {ix} ends at a wrap and fills the width");
+                } else if at_right {
+                    // Right to left, the start is the right edge.
+                    assert!(near(ink_end(row, text), right), "row {ix}");
+                    assert!(!filled, "row {ix} keeps its width");
+                } else {
+                    assert!(near(row[0].1.x, left) && !filled, "row {ix}");
+                }
+            }
+        }
+    }
+
+    #[gpui::test]
+    fn right_to_left_paragraphs_start_at_the_right(cx: &mut TestAppContext) {
+        let text = ALIGNED_TEXT;
+        let ltr = aligned_leaf(
+            cx,
+            plain(text).with_align(ParagraphAlign::End),
+            Default::default(),
+        );
+        let rtl = aligned_leaf(
+            cx,
+            plain(text).with_direction(crate::LayoutDirection::Rtl),
+            Default::default(),
+        );
+        // Start in a right-to-left paragraph is end in a left-to-right one.
+        for index in 0..=text.len() {
+            assert_eq!(rtl.position_for_index(index), ltr.position_for_index(index));
+        }
+        // And end is the left edge.
+        let end = aligned_leaf(
+            cx,
+            plain(text)
+                .with_align(ParagraphAlign::End)
+                .with_direction(crate::LayoutDirection::Rtl),
+            Default::default(),
+        );
+        let start = aligned_leaf(cx, plain(text), Default::default());
+        for index in 0..=text.len() {
+            assert_eq!(
+                end.position_for_index(index),
+                start.position_for_index(index)
+            );
+        }
+        // An empty right-to-left line puts its caret on the right.
+        let empty = aligned_leaf(
+            cx,
+            plain("").with_direction(crate::LayoutDirection::Rtl),
+            Default::default(),
+        );
+        assert!(near(empty.position_for_index(0).x, empty.bounds().right()));
+    }
+
+    #[gpui::test]
+    fn aligned_mixed_leaves_move_their_pieces(cx: &mut TestAppContext) {
+        let words = "the quick brown fox jumps over the lazy dog and ";
+        let paragraph = |align| {
+            let mut paragraph = Paragraph::default();
+            paragraph.push(InlineNode::new(words));
+            paragraph.push(atom());
+            paragraph.push(InlineNode::new(words));
+            paragraph.with_align(align)
+        };
+        let len = words.len() * 2 + '\u{FFFC}'.len_utf8();
+        for align in [
+            ParagraphAlign::Start,
+            ParagraphAlign::Center,
+            ParagraphAlign::End,
+            ParagraphAlign::Justify,
+        ] {
+            let leaf = aligned_leaf(cx, paragraph(align), atom_plugin());
+            assert!(leaf.whole().is_none());
+            assert_carets_keep_their_line_with(&leaf, align == ParagraphAlign::Start);
+            assert!(
+                leaf.bounds().right() <= px(120.5),
+                "{align:?}: {:?}",
+                leaf.bounds()
+            );
+            let line = leaf.line_height();
+            let atom = words.len()..words.len() + '\u{FFFC}'.len_utf8();
+            for index in (0..=len).filter(|i| *i <= atom.start || *i >= atom.end) {
+                let caret = leaf.position_for_caret(Caret::new(index));
+                let hit = leaf.caret_for_position(point(caret.x, caret.y + line / 2.));
+                // The hit lands on the caret, or on one drawn in the same
+                // place: a space hanging at the edge, or an atom and the
+                // text after it, which share a caret index.
+                let at = leaf.position_for_caret(hit);
+                assert!(
+                    hit.index == index || (near(at.x, caret.x) && near(at.y, caret.y)),
+                    "{align:?} {index}: {hit:?} at {at:?}, caret at {caret:?}"
+                );
+            }
+            // The first row is a wrapped one: it reaches the right edge.
+            let first_y = leaf.position_for_index(0).y;
+            let row_end = (0..=len)
+                .map(|index| leaf.position_for_caret(Caret::upstream(index)))
+                .filter(|at| at.y == first_y)
+                .map(|at| at.x)
+                .fold(Pixels::ZERO, Pixels::max);
+            let right = leaf.bounds().right();
+            match align {
+                ParagraphAlign::Start => assert!(row_end < right - px(12.)),
+                ParagraphAlign::Center => assert!(leaf.position_for_index(0).x > px(0.)),
+                _ => assert!(
+                    row_end > right - px(12.),
+                    "{align:?}: {row_end:?} {right:?}"
+                ),
+            }
+        }
+    }
+
+    #[gpui::test]
+    fn justified_flows_widen_spaces_up_to_an_atom(cx: &mut TestAppContext) {
+        let mut paragraph = Paragraph::default();
+        paragraph.push(InlineNode::new("aa bb "));
+        paragraph.push(atom());
+        paragraph.push(InlineNode::new(
+            "cc dd ee ff gg hh ii jj kk ll mm nn oo pp qq rr ss tt",
+        ));
+        for align in [ParagraphAlign::Justify, ParagraphAlign::End] {
+            let leaf = aligned_leaf(cx, paragraph.clone().with_align(align), atom_plugin());
+            // The space before the atom ends where the atom starts.
+            let before = leaf.position_for_caret(Caret::upstream(6));
+            let after = leaf.position_for_caret(Caret::new(6));
+            assert_eq!(before.y, leaf.position_for_index(0).y);
+            assert!(near(before.x, after.x), "{align:?}: {before:?} {after:?}");
+            // Spaces hanging past the edge do not widen the paragraph.
+            assert!(leaf.bounds().right() <= px(120.5), "{:?}", leaf.bounds());
+        }
+    }
+
+    #[gpui::test]
+    fn justified_paragraphs_keep_their_leading_spaces(cx: &mut TestAppContext) {
+        let text = "  aa bb cc dd ee ff gg hh ii jj kk ll mm nn oo pp";
+        for align in [
+            ParagraphAlign::Justify,
+            ParagraphAlign::Center,
+            ParagraphAlign::End,
+        ] {
+            let leaf = aligned_leaf(cx, plain(text).with_align(align), Default::default());
+            let x = |index| leaf.position_for_index(index).x;
+            assert!(x(0) < x(1) && x(1) < x(2), "{align:?}");
+            // Each space is a caret of its own.
+            let line = leaf.line_height();
+            let y = leaf.position_for_index(0).y + line / 2.;
+            assert_eq!(leaf.index_for_position(point(x(1), y)), 1, "{align:?}");
+            if align == ParagraphAlign::Justify {
+                // They are kept as they are, not widened.
+                let start = aligned_leaf(cx, plain(text), Default::default());
+                assert!(near(x(2), start.position_for_index(2).x));
+            }
         }
     }
 
@@ -1535,9 +1901,9 @@ mod tests {
     }
 
     impl EditorSink for Recorder {
-        fn report(&self, _: u64, _: &TextLayout) {}
+        fn report(&self, _: u64, _: &AlignedLayout) {}
         fn begin_pieces(&self, _: u64) {}
-        fn report_text_piece(&self, _: u64, _: usize, _: &TextLayout) {}
+        fn report_text_piece(&self, _: u64, _: usize, _: &AlignedLayout) {}
         fn report_box_piece(&self, _: u64, _: Range<usize>, _: Bounds<Pixels>) {}
         fn report_empty_piece(&self, _: u64, _: usize, _: Bounds<Pixels>) {}
         fn backgrounds(&self, key: u64) -> Vec<(Range<usize>, Hsla)> {

@@ -2,15 +2,16 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 //! Paint a selection using the same glyph extents as text range highlights.
-use super::{GlyphBox, aligned_row_left, glyph_boxes, range_boxes};
-use gpui::{Bounds, Pixels, TextAlign, TextLayout, WrappedLineLayout, point, size};
+use super::{GlyphBox, glyph_boxes, range_boxes};
+use crate::text::align::AlignedRows;
+use gpui::{Bounds, Pixels, TextLayout, WrappedLineLayout, point, size};
 use std::{ops::Range, sync::Arc};
 
 #[derive(Debug)]
 pub(in crate::text) struct Rows {
     lines: Vec<Arc<WrappedLineLayout>>,
     width: Pixels,
-    align: TextAlign,
+    align: Arc<AlignedRows>,
     rows: Vec<Row>,
 }
 
@@ -22,7 +23,7 @@ struct Row {
 
 pub(super) fn visit(
     layout: &TextLayout,
-    align: TextAlign,
+    align: &Arc<AlignedRows>,
     selection: Range<usize>,
     clip: Bounds<Pixels>,
     cache: &mut Option<Box<Rows>>,
@@ -47,13 +48,13 @@ pub(super) fn visit(
         let width = bounds.size.width;
         let stale = cache.as_ref().is_none_or(|c| {
             c.width != width
-                || c.align != align
+                || (!Arc::ptr_eq(&c.align, align) && *c.align != **align)
                 || c.lines.len() != lines.len()
                 || !c.lines.iter().zip(&lines).all(|(a, b)| Arc::ptr_eq(a, b))
         });
         if stale {
             let mut rows = Vec::new();
-            for glyph in glyph_boxes(layout, align, width) {
+            for glyph in glyph_boxes(layout, align) {
                 if glyph.row >= rows.len() {
                     rows.resize_with(glyph.row + 1, Row::default);
                 }
@@ -67,7 +68,7 @@ pub(super) fn visit(
             *cache = Some(Box::new(Rows {
                 lines: lines.to_vec(),
                 width,
-                align,
+                align: align.clone(),
                 rows,
             }));
         }
@@ -117,8 +118,8 @@ pub(super) fn visit(
                 .checked_sub(1)
                 .map_or(Pixels::ZERO, |prev| x(&breaks[prev]));
             let width = breaks.get(row).map_or(shaped.width, x) - start;
-            let left = aligned_row_left(align, bounds.size.width, width);
-            emit(base + row, left, left + width);
+            let left = align.x(base + row, Pixels::ZERO);
+            emit(base + row, left, align.x(base + row, width));
         }
         base += breaks.len() + 1;
     }

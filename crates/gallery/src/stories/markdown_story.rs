@@ -6,7 +6,11 @@ use isonomic_ui::{
     Window, px,
 };
 
-use isonomic_ui::component::{ActiveTheme as _, text::TextView, v_flex};
+use isonomic_ui::component::{
+    ActiveTheme as _,
+    text::{ParagraphAlign, TextView},
+    v_flex,
+};
 
 use crate::section;
 
@@ -74,6 +78,9 @@ const LISTS: &str = r#"1. Match the refunds
 - Another loose item
 "#;
 
+/// One paragraph with a hard line break, to show each alignment.
+const ALIGNED: &str = "The statement and the ledger differ by $412.60. Two refunds reached the bank but not the ledger, and one transfer is still pending.  \nA hard break ends this row at the start.";
+
 pub struct MarkdownStory {
     focus_handle: isonomic_ui::FocusHandle,
 }
@@ -129,6 +136,31 @@ impl Render for MarkdownStory {
                             .w_full()
                             .min_w_0()
                             .child(TextView::markdown("markdown-reply", REPLY).selectable(true)),
+                    ),
+            )
+            .child(
+                section("Paragraph alignment")
+                    .description(
+                        "Start, center, end and justify. Justified rows widen their spaces; the last row and a row ending in a hard break keep the start.",
+                    )
+                    .w_full()
+                    .max_w(px(720.))
+                    .child(
+                        v_flex().w_full().min_w_0().gap_4().children(
+                            [
+                                (0usize, ParagraphAlign::Start),
+                                (1, ParagraphAlign::Center),
+                                (2, ParagraphAlign::End),
+                                (3, ParagraphAlign::Justify),
+                            ]
+                            .map(|(ix, align)| {
+                                v_flex().w(px(320.)).child(
+                                    TextView::markdown(("markdown-align", ix), ALIGNED)
+                                        .paragraph_align(align)
+                                        .selectable(true),
+                                )
+                            }),
+                        ),
                     ),
             )
             .child(

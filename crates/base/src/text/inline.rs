@@ -3,6 +3,7 @@
 
 mod selection_paint;
 
+use super::align::{AlignedLayout, AlignedRows, RowAlign, paint_rows};
 use super::editor_host::{TextLine, TextLineKind};
 use super::state::ParagraphRows;
 #[cfg(target_family = "wasm")]
@@ -398,6 +399,13 @@ pub(super) struct Inline {
     /// A fragment of an editor leaf laid out by `InlineFlow`: the leaf's key
     /// and the leaf byte offset of this text's index 0.
     editor_piece: Option<(u64, usize)>,
+    /// The paragraph alignment; `None` follows the inherited text style.
+    align: Option<RowAlign>,
+    /// For one piece of a justified flow row: how much wider each space
+    /// in the byte range is drawn.
+    stretch: Option<FlowPiece>,
+    /// Where this frame's rows are drawn, set in prepaint.
+    rows: Arc<AlignedRows>,
 
     state: Arc<Mutex<InlineState>>,
 }
@@ -409,6 +417,8 @@ pub(crate) struct InlineState {
     pub(super) text: SharedString,
     pub(super) selection: Option<Selection>,
     pub(super) selection_rows: Option<Box<selection_paint::Rows>>,
+    /// The rows of the last layout and what they were measured from.
+    pub(super) aligned_rows: Option<(RowsKey, Arc<AlignedRows>)>,
     /// Set only through the editor host API (`Paragraph::with_leaf_key`):
     /// the leaf reports its geometry to the collector installed by
     /// `editor_host::collect_leaf_geometry`. `None` for every plain `TextView`.
@@ -423,6 +433,46 @@ impl PartialEq for InlineState {
             && self.selection == other.selection
             && self.editor_key == other.editor_key
     }
+}
+
+/// What [`AlignedRows`] were measured from: the shaped lines (shared
+/// between frames while the text and width hold), the width and the
+/// alignment.
+/// The lines are held, so a freed line's address cannot name another.
+#[derive(Debug)]
+pub(super) struct RowsKey {
+    lines: Vec<Arc<gpui::WrappedLineLayout>>,
+    width: Pixels,
+    align: RowsKeyAlign,
+}
+
+impl PartialEq for RowsKey {
+    fn eq(&self, other: &Self) -> bool {
+        self.width == other.width
+            && self.align == other.align
+            && self.lines.len() == other.lines.len()
+            && self
+                .lines
+                .iter()
+                .zip(&other.lines)
+                .all(|(a, b)| Arc::ptr_eq(a, b))
+    }
+}
+
+#[derive(Debug, PartialEq)]
+enum RowsKeyAlign {
+    Align(RowAlign),
+    Stretch(FlowPiece),
+}
+
+/// How a text piece of an aligned flow row is drawn: each space in `gaps`
+/// `extra` wider, and with `clamp` nothing past its box, where the spaces
+/// hanging past the row's edge are cut.
+#[derive(Clone, Debug, PartialEq)]
+pub(super) struct FlowPiece {
+    pub(super) extra: Pixels,
+    pub(super) gaps: Range<usize>,
+    pub(super) clamp: bool,
 }
 
 /// One frame's [`StyledText`], kept for the next frame's [`Inline`] of the
@@ -593,15 +643,17 @@ impl InlineState {
 /// shares mutable measurement state; these immutable shaped lines do not.
 struct PaintedSelectionLayout {
     lines: smallvec::SmallVec<[Arc<gpui::WrappedLineLayout>; 1]>,
+    rows: Arc<AlignedRows>,
     bounds: Bounds<Pixels>,
     line_height: Pixels,
     len: usize,
 }
 
 impl PaintedSelectionLayout {
-    fn new(layout: &TextLayout) -> Self {
+    fn new(layout: &TextLayout, rows: Arc<AlignedRows>) -> Self {
         Self {
             lines: layout.line_layouts(),
+            rows,
             bounds: layout.bounds(),
             line_height: layout.line_height(),
             len: layout.len(),
@@ -617,7 +669,11 @@ impl PaintedSelectionLayout {
                 break;
             }
             if index <= end {
-                return Some(origin + line.position_for_index(index - start, self.line_height)?);
+                let position = origin + line.position_for_index(index - start, self.line_height)?;
+                return Some(
+                    self.rows
+                        .to_drawn(self.bounds.origin, self.line_height, position),
+                );
             }
             origin.y += line.size(self.line_height).height;
             start = end + 1;
@@ -686,9 +742,9 @@ impl Inline {
             return;
         };
         if let Some((key, start)) = self.editor_piece {
-            let layout = self.styled_text.layout();
+            let layout = self.aligned_layout();
             let end = start + layout.len();
-            sink.report_text_piece(key, start, layout);
+            sink.report_text_piece(key, start, &layout);
             self.range_backgrounds
                 .extend(
                     sink.backgrounds(key)
@@ -708,7 +764,7 @@ impl Inline {
         let Some(key) = self.state.lock().ok().and_then(|state| state.editor_key) else {
             return;
         };
-        sink.report(key, self.styled_text.layout());
+        sink.report(key, &self.aligned_layout());
         self.range_backgrounds.extend(sink.backgrounds(key));
         self.range_lines.extend(
             sink.lines(key)
@@ -792,8 +848,75 @@ impl Inline {
             retained_key: None,
             handed_over: false,
             editor_piece: None,
+            align: None,
+            stretch: None,
+            rows: Arc::new(AlignedRows::identity()),
             state,
         }
+    }
+
+    /// Align the rows of the text; `None` follows the inherited text style.
+    pub(super) fn align(mut self, align: Option<RowAlign>) -> Self {
+        self.align = align;
+        self
+    }
+
+    /// Draw this text as one piece of an aligned flow row: see [`FlowPiece`].
+    pub(super) fn stretch(mut self, stretch: Option<FlowPiece>) -> Self {
+        self.stretch = stretch;
+        self
+    }
+
+    /// The laid-out text, with its rows where they are drawn.
+    fn aligned_layout(&self) -> AlignedLayout {
+        AlignedLayout {
+            layout: self.styled_text.layout().clone(),
+            rows: self.rows.clone(),
+        }
+    }
+
+    /// Where the rows of the laid-out text are drawn.
+    /// Kept in the state across frames: rows are measured again only when
+    /// the shaped lines, the width or the alignment change.
+    fn layout_rows(&self, window: &Window) -> Arc<AlignedRows> {
+        let layout = self.styled_text.layout();
+        let lines = layout.line_layouts();
+        let align = match &self.stretch {
+            Some(piece) => RowsKeyAlign::Stretch(piece.clone()),
+            None => RowsKeyAlign::Align(
+                self.align
+                    .unwrap_or_else(|| window.text_style().text_align.into()),
+            ),
+        };
+        if align == RowsKeyAlign::Align(RowAlign::Left) {
+            return Arc::new(AlignedRows::identity());
+        }
+        let key = RowsKey {
+            lines: lines.to_vec(),
+            width: layout.bounds().size.width,
+            align,
+        };
+        let mut state = self.state.lock().ok();
+        if let Some(state) = &state
+            && let Some((cached, rows)) = &state.aligned_rows
+            && *cached == key
+        {
+            return rows.clone();
+        }
+        let rows = Arc::new(match &key.align {
+            RowsKeyAlign::Stretch(piece) => AlignedRows::stretched(
+                &lines,
+                &self.text,
+                piece.extra,
+                piece.gaps.clone(),
+                piece.clamp.then_some(key.width),
+            ),
+            RowsKeyAlign::Align(align) => AlignedRows::new(&lines, &self.text, *align, key.width),
+        });
+        if let Some(state) = &mut state {
+            state.aligned_rows = Some((key, rows.clone()));
+        }
+        rows
     }
 
     /// Use the resolved style captured by a deferred parent layout.
@@ -857,11 +980,7 @@ impl Inline {
         let text_layout = self.styled_text.layout();
         let bounds = text_layout.bounds();
         let line_height = text_layout.line_height();
-        let glyphs = glyph_boxes(
-            text_layout,
-            window.text_style().text_align,
-            bounds.size.width,
-        );
+        let glyphs = glyph_boxes(text_layout, &self.rows);
         // The glyph drawing the text at the offset, or, for text with no
         // glyph of its own such as a line break, the next glyph, or the last.
         let offset = reveal.offset();
@@ -898,7 +1017,7 @@ impl Inline {
 
     /// Get link at given mouse position.
     fn link_for_position(
-        layout: &TextLayout,
+        layout: &AlignedLayout,
         links: &Vec<(Range<usize>, LinkMark)>,
         position: Point<Pixels>,
     ) -> Option<LinkMark> {
@@ -929,7 +1048,7 @@ impl Inline {
         {
             return;
         }
-        let Some(link) = Self::link_for_position(self.styled_text.layout(), &self.links, position)
+        let Some(link) = Self::link_for_position(&self.aligned_layout(), &self.links, position)
         else {
             return;
         };
@@ -954,7 +1073,7 @@ impl Inline {
             }
         };
         let bounds = hitbox.bounds.intersect(&hitbox.content_mask.bounds);
-        let layout = self.styled_text.layout().clone();
+        let layout = self.aligned_layout();
         let links = self.links.clone();
         window.set_tooltip(AnyTooltip {
             view: tooltip,
@@ -970,7 +1089,7 @@ impl Inline {
 
     /// Get the range of the link at given mouse position.
     fn link_range_for_position(
-        layout: &TextLayout,
+        layout: &AlignedLayout,
         links: &[(Range<usize>, LinkMark)],
         position: Point<Pixels>,
     ) -> Option<Range<usize>> {
@@ -996,7 +1115,7 @@ impl Inline {
 
     fn layout_selections(
         &self,
-        text_layout: &TextLayout,
+        text_layout: &AlignedLayout,
         bounds: &Bounds<Pixels>,
         cx: &mut App,
     ) -> (bool, bool, Option<Selection>) {
@@ -1110,12 +1229,14 @@ impl Inline {
                 .map(|boundary| layout.runs[boundary.run_ix].glyphs[boundary.glyph_ix].index)
                 .chain([line.len()]);
             for row_end in row_ends {
-                let mut width = layout.x_for_index(row_end) - layout.x_for_index(row_start);
+                let shaped_width = layout.x_for_index(row_end) - layout.x_for_index(row_start);
+                let left = text_layout.rows.x(row_ix, Pixels::ZERO);
+                let mut width = text_layout.rows.x(row_ix, shaped_width) - left;
                 row_ix += 1;
                 if row_ix < row_count {
                     width += line_height.half();
                 }
-                let bounds = Bounds::new(point(origin.x, y), size(width, line_height))
+                let bounds = Bounds::new(point(origin.x + left, y), size(width, line_height))
                     .intersect(&mask_bounds);
                 if bounds.size.width > px(0.) && bounds.size.height > px(0.) {
                     line_bounds.push(bounds);
@@ -1131,7 +1252,7 @@ impl Inline {
     /// touch handles are drawn.
     fn selection_edges(
         selection: &Selection,
-        text_layout: &TextLayout,
+        text_layout: &AlignedLayout,
     ) -> Option<(Bounds<Pixels>, Bounds<Pixels>)> {
         let (start, end) = (
             selection.start.min(selection.end),
@@ -1150,13 +1271,34 @@ impl Inline {
         ))
     }
 
+    /// Paint the run backgrounds (`background`) or the glyphs of the text,
+    /// on the rows where they are drawn.
+    fn paint_text(
+        &self,
+        text_layout: &TextLayout,
+        background: bool,
+        window: &mut Window,
+        cx: &mut App,
+    ) {
+        if self.rows.is_identity() && window.text_style().text_align == TextAlign::Left {
+            // Every row starts at its left edge, where GPUI paints it under
+            // a left-aligned style.
+            _ = if background {
+                text_layout.paint_background(window, cx)
+            } else {
+                text_layout.paint_foreground(window, cx)
+            };
+            return;
+        }
+        let Some((runs, _)) = &self.retained_key else {
+            return;
+        };
+        paint_rows(text_layout, &self.rows, runs, background, window, cx);
+    }
+
     /// Paint each range highlight behind the text of its range.
     fn paint_range_highlights(&self, text_layout: &TextLayout, window: &mut Window) {
-        let glyphs = glyph_boxes(
-            text_layout,
-            window.text_style().text_align,
-            text_layout.bounds().size.width,
-        );
+        let glyphs = glyph_boxes(text_layout, &self.rows);
         let origin = text_layout.bounds().origin;
         let line_height = text_layout.line_height();
         for (range, color) in &self.range_backgrounds {
@@ -1176,11 +1318,7 @@ impl Inline {
     /// range covers, placed from that row's font metrics the way GPUI places
     /// a run's own underline and strikethrough.
     fn paint_range_lines(&self, text_layout: &TextLayout, window: &mut Window) {
-        let glyphs = glyph_boxes(
-            text_layout,
-            window.text_style().text_align,
-            text_layout.bounds().size.width,
-        );
+        let glyphs = glyph_boxes(text_layout, &self.rows);
         let origin = text_layout.bounds().origin;
         let line_height = text_layout.line_height();
         let rows = row_metrics(text_layout);
@@ -1330,6 +1468,7 @@ impl Element for Inline {
         let bounds = Bounds::new(self.paint_origin.unwrap_or(bounds.origin), bounds.size);
         self.styled_text
             .prepaint(id, inspector_id, bounds, &mut (), window, cx);
+        self.rows = self.layout_rows(window);
         self.report_to_editor();
 
         // Report this element's laid-out extent so an ancestor TextView with
@@ -1379,17 +1518,18 @@ impl Element for Inline {
             return;
         }
         let text_layout = self.styled_text.layout().clone();
+        let aligned = self.aligned_layout();
         if !self.range_backgrounds.is_empty() {
             self.paint_range_highlights(&text_layout, window);
         }
-        _ = text_layout.paint_background(window, cx);
+        self.paint_text(&text_layout, true, window, cx);
 
         // layout selections
         let (is_selectable, is_selection, selection) =
-            self.layout_selections(&text_layout, &bounds, cx);
+            self.layout_selections(&aligned, &bounds, cx);
 
         let Ok(mut state) = self.state.lock() else {
-            _ = text_layout.paint_foreground(window, cx);
+            self.paint_text(&text_layout, false, window, cx);
             return;
         };
 
@@ -1419,9 +1559,7 @@ impl Element for Inline {
         // whenever the pointer moved anywhere.
         let hovered_link = hitbox
             .is_hovered(window)
-            .then(|| {
-                Self::link_range_for_position(&text_layout, &self.links, window.mouse_position())
-            })
+            .then(|| Self::link_range_for_position(&aligned, &self.links, window.mouse_position()))
             .flatten();
         if hovered_link.is_some() {
             window.set_cursor_style(CursorStyle::PointingHand, &hitbox);
@@ -1462,13 +1600,13 @@ impl Element for Inline {
                 .unwrap_or_else(|| crate::Theme::global(cx).tokens.colors.selection);
             selection_paint::visit(
                 &text_layout,
-                window.text_style().text_align,
+                &self.rows,
                 selection.start.min(selection.end)..selection.start.max(selection.end),
                 window.content_mask().bounds,
                 &mut state.selection_rows,
                 |rect| window.paint_quad(gpui::fill(rect, color)),
             );
-            if let Some((start, end)) = Self::selection_edges(&selection, &text_layout)
+            if let Some((start, end)) = Self::selection_edges(&selection, &aligned)
                 && let Some(text_view_state) = GlobalState::global(cx).text_view_state()
             {
                 text_view_state
@@ -1480,14 +1618,14 @@ impl Element for Inline {
             state.selection_rows = None;
         }
 
-        _ = text_layout.paint_foreground(window, cx);
+        self.paint_text(&text_layout, false, window, cx);
         if !self.range_lines.is_empty() {
             self.paint_range_lines(&text_layout, window);
         }
 
         if is_selectable {
             if let Some(text_view_state) = GlobalState::global(cx).text_view_state() {
-                let copy_layout = PaintedSelectionLayout::new(&text_layout);
+                let copy_layout = PaintedSelectionLayout::new(&text_layout, self.rows.clone());
                 let text_bounds = Self::text_line_bounds(
                     &copy_layout,
                     text_layout.line_height(),
@@ -1501,6 +1639,7 @@ impl Element for Inline {
                         text_layout.clone(),
                         hitbox.bounds,
                     )
+                    .with_rows(self.rows.clone())
                     .with_paragraph(self.selection_bounds),
                 );
                 let (source, range) = self
@@ -1522,7 +1661,7 @@ impl Element for Inline {
 
             window.on_mouse_event({
                 let hitbox = hitbox.clone();
-                let text_layout = text_layout.clone();
+                let text_layout = aligned.clone();
                 let inline_state = self.state.clone();
                 let text = self.text.clone();
                 let text_view_state = GlobalState::global(cx).text_view_state();
@@ -1608,7 +1747,7 @@ impl Element for Inline {
         if !self.links.is_empty() {
             window.on_mouse_event({
                 let hitbox = hitbox.clone();
-                let text_layout = text_layout.clone();
+                let text_layout = aligned.clone();
                 let links = self.links.clone();
                 let link_tooltip = self.link_tooltip;
                 let mut hovered_link = hovered_link;
@@ -1637,7 +1776,7 @@ impl Element for Inline {
             // click to open link
             window.on_mouse_event({
                 let links = self.links.clone();
-                let text_layout = text_layout.clone();
+                let text_layout = aligned.clone();
                 let hitbox = hitbox.clone();
                 let text_view_state = GlobalState::global(cx).text_view_state();
                 let link_click_handler = self.link_click_handler.clone();
@@ -1691,12 +1830,12 @@ struct GlyphBox {
 }
 
 /// The glyphs of `text_layout`, sorted by the text they draw, each placed
-/// the way GPUI paints it: every row aligned in `align_width` by `align`,
-/// and a glyph reaching to the next one on its row, or to the row's end.
+/// where it is drawn: every row where `rows` puts it, and a glyph reaching
+/// to the next one on its row, or to the row's end.
 ///
 /// Glyphs are read in the order they paint, so right-to-left text, whose
 /// glyphs paint in the reverse order of its text, is placed as it shows.
-fn glyph_boxes(text_layout: &TextLayout, align: TextAlign, align_width: Pixels) -> Vec<GlyphBox> {
+fn glyph_boxes(text_layout: &TextLayout, rows: &AlignedRows) -> Vec<GlyphBox> {
     let mut boxes = Vec::new();
     let mut row = 0;
     let mut line_start = 0;
@@ -1734,7 +1873,7 @@ fn glyph_boxes(text_layout: &TextLayout, align: TextAlign, align_width: Pixels) 
             let end_x = glyphs
                 .get(to)
                 .map_or(layout.width, |glyph| glyph.position.x);
-            let shift = aligned_row_left(align, align_width, end_x - start_x) - start_x;
+            let at = |x: Pixels| rows.x(row + row_in_line, x - start_x);
             for ix in from..to {
                 let glyph = glyphs[ix];
                 let right = if ix + 1 < to {
@@ -1745,8 +1884,8 @@ fn glyph_boxes(text_layout: &TextLayout, align: TextAlign, align_width: Pixels) 
                 boxes.push(GlyphBox {
                     text: line_start + glyph.index..line_start + glyph.index,
                     row: row + row_in_line,
-                    left: shift + glyph.position.x,
-                    right: shift + right,
+                    left: at(glyph.position.x),
+                    right: at(right),
                 });
             }
             from = to;
@@ -1769,14 +1908,6 @@ fn glyph_boxes(text_layout: &TextLayout, align: TextAlign, align_width: Pixels) 
         line_start = line_end + 1;
     }
     boxes
-}
-
-fn aligned_row_left(align: TextAlign, align_width: Pixels, width: Pixels) -> Pixels {
-    match align {
-        TextAlign::Left => Pixels::ZERO,
-        TextAlign::Center => (align_width - width) / 2.,
-        TextAlign::Right => align_width - width,
-    }
 }
 
 /// The boxes behind the text of `range`, as a row and the horizontal extent
@@ -1807,7 +1938,7 @@ fn range_boxes(glyphs: &[GlyphBox], range: Range<usize>) -> Vec<(usize, Pixels, 
 
 fn selection_for_multi_click(
     text: &str,
-    text_layout: &TextLayout,
+    text_layout: &AlignedLayout,
     bounds: Bounds<Pixels>,
     pos: Point<Pixels>,
     kind: TextViewMultiClickKind,
@@ -1832,7 +1963,7 @@ fn selection_for_multi_click(
 /// The carets at the two ends of `range` in `text_layout`, spanning the
 /// laid-out `row` when the text is one piece of a row.
 fn range_carets(
-    text_layout: &TextLayout,
+    text_layout: &AlignedLayout,
     range: &Range<usize>,
     row: Option<Bounds<Pixels>>,
 ) -> Option<(Bounds<Pixels>, Bounds<Pixels>)> {
@@ -1856,18 +1987,18 @@ trait SelectionGeometry {
     fn position_for_index(&self, index: usize) -> Option<Point<Pixels>>;
 }
 
-impl SelectionGeometry for TextLayout {
+impl SelectionGeometry for AlignedLayout {
     fn len(&self) -> usize {
-        TextLayout::len(self)
+        AlignedLayout::len(self)
     }
     fn line_height(&self) -> Pixels {
-        TextLayout::line_height(self)
+        AlignedLayout::line_height(self)
     }
     fn rows_extent(&self) -> (Pixels, Pixels) {
-        text_rows_extent(self, self.line_height())
+        text_rows_extent(&self.layout, self.line_height())
     }
     fn position_for_index(&self, index: usize) -> Option<Point<Pixels>> {
-        TextLayout::position_for_index(self, index)
+        AlignedLayout::position_for_index(self, index)
     }
 }
 
@@ -2174,7 +2305,8 @@ mod line_bounds_tests {
                     );
                     element.prepaint_at(origin, window, cx);
                     let line_height = layout.line_height();
-                    let painted_layout = PaintedSelectionLayout::new(&layout);
+                    let painted_layout =
+                        PaintedSelectionLayout::new(&layout, Arc::new(AlignedRows::identity()));
                     for mask in [mask, clipped] {
                         let expected = by_character(text, &layout, line_height, mask);
                         let actual = Inline::text_line_bounds(&painted_layout, line_height, mask);
@@ -2238,9 +2370,10 @@ mod range_highlight_tests {
     fn boxes(
         text: &'static str,
         wrap_width: f32,
-        align: TextAlign,
+        align: impl Into<RowAlign>,
         range: Range<usize>,
     ) -> Vec<(Pixels, Pixels, usize)> {
+        let align = align.into();
         let mut app = TestApp::with_text_system(Arc::new(WideMonoTextSystem));
         in_prepaint(&mut app, move |window, cx| {
             let style = TextStyle {
@@ -2265,10 +2398,16 @@ mod range_highlight_tests {
             );
             let origin = point(px(7.), px(11.));
             element.prepaint_at(origin, window, cx);
-            let glyphs = glyph_boxes(&layout, align, layout.bounds().size.width);
+            let rows = Arc::new(AlignedRows::new(
+                &layout.line_layouts(),
+                text,
+                align,
+                layout.bounds().size.width,
+            ));
+            let glyphs = glyph_boxes(&layout, &rows);
             let expected = range_boxes(&glyphs, range.clone());
             let mut selection_boxes = Vec::new();
-            selection_paint::visit(&layout, align, range, layout.bounds(), &mut None, |rect| {
+            selection_paint::visit(&layout, &rows, range, layout.bounds(), &mut None, |rect| {
                 let row = ((rect.top() - origin.y) / layout.line_height()).round() as usize;
                 selection_boxes.push((row, rect.left() - origin.x, rect.right() - origin.x));
             });
@@ -2406,6 +2545,48 @@ mod range_highlight_tests {
             )
         );
         assert_eq!(right, (align_width - width, align_width, left.2));
+    }
+
+    #[test]
+    fn justified_rows_widen_their_spaces_but_not_the_last() {
+        // Glyphs are 8 wide, so at a 60 wrap the rows are "aa bb ", "cc dd "
+        // and "ee".
+        let text = "aa bb cc dd ee";
+        let justify = RowAlign::Justify { rest_right: false };
+        // "aa bb" fills the row: its one space takes the 20 left over, and
+        // the space ending the row hangs past the edge.
+        assert_eq!(boxes(text, 60., justify, 0..2), vec![(px(0.), px(16.), 0)]);
+        assert_eq!(boxes(text, 60., justify, 2..3), vec![(px(16.), px(44.), 0)]);
+        assert_eq!(boxes(text, 60., justify, 3..5), vec![(px(44.), px(60.), 0)]);
+        assert_eq!(boxes(text, 60., justify, 6..11), vec![(px(0.), px(60.), 1)]);
+        // The last row keeps its start: the left, or the right when the
+        // paragraph reads right to left.
+        assert_eq!(
+            boxes(text, 60., justify, 12..14),
+            vec![(px(0.), px(16.), 2)]
+        );
+        let rtl = RowAlign::Justify { rest_right: true };
+        assert_eq!(boxes(text, 60., rtl, 12..14), vec![(px(44.), px(60.), 2)]);
+        assert_eq!(boxes(text, 60., rtl, 0..2), vec![(px(0.), px(16.), 0)]);
+    }
+
+    #[test]
+    fn aligned_rows_hang_the_space_before_a_wrap() {
+        // "aa bb " ends at 48 with its space, 40 without: right aligned, its
+        // ink meets the edge.
+        let text = "aa bb cc dd ee";
+        assert_eq!(
+            boxes(text, 60., RowAlign::Right, 0..5),
+            vec![(px(20.), px(60.), 0)]
+        );
+        assert_eq!(
+            boxes(text, 60., RowAlign::Center, 0..5),
+            vec![(px(10.), px(50.), 0)]
+        );
+        assert_eq!(
+            boxes(text, 60., RowAlign::Right, 12..14),
+            vec![(px(44.), px(60.), 2)]
+        );
     }
 }
 
@@ -2648,10 +2829,10 @@ pub(super) mod test_fonts {
 #[cfg(test)]
 mod tests {
     use super::{
-        GlyphBox, InlineHighlight, aligned_row_left, combine_highlights, point_in_text_selection,
-        range_boxes, text_runs,
+        GlyphBox, InlineHighlight, combine_highlights, point_in_text_selection, range_boxes,
+        text_runs,
     };
-    use gpui::{FontWeight, HighlightStyle, SharedString, TextAlign, TextStyle, point, px};
+    use gpui::{FontWeight, HighlightStyle, SharedString, TextStyle, point, px};
     use std::ops::Range;
 
     fn mono(style: HighlightStyle) -> InlineHighlight {
@@ -2678,14 +2859,6 @@ mod tests {
             .map(|run| (run.len, run.font.family.as_ref()))
             .collect::<Vec<_>>();
         assert_eq!(families, vec![(4, "Body"), (4, "Mono"), (4, "Body")]);
-    }
-
-    #[test]
-    fn rows_align_the_way_gpui_paints_them() {
-        let width = px(100.);
-        assert_eq!(aligned_row_left(TextAlign::Left, width, px(40.)), px(0.));
-        assert_eq!(aligned_row_left(TextAlign::Center, width, px(40.)), px(30.));
-        assert_eq!(aligned_row_left(TextAlign::Right, width, px(40.)), px(60.));
     }
 
     fn glyph(text: Range<usize>, row: usize, left: f32, right: f32) -> GlyphBox {

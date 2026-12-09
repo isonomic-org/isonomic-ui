@@ -6,7 +6,10 @@ use std::{
     collections::HashMap,
     ops::Range,
     rc::Rc,
-    sync::atomic::{AtomicU64, Ordering},
+    sync::{
+        Arc,
+        atomic::{AtomicU64, Ordering},
+    },
 };
 
 use gpui::{
@@ -17,6 +20,7 @@ use gpui::{
     Subscription, TextLayout, TouchDragEvent, TouchPhase, WeakEntity, Window, point, px,
 };
 
+use crate::text::align::AlignedRows;
 use crate::text_boundary::{line_range_at, word_range_at};
 use crate::touch_selection::{
     EdgeDrag, SelectionEdge, TouchHandle, TouchSelectionSnapshot, caret_in_view, caret_line_box,
@@ -386,6 +390,8 @@ pub struct TextSelectionRun {
     bounds: Bounds<Pixels>,
     /// The boundary a triple-click drag snaps to in this run.
     triple_click: TripleClickSelection,
+    /// Where the rows of `layout` are drawn, when not where it shaped them.
+    rows: Option<Arc<AlignedRows>>,
 }
 
 #[derive(Clone, Copy)]
@@ -404,6 +410,29 @@ impl TextSelectionRun {
             layout,
             bounds,
             triple_click: TripleClickSelection::LogicalLine,
+            rows: None,
+        }
+    }
+
+    /// Reads carets and hits on the rows where they are drawn.
+    pub(crate) fn with_rows(mut self, rows: Arc<AlignedRows>) -> Self {
+        self.rows = (!rows.is_identity()).then_some(rows);
+        self
+    }
+
+    /// The top of a caret at byte `index`, on the row where it is drawn.
+    pub(crate) fn position_for_index(&self, index: usize) -> Option<Point<Pixels>> {
+        match &self.rows {
+            Some(rows) => rows.position_for_index(&self.layout, index),
+            None => self.layout.position_for_index(index),
+        }
+    }
+
+    /// The byte under a window position over the drawn rows.
+    pub(crate) fn index_for_position(&self, position: Point<Pixels>) -> Result<usize, usize> {
+        match &self.rows {
+            Some(rows) => rows.index_for_position(&self.layout, position),
+            None => self.layout.index_for_position(position),
         }
     }
 
@@ -527,12 +556,11 @@ fn selection_range_for_run(
     let mut range = None;
     for (offset, character) in run.text.char_indices() {
         let next_offset = offset + character.len_utf8();
-        let Some(position) = run.layout.position_for_index(offset) else {
+        let Some(position) = run.position_for_index(offset) else {
             continue;
         };
 
         let char_width = run
-            .layout
             .position_for_index(next_offset)
             .filter(|next| next.y == position.y)
             .map_or_else(|| line_height.half(), |next| next.x - position.x);
@@ -583,7 +611,7 @@ fn carets_for_multi_click(
     if run.text.len() != run.layout.len() {
         return None;
     }
-    let offset = match run.layout.index_for_position(position) {
+    let offset = match run.index_for_position(position) {
         Ok(offset) => offset,
         // Beside a line, as after a short last one: three clicks still mean that line.
         Err(nearest) if click_count >= 3 => nearest,
@@ -618,8 +646,8 @@ fn unit_carets(
     }
     let line_height = run.layout.line_height();
     Some((
-        caret_line_box(run.layout.position_for_index(range.start)?, line_height),
-        caret_line_box(run.layout.position_for_index(range.end)?, line_height),
+        caret_line_box(run.position_for_index(range.start)?, line_height),
+        caret_line_box(run.position_for_index(range.end)?, line_height),
     ))
 }
 
@@ -2124,8 +2152,8 @@ impl WindowSelectionState {
                 return;
             };
             let (Some(start), Some(end)) = (
-                first.layout.position_for_index(0),
-                last.layout.position_for_index(last.text.len()),
+                first.position_for_index(0),
+                last.position_for_index(last.text.len()),
             ) else {
                 return;
             };
@@ -2410,7 +2438,6 @@ impl WindowSelectionState {
         }
         // Past the end of a row, the pointer takes the character closest to it.
         let offset = run
-            .layout
             .index_for_position(position)
             .unwrap_or_else(|closest| closest);
         let (start, end) = unit_carets(run, offset, click_count)?;
@@ -5981,7 +6008,7 @@ mod tests {
             .find_map(|participant| {
                 let runs = participant.read(cx).runs.borrow();
                 let run = runs.iter().find(|run| run.text.as_ref() == text)?;
-                let position = run.layout.position_for_index(index)?;
+                let position = run.position_for_index(index)?;
                 Some(point(
                     position.x + px(1.),
                     position.y + run.layout.line_height() / 2.,
