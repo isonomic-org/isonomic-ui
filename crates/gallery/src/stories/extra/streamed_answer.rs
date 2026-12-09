@@ -99,6 +99,7 @@ pub struct StreamedAnswerStory {
     settled: Entity<StreamedAnswer>,
     /// A Markdown answer without its question, as in a chat thread.
     in_thread: Entity<StreamedAnswer>,
+    _thread_events: Subscription,
     _reasoned_events: Subscription,
     last: SharedString,
     _events: Subscription,
@@ -176,6 +177,11 @@ impl StreamedAnswerStory {
                     .answer(MARKDOWN_ANSWER)
             });
             in_thread.update(cx, |answer, cx| answer.start(cx));
+            let thread_events = cx.subscribe(&in_thread, |_: &mut Self, answer, event, cx| {
+                if let StreamedAnswerEvent::Regenerate = event {
+                    answer.update(cx, |answer, cx| answer.start(cx));
+                }
+            });
             let events = cx.subscribe(&answer, |this: &mut Self, answer, event, cx| {
                 if let StreamedAnswerEvent::Regenerate = event {
                     ask(&answer, cx);
@@ -201,6 +207,7 @@ impl StreamedAnswerStory {
                 reasoned,
                 settled,
                 in_thread,
+                _thread_events: thread_events,
                 _reasoned_events: reasoned_events,
                 last: "Nothing yet".into(),
                 _events: events,
