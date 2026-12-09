@@ -23,6 +23,7 @@ use std::time::Instant;
 use isonomic_ui::assets::IconName as AssetIcon;
 use isonomic_ui::base::TestSupportExt as _;
 use isonomic_ui::base::motion::transition;
+use isonomic_ui::component::TextRole as _;
 use isonomic_ui::component::button::{Button, ButtonVariants as _};
 use isonomic_ui::component::menu::{DropdownMenu as _, PopupMenuItem};
 use isonomic_ui::component::rolling_number::RollingNumber;
@@ -528,8 +529,7 @@ impl ModelRouter {
                 div()
                     .min_w_0()
                     .truncate()
-                    .text_size(px(13.))
-                    .line_height(px(20.))
+                    .text_body()
                     .font_weight(FontWeight::MEDIUM)
                     .text_color(look::ink::strong(cx))
                     .child(self.title.clone()),
@@ -585,8 +585,7 @@ impl ModelRouter {
             .min_w_0()
             .child(
                 div()
-                    .text_size(px(12.))
-                    .line_height(px(16.))
+                    .text_caption()
                     .text_color(look::ink::subtle(cx))
                     .child(caption),
             )
@@ -606,8 +605,7 @@ impl ModelRouter {
                     )
                     .child(
                         div()
-                            .text_size(px(12.))
-                            .line_height(px(16.))
+                            .text_caption()
                             .text_color(look::ink::subtle(cx))
                             .child("/ 1K tokens"),
                     ),
@@ -707,8 +705,7 @@ impl ModelRouter {
                         div()
                             .min_w_0()
                             .truncate()
-                            .text_size(px(12.))
-                            .line_height(px(16.))
+                            .text_caption()
                             .text_color(look::ink::muted(cx))
                             .child(m.name.clone()),
                     )
@@ -764,8 +761,7 @@ impl ModelRouter {
                         div()
                             .flex_1()
                             .min_w_0()
-                            .text_size(px(13.))
-                            .line_height(px(20.))
+                            .text_body()
                             .font_weight(FontWeight::MEDIUM)
                             .text_color(look::ink::strong(cx))
                             .child("Routes"),
@@ -797,8 +793,7 @@ impl ModelRouter {
                                 div()
                                     .min_w_0()
                                     .truncate()
-                                    .text_size(px(13.))
-                                    .line_height(px(20.))
+                                    .text_body()
                                     .text_color(look::ink::strong(cx))
                                     .child(m.name.clone()),
                             ),
@@ -955,8 +950,7 @@ impl ModelRouter {
                         .flex_1()
                         .min_w_0()
                         .truncate()
-                        .text_size(px(13.))
-                        .line_height(px(20.))
+                        .text_body()
                         .font_weight(FontWeight::MEDIUM)
                         .text_color(look::ink::strong(cx))
                         .child("Fallback"),
@@ -1111,8 +1105,7 @@ impl Render for ModelRouter {
             div()
                 .py(px(28.))
                 .text_center()
-                .text_size(px(13.))
-                .line_height(px(20.))
+                .text_body()
                 .text_color(look::ink::subtle(cx))
                 .child("No models to route to")
                 .into_any_element()

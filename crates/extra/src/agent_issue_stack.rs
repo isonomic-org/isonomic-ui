@@ -525,8 +525,7 @@ fn reference(issue: &StackIssue, cx: &App) -> Option<impl IntoElement> {
             .flex_shrink(1.)
             .min_w_0()
             .gap(px(4.))
-            .text_size(px(12.))
-            .line_height(px(16.))
+            .text_caption()
             .font_weight(isonomic_ui::FontWeight::MEDIUM)
             .text_color(look::ink::muted(cx))
             .child(
@@ -586,8 +585,7 @@ fn full_card(issue: &StackIssue, still: bool, cx: &App) -> impl IntoElement {
                         .min_w_0()
                         .truncate()
                         .text_right()
-                        .text_size(px(12.))
-                        .line_height(px(16.))
+                        .text_caption()
                         .text_color(muted)
                         .children(issue.time.clone()),
                 ),
@@ -605,8 +603,7 @@ fn full_card(issue: &StackIssue, still: bool, cx: &App) -> impl IntoElement {
             this.child(
                 div()
                     .mt(px(4.))
-                    .text_size(px(13.))
-                    .line_height(px(20.))
+                    .text_body()
                     .line_clamp(2)
                     .text_ellipsis()
                     .text_color(text)
@@ -620,8 +617,7 @@ fn full_card(issue: &StackIssue, still: bool, cx: &App) -> impl IntoElement {
                 .h(px(20.))
                 .mb(px(14.))
                 .gap(px(10.))
-                .text_size(px(12.))
-                .line_height(px(16.))
+                .text_caption()
                 .text_color(text)
                 .when_some(issue.priority, |this, priority| {
                     this.child(
@@ -692,8 +688,7 @@ fn strip(issue: &StackIssue, cx: &App) -> impl IntoElement {
                 .flex_1()
                 .min_w_0()
                 .truncate()
-                .text_size(px(12.))
-                .line_height(px(16.))
+                .text_caption()
                 .font_weight(isonomic_ui::FontWeight::MEDIUM)
                 .text_color(look::ink::strong(cx).opacity(0.9))
                 .child(issue.title.clone()),
@@ -1060,8 +1055,7 @@ impl Render for AgentIssueStack {
                             div()
                                 .min_w(px(44.))
                                 .text_center()
-                                .text_size(px(12.))
-                                .line_height(px(16.))
+                                .text_caption()
                                 .text_color(look::ink::muted(cx))
                                 .child(count_label(self.index(), count)),
                         )

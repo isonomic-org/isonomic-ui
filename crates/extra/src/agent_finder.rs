@@ -1184,8 +1184,7 @@ impl AgentFinder {
                     .h(px(24.))
                     .mx(px(10.))
                     .rounded(px(5.))
-                    .text_size(px(12.))
-                    .line_height(px(16.))
+                    .text_caption()
                     .when(ix % 2 == 1, |this| this.bg(zebra))
                     .when(selected, |this| this.bg(on))
                     .when(!selected, |this| {
@@ -1454,8 +1453,7 @@ impl AgentFinder {
                                 .px(px(14.))
                                 .border_t(px(0.5))
                                 .border_color(line)
-                                .text_size(px(12.))
-                                .line_height(px(16.))
+                                .text_caption()
                                 .text_color(look::ink::muted(cx))
                                 .children(
                                     file.tool

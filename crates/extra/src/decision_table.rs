@@ -23,6 +23,7 @@ use std::time::Duration;
 
 use isonomic_ui::assets::IconName as AssetIcon;
 use isonomic_ui::base::TestSupportExt as _;
+use isonomic_ui::component::TextRole as _;
 use isonomic_ui::component::{
     ActiveTheme as _, Icon, Sizable as _, ThemeStyled as _, avatar::Avatar, h_flex, look, v_flex,
 };
@@ -747,8 +748,7 @@ impl DecisionTable {
             .min_h(px(44.))
             .border_t_1()
             .border_color(look::ink::hairline(cx))
-            .text_size(px(13.))
-            .line_height(px(20.))
+            .text_body()
             .cursor_pointer()
             .when(matched, |d| d.bg(theme.success.opacity(0.12)))
             .when(checking, |d| d.bg(look::ink::wash(cx)))
@@ -838,8 +838,7 @@ impl DecisionTable {
                         .w(px(NOTE_W))
                         .flex_none()
                         .px(px(8.))
-                        .text_size(px(12.))
-                        .line_height(px(16.))
+                        .text_caption()
                         .text_color(look::ink::subtle(cx))
                         .children(rule.note.clone()),
                 )
@@ -917,8 +916,7 @@ impl DecisionTable {
         let Some(req) = &self.request else {
             return div()
                 .p(px(12.))
-                .text_size(px(13.))
-                .line_height(px(20.))
+                .text_body()
                 .text_color(look::ink::subtle(cx))
                 .child("Waiting for a request")
                 .into_any_element();
@@ -940,8 +938,7 @@ impl DecisionTable {
                             .min_w_0()
                             .child(
                                 div()
-                                    .text_size(px(13.))
-                                    .line_height(px(20.))
+                                    .text_body()
                                     .font_weight(FontWeight::MEDIUM)
                                     .text_color(look::ink::strong(cx))
                                     .child(req.name.clone()),
@@ -949,8 +946,7 @@ impl DecisionTable {
                             .child(
                                 div()
                                     .truncate()
-                                    .text_size(px(12.))
-                                    .line_height(px(16.))
+                                    .text_caption()
                                     .text_color(look::ink::subtle(cx))
                                     .child(
                                         [req.source.as_ref(), req.detail.as_ref()]
@@ -1021,8 +1017,7 @@ impl DecisionTable {
             .child(
                 h_flex()
                     .gap(px(8.))
-                    .text_size(px(13.))
-                    .line_height(px(20.))
+                    .text_body()
                     .when_some(first.filter(|_| self.done), |d, rule| {
                         let ix = self.matched[0];
                         d.child(
@@ -1068,8 +1063,7 @@ impl DecisionTable {
                         .gap(px(6.))
                         .child(
                             div()
-                                .text_size(px(12.))
-                                .line_height(px(16.))
+                                .text_caption()
                                 .text_color(look::ink::subtle(cx))
                                 .child("Recent"),
                         )
@@ -1130,8 +1124,7 @@ impl Render for DecisionTable {
         let theme = cx.theme().clone();
         let head = h_flex()
             .min_h(px(48.))
-            .text_size(px(13.))
-            .line_height(px(20.))
+            .text_body()
             .child(
                 div()
                     .w(px(NUMBER_W))
@@ -1210,8 +1203,7 @@ impl Render for DecisionTable {
                     )
                     .child(
                         div()
-                            .text_size(px(13.))
-                            .line_height(px(20.))
+                            .text_body()
                             .font_weight(FontWeight::MEDIUM)
                             .text_color(look::ink::strong(cx))
                             .child(self.name.clone()),
@@ -1232,8 +1224,7 @@ impl Render for DecisionTable {
                     .child(
                         h_flex()
                             .gap(px(5.))
-                            .text_size(px(12.))
-                            .line_height(px(16.))
+                            .text_caption()
                             .text_color(look::ink::muted(cx))
                             .child(
                                 div()
@@ -1255,8 +1246,7 @@ impl Render for DecisionTable {
                         d.child(
                             h_flex()
                                 .gap(px(6.))
-                                .text_size(px(12.))
-                                .line_height(px(16.))
+                                .text_caption()
                                 .text_color(look::ink::subtle(cx))
                                 .child(
                                     div()

@@ -22,6 +22,7 @@ use std::rc::Rc;
 
 use isonomic_ui::assets::IconName as AssetIcon;
 use isonomic_ui::base::{Presence, TestSupportExt as _};
+use isonomic_ui::component::TextRole as _;
 use isonomic_ui::component::button::{Button, ButtonVariants as _};
 use isonomic_ui::component::input::{Input, InputEvent, InputState};
 use isonomic_ui::component::menu::{DropdownMenu as _, PopupMenuItem};
@@ -469,8 +470,7 @@ impl Render for DraggedTask {
             .rounded(px(10.))
             .bg(self.fill)
             .shadow(self.shadow.clone())
-            .text_size(px(13.))
-            .line_height(px(20.))
+            .text_body()
             .text_color(self.ink)
             .child(
                 div()
@@ -820,8 +820,7 @@ impl TaskBoard {
             .min_w_0()
             .overflow_hidden()
             .gap(px(6.))
-            .text_size(px(13.))
-            .line_height(px(20.));
+            .text_body();
         for (ix, part) in self.path.iter().enumerate() {
             if ix > 0 {
                 crumbs = crumbs.child(
@@ -1088,23 +1087,15 @@ impl TaskBoard {
                     .flex_none()
                     .child(self.render_priority(task.priority, cx)),
             )
-            .child(
-                div()
-                    .flex_1()
-                    .min_w_0()
-                    .text_size(px(13.))
-                    .line_height(px(20.))
-                    .line_clamp(2)
-                    .map(|d| {
-                        if task.title.is_empty() {
-                            d.text_color(faint).child("Untitled")
-                        } else {
-                            d.font_weight(FontWeight::MEDIUM)
-                                .text_color(look::ink::strong(cx))
-                                .child(task.title.clone())
-                        }
-                    }),
-            );
+            .child(div().flex_1().min_w_0().text_body().line_clamp(2).map(|d| {
+                if task.title.is_empty() {
+                    d.text_color(faint).child("Untitled")
+                } else {
+                    d.font_weight(FontWeight::MEDIUM)
+                        .text_color(look::ink::strong(cx))
+                        .child(task.title.clone())
+                }
+            }));
         let text = (!self.compact).then(|| {
             v_flex()
                 .pl(px(23.))
@@ -1568,8 +1559,7 @@ impl TaskBoard {
                     .pb(px(8.))
                     .border_t_1()
                     .border_color(look::ink::hairline(cx))
-                    .text_size(px(12.))
-                    .line_height(px(16.))
+                    .text_caption()
                     .font_weight(FontWeight::MEDIUM)
                     .text_color(look::ink::muted(cx))
                     .child("Details"),

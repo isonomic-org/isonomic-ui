@@ -593,14 +593,7 @@ fn code_section(
         .child(
             h_flex()
                 .justify_between()
-                .child(
-                    div()
-                        .text_size(px(13.))
-                        .line_height(px(20.))
-                        .pl_1()
-                        .text_color(quiet)
-                        .child(label),
-                )
+                .child(div().text_body().pl_1().text_color(quiet).child(label))
                 .child(div().flex_1())
                 .child(CopyButton::new((id.clone(), "copy")).value(text.clone())),
         )
