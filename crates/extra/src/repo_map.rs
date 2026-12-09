@@ -316,14 +316,7 @@ impl RenderOnce for RepoMap {
         let card_bg = theme.background;
         let orange = theme.yellow;
         let blue = theme.blue;
-        let palette = [
-            theme.blue,
-            theme.magenta,
-            theme.green,
-            theme.cyan,
-            theme.red,
-            theme.yellow,
-        ];
+        let palette = isonomic_ui::component::look::data_palette(cx);
         let colors: Vec<Hsla> = self
             .agents
             .iter()

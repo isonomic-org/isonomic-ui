@@ -69,6 +69,21 @@ pub trait TextRole: Styled + Sized {
 
 impl<T: Styled> TextRole for T {}
 
+/// The theme's data palette, in the order chart series and other categories
+/// take it (`docs/design-language.md`, "Data palette"). It has a light and a
+/// dark set, so data stays readable in both. Past the fifth, categories take
+/// the colours again from the first.
+pub fn data_palette(cx: &App) -> [Hsla; 5] {
+    let theme = cx.theme();
+    [
+        theme.chart_1,
+        theme.chart_2,
+        theme.chart_3,
+        theme.chart_4,
+        theme.chart_5,
+    ]
+}
+
 /// Ink levels, all taken from the theme's foreground so they hold in light
 /// and dark.
 pub mod ink {

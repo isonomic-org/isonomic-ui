@@ -212,17 +212,8 @@ impl Styled for ToolActivity {
 }
 
 fn palette(ix: usize, cx: &App) -> Hsla {
-    let theme = cx.theme();
-    [
-        theme.blue,
-        theme.red_light,
-        theme.magenta,
-        theme.cyan,
-        theme.yellow,
-        theme.green,
-        theme.cyan_light,
-        theme.yellow_light,
-    ][ix % 8]
+    let data = isonomic_ui::component::look::data_palette(cx);
+    data[ix % data.len()]
 }
 
 impl RenderOnce for ToolActivity {

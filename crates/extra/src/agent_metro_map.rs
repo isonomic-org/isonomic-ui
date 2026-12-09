@@ -676,14 +676,7 @@ impl RenderOnce for AgentMetroMap {
         let amber = theme.yellow;
         let red = theme.red;
         let blue = theme.blue;
-        let palette = [
-            theme.blue,
-            theme.magenta,
-            theme.green,
-            theme.yellow,
-            theme.cyan,
-            theme.red,
-        ];
+        let palette = isonomic_ui::component::look::data_palette(cx);
         let colors: Vec<Hsla> = routes
             .iter()
             .enumerate()

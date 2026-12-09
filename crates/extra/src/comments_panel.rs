@@ -336,13 +336,7 @@ impl Render for CommentsPanel {
         let accent = theme.blue;
         let success = theme.success;
         let radius_lg = theme.radius_lg;
-        let tints = [
-            theme.blue,
-            theme.magenta,
-            theme.green,
-            theme.cyan,
-            theme.yellow,
-        ];
+        let tints = isonomic_ui::component::look::data_palette(cx);
         let now = Instant::now();
         let this = cx.entity();
 

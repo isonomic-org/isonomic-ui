@@ -664,13 +664,7 @@ impl RenderOnce for AgentLoop {
         let quiet = theme.muted_foreground;
         let line = ink.opacity(0.1);
         let blue = theme.blue;
-        let palette = [
-            theme.blue,
-            theme.magenta,
-            theme.cyan,
-            theme.green,
-            theme.yellow,
-        ];
+        let palette = isonomic_ui::component::look::data_palette(cx);
         let agent_color = |ix: usize| steps[ix].color.unwrap_or(palette[ix % palette.len()]);
         let format = self.format_time.clone();
         let runs: Vec<usize> = (0..count)

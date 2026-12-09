@@ -73,7 +73,18 @@ The primary action is ink on the surface, not a brand hue.
 
 ### Data palette
 
-Used in order for chart series.
+Used in order for chart series, and for any other set of categories told
+apart by colour alone: agents, lanes, sources, kinds of span. Components
+take it from `look::data_palette`, which follows the theme into dark mode;
+past the fifth category the colours start again from the first.
+
+Fixed colours stay only where the colour itself carries meaning:
+
+- Status: failed or error in the danger red, waiting or needing a person
+  in amber, done in green, in every diagram and timeline.
+- The free part of a context or usage meter, in the muted foreground.
+- Decorative gradients that are the component's point: the gradient text
+  and the gradient floor.
 
 | # | Light | Dark |
 |---|---|---|

@@ -470,13 +470,7 @@ impl RenderOnce for GuardrailFunnel {
         let ink = theme.foreground;
         let quiet = theme.muted_foreground;
         let line = ink.opacity(0.1);
-        let palette = [
-            theme.magenta,
-            theme.cyan,
-            theme.yellow,
-            theme.red,
-            theme.blue,
-        ];
+        let palette = isonomic_ui::component::look::data_palette(cx);
         let tones: Vec<Hsla> = stages
             .iter()
             .enumerate()

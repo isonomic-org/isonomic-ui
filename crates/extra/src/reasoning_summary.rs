@@ -436,14 +436,7 @@ impl RenderOnce for ReasoningSummary {
         let theme = cx.theme().clone();
         let ink = theme.foreground;
         let quiet = theme.muted_foreground;
-        let palette = [
-            theme.blue,
-            theme.magenta,
-            theme.green,
-            theme.yellow,
-            theme.cyan,
-            theme.red,
-        ];
+        let palette = isonomic_ui::component::look::data_palette(cx);
         let agent_color = self.agent_color.unwrap_or(theme.blue);
         let look = |kind: &SharedString| -> (SharedString, Hsla, Option<CatalogIcon>) {
             let own = self.kinds.get(kind);
@@ -454,7 +447,7 @@ impl RenderOnce for ReasoningSummary {
                 .unwrap_or(kind.clone());
             let color = own
                 .and_then(|k| k.color)
-                .or(base.map(|(_, _, slot)| palette[slot]))
+                .or(base.map(|(_, _, slot)| palette[slot % palette.len()]))
                 .unwrap_or(quiet);
             let icon = own.and_then(|k| k.icon).or(base.map(|(_, i, _)| i));
             (label, color, icon)

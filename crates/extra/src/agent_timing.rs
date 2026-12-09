@@ -431,13 +431,7 @@ impl RenderOnce for AgentTiming {
         let ink = theme.foreground;
         let quiet = theme.muted_foreground;
         let amber = theme.yellow;
-        let palette = [
-            theme.blue,
-            theme.magenta,
-            theme.cyan,
-            theme.green,
-            theme.red,
-        ];
+        let palette = isonomic_ui::component::look::data_palette(cx);
         let mut agents = 0;
         let colors: Vec<Hsla> = self
             .participants
