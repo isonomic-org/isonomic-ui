@@ -14,8 +14,9 @@ permissions:
 
 jobs:
   rust:
-    uses: ./.github/workflows/rust-ci.yml
-    secrets: inherit
+    # A full commit of isonomic-sdk main. Move it by hand after reading what
+    # changed in the shared workflow.
+    uses: isonomic-org/isonomic-sdk/.github/workflows/rust-ci-shared.yml@6fb5f4d921319e1748329ac5d77bd79c0d2aec6f
     with:
       # The toolchain the code is formatted and linted with. 1.98 is the
       # oldest that builds the macOS backend; the code is formatted the same
@@ -31,8 +32,8 @@ jobs:
       # Some existing files exceed 20 KB; new files still keep to 20 KB.
       max-file-bytes: 1048576
       # Names no tracked file, commit message or pull request text may hold,
-      # as "<length> <sha256>" of each name (see rust-ci.yml), so the list
-      # never holds a name itself.
+      # as "<length> <sha256>" of each name (see docs/ci.md in isonomic-sdk),
+      # so the list never holds a name itself.
       blocked-names: |
         5 5b79d0d574eedd091c02692026ecfa1c617af2432c0a9b401e623e67d78a179c
         6 18b3c99622979d52c1fd2c77582b919c6b1bad9cd6d1b184452b903df3331239
