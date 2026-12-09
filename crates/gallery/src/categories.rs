@@ -214,6 +214,7 @@ pub(crate) const PANEL_CATEGORIES: &[(Category, &[&str])] = &[
             "select",
             "combobox",
             "color_picker",
+            "pointer_input",
             "questionnaire",
             "select_all_checklist",
             "score_rating",
