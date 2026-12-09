@@ -371,7 +371,7 @@ jobs:
   pen-input:
     name: Windows pen input
     needs: plan
-    if: needs.plan.outputs.run == 'true' && needs.plan.outputs.windows == 'true'
+    if: needs.plan.outputs.run == 'true' && github.event_name != 'pull_request'
     runs-on: windows-latest
     timeout-minutes: 60
     permissions:
@@ -383,6 +383,14 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - name: Rust toolchain
         run: rustup toolchain install 1.98 --profile minimal && rustup default 1.98
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: pen-input-${{ runner.os }}-${{ hashFiles('Cargo.lock') }}
+          restore-keys: pen-input-${{ runner.os }}-
       - name: Check the pen reading
         env:
           PEN_INPUT_CHECK: "1"

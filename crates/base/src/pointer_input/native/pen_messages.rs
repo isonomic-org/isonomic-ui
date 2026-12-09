@@ -9,8 +9,9 @@
 //!
 //! The mouse message for a press can come late, after later pointer
 //! messages, while the system waits to tell a tap from a drag. So a press
-//! reads the pen as it was at the last pointer down, and a move as it is
-//! now. The mouse message for a lift can come before the pointer up, so a
+//! reads the pen as it was at the last pointer down, a move with the pen
+//! down as it was at the last pointer message in contact, and any other move
+//! as it is now. The mouse message for a lift can come before the pointer up, so a
 //! lift reads the pointer up when one came after the last pointer down, and
 //! the pen as it is now otherwise.
 
@@ -40,11 +41,16 @@ thread_local! {
     /// The reading of the last pointer message from a pen; `None` after one
     /// from any other device.
     static PEN: Cell<Option<Reading>> = const { Cell::new(None) };
-    /// The same, for the last pointer down and the last pointer up.
+    /// The same, for the last pointer down, the last pointer message in
+    /// contact with the surface and the last pointer up.
     static PEN_DOWN: Cell<Option<Reading>> = const { Cell::new(None) };
+    static PEN_CONTACT: Cell<Option<Reading>> = const { Cell::new(None) };
     static PEN_UP: Cell<Option<Reading>> = const { Cell::new(None) };
 }
 
+/// The hook stays for the life of the thread: the library is linked into the
+/// application, never unloaded on its own.
+///
 /// Starts keeping the pen information of the pointer messages this thread
 /// takes from its queue. Does nothing when already keeping it.
 pub(in super::super) fn watch() {
@@ -80,7 +86,8 @@ pub(in super::super) fn read(phase: Phase) -> Native {
     let reading = match phase {
         Phase::Down => kept(&PEN_DOWN),
         Phase::Up => kept(&PEN_UP).or_else(|| kept(&PEN)),
-        Phase::Move(_) => kept(&PEN),
+        Phase::Move(true) => kept(&PEN_CONTACT).or_else(|| kept(&PEN)),
+        Phase::Move(false) => kept(&PEN),
     };
     reading.map_or(Native::Plain, Native::Stylus)
 }
@@ -88,7 +95,8 @@ pub(in super::super) fn read(phase: Phase) -> Native {
 /// Called for every message this thread takes from its queue, before it is
 /// handled.
 unsafe extern "system" fn take_message(code: i32, wparam: WPARAM, lparam: LPARAM) -> LRESULT {
-    if code == HC_ACTION as i32 && wparam.0 == PM_REMOVE.0 as usize && lparam.0 != 0 {
+    let removed = wparam.0 & PM_REMOVE.0 as usize != 0;
+    if code == HC_ACTION as i32 && removed && lparam.0 != 0 {
         // SAFETY: for this hook, `lparam` points at the message taken.
         let message = unsafe { &*(lparam.0 as *const MSG) };
         if matches!(
@@ -106,6 +114,11 @@ unsafe extern "system" fn take_message(code: i32, wparam: WPARAM, lparam: LPARAM
             if let Some(edge) = edge {
                 let _ = edge.try_with(|pen| pen.set(reading));
             }
+            // The high word of `wParam` carries the pointer's flags.
+            const IN_CONTACT: usize = 0x0004;
+            if (message.wParam.0 >> 16) & IN_CONTACT != 0 {
+                let _ = PEN_CONTACT.try_with(|pen| pen.set(reading));
+            }
             // A new press: the lift of the last one no longer applies.
             if message.message == WM_POINTERDOWN {
                 let _ = PEN_UP.try_with(|pen| pen.set(None));
@@ -119,12 +132,13 @@ unsafe extern "system" fn take_message(code: i32, wparam: WPARAM, lparam: LPARAM
 /// The reading of pointer `id` when it is a pen.
 fn pen_reading(id: u32) -> Option<Reading> {
     let mut kind = POINTER_INPUT_TYPE::default();
-    // SAFETY: both calls write only to the value they are given.
+    // SAFETY: both calls here write only to the value they are given.
     unsafe { GetPointerType(id, &mut kind) }.ok()?;
     if kind != PT_PEN {
         return None;
     }
     let mut info = POINTER_PEN_INFO::default();
+    // SAFETY: as above.
     unsafe { GetPointerPenInfo(id, &mut info) }.ok()?;
     Some(Reading::from_pen(PenInfo {
         flags: info.penFlags,

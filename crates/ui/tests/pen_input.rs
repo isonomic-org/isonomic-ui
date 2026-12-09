@@ -59,7 +59,8 @@ mod check {
     /// Prints every pointer and mouse message the thread takes, with what the
     /// system says about it, so a failing run shows what arrived and when.
     unsafe extern "system" fn trace(code: i32, wparam: WPARAM, lparam: LPARAM) -> LRESULT {
-        if code == HC_ACTION as i32 && wparam.0 == PM_REMOVE.0 as usize && lparam.0 != 0 {
+        let removed = wparam.0 & PM_REMOVE.0 as usize != 0;
+        if code == HC_ACTION as i32 && removed && lparam.0 != 0 {
             // SAFETY: for this hook, `lparam` points at the message taken.
             let message = unsafe { &*(lparam.0 as *const MSG) };
             let id = (message.wParam.0 & 0xFFFF) as u32;
