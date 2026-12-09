@@ -34,7 +34,7 @@ thread_local! {
     /// The hook on this thread's message queue, once set.
     static HOOK: OnceCell<Option<HHOOK>> = const { OnceCell::new() };
     /// The pen readings kept from this thread's pointer messages.
-    static PEN: Cell<PenEdges> = Cell::default();
+    static PEN: Cell<PenEdges> = const { Cell::new(PenEdges::new()) };
 }
 
 /// Starts keeping the pen information of the pointer messages this thread

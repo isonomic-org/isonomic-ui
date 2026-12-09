@@ -27,7 +27,7 @@ pub(super) enum PenMessage {
 }
 
 /// The pen readings kept from a system's pen messages.
-#[derive(Clone, Copy, Debug, Default, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq)]
 #[cfg_attr(not(any(test, target_os = "windows")), allow(dead_code))]
 pub(super) struct PenEdges {
     /// The last pen message; `None` after one from any other device.
@@ -42,6 +42,16 @@ pub(super) struct PenEdges {
 
 #[cfg_attr(not(any(test, target_os = "windows")), allow(dead_code))]
 impl PenEdges {
+    /// Nothing kept yet.
+    pub(super) const fn new() -> Self {
+        Self {
+            latest: None,
+            down: None,
+            contact: None,
+            up: None,
+        }
+    }
+
     /// Keeps what a pen message says: `reading` is the pen's state with it,
     /// `None` when the message is from another device, and `in_contact`
     /// whether the pointer touches the surface.
