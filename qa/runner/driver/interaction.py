@@ -53,6 +53,20 @@ CHANGED_FRAC = 0.01
 ORDER = {"n/a": 0, "info": 1, "pass": 2, "warn": 3, "fail": 4}
 
 
+# Role names that differ between accessibility API versions and platforms:
+# newer AT-SPI says "button" where older AT-SPI and the Windows probe say
+# "push button". A script may use either.
+ROLE_ALIASES = {"push button": "button"}
+
+
+def same_role(a: str | None, b: str | None) -> bool:
+    """Whether two platform role names mean the same role."""
+    def norm(r: str | None) -> str:
+        r = (r or "").lower()
+        return ROLE_ALIASES.get(r, r)
+    return norm(a) == norm(b)
+
+
 def kind_of(role: str) -> str | None:
     r = (role or "").lower()
     for name, roles in (("action", ACTION), ("choice", CHOICE), ("text", TEXT), ("input", INPUT), ("grid", GRID)):

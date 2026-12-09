@@ -42,6 +42,7 @@ from PIL import Image, ImageChops, ImageStat
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
+import interaction  # noqa: E402 (beside this file)
 import story_list  # noqa: E402 (beside this file)
 QA = HERE.parent.parent  # qa/
 REPO = QA.parent
@@ -315,7 +316,10 @@ class App:
     def atspi(self) -> list[dict]:
         """The tree as the platform's accessibility API reports it, with boxes."""
         args = ["tree", str(self.proc.pid)] if NATIVE else ["tree"]
-        r = subprocess.run([PY, "-I", str(PROBE), *args], capture_output=True, text=True, timeout=30)
+        try:
+            r = subprocess.run([PY, "-I", str(PROBE), *args], capture_output=True, text=True, timeout=30)
+        except subprocess.TimeoutExpired:
+            return []
         try:
             data = json.loads(r.stdout)
         except json.JSONDecodeError:
@@ -817,21 +821,32 @@ def load_script(slug: str) -> dict | None:
     return yaml.safe_load(p.read_text())
 
 
-def find_node(app: App, sel: dict) -> dict | None:
-    """Find an on-screen node by name, role and index over AT-SPI."""
-    nodes = app.atspi()
+def find_node(app: App, sel: dict, tries: int = 3) -> dict | None:
+    """Find an on-screen node by name, role and index over the platform's tree.
+
+    The tree is read again a few times before giving up: a story still
+    settling, or a platform read that failed half way, should not fail a step.
+    """
     name = sel.get("name")
     role = sel.get("role")
     contains = sel.get("contains")
     if name is None and role is None and contains is None:
         return None
-    matches = [n for n in nodes
-               if (name is None or n.get("name") == name)
-               and (contains is None or contains.lower() in (n.get("name", "") + " " + n.get("description", "")).lower())
-               and (role is None or n.get("role") == role)
-               and n.get("w", 0) > 0]
     ix = sel.get("index", 0)
-    return matches[ix] if len(matches) > ix else None
+    for attempt in range(max(1, tries)):
+        if attempt:
+            time.sleep(0.4)
+            app.settle()
+        nodes = app.atspi()
+        matches = [n for n in nodes
+                   if (name is None or n.get("name") == name)
+                   and (contains is None
+                        or contains.lower() in ((n.get("name") or "") + " " + (n.get("description") or "")).lower())
+                   and (role is None or interaction.same_role(n.get("role"), role))
+                   and (n.get("w") or 0) > 0]
+        if len(matches) > ix:
+            return matches[ix]
+    return None
 
 
 def target_point(app: App, arg) -> tuple[int, int] | None:
@@ -957,7 +972,7 @@ def check(app: App, c: dict, before, after) -> tuple[bool, str]:
         return (n is not None), ("" if n is not None else f"expected {sel} on screen; not found")
     if "absent" in c:
         sel = c["absent"] if isinstance(c["absent"], dict) else {"contains": c["absent"]}
-        n = find_node(app, sel)
+        n = find_node(app, sel, tries=1)
         if n is None and "contains" in sel and sel["contains"].lower() in ocr(after).lower():
             n = {"ocr": True}
         return (n is None), ("" if n is None else f"expected {sel} gone; still there")

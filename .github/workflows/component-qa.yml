@@ -136,7 +136,8 @@ jobs:
           diff -u qa/coverage.md "$RUNNER_TEMP/coverage.md"
           # The driver's own logic, without a window.
           python3 -m unittest qa/ci/test_runners.py qa/ci/test_optional_inputs.py qa/runner/driver/test_interaction.py \
-            qa/runner/probe/test_cursor_probe.py qa/runner/probe/test_uia_probe.py qa/runner/probe/test_ax_probe.py
+            qa/runner/driver/test_story_list.py qa/runner/probe/test_cursor_probe.py qa/runner/probe/test_uia_probe.py \
+            qa/runner/probe/test_ax_probe.py
       - name: Say so when no reference checkout is set
         if: env.HAS_REF != 'true'
         run: echo "::warning::PARITY_REF_REPO or PARITY_REF_TOKEN is not set; parity checks are skipped and no finding counts as reviewed"
