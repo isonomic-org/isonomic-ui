@@ -133,7 +133,7 @@ impl<E: ParentElement + Styled + IntoElement + 'static> IntoElement for ContextM
 }
 
 pub(super) struct ContextMenuSharedState {
-    menu_view: Option<Entity<PopupMenu>>,
+    pub(super) menu_view: Option<Entity<PopupMenu>>,
     /// Kept while open so replacing the menu preserves its input's selection
     /// after the input has left the focused-input registry.
     selection_input: Option<AnyInputState>,
@@ -499,6 +499,10 @@ pub(super) fn open_menu(
         let shared_state = shared_state.clone();
         let builder = builder.clone();
         move |window, cx| {
+            // Closed again before it was built: build nothing, take no focus.
+            if !shared_state.borrow().open {
+                return;
+            }
             // Resolve after pointer dispatch: the inner input has
             // now taken focus and published its state, even if it
             // was unfocused in the last rendered frame.
@@ -515,8 +519,11 @@ pub(super) fn open_menu(
             });
             let trigger_focus_handle = shared_state.borrow().trigger_focus_handle.clone();
             menu.update(cx, |menu, cx| {
-                menu.set_trigger_focus(trigger_focus_handle, cx);
+                menu.set_trigger_focus(trigger_focus_handle.clone(), cx);
                 menu.set_previous_focus(previous_focus_handle, cx);
+                // Focus moved elsewhere, by the user or in code, closes a
+                // context menu, unless it went back into the trigger.
+                menu.close_when_focus_leaves(trigger_focus_handle, window, cx);
             });
 
             // A menu on another element must not keep the last
