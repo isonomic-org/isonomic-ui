@@ -79,8 +79,9 @@ Keyboard users open a context menu with Shift+F10, or the Menu key where the key
 `ContextMenuHandle` in your view, attach it with `handle`, and call
 `open_at` with a point in window coordinates, such as the corner of the
 active row. It opens the same menu a right click opens, takes focus, and
-gives it back on dismiss. A point outside the trigger moves to its nearest
-edge; before the trigger is first drawn, `open_at` returns `false`.
+gives it back on dismiss. A point outside the trigger, as it was last
+drawn, moves to its nearest edge. Attach each handle to one trigger; while
+no trigger is drawn with it, `open_at` returns `false` and opens nothing.
 
 ```rust
 use isonomic_ui::component::menu::{ContextMenuExt as _, ContextMenuHandle};
@@ -614,7 +615,7 @@ fn job_actions(id: SharedString, pinned: bool) -> impl IntoElement {
 | `Enter` | Pick the row, or open its submenu. |
 | `Right` or `Left` | Step into a submenu and back out. |
 | `Escape` | Close the menu; focus returns to where it was. |
-| `Shift+F10` | Opens a context menu, when the app binds it to `ContextMenuHandle::open_at`. |
+| `Shift+F10` | Open a context menu, when the app binds it to `ContextMenuHandle::open_at`. |
 
 ## Accessibility
 

@@ -14,7 +14,7 @@ use gpui::{
     TouchPhase, Window, anchored, deferred, div, px,
 };
 
-use super::context_menu_handle::{ContextMenuHandle, HandleTarget};
+use super::context_menu_handle::ContextMenuHandle;
 use crate::{input::AnyInputState, menu::PopupMenu, root::WindowState};
 
 /// A extension trait for adding a context menu to an element.
@@ -139,6 +139,10 @@ pub(super) struct ContextMenuSharedState {
     selection_input: Option<AnyInputState>,
     pub(super) open: bool,
     position: Point<Pixels>,
+    /// The builder and bounds of the last frame the trigger was drawn in,
+    /// for a [`ContextMenuHandle`] to open the menu with.
+    pub(super) builder: Option<Rc<MenuBuilder>>,
+    pub(super) bounds: Bounds<Pixels>,
     /// Registered on this element's dispatch node every frame and never
     /// focused, so the menu can resolve its shortcut hints against the
     /// trigger's key contexts on the frame it opens: GPUI looks a handle up in
@@ -170,6 +174,8 @@ impl Default for ContextMenuState {
                 selection_input: None,
                 open: false,
                 position: Default::default(),
+                builder: None,
+                bounds: Bounds::default(),
                 trigger_focus_handle: None,
                 _subscription: None,
             })),
@@ -373,11 +379,12 @@ impl<E: ParentElement + Styled + IntoElement + 'static> Element for ContextMenu<
             window.set_focus_handle(trigger_focus, cx);
         }
         if let Some(handle) = &self.handle {
-            handle.attach(HandleTarget {
-                shared_state: request_layout.shared_state.clone(),
-                builder: self.menu.clone(),
-                bounds,
-            });
+            {
+                let mut shared_state = request_layout.shared_state.borrow_mut();
+                shared_state.builder = self.menu.clone();
+                shared_state.bounds = bounds;
+            }
+            handle.attach(&request_layout.shared_state);
         }
         let position = request_layout.shared_state.borrow().position;
         request_layout.draws_menu.set(bounds.contains(&position));

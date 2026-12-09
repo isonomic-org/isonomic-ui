@@ -3,18 +3,14 @@
 
 //! Opening a context menu from code, such as from Shift+F10 or the Menu key.
 
-use std::{cell::RefCell, rc::Rc};
+use std::{
+    cell::RefCell,
+    rc::{Rc, Weak},
+};
 
 use gpui::{App, Bounds, Pixels, Point, Window, point, px};
 
-use super::context_menu::{ContextMenuSharedState, MenuBuilder, open_menu};
-
-/// What the handle needs from the trigger it was last drawn with.
-pub(super) struct HandleTarget {
-    pub(super) shared_state: Rc<RefCell<ContextMenuSharedState>>,
-    pub(super) builder: Option<Rc<MenuBuilder>>,
-    pub(super) bounds: Bounds<Pixels>,
-}
+use super::context_menu::{ContextMenuSharedState, open_menu};
 
 /// Opens the menu of a [`ContextMenu`](super::ContextMenu) from code.
 ///
@@ -30,11 +26,14 @@ pub(super) struct HandleTarget {
 ///     .handle(&self.menu_handle)
 /// ```
 ///
-/// The handle knows its trigger once the trigger has been drawn; before that,
-/// `open_at` does nothing and returns `false`.
+/// The handle follows the trigger it was last drawn with, and lets go of it
+/// once that trigger is no longer drawn. Attach each handle to one trigger:
+/// with several, the one drawn last is the one it opens.
 #[derive(Clone, Default)]
 pub struct ContextMenuHandle {
-    target: Rc<RefCell<Option<HandleTarget>>>,
+    // Weak, so a handle kept in a view keeps neither the trigger's menu nor,
+    // through the menu builder, the view itself alive.
+    target: Rc<RefCell<Weak<RefCell<ContextMenuSharedState>>>>,
 }
 
 impl ContextMenuHandle {
@@ -44,22 +43,24 @@ impl ContextMenuHandle {
     }
 
     /// Opens the menu at `position`, in window coordinates, as a secondary
-    /// click there would. A point outside the trigger is moved to its nearest
-    /// edge, since the menu belongs to the trigger. The menu takes focus and
-    /// gives it back on dismiss, as when opened by the pointer.
+    /// click there would. A point outside the trigger, as it was last drawn,
+    /// moves to its nearest edge, since the menu belongs to the trigger. The
+    /// menu takes focus and gives it back on dismiss, as when opened by the
+    /// pointer.
     ///
-    /// Returns `false`, and opens nothing, when the trigger has not been
-    /// drawn yet.
+    /// Returns `false`, and opens nothing, when no trigger is drawn with this
+    /// handle or the trigger has no area.
     pub fn open_at(&self, position: Point<Pixels>, window: &mut Window, cx: &mut App) -> bool {
-        let Some((shared_state, builder, bounds)) = self.target.borrow().as_ref().map(|target| {
-            (
-                target.shared_state.clone(),
-                target.builder.clone(),
-                target.bounds,
-            )
-        }) else {
+        let Some(shared_state) = self.target.borrow().upgrade() else {
             return false;
         };
+        let (builder, bounds) = {
+            let state = shared_state.borrow();
+            (state.builder.clone(), state.bounds)
+        };
+        if bounds.size.width <= px(0.) || bounds.size.height <= px(0.) {
+            return false;
+        }
         open_menu(
             &shared_state,
             &builder,
@@ -74,12 +75,12 @@ impl ContextMenuHandle {
     pub fn is_open(&self) -> bool {
         self.target
             .borrow()
-            .as_ref()
-            .is_some_and(|target| target.shared_state.borrow().open)
+            .upgrade()
+            .is_some_and(|state| state.borrow().open)
     }
 
-    pub(super) fn attach(&self, target: HandleTarget) {
-        *self.target.borrow_mut() = Some(target);
+    pub(super) fn attach(&self, shared_state: &Rc<RefCell<ContextMenuSharedState>>) {
+        *self.target.borrow_mut() = Rc::downgrade(shared_state);
     }
 }
 
@@ -103,8 +104,8 @@ mod tests {
     use crate::menu::ContextMenuExt as _;
     use crate::theme::Theme;
     use gpui::{
-        Bounds, Context, IntoElement, ParentElement as _, Render, Styled as _, TestAppContext,
-        VisualTestContext, Window, actions, div, point, prelude::*, px, size,
+        Bounds, Context, FocusHandle, IntoElement, ParentElement as _, Render, Styled as _,
+        TestAppContext, VisualTestContext, Window, actions, div, point, prelude::*, px, size,
     };
     use std::{cell::Cell, rc::Rc};
 
@@ -113,6 +114,8 @@ mod tests {
     struct Cells {
         handle: ContextMenuHandle,
         copied: Rc<Cell<bool>>,
+        focus: FocusHandle,
+        shown: bool,
     }
 
     impl Render for Cells {
@@ -120,15 +123,18 @@ mod tests {
             let copied = self.copied.clone();
             div()
                 .size_full()
+                .track_focus(&self.focus)
                 .on_action(move |_: &CopyCell, _, _| copied.set(true))
-                .child(
-                    div()
-                        .id("cells")
-                        .w(px(200.))
-                        .h(px(100.))
-                        .context_menu(|menu, _, _| menu.menu("Copy", Box::new(CopyCell)))
-                        .handle(&self.handle),
-                )
+                .when(self.shown, |this| {
+                    this.child(
+                        div()
+                            .id("cells")
+                            .w(px(200.))
+                            .h(px(100.))
+                            .context_menu(|menu, _, _| menu.menu("Copy", Box::new(CopyCell)))
+                            .handle(&self.handle),
+                    )
+                })
         }
     }
 
@@ -140,12 +146,22 @@ mod tests {
         });
         let handle = ContextMenuHandle::new();
         let copied = Rc::new(Cell::new(false));
-        let (_, cx) = cx.add_window_view({
+        let (view, cx) = cx.add_window_view({
             let handle = handle.clone();
             let copied = copied.clone();
-            move |_, _| Cells { handle, copied }
+            move |window, cx| {
+                let focus = cx.focus_handle();
+                focus.focus(window, cx);
+                Cells {
+                    handle,
+                    copied,
+                    focus,
+                    shown: true,
+                }
+            }
         });
         let cx: &mut VisualTestContext = cx;
+        let focus = view.read_with(cx, |view, _| view.focus.clone());
 
         // A handle no trigger has been drawn with has nothing to open.
         let unattached = ContextMenuHandle::new();
@@ -162,6 +178,18 @@ mod tests {
         cx.simulate_keystrokes("down enter");
         cx.run_until_parked();
         assert!(copied.get());
+        assert!(!handle.is_open());
+        // Focus goes back to where it was before the menu opened.
+        cx.update(|window, cx| assert_eq!(window.focused(cx).as_ref(), Some(&focus)));
+
+        // Once the trigger is no longer drawn, the handle lets it go.
+        view.update(cx, |view, cx| {
+            view.shown = false;
+            cx.notify();
+        });
+        cx.update(|window, cx| _ = window.draw(cx));
+        cx.update(|window, cx| _ = window.draw(cx));
+        assert!(!cx.update(|window, cx| handle.open_at(point(px(5.), px(5.)), window, cx)));
         assert!(!handle.is_open());
     }
 
