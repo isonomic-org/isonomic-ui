@@ -145,8 +145,10 @@ pub(super) struct ContextMenuSharedState {
     pub(super) bounds: Bounds<Pixels>,
     /// Counts the opens, so only the latest one's deferred build runs.
     generation: u64,
-    /// Where focus goes back to if the menu is closed before it is built.
-    pub(super) pending_focus_return: Option<FocusHandle>,
+    /// Where focus goes back to if the menu is closed before it is built,
+    /// with the menu this open replaced: only focus left on that menu goes
+    /// back.
+    pub(super) pending_focus_return: Option<(FocusHandle, FocusHandle)>,
     /// Registered on this element's dispatch node every frame and never
     /// focused, so the menu can resolve its shortcut hints against the
     /// trigger's key contexts on the frame it opens: GPUI looks a handle up in
@@ -493,13 +495,16 @@ pub(super) fn open_menu(
         let mut shared_state = shared_state.borrow_mut();
         // Clear any existing menu view to allow immediate replacement
         // Set the new position and open the menu
-        shared_state.menu_view = None;
+        let replaced = shared_state
+            .menu_view
+            .take()
+            .map(|menu| menu.read(cx).focus_handle.clone());
         shared_state.selection_input = None;
         shared_state._subscription = None;
         shared_state.position = position;
         shared_state.open = true;
         shared_state.generation += 1;
-        shared_state.pending_focus_return = previous_focus_handle.clone();
+        shared_state.pending_focus_return = replaced.zip(previous_focus_handle.clone());
     }
     let generation = shared_state.borrow().generation;
 

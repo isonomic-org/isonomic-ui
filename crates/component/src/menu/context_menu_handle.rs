@@ -97,8 +97,10 @@ impl ContextMenuHandle {
                     state.open = false;
                     state.pending_focus_return.take()
                 };
-                if let Some(handle) = focus_return {
-                    window.focus(&handle, cx);
+                if let Some((replaced, previous)) = focus_return
+                    && replaced.contains_focused(window, cx)
+                {
+                    window.focus(&previous, cx);
                 }
                 window.refresh();
             }
@@ -347,6 +349,14 @@ mod tests {
         cx.run_until_parked();
         cx.update(|window, cx| _ = window.draw(cx));
         assert!(handle.is_open());
+        // Focus is in the submenu, not on the top menu.
+        cx.update(|window, cx| {
+            let state = handle.target.borrow().upgrade().unwrap();
+            let menu = state.borrow().menu_view.clone().unwrap();
+            let submenu = menu.read(cx).active_submenu().expect("the submenu is open");
+            assert!(submenu.read(cx).focus_handle.contains_focused(window, cx));
+            assert!(!menu.read(cx).focus_handle.is_focused(window));
+        });
     }
 
     #[gpui::test]
