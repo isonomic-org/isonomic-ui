@@ -150,7 +150,11 @@ impl Render for OtpInputStory {
                 section("Default")
                     .description("Six cells with masking and value updates.")
                     .v_flex()
-                    .child(OtpInput::new(&self.otp_state).with_size(self.size))
+                    .child(
+                        OtpInput::new(&self.otp_state)
+                            .accessibility_label("Verification code")
+                            .with_size(self.size),
+                    )
                     .when_some(self.otp_value.clone(), |this, otp| {
                         this.child(format!("Value: {}", otp))
                     }),

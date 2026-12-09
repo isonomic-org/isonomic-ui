@@ -247,6 +247,7 @@ Clone the value out, as `current` does, before using `cx` mutably again.
 | `new` | `&Entity<OtpState>` | none | Draws the state. |
 | `groups` | `usize` | `2` | Number of runs the cells are split into. |
 | `disabled` | `bool` | `false` | Dims the cells and ignores input. |
+| `accessibility_label` | `impl Into<SharedString>` | the form field's label | The name of the code field, read with its typed digits; a masked code is a password field that never reads them. |
 | `small` / `large` | none | medium | The kit's shared sizes. |
 | `with_size` | `impl Into<Size>` | medium | A shared size or an exact cell size in pixels. |
 | `focus_ring` | `bool` | `true` | Shows the focus ring, from `FocusableExt`. |

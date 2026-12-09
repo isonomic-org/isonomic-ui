@@ -75,6 +75,7 @@ impl Render for RatingStory {
                             .items_center()
                             .child(
                                 Rating::new("rating-1")
+                                    .accessibility_label("Your rating")
                                     .with_size(self.size)
                                     .value(self.value)
                                     .max(5)

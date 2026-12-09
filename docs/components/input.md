@@ -612,7 +612,7 @@ fn slug_field(state: &Entity<InputState>, cx: &App) -> impl IntoElement {
 | `Input::mask_toggle` | none | off | A show and hide button. |
 | `Input::content_type` | `InputContentType` | none | Hint for autofill and password managers. |
 | `Input::invalid` / `description` | `bool` / `impl Into<SharedString>` | | A danger ring, and words read after the name. |
-| `Input::aria_label` | `impl Into<SharedString>` | none | The name when there is no visible label. |
+| `Input::accessibility_label` | `impl Into<SharedString>` | field label, then placeholder | The name read by screen readers; `aria_label` is the same builder. |
 | `Input::disabled` / `readonly` | `bool` | `false` | Off entirely, or no edits. |
 | `Input::appearance` / `bordered` | `bool` | `true` | Drops the frame, or only the border. |
 | `small` / `large` | `Sizable` | medium | Height and text size. |
@@ -629,7 +629,8 @@ fn slug_field(state: &Entity<InputState>, cx: &App) -> impl IntoElement {
 ## Accessibility
 
 - The field has a text role, or a search or password role from `search`
-  and the content type; `aria_label` names it when no label is shown.
+  and the content type. `accessibility_label` names it; inside a labelled
+  form field the field's label does, and otherwise the placeholder.
 - `description` gives the hint or the error to screen readers, and
   `invalid` marks the value wrong.
 - The clear and show-password buttons are labelled buttons.

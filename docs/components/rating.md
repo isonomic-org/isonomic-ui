@@ -291,6 +291,7 @@ impl Render for RunReview {
 | `color` | `impl Into<Hsla>` | theme yellow | Colour of lit and previewed stars. |
 | `with_size` | `impl Into<Size>` | `Size::Medium` | The size of each star; `xsmall`, `small`, `large` through `Sizable`. |
 | `disabled` | `bool` | `false` | Fades the stars, turns hover preview off and ignores presses. |
+| `accessibility_label` | `impl Into<SharedString>` | the form field's label, else "Rating" | The name of the group of stars. |
 | `on_click` | `Fn(&usize, &mut Window, &mut App)` | none | Called with the score after a press; `0` when it was cleared. |
 
 ## Keyboard interactions
@@ -304,6 +305,9 @@ as a select or a stepper.
 - Empty stars use the theme's icon ink and lit ones the rating colour, and
   they also differ in shape (outlined or filled), so the score does not rest
   on colour alone
+- The stars are a radio group named "Rating", or by `accessibility_label`
+  or the form field around it; each star is a choice read as "3 of 5" and
+  reports whether it is the current score
 - When the score matters to a screen reader, repeat it in text beside the
   stars, as the caption example does
 
