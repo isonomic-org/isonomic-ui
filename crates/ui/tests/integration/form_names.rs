@@ -7,6 +7,7 @@
 use crate::common;
 
 use isonomic_ui::component::{
+    Disableable as _,
     checkbox::Checkbox,
     color_picker::{ColorPicker, ColorPickerState},
     combobox::{Combobox, ComboboxState},
@@ -439,9 +440,60 @@ fn a_disabled_rating_takes_no_focus_and_ignores_keys(cx: &mut TestAppContext) {
     cx.update_window(handle.into(), |_, window, cx| {
         window.render_frame(cx);
         let rating = window.find_by_label("Rating");
-        assert_ne!(rating.focused(), Some(true));
+        assert_eq!(
+            rating.focused(),
+            None,
+            "a disabled rating has no focus binding"
+        );
+        assert_eq!(rating.disabled(), Some(true));
         assert_eq!(rating.value(), Some("2 of 5"));
     })
     .unwrap();
     view.read_with(cx, |view, _| assert!(view.0.is_empty()));
+}
+
+struct DisabledCode(Entity<OtpState>);
+
+impl Render for DisabledCode {
+    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+        div().p_4().child(
+            OtpInput::new(&self.0)
+                .accessibility_label("Code")
+                .disabled(true),
+        )
+    }
+}
+
+#[isonomic_ui::test]
+fn a_disabled_code_field_reports_it_and_takes_no_focus(cx: &mut TestAppContext) {
+    cx.update(isonomic_ui::init);
+    let (handle, _) = common::open_window(cx, Some(size(px(400.), px(200.))), |window, cx| {
+        cx.new(|cx| DisabledCode(cx.new(|cx| OtpState::new(4, window, cx))))
+    });
+    cx.update_window(handle.into(), |_, window, cx| {
+        window.render_frame(cx);
+        window.click(
+            window.find_by_label("Code").path().last().unwrap().clone(),
+            cx,
+        );
+    })
+    .unwrap();
+    cx.run_until_parked();
+    cx.update_window(handle.into(), |_, window, cx| {
+        window.render_frame(cx);
+        window.press("tab", cx);
+    })
+    .unwrap();
+    cx.run_until_parked();
+    cx.update_window(handle.into(), |_, window, cx| {
+        window.render_frame(cx);
+        let code = window.find_by_label("Code");
+        assert_eq!(code.disabled(), Some(true));
+        assert_eq!(
+            code.focused(),
+            None,
+            "a disabled code field has no focus binding"
+        );
+    })
+    .unwrap();
 }

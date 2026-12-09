@@ -226,7 +226,12 @@ impl RenderOnce for OtpInput {
                 this.aria_label(label)
             })
             .when(!masked, |this| this.aria_value(value))
-            .track_focus(&state.read(cx).focus_handle)
+            // A disabled field is no focus stop, unless it was disabled while
+            // focused, so focus is not lost.
+            .when(
+                !self.disabled || state.read(cx).focus_handle.is_focused(window),
+                |this| this.track_focus(&state.read(cx).focus_handle),
+            )
             .when(!self.disabled, |this| {
                 this.on_key_down(window.listener_for(&state, OtpState::on_key_down))
             })

@@ -161,9 +161,11 @@ impl RenderOnce for OtpInput {
                         Size::Large => this.w_11().h_11(),
                         Size::Size(px) => this.w(px).h(px),
                     })
-                    .on_mouse_down(MouseButton::Left, {
-                        let state = self.state.clone();
-                        move |_, window, cx| state.read(cx).focus_handle(cx).focus(window, cx)
+                    .when(!self.disabled, |this| {
+                        this.on_mouse_down(MouseButton::Left, {
+                            let state = self.state.clone();
+                            move |_, window, cx| state.read(cx).focus_handle(cx).focus(window, cx)
+                        })
                     })
                     .map(|this| match c {
                         Some(c) => {
