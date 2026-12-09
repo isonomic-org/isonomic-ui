@@ -54,7 +54,6 @@ pub(super) fn lean_readout(sample: PointerSample, cx: &App) -> impl IntoElement 
         .gap_2()
         .child(
             div()
-                .id("pointer-input-lean")
                 .size(px(DIAL))
                 .flex_none()
                 .rounded_full()

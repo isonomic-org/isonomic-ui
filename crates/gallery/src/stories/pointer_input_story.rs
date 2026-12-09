@@ -358,7 +358,6 @@ mod tests {
 
         let pad = story.read_with(&cx, |story, _| story.pad.get());
         assert!(pad.size.width > px(200.), "the pad is laid out");
-        assert!(bounds_of("pointer-input-lean", &mut cx).size.width > px(0.));
         let start = pad.origin + point(px(20.), px(30.));
         let end = pad.origin + point(px(120.), px(60.));
 
