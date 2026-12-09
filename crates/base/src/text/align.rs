@@ -78,21 +78,50 @@ impl From<TextAlign> for RowAlign {
 /// Where one row is drawn: shaped row x `rx` (from the row's own left edge)
 /// is drawn at `offset + rx`, plus `extra` for every stretched space before
 /// it. A stretched space is drawn `extra` wider than it was shaped.
-#[derive(Clone, Debug, Default, PartialEq)]
+#[derive(Clone, Debug, PartialEq)]
 pub(crate) struct RowShift {
     offset: Pixels,
     extra: Pixels,
     /// The shaped left edge and width of each stretched space, by x.
     gaps: Vec<(Pixels, Pixels)>,
+    /// What is drawn is kept between these: spaces hanging past the edge a
+    /// row is aligned to are drawn at that edge, as is a caret after them.
+    min: Pixels,
+    max: Pixels,
+}
+
+impl Default for RowShift {
+    fn default() -> Self {
+        Self {
+            offset: Pixels::ZERO,
+            extra: Pixels::ZERO,
+            gaps: Vec::new(),
+            min: gpui::px(f32::NEG_INFINITY),
+            max: gpui::px(f32::INFINITY),
+        }
+    }
 }
 
 impl RowShift {
+    /// Keeps the hanging spaces of a row whose ink spans `ink` (shaped) at
+    /// the edges of `width`.
+    fn hang(mut self, ink: (Pixels, Pixels), width: Pixels) -> Self {
+        let (left, right) = (self.x(ink.0), self.x(ink.1));
+        self.min = left.min(Pixels::ZERO);
+        self.max = right.max(width);
+        self
+    }
+
     fn is_identity(&self) -> bool {
         self.offset == Pixels::ZERO && (self.extra == Pixels::ZERO || self.gaps.is_empty())
     }
 
     /// Where shaped row x `rx` is drawn, past the text's left edge.
     pub(crate) fn x(&self, rx: Pixels) -> Pixels {
+        self.unclamped_x(rx).clamp(self.min, self.max)
+    }
+
+    fn unclamped_x(&self, rx: Pixels) -> Pixels {
         let mut added = Pixels::ZERO;
         for (k, &(left, width)) in self.gaps.iter().enumerate() {
             if rx <= left {
@@ -254,9 +283,9 @@ impl AlignedRows {
         }
         gaps.sort_by(|a, b| a.0.partial_cmp(&b.0).unwrap_or(std::cmp::Ordering::Equal));
         let row = RowShift {
-            offset: Pixels::ZERO,
             extra,
             gaps,
+            ..RowShift::default()
         };
         let identity = row.is_identity();
         Self {
@@ -405,18 +434,21 @@ fn align_row(
     }
     let (ink_left, ink_right) = ink.unwrap_or_default();
     let ink_width = ink_right - ink_left;
+    let ink = (ink_left, ink_right);
     let left = RowShift::default();
     let right = RowShift {
         offset: width - ink_right,
         ..RowShift::default()
-    };
+    }
+    .hang(ink, width);
     match align {
         RowAlign::Left => left,
         RowAlign::Right => right,
         RowAlign::Center => RowShift {
             offset: (width - ink_width) / 2. - ink_left,
             ..RowShift::default()
-        },
+        }
+        .hang(ink, width),
         RowAlign::Justify { rest_right } => {
             let mut gaps = spaces
                 .into_iter()
@@ -431,7 +463,9 @@ fn align_row(
                 offset: -ink_left,
                 extra: slack / gaps.len() as f32,
                 gaps,
+                ..RowShift::default()
             }
+            .hang(ink, width)
         }
     }
 }
@@ -561,6 +595,7 @@ mod tests {
             offset: px(2.),
             extra: px(6.),
             gaps: vec![(px(10.), px(4.)), (px(30.), px(4.))],
+            ..RowShift::default()
         };
         assert_eq!(row.x(px(0.)), px(2.));
         assert_eq!(row.x(px(10.)), px(12.));

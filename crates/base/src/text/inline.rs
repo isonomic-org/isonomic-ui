@@ -3,7 +3,7 @@
 
 mod selection_paint;
 
-use super::align::{AlignedLayout, AlignedRows, RowAlign, is_gap, paint_rows};
+use super::align::{AlignedLayout, AlignedRows, RowAlign, paint_rows};
 use super::editor_host::{TextLine, TextLineKind};
 use super::state::ParagraphRows;
 #[cfg(target_family = "wasm")]
@@ -826,17 +826,6 @@ impl Inline {
         self
     }
 
-    /// Where the text is drawn: at the paint origin a flow gives it, and as
-    /// wide as its widened spaces make it.
-    fn drawn_bounds(&self, bounds: Bounds<Pixels>) -> Bounds<Pixels> {
-        let mut bounds = Bounds::new(self.paint_origin.unwrap_or(bounds.origin), bounds.size);
-        if let Some((extra, gap_end)) = self.stretch {
-            let text = self.text.get(..gap_end).unwrap_or(&self.text);
-            bounds.size.width += extra * text.chars().filter(|&c| is_gap(c)).count() as f32;
-        }
-        bounds
-    }
-
     /// The laid-out text, with its rows where they are drawn.
     fn aligned_layout(&self) -> AlignedLayout {
         AlignedLayout {
@@ -1407,7 +1396,7 @@ impl Element for Inline {
         window: &mut Window,
         cx: &mut App,
     ) -> Self::PrepaintState {
-        let bounds = self.drawn_bounds(bounds);
+        let bounds = Bounds::new(self.paint_origin.unwrap_or(bounds.origin), bounds.size);
         self.styled_text
             .prepaint(id, inspector_id, bounds, &mut (), window, cx);
         let rows = self.layout_rows(window);
@@ -1451,7 +1440,7 @@ impl Element for Inline {
         window: &mut Window,
         cx: &mut App,
     ) {
-        let bounds = self.drawn_bounds(bounds);
+        let bounds = Bounds::new(self.paint_origin.unwrap_or(bounds.origin), bounds.size);
         #[cfg(feature = "test-support")]
         crate::test_support::record_text(self.text.clone(), false, bounds, window);
         let current_view = window.current_view();
@@ -2162,6 +2151,7 @@ mod fade_highlights_tests {
 mod line_bounds_tests {
     use super::*;
     use super::{
+        super::align::RowAlign,
         test_draw::in_prepaint,
         test_fonts::{BODY, WideMonoTextSystem},
     };
@@ -2490,6 +2480,48 @@ mod range_highlight_tests {
             )
         );
         assert_eq!(right, (align_width - width, align_width, left.2));
+    }
+
+    #[test]
+    fn justified_rows_widen_their_spaces_but_not_the_last() {
+        // Glyphs are 8 wide, so at a 60 wrap the rows are "aa bb ", "cc dd "
+        // and "ee".
+        let text = "aa bb cc dd ee";
+        let justify = RowAlign::Justify { rest_right: false };
+        // "aa bb" fills the row: its one space takes the 20 left over, and
+        // the space ending the row hangs past the edge.
+        assert_eq!(boxes(text, 60., justify, 0..2), vec![(px(0.), px(16.), 0)]);
+        assert_eq!(boxes(text, 60., justify, 2..3), vec![(px(16.), px(44.), 0)]);
+        assert_eq!(boxes(text, 60., justify, 3..5), vec![(px(44.), px(60.), 0)]);
+        assert_eq!(boxes(text, 60., justify, 6..11), vec![(px(0.), px(60.), 1)]);
+        // The last row keeps its start: the left, or the right when the
+        // paragraph reads right to left.
+        assert_eq!(
+            boxes(text, 60., justify, 12..14),
+            vec![(px(0.), px(16.), 2)]
+        );
+        let rtl = RowAlign::Justify { rest_right: true };
+        assert_eq!(boxes(text, 60., rtl, 12..14), vec![(px(44.), px(60.), 2)]);
+        assert_eq!(boxes(text, 60., rtl, 0..2), vec![(px(0.), px(16.), 0)]);
+    }
+
+    #[test]
+    fn aligned_rows_hang_the_space_before_a_wrap() {
+        // "aa bb " ends at 48 with its space, 40 without: right aligned, its
+        // ink meets the edge.
+        let text = "aa bb cc dd ee";
+        assert_eq!(
+            boxes(text, 60., RowAlign::Right, 0..5),
+            vec![(px(20.), px(60.), 0)]
+        );
+        assert_eq!(
+            boxes(text, 60., RowAlign::Center, 0..5),
+            vec![(px(10.), px(50.), 0)]
+        );
+        assert_eq!(
+            boxes(text, 60., RowAlign::Right, 12..14),
+            vec![(px(44.), px(60.), 2)]
+        );
     }
 }
 
