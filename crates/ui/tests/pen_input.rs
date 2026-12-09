@@ -37,7 +37,7 @@ mod check {
 
     use isonomic_ui::base::{PointerEventExt as _, PointerKind, PointerSample};
     use isonomic_ui::*;
-    use raw_window_handle::{HasWindowHandle as _, RawWindowHandle};
+    use raw_window_handle::{HasWindowHandle, RawWindowHandle};
     use windows::Win32::Foundation::{HWND, POINT, RECT};
     use windows::Win32::Graphics::Gdi::ClientToScreen;
     use windows::Win32::UI::Controls::{
@@ -120,7 +120,8 @@ mod check {
 
     /// The centre of the window's client area, in screen pixels.
     fn centre(window: &Window) -> Option<(HWND, POINT)> {
-        let RawWindowHandle::Win32(handle) = window.window_handle().ok()?.as_raw() else {
+        let RawWindowHandle::Win32(handle) = HasWindowHandle::window_handle(window).ok()?.as_raw()
+        else {
             return None;
         };
         let hwnd = HWND(handle.hwnd.get() as _);

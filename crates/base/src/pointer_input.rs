@@ -352,6 +352,7 @@ enum Native {
     Plain,
     /// It is some other event: the pointer event was made up from an
     /// earlier one, as a repeated move is while a button is held still.
+    #[cfg_attr(not(any(test, target_os = "macos")), allow(dead_code))]
     Other,
 }
 
