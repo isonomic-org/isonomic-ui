@@ -13,6 +13,7 @@ extern crate gpui_fast as gpui;
 extern crate gpui_fast_platform as gpui_platform;
 
 mod a11y_disabled;
+mod a11y_subtree;
 mod accordion;
 pub mod actions;
 mod alert_dialog;
@@ -97,6 +98,7 @@ mod undo_history;
 mod virtual_list;
 
 pub use a11y_disabled::{A11yDisabled, A11yDisabledExt};
+pub use a11y_subtree::{A11ySubtreeExt, SyntheticNode, tree_child_id};
 pub use accordion::{Accordion, AccordionHeader, AccordionItem, AccordionPanel, AccordionTrigger};
 pub use alert_dialog::{
     AlertDialog, AlertDialogAction, AlertDialogBackdrop, AlertDialogCancel, AlertDialogClose,
