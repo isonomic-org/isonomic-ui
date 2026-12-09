@@ -104,6 +104,49 @@ something, which tells you whether to offer an expand button. `max_lines`
 counts body lines and only applies when the view sizes to its content, not
 when it is `scrollable`.
 
+### Align paragraphs
+
+`paragraph_align` sets where the rows of every paragraph sit in the view's
+width:
+
+- `ParagraphAlign::Start` and `ParagraphAlign::End` follow the paragraph's
+  direction: in a right-to-left application the start is the right edge.
+- `ParagraphAlign::Center` centres each row.
+- `ParagraphAlign::Justify` widens the spaces between words until each row
+  fills the width. The last row of a paragraph, a row that ends in a hard
+  line break and a row of one word keep the start alignment.
+
+Spaces at the end of a row hang past the edge it is aligned to, so the last
+word meets the edge. Selection, the caret and clicks follow the rows where
+they are drawn under every alignment.
+
+```rust
+use isonomic_ui::component::text::{ParagraphAlign, TextView};
+use isonomic_ui::*;
+
+fn article(body: SharedString) -> impl IntoElement {
+    TextView::markdown("article", body).paragraph_align(ParagraphAlign::Justify)
+}
+```
+
+Without `paragraph_align`, paragraphs follow the text alignment of the
+element around the view. An editor that hands the view its own block tree
+sets the alignment and the direction per paragraph with
+`Paragraph::with_align` and `Paragraph::with_direction`:
+
+```rust
+use isonomic_ui::base::LayoutDirection;
+use isonomic_ui::base::text::editor_host::{InlineNode, Paragraph, ParagraphAlign};
+
+fn quoted(text: &str) -> Paragraph {
+    let mut paragraph = Paragraph::default();
+    paragraph.push(InlineNode::new(text.to_string()));
+    paragraph
+        .with_align(ParagraphAlign::End)
+        .with_direction(LayoutDirection::Rtl)
+}
+```
+
 ### Fade in streamed text
 
 An assistant's answer arrives a few words at a time. With
