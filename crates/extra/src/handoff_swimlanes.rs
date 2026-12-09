@@ -484,7 +484,13 @@ impl RenderOnce for HandoffSwimlanes {
         let amber = theme.yellow;
         let red = theme.red;
         let blue = theme.blue;
-        let palette = isonomic_ui::component::look::data_palette(cx);
+        let palette = [
+            theme.blue,
+            theme.magenta,
+            theme.green,
+            theme.cyan,
+            theme.red,
+        ];
         let mut agents = 0;
         let lane_colors: Vec<Hsla> = self
             .lanes

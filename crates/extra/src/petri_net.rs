@@ -565,7 +565,13 @@ impl Render for PetriNet {
         let card_bg = theme.background;
         let amber = theme.yellow;
         let blue = theme.blue;
-        let palette = isonomic_ui::component::look::data_palette(cx);
+        let palette = [
+            theme.cyan,
+            theme.magenta,
+            theme.green,
+            theme.blue,
+            theme.red,
+        ];
 
         let max_col = self
             .places

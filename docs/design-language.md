@@ -85,6 +85,17 @@ Fixed colours stay only where the colour itself carries meaning:
 - The free part of a context or usage meter, in the muted foreground.
 - Decorative gradients that are the component's point: the gradient text
   and the gradient floor.
+- Views that already colour status in amber and green keep their own
+  category colours, since the data palette's second and third colours are
+  those same green and amber: the agent timing, the handoff swimlanes, the
+  agent metro map, the Petri net and the repository map.
+- The reasoning summary, whose six built-in kinds are more than the data
+  palette holds.
+- Shades that mean a part of one whole rather than separate categories:
+  the parts of the context usage grid and the models of the usage summary.
+- Colours that carry their own meaning in a view: the memory panel's scope
+  pills, the latency range's over-target and latest-hour marks, and a
+  renamed file in a file change review.
 
 | # | Light | Dark |
 |---|---|---|
