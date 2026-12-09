@@ -42,6 +42,12 @@
 //!         builder.push_tree(SyntheticNode::new(("row", row_ix), row_node).children(cells));
 //!     }
 //! }
+//!
+//! /// Names the active cell, from the same call, while the grid is focused.
+//! fn mark_active_cell(row_ix: usize, col_ix: usize, builder: &mut A11ySubtreeBuilder) {
+//!     let row = builder.tree_node_id(("row", row_ix));
+//!     builder.set_active_descendant(isonomic_ui_base::tree_child_id(row, col_ix));
+//! }
 //! ```
 
 use std::{
@@ -122,6 +128,19 @@ pub trait A11ySubtreeExt {
     /// The id of the root of the tree keyed `key`, as
     /// [`push_tree`](Self::push_tree) derives it.
     fn tree_node_id(&self, key: impl Hash) -> accesskit::NodeId;
+
+    /// Names `id`, one of this element's synthetic nodes, as the active
+    /// descendant of the element's node, so assistive technology that
+    /// follows the relation announces it, for example the active cell of a
+    /// drawn grid. Call it from the focused element, with an id from
+    /// [`tree_node_id`](Self::tree_node_id), [`tree_child_id`] or
+    /// `synthetic_node_id`; the last call in a frame wins.
+    ///
+    /// This sets the active-descendant relation only. The window still
+    /// reports the element itself as focused, so a screen reader that tracks
+    /// focus rather than the relation keeps announcing the element; keep its
+    /// value or description current too.
+    fn set_active_descendant(&mut self, id: accesskit::NodeId);
 }
 
 impl A11ySubtreeExt for A11ySubtreeBuilder<'_> {
@@ -142,6 +161,10 @@ impl A11ySubtreeExt for A11ySubtreeBuilder<'_> {
 
     fn tree_node_id(&self, key: impl Hash) -> accesskit::NodeId {
         self.synthetic_node_id((TREE_MARKER, hash_key(key)))
+    }
+
+    fn set_active_descendant(&mut self, id: accesskit::NodeId) {
+        self.parent_node().set_active_descendant(id);
     }
 }
 
