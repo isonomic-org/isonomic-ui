@@ -9,6 +9,8 @@ use isonomic_ui::*;
 
 use crate::section;
 
+mod lean;
+
 /// One point of a stroke: where it is in the pad, and how wide the stroke is
 /// there.
 type StrokePoint = (Point<Pixels>, Pixels);
@@ -229,6 +231,7 @@ impl Render for PointerInputStory {
                         v_flex().w_full().gap_3().child(self.render_pad(cx)).child(
                             h_flex()
                                 .w_full()
+                                .flex_wrap()
                                 .gap_4()
                                 .items_end()
                                 .child(reading("Kind", kind_name(last.kind).into(), cx))
@@ -252,6 +255,7 @@ impl Render for PointerInputStory {
                                     cx,
                                 ))
                                 .child(reading("Twist", format!("{:.0}°", last.twist), cx))
+                                .child(lean::lean_readout(last, cx))
                                 .child(reading(
                                     "Width",
                                     format!("{:.1} px", f32::from(pen_width().width(&last))),
@@ -354,6 +358,7 @@ mod tests {
 
         let pad = story.read_with(&cx, |story, _| story.pad.get());
         assert!(pad.size.width > px(200.), "the pad is laid out");
+        assert!(bounds_of("pointer-input-lean", &mut cx).size.width > px(0.));
         let start = pad.origin + point(px(20.), px(30.));
         let end = pad.origin + point(px(120.), px(60.));
 

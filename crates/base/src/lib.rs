@@ -279,6 +279,7 @@ pub fn init(cx: &mut App) {
     grid_layout::init(cx);
     text::init(cx);
     root::init(cx);
+    pointer_input::init();
 }
 
 #[cfg(feature = "test-support")]

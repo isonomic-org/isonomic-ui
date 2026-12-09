@@ -11,6 +11,69 @@ pub(super) fn read(_: Phase) -> Native {
     Native::Plain
 }
 
+/// Nothing to watch on this system.
+#[cfg(not(target_os = "macos"))]
+pub(super) fn watch() {}
+
+#[cfg(target_os = "macos")]
+thread_local! {
+    /// The tool near the tablet for each stylus.
+    static TOOLS: std::cell::RefCell<super::tools::Tools> = std::cell::RefCell::default();
+    /// The application's watch on proximity events, once set up.
+    static MONITOR: std::cell::OnceCell<Option<objc2::rc::Retained<objc2::runtime::AnyObject>>> =
+        const { std::cell::OnceCell::new() };
+}
+
+/// Starts watching the proximity events that say which end of a stylus
+/// comes near the tablet. Does nothing off the main thread, or when already
+/// watching.
+#[cfg(target_os = "macos")]
+pub(super) fn watch() {
+    use std::ptr::NonNull;
+
+    use block2::RcBlock;
+    use objc2::MainThreadMarker;
+    use objc2_app_kit::{NSEvent, NSEventMask};
+
+    if MainThreadMarker::new().is_none() {
+        return;
+    }
+    MONITOR.with(|monitor| {
+        monitor.get_or_init(|| {
+            let handler = RcBlock::new(|event: NonNull<NSEvent>| -> *mut NSEvent {
+                // SAFETY: the system hands the handler a live event.
+                note_proximity(unsafe { event.as_ref() });
+                event.as_ptr()
+            });
+            // SAFETY: the handler returns the event it was given, unchanged.
+            unsafe {
+                NSEvent::addLocalMonitorForEventsMatchingMask_handler(
+                    NSEventMask::TabletProximity,
+                    &handler,
+                )
+            }
+        });
+    });
+}
+
+/// Records which tool a proximity event brings into range or takes out of
+/// it.
+#[cfg(target_os = "macos")]
+fn note_proximity(event: &objc2_app_kit::NSEvent) {
+    use objc2_app_kit::NSPointingDeviceType;
+
+    use super::PointerKind;
+
+    let kind = match event.pointingDeviceType() {
+        NSPointingDeviceType::Eraser => PointerKind::Eraser,
+        // A puck on the tablet moves the pointer as a mouse does.
+        NSPointingDeviceType::Cursor => PointerKind::Mouse,
+        _ => PointerKind::Pen,
+    };
+    let (device, entering) = (event.deviceID(), event.isEnteringProximity());
+    TOOLS.with_borrow_mut(|tools| tools.proximity(device, kind, entering));
+}
+
 /// What the system event being handled says about a pointer event in
 /// `phase`.
 #[cfg(target_os = "macos")]
@@ -52,9 +115,18 @@ pub(super) fn read(phase: Phase) -> Native {
     if !matching.contains(&kind) {
         return Native::Other;
     }
+    // A listener can run before the application calls `init`.
+    watch();
     // Only mouse events have a subtype; asking another event raises.
-    if event.subtype() != NSEventSubtype::TabletPoint {
-        return Native::Plain;
+    match event.subtype() {
+        NSEventSubtype::TabletPoint => {}
+        // Some tablets send proximity as a mouse event of its own subtype,
+        // which the watch on proximity events does not see.
+        NSEventSubtype::TabletProximity => {
+            note_proximity(&event);
+            return Native::Plain;
+        }
+        _ => return Native::Plain,
     }
     // A move with no button held presses on nothing, and the system does not
     // promise a pressure for it.
@@ -64,10 +136,9 @@ pub(super) fn read(phase: Phase) -> Native {
         event.pressure()
     };
     let tilt = event.tilt();
-    Native::Stylus(Reading::from_scaled(
-        pressure,
-        tilt.x as f32,
-        tilt.y as f32,
-        event.rotation(),
-    ))
+    let kind = TOOLS.with_borrow(|tools| tools.kind(event.deviceID()));
+    Native::Stylus(
+        Reading::from_scaled(pressure, tilt.x as f32, tilt.y as f32, event.rotation())
+            .with_kind(kind),
+    )
 }
