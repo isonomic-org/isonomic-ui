@@ -405,8 +405,8 @@ jobs:
           rustup toolchain install 1.98 --profile minimal && rustup default 1.98
           # A machine's service account may have rustup without its cargo
           # proxy on the PATH: put the toolchain's own bin folder there.
-          echo "$(dirname "$(rustup which cargo)")" >> "$GITHUB_PATH"
-          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+          bin=$(dirname "$(rustup which cargo)")
+          echo "$bin" >> "$GITHUB_PATH"
       # The review notes and the issue list are read with parity off too.
       - name: Reference checkout
         id: ref
@@ -428,9 +428,10 @@ jobs:
       - name: Start the reference harness
         id: harness
         if: needs.plan.outputs.parity == 'true' && steps.ref.outcome == 'success'
+        timeout-minutes: 10
         run: qa/ci/reference.sh start ".parity-ref/$PARITY_REF_PATH"
       - name: Run the checks
-        timeout-minutes: 450
+        timeout-minutes: 420
         env:
           QA_SLUGS: ${{ needs.plan.outputs.slugs }}
           QA_PARITY: ${{ steps.harness.outputs.harness == 'ready' && '1' || '0' }}
@@ -446,6 +447,7 @@ jobs:
           cat qa/out-ci/qa/status.md >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || true
       - name: Store results
         if: always()
+        timeout-minutes: 15
         run: qa/ci/store.sh qa/out-ci "${{ needs.plan.outputs.prefix }}/${{ matrix.machine.name }}"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
@@ -467,10 +469,10 @@ jobs:
           fi
           for attempt in 1 2 3 4 5; do
             rm -rf qa/out-ci 2>/dev/null && break
-            sleep 3
+            [ "$attempt" -lt 5 ] && sleep 3
           done
           if [ -e qa/out-ci ]; then
-            echo "::warning::qa/out-ci could not be removed; the next run starts from a clean checkout"
+            echo "::warning::qa/out-ci could not be removed; it is left for the next checkout to remove"
           fi
 
   report:
