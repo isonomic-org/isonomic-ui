@@ -86,7 +86,7 @@ the theme, never as fixed values, and the page follows the dark appearance.
 | A field's or a card's fill | `muted` for a quiet fill; `look::surface::field` for a field's edge, `look::surface::resting` for a card's |
 | A sidebar beside the page | `sidebar`, with `sidebar_foreground` and `sidebar_border` |
 | A selected step | `primary`, its number or check in `primary_foreground` (the `Stepper` paints both) |
-| A done step | `primary` with a check, as the `Stepper` does; `success` only where the step's outcome is the point |
+| A done step | `primary`, as the `Stepper` paints it, with the line before it in `primary` too; pass a check icon if the page wants one; `success` only where the step's outcome is the point |
 | A step still to come | `secondary`, its number in `secondary_foreground` |
 | The glow under the main call to action | `look::surface::call_to_action` (the `CallToAction` button draws it) |
 
