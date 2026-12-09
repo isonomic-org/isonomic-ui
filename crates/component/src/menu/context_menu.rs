@@ -133,7 +133,7 @@ impl<E: ParentElement + Styled + IntoElement + 'static> IntoElement for ContextM
 }
 
 pub(super) struct ContextMenuSharedState {
-    menu_view: Option<Entity<PopupMenu>>,
+    pub(super) menu_view: Option<Entity<PopupMenu>>,
     /// Kept while open so replacing the menu preserves its input's selection
     /// after the input has left the focused-input registry.
     selection_input: Option<AnyInputState>,
@@ -143,6 +143,12 @@ pub(super) struct ContextMenuSharedState {
     /// for a [`ContextMenuHandle`] to open the menu with.
     pub(super) builder: Option<Rc<MenuBuilder>>,
     pub(super) bounds: Bounds<Pixels>,
+    /// Counts the opens, so only the latest one's deferred build runs.
+    generation: u64,
+    /// Where focus goes back to if the menu is closed before it is built,
+    /// with the menu this open replaced: only focus left on that menu goes
+    /// back.
+    pub(super) pending_focus_return: Option<(FocusHandle, FocusHandle)>,
     /// Registered on this element's dispatch node every frame and never
     /// focused, so the menu can resolve its shortcut hints against the
     /// trigger's key contexts on the frame it opens: GPUI looks a handle up in
@@ -176,6 +182,8 @@ impl Default for ContextMenuState {
                 position: Default::default(),
                 builder: None,
                 bounds: Bounds::default(),
+                generation: 0,
+                pending_focus_return: None,
                 trigger_focus_handle: None,
                 _subscription: None,
             })),
@@ -487,18 +495,33 @@ pub(super) fn open_menu(
         let mut shared_state = shared_state.borrow_mut();
         // Clear any existing menu view to allow immediate replacement
         // Set the new position and open the menu
-        shared_state.menu_view = None;
+        let replaced = shared_state
+            .menu_view
+            .take()
+            .map(|menu| menu.read(cx).focus_handle.clone());
         shared_state.selection_input = None;
         shared_state._subscription = None;
         shared_state.position = position;
         shared_state.open = true;
+        shared_state.generation += 1;
+        shared_state.pending_focus_return = replaced.zip(previous_focus_handle.clone());
     }
+    let generation = shared_state.borrow().generation;
 
     // Use defer to build the menu in the next frame, avoiding race conditions
     window.defer(cx, {
         let shared_state = shared_state.clone();
         let builder = builder.clone();
         move |window, cx| {
+            // Closed, or opened again, before it was built: this build is
+            // not the latest, so build nothing and take no focus.
+            {
+                let mut state = shared_state.borrow_mut();
+                if !state.open || state.generation != generation {
+                    return;
+                }
+                state.pending_focus_return = None;
+            }
             // Resolve after pointer dispatch: the inner input has
             // now taken focus and published its state, even if it
             // was unfocused in the last rendered frame.
@@ -515,8 +538,11 @@ pub(super) fn open_menu(
             });
             let trigger_focus_handle = shared_state.borrow().trigger_focus_handle.clone();
             menu.update(cx, |menu, cx| {
-                menu.set_trigger_focus(trigger_focus_handle, cx);
+                menu.set_trigger_focus(trigger_focus_handle.clone(), cx);
                 menu.set_previous_focus(previous_focus_handle, cx);
+                // Focus moved elsewhere, by the user or in code, closes a
+                // context menu, unless it went back into the trigger.
+                menu.close_when_focus_leaves(trigger_focus_handle, window, cx);
             });
 
             // A menu on another element must not keep the last

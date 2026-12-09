@@ -82,6 +82,14 @@ active row. It opens the same menu a right click opens, takes focus, and
 gives it back on dismiss. A point outside the trigger, as it was last
 drawn, moves to its nearest edge. Attach each handle to one trigger; while
 no trigger is drawn with it, `open_at` returns `false` and opens nothing.
+`close` closes the menu as Escape does, and gives focus back.
+
+A context menu also closes when focus moves elsewhere, by the user or in
+code, other than back into its trigger; focus stays where it went. Focus
+changes are seen while the window is active, so a move made while it is in
+the background leaves the menu open. Give each trigger its own id, as rows of
+a list need anyway: triggers without one share a menu, and focus moving into
+another of them closes it.
 
 ```rust
 use isonomic_ui::component::menu::{ContextMenuExt as _, ContextMenuHandle};
@@ -421,8 +429,8 @@ actions and hints; give it one to send that branch elsewhere.
 - [`PopupMenu`]: the menu and its builder methods.
 - [`PopupMenuItem`]: one row, for rows the shortcut methods do not cover.
 - [`ContextMenuExt`]: `context_menu` on any interactive element.
-- [`ContextMenuHandle`]: opens a context menu from code, with `open_at`;
-  `is_open` says whether it is open.
+- [`ContextMenuHandle`]: opens a context menu from code with `open_at`,
+  closes it with `close`; `is_open` says whether it is open.
 - [`DropdownMenu`]: `dropdown_menu` and `dropdown_menu_with_anchor` on a
   trigger.
 
@@ -623,6 +631,7 @@ fn job_actions(id: SharedString, pinned: bool) -> impl IntoElement {
   looks selected while the menu is open.
 - Disabled rows are skipped by the keyboard and cannot be activated.
 - When the menu closes, focus returns to where it was.
+- A context menu closes when focus moves outside it and its trigger.
 
 ## Motion
 

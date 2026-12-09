@@ -71,6 +71,43 @@ impl ContextMenuHandle {
         true
     }
 
+    /// Closes the menu, as Escape does: focus goes back to where it was
+    /// before the menu opened, unless it has moved elsewhere since.
+    ///
+    /// Returns `false`, and does nothing, when the menu is not open.
+    pub fn close(&self, window: &mut Window, cx: &mut App) -> bool {
+        let Some(shared_state) = self.target.borrow().upgrade() else {
+            return false;
+        };
+        let (open, menu) = {
+            let state = shared_state.borrow();
+            (state.open, state.menu_view.clone())
+        };
+        if !open {
+            return false;
+        }
+        match menu {
+            Some(menu) => menu.update(cx, |menu, cx| menu.close(window, cx)),
+            // Asked to close before the menu was built: it never shows, and
+            // focus goes back to where it was if it was left on a menu this
+            // open replaced.
+            None => {
+                let focus_return = {
+                    let mut state = shared_state.borrow_mut();
+                    state.open = false;
+                    state.pending_focus_return.take()
+                };
+                if let Some((replaced, previous)) = focus_return
+                    && replaced.contains_focused(window, cx)
+                {
+                    window.focus(&previous, cx);
+                }
+                window.refresh();
+            }
+        }
+        true
+    }
+
     /// Whether the menu is open.
     pub fn is_open(&self) -> bool {
         self.target
@@ -104,7 +141,7 @@ mod tests {
     use crate::menu::ContextMenuExt as _;
     use crate::theme::Theme;
     use gpui::{
-        Bounds, Context, FocusHandle, IntoElement, ParentElement as _, Render, Styled as _,
+        Bounds, Context, Entity, FocusHandle, IntoElement, ParentElement as _, Render, Styled as _,
         TestAppContext, VisualTestContext, Window, actions, div, point, prelude::*, px, size,
     };
     use std::{cell::Cell, rc::Rc};
@@ -115,6 +152,10 @@ mod tests {
         handle: ContextMenuHandle,
         copied: Rc<Cell<bool>>,
         focus: FocusHandle,
+        /// Inside the trigger.
+        inner: FocusHandle,
+        /// Outside both the trigger and the menu.
+        elsewhere: FocusHandle,
         shown: bool,
     }
 
@@ -131,10 +172,19 @@ mod tests {
                             .id("cells")
                             .w(px(200.))
                             .h(px(100.))
-                            .context_menu(|menu, _, _| menu.menu("Copy", Box::new(CopyCell)))
+                            .child(div().id("inner").size_4().track_focus(&self.inner))
+                            .context_menu(|menu, window, cx| {
+                                menu.menu("Copy", Box::new(CopyCell)).submenu(
+                                    "More",
+                                    window,
+                                    cx,
+                                    |menu, _, _| menu.menu("Copy again", Box::new(CopyCell)),
+                                )
+                            })
                             .handle(&self.handle),
                     )
                 })
+                .child(div().id("elsewhere").size_4().track_focus(&self.elsewhere))
         }
     }
 
@@ -156,6 +206,8 @@ mod tests {
                     handle,
                     copied,
                     focus,
+                    inner: cx.focus_handle(),
+                    elsewhere: cx.focus_handle(),
                     shown: true,
                 }
             }
@@ -191,6 +243,135 @@ mod tests {
         cx.update(|window, cx| _ = window.draw(cx));
         assert!(!cx.update(|window, cx| handle.open_at(point(px(5.), px(5.)), window, cx)));
         assert!(!handle.is_open());
+    }
+
+    fn open_cells(
+        cx: &mut TestAppContext,
+    ) -> (ContextMenuHandle, Entity<Cells>, &mut VisualTestContext) {
+        cx.update(|cx| {
+            cx.set_global(Theme::default());
+            crate::menu::init(cx);
+        });
+        let handle = ContextMenuHandle::new();
+        let (view, cx) = cx.add_window_view({
+            let handle = handle.clone();
+            move |window, cx| {
+                let focus = cx.focus_handle();
+                focus.focus(window, cx);
+                Cells {
+                    handle,
+                    copied: Rc::default(),
+                    focus,
+                    inner: cx.focus_handle(),
+                    elsewhere: cx.focus_handle(),
+                    shown: true,
+                }
+            }
+        });
+        // Focus changes are reported only while the window is active.
+        cx.update(|window, _| window.activate_window());
+        cx.run_until_parked();
+        cx.update(|window, cx| _ = window.draw(cx));
+        (handle, view, cx)
+    }
+
+    fn open_menu(handle: &ContextMenuHandle, cx: &mut VisualTestContext) {
+        assert!(cx.update(|window, cx| handle.open_at(point(px(20.), px(20.)), window, cx)));
+        cx.run_until_parked();
+        cx.update(|window, cx| _ = window.draw(cx));
+        assert!(handle.is_open());
+    }
+
+    #[gpui::test]
+    fn code_closes_the_menu_and_focus_goes_back(cx: &mut TestAppContext) {
+        let (handle, view, cx) = open_cells(cx);
+        let focus = view.read_with(cx, |view, _| view.focus.clone());
+        open_menu(&handle, cx);
+
+        assert!(cx.update(|window, cx| handle.close(window, cx)));
+        cx.run_until_parked();
+        cx.update(|window, cx| _ = window.draw(cx));
+        assert!(!handle.is_open());
+        cx.update(|window, cx| assert_eq!(window.focused(cx).as_ref(), Some(&focus)));
+        // A closed menu has nothing to close.
+        assert!(!cx.update(|window, cx| handle.close(window, cx)));
+    }
+
+    #[gpui::test]
+    fn closing_before_the_menu_is_built_shows_nothing(cx: &mut TestAppContext) {
+        let (handle, view, cx) = open_cells(cx);
+        let focus = view.read_with(cx, |view, _| view.focus.clone());
+        assert!(cx.update(|window, cx| {
+            handle.open_at(point(px(20.), px(20.)), window, cx) && handle.close(window, cx)
+        }));
+        cx.run_until_parked();
+        cx.update(|window, cx| _ = window.draw(cx));
+        assert!(!handle.is_open());
+        cx.update(|window, cx| assert_eq!(window.focused(cx).as_ref(), Some(&focus)));
+    }
+
+    #[gpui::test]
+    fn focus_moved_away_in_code_closes_the_menu_and_stays(cx: &mut TestAppContext) {
+        let (handle, view, cx) = open_cells(cx);
+        let elsewhere = view.read_with(cx, |view, _| view.elsewhere.clone());
+        open_menu(&handle, cx);
+
+        cx.update(|window, cx| elsewhere.focus(window, cx));
+        cx.run_until_parked();
+        cx.update(|window, cx| _ = window.draw(cx));
+        cx.run_until_parked();
+        cx.update(|window, cx| _ = window.draw(cx));
+        assert!(!handle.is_open());
+        // The menu does not take focus back to where it opened from.
+        cx.update(|window, cx| assert_eq!(window.focused(cx).as_ref(), Some(&elsewhere)));
+    }
+
+    #[gpui::test]
+    fn focus_moved_into_the_trigger_keeps_the_menu_open(cx: &mut TestAppContext) {
+        let (handle, view, cx) = open_cells(cx);
+        let inner = view.read_with(cx, |view, _| view.inner.clone());
+        open_menu(&handle, cx);
+
+        cx.update(|window, cx| inner.focus(window, cx));
+        cx.run_until_parked();
+        cx.update(|window, cx| _ = window.draw(cx));
+        assert!(handle.is_open());
+    }
+
+    #[gpui::test]
+    fn keyboard_focus_into_a_submenu_keeps_the_menu_open(cx: &mut TestAppContext) {
+        let (handle, _, cx) = open_cells(cx);
+        open_menu(&handle, cx);
+        // Down to "More", then Right into its submenu.
+        cx.simulate_keystrokes("down down right");
+        cx.run_until_parked();
+        cx.update(|window, cx| _ = window.draw(cx));
+        cx.run_until_parked();
+        cx.update(|window, cx| _ = window.draw(cx));
+        assert!(handle.is_open());
+        // Focus is in the submenu, not on the top menu.
+        cx.update(|window, cx| {
+            let state = handle.target.borrow().upgrade().unwrap();
+            let menu = state.borrow().menu_view.clone().unwrap();
+            let submenu = menu.read(cx).active_submenu().expect("the submenu is open");
+            assert!(submenu.read(cx).focus_handle.contains_focused(window, cx));
+            assert!(!menu.read(cx).focus_handle.is_focused(window));
+        });
+    }
+
+    #[gpui::test]
+    fn closing_a_reopened_menu_before_it_is_built_gives_focus_back(cx: &mut TestAppContext) {
+        let (handle, view, cx) = open_cells(cx);
+        let focus = view.read_with(cx, |view, _| view.focus.clone());
+        open_menu(&handle, cx);
+        // Reopen over the open menu, and close before the new one is built.
+        assert!(cx.update(|window, cx| {
+            handle.open_at(point(px(40.), px(40.)), window, cx) && handle.close(window, cx)
+        }));
+        cx.run_until_parked();
+        cx.update(|window, cx| _ = window.draw(cx));
+        assert!(!handle.is_open());
+        cx.update(|window, cx| assert_eq!(window.focused(cx).as_ref(), Some(&focus)));
     }
 
     #[test]

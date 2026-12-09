@@ -392,6 +392,8 @@ pub struct PopupMenu {
     typeahead: crate::typeahead::Typeahead,
 
     _subscriptions: Vec<Subscription>,
+    /// Closes the menu when focus leaves it; dropped once it is dismissed.
+    close_on_focus_out: Option<Subscription>,
 }
 
 impl PopupMenu {
@@ -419,6 +421,7 @@ impl PopupMenu {
             priority: isonomic_ui_base::POPUP_PRIORITY,
             typeahead: crate::typeahead::Typeahead::default(),
             _subscriptions: vec![],
+            close_on_focus_out: None,
         }
     }
 
@@ -1252,11 +1255,52 @@ impl PopupMenu {
         }
     }
 
+    /// Closes the menu and the menus it opened from, as Escape does.
+    pub(crate) fn close(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.dismiss(&Cancel, window, cx);
+    }
+
+    /// Closes the menu when focus moves, for example in code, to somewhere
+    /// outside the menu, its open submenus and `trigger`. Focus stays where
+    /// it went.
+    pub(crate) fn close_when_focus_leaves(
+        &mut self,
+        trigger: Option<FocusHandle>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let handle = self.focus_handle.clone();
+        let subscription = cx.on_focus_out(&handle, window, move |this, _, window, cx| {
+            // With nothing focused there is nowhere to say the focus went.
+            if window.focused(cx).is_none() || this.holds_focus(window, cx) {
+                return;
+            }
+            if trigger
+                .as_ref()
+                .is_some_and(|trigger| trigger.contains_focused(window, cx))
+            {
+                return;
+            }
+            this.dismiss(&Cancel, window, cx);
+        });
+        self.close_on_focus_out = Some(subscription);
+    }
+
+    /// Whether focus is in this menu or in a submenu it has open.
+    fn holds_focus(&self, window: &Window, cx: &App) -> bool {
+        self.focus_handle.contains_focused(window, cx)
+            || self
+                .active_submenu()
+                .is_some_and(|submenu| submenu.read(cx).holds_focus(window, cx))
+    }
+
     /// Dismiss the menu and the entire parent chain.
     ///
     /// The submenu is closed together with its parent, same as macOS menus.
     fn dismiss(&mut self, _: &Cancel, window: &mut Window, cx: &mut Context<Self>) {
         self.selected_index = None;
+        // Giving focus back below must not dismiss the menu a second time.
+        self.close_on_focus_out = None;
         cx.emit(DismissEvent);
 
         // Focus back to the previous focused handle, unless the item's click
