@@ -3,11 +3,9 @@
 
 //! The single main call to action on a page: a large pill with a soft glow.
 
-use std::rc::Rc;
-
 use gpui::{
-    App, ClickEvent, ElementId, IntoElement, ParentElement, RenderOnce, SharedString,
-    StyleRefinement, Styled, Window, div, prelude::FluentBuilder as _, px,
+    App, ClickEvent, ElementId, InteractiveElement as _, IntoElement, ParentElement, RenderOnce,
+    SharedString, StyleRefinement, Styled, Window, div, prelude::FluentBuilder as _, px,
 };
 
 use crate::{
@@ -24,6 +22,8 @@ const RING: f32 = 28.;
 const PAD: f32 = 20.;
 /// Room between the ring and the pill's end.
 const RING_PAD: f32 = 8.;
+/// Room between the label and the ring, or a spinner.
+const GAP: f32 = 12.;
 
 /// A page's single main call to action, such as "Start new account" on a
 /// welcome screen: 44px high, fully rounded, its label at the title size,
@@ -33,6 +33,9 @@ const RING_PAD: f32 = 8.;
 /// pressed and focus states and is announced as a button. The width is the
 /// caller's: set it with `w` or let the pill hug its label.
 ///
+/// The ends are rounded for the 44px height; a caller who sets another
+/// height sets the radius to half of it with `rounded`.
+///
 /// Use one to a page. Ordinary actions take a [`Button`].
 #[derive(IntoElement)]
 pub struct CallToAction {
@@ -40,7 +43,7 @@ pub struct CallToAction {
     label: SharedString,
     trailing_icon: Option<Icon>,
     button: Button,
-    on_click: Option<Rc<dyn Fn(&ClickEvent, &mut Window, &mut App)>>,
+    loading: bool,
 }
 
 impl CallToAction {
@@ -52,7 +55,7 @@ impl CallToAction {
             id,
             label: label.into(),
             trailing_icon: None,
-            on_click: None,
+            loading: false,
         }
     }
 
@@ -67,13 +70,14 @@ impl CallToAction {
         mut self,
         handler: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static,
     ) -> Self {
-        self.on_click = Some(Rc::new(handler));
+        self.button = self.button.on_click(handler);
         self
     }
 
     /// Shows a spinner in place of the label's start and stops answering
     /// presses until the work is done.
     pub fn loading(mut self, loading: bool) -> Self {
+        self.loading = loading;
         self.button = self.button.loading(loading);
         self
     }
@@ -95,9 +99,11 @@ impl Styled for CallToAction {
 impl RenderOnce for CallToAction {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let enabled = !self.button.is_disabled();
+        // A loading button stops reporting the pointer, so the glow rests
+        // rather than staying lifted from before.
         let (lift, on_hover) = look::tracked_hover(
             ElementId::NamedChild(std::sync::Arc::new(self.id.clone()), "cta".into()),
-            enabled,
+            enabled && !self.loading,
             window,
             cx,
         );
@@ -107,10 +113,11 @@ impl RenderOnce for CallToAction {
             lift,
         );
         let has_ring = self.trailing_icon.is_some();
-        // The label stays centred on the pill: a ring at the end is matched
-        // by as much room at the start.
+        // The label takes the room left between the pill's ends and centres
+        // in it; a ring at the end is matched by as much room at the start,
+        // so the label stays centred on the pill.
         let content = {
-            let mut row = div().text_title().justify_between();
+            let mut row = div().text_title().justify_center().gap(px(GAP));
             row.style().clone()
         };
         let ring = self.trailing_icon.map(|icon| {
@@ -132,11 +139,18 @@ impl RenderOnce for CallToAction {
             .rounded(ButtonRounded::Size(px(HEIGHT / 2.)))
             .content_style(content, Size::Small)
             .on_hover(on_hover)
-            .when_some(self.on_click, |this, handler| {
-                this.on_click(move |event, window, cx| handler(event, window, cx))
-            })
             .when(has_ring, |this| this.child(div().flex_none().w(px(RING))))
-            .child(div().min_w_0().text_ellipsis().child(self.label))
+            .child(
+                div()
+                    .flex_grow(1.)
+                    .flex_shrink(1.)
+                    .min_w_0()
+                    .overflow_hidden()
+                    .text_center()
+                    .text_ellipsis()
+                    .debug_selector(|| "call-to-action-label".into())
+                    .child(self.label),
+            )
             .children(ring);
         // The pill's own shape and glow, under anything the caller set.
         let caller = button.style().clone();
@@ -144,7 +158,6 @@ impl RenderOnce for CallToAction {
             .h(px(HEIGHT))
             .pl(px(if has_ring { RING_PAD } else { PAD }))
             .pr(px(if has_ring { RING_PAD } else { PAD }))
-            .gap(px(12.))
             .when(enabled, |this| this.shadow(glow))
             .refine_style(&caller)
     }
@@ -154,6 +167,61 @@ impl RenderOnce for CallToAction {
 mod tests {
     use super::*;
     use crate::IconName;
+    use gpui::{Context, Render, TestAppContext};
+
+    /// A call to action filling a 320px host, so the host's box is the pill's.
+    struct Host {
+        ring: bool,
+        loading: bool,
+    }
+
+    impl Render for Host {
+        fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+            div().flex().flex_col().items_start().child(
+                div().w(px(320.)).debug_selector(|| "pill".into()).child(
+                    CallToAction::new("start", "Start")
+                        .when(self.ring, |this| this.trailing_icon(IconName::ArrowRight))
+                        .loading(self.loading)
+                        .w_full(),
+                ),
+            )
+        }
+    }
+
+    #[gpui::test]
+    fn the_label_is_centred_on_the_pill(cx: &mut TestAppContext) {
+        cx.update(crate::init);
+        for ring in [false, true] {
+            let (_, cx) = cx.add_window_view(|_, _| Host {
+                ring,
+                loading: false,
+            });
+            cx.update(|window, cx| window.draw(cx).clear(cx));
+            let pill = cx.debug_bounds("pill").expect("the pill is drawn");
+            let label = cx
+                .debug_bounds("call-to-action-label")
+                .expect("the label is drawn");
+            assert_eq!(pill.size.height, px(HEIGHT), "ring: {ring}");
+            let off = (f32::from(label.center().x) - f32::from(pill.center().x)).abs();
+            assert!(off <= 1., "ring: {ring}, the label is {off}px off centre");
+        }
+    }
+
+    #[gpui::test]
+    fn a_loading_pill_keeps_its_label_inside_it(cx: &mut TestAppContext) {
+        cx.update(crate::init);
+        let (_, cx) = cx.add_window_view(|_, _| Host {
+            ring: false,
+            loading: true,
+        });
+        cx.update(|window, cx| window.draw(cx).clear(cx));
+        let pill = cx.debug_bounds("pill").expect("the pill is drawn");
+        let label = cx
+            .debug_bounds("call-to-action-label")
+            .expect("the label is drawn");
+        assert!(label.left() > pill.left() + px(PAD));
+        assert!(label.right() <= pill.right() - px(PAD - 1.));
+    }
 
     #[test]
     fn keeps_its_label_and_trailing_icon() {
