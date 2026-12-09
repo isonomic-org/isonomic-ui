@@ -259,3 +259,75 @@ fn a_curve_shapes_the_width() {
     assert_eq!(linear.curve(f32::NAN), linear);
     assert_eq!(linear.curve(-2.), linear);
 }
+
+#[test]
+fn a_pen_reading_is_scaled_from_what_windows_gives() {
+    // Pressure, rotation and both tilts measured.
+    let all = 0x1 | 0x2 | 0x4 | 0x8;
+    let reading = Reading::from_pen(PenInfo {
+        flags: 0,
+        mask: all,
+        pressure: 512,
+        rotation: 90,
+        tilt_x: 30,
+        tilt_y: -20,
+    });
+    assert_eq!(reading.kind, PointerKind::Pen);
+    assert!(reading.has_pressure);
+    assert!(close(reading.pressure, 0.5));
+    assert_eq!(
+        (reading.tilt_x, reading.tilt_y, reading.twist),
+        (30., -20., 90.)
+    );
+    let sample = reading.sample(true);
+    assert_eq!(
+        sample,
+        PointerSample::pen(0.5).with_tilt(30., -20.).with_twist(90.)
+    );
+
+    // Full pressure is 1024.
+    let full = Reading::from_pen(PenInfo {
+        mask: all,
+        pressure: 1024,
+        ..PenInfo::default()
+    });
+    assert_eq!(full.sample(true).pressure, 1.);
+
+    // The eraser touching, and the pen turned over near the surface.
+    for flags in [0x4, 0x2] {
+        let eraser = Reading::from_pen(PenInfo {
+            flags,
+            mask: all,
+            ..PenInfo::default()
+        });
+        assert_eq!(eraser.kind, PointerKind::Eraser);
+    }
+    // The barrel button alone leaves the writing tip.
+    let barrel = Reading::from_pen(PenInfo {
+        flags: 0x1,
+        ..PenInfo::default()
+    });
+    assert_eq!(barrel.kind, PointerKind::Pen);
+}
+
+#[test]
+fn a_pen_that_measures_nothing_reads_as_upright_without_pressure() {
+    let reading = Reading::from_pen(PenInfo {
+        mask: 0,
+        pressure: 900,
+        rotation: 45,
+        tilt_x: 40,
+        tilt_y: 40,
+        ..PenInfo::default()
+    });
+    assert!(!reading.has_pressure);
+    assert_eq!(
+        (reading.tilt_x, reading.tilt_y, reading.twist),
+        (0., 0., 0.)
+    );
+    let pressed = reading.sample(true);
+    assert_eq!(pressed.kind, PointerKind::Pen);
+    assert!(!pressed.has_pressure);
+    assert_eq!(pressed.pressure, DEFAULT_PRESSURE);
+    assert_eq!(reading.sample(false).pressure, 0.);
+}

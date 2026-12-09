@@ -1,0 +1,110 @@
+// Copyright 2026 Anud Inc.
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+//! Reads a pen on Windows. The system sends a pen's pointer messages first
+//! and makes mouse messages from them afterwards; the window turns only the
+//! mouse messages into pointer events. A hook on the thread's message queue
+//! keeps the pen information of the last pointer message, and a mouse
+//! message that says it came from a pen takes its reading from there.
+
+use std::cell::{Cell, OnceCell};
+
+use windows::Win32::Foundation::{HINSTANCE, LPARAM, LRESULT, WPARAM};
+use windows::Win32::System::Threading::GetCurrentThreadId;
+use windows::Win32::UI::Input::Pointer::{GetPointerPenInfo, GetPointerType, POINTER_PEN_INFO};
+use windows::Win32::UI::WindowsAndMessaging::{
+    CallNextHookEx, GetMessageExtraInfo, HC_ACTION, HHOOK, MSG, PM_REMOVE, POINTER_INPUT_TYPE,
+    PT_PEN, SetWindowsHookExW, WH_GETMESSAGE, WM_POINTERDOWN, WM_POINTERENTER, WM_POINTERLEAVE,
+    WM_POINTERUP, WM_POINTERUPDATE,
+};
+
+use super::super::{Native, PenInfo, Phase, Reading};
+
+/// The extra information of a mouse message the system made from pen or
+/// touch input carries this signature in the bits of `SIGNATURE_MASK`.
+const SIGNATURE_MASK: u32 = 0xFFFF_FF00;
+const FROM_PEN_OR_TOUCH: u32 = 0xFF51_5700;
+/// Set in that extra information when the input was touch.
+const FROM_TOUCH: u32 = 0x80;
+
+thread_local! {
+    /// The hook on this thread's message queue, once set.
+    static HOOK: OnceCell<Option<HHOOK>> = const { OnceCell::new() };
+    /// The reading of the last pointer message from a pen; `None` after one
+    /// from any other device.
+    static PEN: Cell<Option<Reading>> = const { Cell::new(None) };
+}
+
+/// Starts keeping the pen information of the pointer messages this thread
+/// takes from its queue. Does nothing when already keeping it.
+pub(in super::super) fn watch() {
+    HOOK.with(|hook| {
+        hook.get_or_init(|| {
+            // SAFETY: the hook procedure is a plain function that lives as
+            // long as the program, and the hook is for this thread only.
+            unsafe {
+                SetWindowsHookExW(
+                    WH_GETMESSAGE,
+                    Some(take_message),
+                    HINSTANCE::default(),
+                    GetCurrentThreadId(),
+                )
+            }
+            .ok()
+        });
+    });
+}
+
+/// What the message being handled says about a pointer event.
+pub(in super::super) fn read(_: Phase) -> Native {
+    // A listener can run before the application calls `init`.
+    watch();
+    // SAFETY: reads a value of the thread's message queue.
+    let extra = unsafe { GetMessageExtraInfo() }.0 as u32;
+    if extra & SIGNATURE_MASK != FROM_PEN_OR_TOUCH || extra & FROM_TOUCH != 0 {
+        return Native::Plain;
+    }
+    match PEN.try_with(Cell::get) {
+        Ok(Some(reading)) => Native::Stylus(reading),
+        _ => Native::Plain,
+    }
+}
+
+/// Called for every message this thread takes from its queue, before it is
+/// handled.
+unsafe extern "system" fn take_message(code: i32, wparam: WPARAM, lparam: LPARAM) -> LRESULT {
+    if code == HC_ACTION as i32 && wparam.0 == PM_REMOVE.0 as usize && lparam.0 != 0 {
+        // SAFETY: for this hook, `lparam` points at the message taken.
+        let message = unsafe { &*(lparam.0 as *const MSG) };
+        if matches!(
+            message.message,
+            WM_POINTERUPDATE | WM_POINTERDOWN | WM_POINTERUP | WM_POINTERENTER | WM_POINTERLEAVE
+        ) {
+            // The pointer's id is the low word of the message's `wParam`.
+            let reading = pen_reading((message.wParam.0 & 0xFFFF) as u32);
+            let _ = PEN.try_with(|pen| pen.set(reading));
+        }
+    }
+    // SAFETY: hands the message on unchanged.
+    unsafe { CallNextHookEx(HHOOK::default(), code, wparam, lparam) }
+}
+
+/// The reading of pointer `id` when it is a pen.
+fn pen_reading(id: u32) -> Option<Reading> {
+    let mut kind = POINTER_INPUT_TYPE::default();
+    // SAFETY: both calls write only to the value they are given.
+    unsafe { GetPointerType(id, &mut kind) }.ok()?;
+    if kind != PT_PEN {
+        return None;
+    }
+    let mut info = POINTER_PEN_INFO::default();
+    unsafe { GetPointerPenInfo(id, &mut info) }.ok()?;
+    Some(Reading::from_pen(PenInfo {
+        flags: info.penFlags,
+        mask: info.penMask,
+        pressure: info.pressure,
+        rotation: info.rotation,
+        tilt_x: info.tiltX,
+        tilt_y: info.tiltY,
+    }))
+}

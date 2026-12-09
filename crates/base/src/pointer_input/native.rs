@@ -3,13 +3,23 @@
 
 //! Reads the stylus state of the system event being handled.
 
+#[cfg(not(target_os = "windows"))]
 use super::{Native, Phase};
 
+#[cfg(target_os = "windows")]
+mod pen_messages;
+#[cfg(target_os = "windows")]
+pub(super) use pen_messages::{read, watch};
+
 /// No reading on this system: every pointer event is taken as it comes.
-#[cfg(not(target_os = "macos"))]
+#[cfg(not(any(target_os = "macos", target_os = "windows")))]
 pub(super) fn read(_: Phase) -> Native {
     Native::Plain
 }
+
+/// Nothing to watch on this system.
+#[cfg(not(target_os = "windows"))]
+pub(super) fn watch() {}
 
 /// What the system event being handled says about a pointer event in
 /// `phase`.
