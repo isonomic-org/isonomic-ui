@@ -369,8 +369,9 @@ jobs:
     needs: plan
     if: needs.plan.outputs.run == 'true' && needs.plan.outputs.machines != '[]'
     runs-on: ${{ matrix.machine.labels }}
-    # Every story on one machine, C12 included.
-    timeout-minutes: 960
+    # Every story on one machine, C12 included. A full run takes about five
+    # hours; the limit ends a stuck run before the next night's starts.
+    timeout-minutes: 480
     permissions:
       contents: read
       id-token: write
@@ -400,7 +401,12 @@ jobs:
           echo "PYTHON=python" >> "$GITHUB_ENV"
           echo "QA_PYTHON=python" >> "$GITHUB_ENV"
       - name: Rust toolchain
-        run: rustup toolchain install 1.98 --profile minimal && rustup default 1.98
+        run: |
+          rustup toolchain install 1.98 --profile minimal && rustup default 1.98
+          # A machine's service account may have rustup without its cargo
+          # proxy on the PATH: put the toolchain's own bin folder there.
+          bin=$(dirname "$(rustup which cargo)")
+          echo "$bin" >> "$GITHUB_PATH"
       # The review notes and the issue list are read with parity off too.
       - name: Reference checkout
         id: ref
@@ -422,8 +428,10 @@ jobs:
       - name: Start the reference harness
         id: harness
         if: needs.plan.outputs.parity == 'true' && steps.ref.outcome == 'success'
+        timeout-minutes: 10
         run: qa/ci/reference.sh start ".parity-ref/$PARITY_REF_PATH"
       - name: Run the checks
+        timeout-minutes: 420
         env:
           QA_SLUGS: ${{ needs.plan.outputs.slugs }}
           QA_PARITY: ${{ steps.harness.outputs.harness == 'ready' && '1' || '0' }}
@@ -439,6 +447,7 @@ jobs:
           cat qa/out-ci/qa/status.md >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || true
       - name: Store results
         if: always()
+        timeout-minutes: 15
         run: qa/ci/store.sh qa/out-ci "${{ needs.plan.outputs.prefix }}/${{ matrix.machine.name }}"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
@@ -451,7 +460,20 @@ jobs:
         if: always()
         run: |
           qa/ci/reference.sh clean ".parity-ref/$PARITY_REF_PATH" .parity-ref
-          rm -rf qa/out-ci
+          # A gallery left running holds its log open, and Windows will not
+          # remove an open file: end any first, then retry for a while.
+          if [ "$RUNNER_OS" = Windows ]; then
+            taskkill //F //IM qa-gallery.exe //T >/dev/null 2>&1 || true
+          else
+            pkill -x qa-gallery 2>/dev/null || true
+          fi
+          for attempt in 1 2 3 4 5; do
+            rm -rf qa/out-ci 2>/dev/null && break
+            [ "$attempt" -lt 5 ] && sleep 3
+          done
+          if [ -e qa/out-ci ]; then
+            echo "::warning::qa/out-ci could not be removed; it is left for the next checkout to remove"
+          fi
 
   report:
     name: Report
