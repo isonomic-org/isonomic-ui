@@ -58,13 +58,14 @@ fn widths() -> (Pixels, Pixels) {
 ## A device of your own, and tests
 
 An application that reads a device itself, or a test, sets the sample every
-later event reports on that thread, and clears it again with `None`:
+later event reports on that thread, and clears it again with `None`. As with
+a real device, an event with no button held reports a pressure of 0.
 
 ```rust
 use isonomic_ui::base::{PointerSample, set_pointer_sample_override};
 
 fn pretend_pen() {
-    let sample = PointerSample::pen(0.8).tilt(20., -10.).twist(45.);
+    let sample = PointerSample::pen(0.8).with_tilt(20., -10.).with_twist(45.);
     set_pointer_sample_override(Some(sample));
     // ... deliver pointer events ...
     set_pointer_sample_override(None);
@@ -76,13 +77,14 @@ fn pretend_pen() {
 | Item | What it does |
 |---|---|
 | `PointerEventExt::pointer_sample` | The device's state for a mouse down, move or up event. |
-| `PointerSample::kind` | `Mouse`, `Pen`, `Eraser` or `Touch`. |
-| `PointerSample::pressure` | How hard the pointer presses, 0 to 1. |
-| `PointerSample::has_pressure` | Whether the device measures pressure. |
-| `PointerSample::tilt_x`, `tilt_y` | Lean in degrees from upright, -90 to 90: positive to the right, and toward the user. |
-| `PointerSample::twist` | Rotation around the stylus's own axis in degrees, 0 up to 360. |
+| `kind` | `Mouse`, `Pen`, `Eraser` or `Touch`. |
+| `pressure` | How hard the pointer presses, 0 to 1. |
+| `has_pressure` | Whether the device measures pressure. |
+| `tilt_x`, `tilt_y` | Lean in degrees from upright, -90 to 90: positive to the right, and toward the user. |
+| `twist` | Rotation around the stylus's own axis in degrees, 0 up to 360. |
 | `altitude`, `azimuth` | The same lean as an angle above the surface (90 is upright) and a direction (0 to the right, 90 toward the user). |
-| `from_altitude_azimuth` | Sets the lean from an altitude and an azimuth. |
+| `with_kind`, `with_tilt`, `with_twist` | The same sample with another kind, lean or twist, kept in range. |
+| `with_altitude_azimuth` | The same sample with its lean set from an altitude and an azimuth. |
 | `is_stylus` | Whether the event comes from either end of a stylus. |
 | `PointerSample::mouse`, `PointerSample::pen` | A sample with the defaults, or of an upright pen at a pressure. |
 | `PressureWidth::new` | Widths from the first value at no pressure to the second at full pressure. |

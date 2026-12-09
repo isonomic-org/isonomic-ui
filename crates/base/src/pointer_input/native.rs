@@ -3,61 +3,71 @@
 
 //! Reads the stylus state of the system event being handled.
 
-use super::Reading;
+use super::{Native, Phase};
 
-/// The stylus state of the event being handled, or `None` when the event
-/// does not come from a stylus or the system offers no reading.
+/// No reading on this system: every pointer event is taken as it comes.
 #[cfg(not(target_os = "macos"))]
-pub(super) fn read() -> Option<Reading> {
-    None
+pub(super) fn read(_: Phase) -> Native {
+    Native::Plain
 }
 
-/// The stylus state of the event being handled, or `None` when the event
-/// does not come from a stylus.
+/// What the system event being handled says about a pointer event in
+/// `phase`.
 #[cfg(target_os = "macos")]
-pub(super) fn read() -> Option<Reading> {
+pub(super) fn read(phase: Phase) -> Native {
     use objc2::MainThreadMarker;
     use objc2_app_kit::{NSApplication, NSEventSubtype, NSEventType};
 
-    use super::PointerKind;
+    use super::Reading;
 
-    // Pointer listeners run on the main thread, inside the system's delivery
-    // of the event, so the application's current event is the one handled.
-    let main_thread = MainThreadMarker::new()?;
-    let event = NSApplication::sharedApplication(main_thread).currentEvent()?;
-    let kind = event.r#type();
-    let from_tablet = if kind == NSEventType::TabletPoint {
-        true
-    } else if [
-        NSEventType::LeftMouseDown,
-        NSEventType::LeftMouseUp,
-        NSEventType::LeftMouseDragged,
-        NSEventType::RightMouseDown,
-        NSEventType::RightMouseUp,
-        NSEventType::RightMouseDragged,
-        NSEventType::OtherMouseDown,
-        NSEventType::OtherMouseUp,
-        NSEventType::OtherMouseDragged,
-        NSEventType::MouseMoved,
-    ]
-    .contains(&kind)
-    {
-        // Only mouse events have a subtype; asking another event raises.
-        event.subtype() == NSEventSubtype::TabletPoint
-    } else {
-        false
+    // Pointer listeners run on the main thread. For an event the system
+    // delivers, they run inside its delivery, so the application's current
+    // event is the one handled. A move repeated while a button is held still
+    // is made up later, when the current event may be any other.
+    let Some(main_thread) = MainThreadMarker::new() else {
+        return Native::Other;
     };
-    if !from_tablet {
-        return None;
+    let Some(event) = NSApplication::sharedApplication(main_thread).currentEvent() else {
+        return Native::Other;
+    };
+    let kind = event.r#type();
+    let matching: &[NSEventType] = match phase {
+        Phase::Down => &[
+            NSEventType::LeftMouseDown,
+            NSEventType::RightMouseDown,
+            NSEventType::OtherMouseDown,
+        ],
+        Phase::Move(_) => &[
+            NSEventType::LeftMouseDragged,
+            NSEventType::RightMouseDragged,
+            NSEventType::OtherMouseDragged,
+            NSEventType::MouseMoved,
+        ],
+        Phase::Up => &[
+            NSEventType::LeftMouseUp,
+            NSEventType::RightMouseUp,
+            NSEventType::OtherMouseUp,
+        ],
+    };
+    if !matching.contains(&kind) {
+        return Native::Other;
     }
-    // The system gives the lean as -1..=1 on each axis, with positive `y`
-    // away from the user.
+    // Only mouse events have a subtype; asking another event raises.
+    if event.subtype() != NSEventSubtype::TabletPoint {
+        return Native::Plain;
+    }
+    // A move with no button held presses on nothing, and the system does not
+    // promise a pressure for it.
+    let pressure = if kind == NSEventType::MouseMoved {
+        0.
+    } else {
+        event.pressure()
+    };
     let tilt = event.tilt();
-    Some(Reading {
-        kind: PointerKind::Pen,
-        pressure: event.pressure(),
-        tilt_x: tilt.x as f32 * 90.,
-        tilt_y: -(tilt.y as f32) * 90.,
-        twist: event.rotation(),
-    })
+    Native::Stylus(Reading::from_scaled(
+        pressure,
+        tilt.x as f32,
+        tilt.y as f32,
+        event.rotation(),
+    ))
 }

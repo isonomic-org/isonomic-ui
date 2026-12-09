@@ -16,6 +16,9 @@ type StrokePoint = (Point<Pixels>, Pixels);
 pub struct PointerInputStory {
     strokes: Vec<Vec<StrokePoint>>,
     drawing: bool,
+    /// The pointer left the pad mid-stroke: where it comes back, a new
+    /// stroke begins, so the two places are not joined by a line.
+    left_pad: bool,
     last: PointerSample,
     /// Where the pad was last drawn, to place a pointer position inside it.
     pad: Rc<Cell<Bounds<Pixels>>>,
@@ -45,7 +48,9 @@ fn paint_stroke(points: &[StrokePoint], origin: Point<Pixels>, color: Hsla, wind
     let dot = |(at, width): StrokePoint, window: &mut Window| {
         let width = width.max(px(1.));
         let corner = origin + at - point(width / 2., width / 2.);
-        window.paint_quad(fill(Bounds::new(corner, size(width, width)), color).corner_radii(width));
+        window.paint_quad(
+            fill(Bounds::new(corner, size(width, width)), color).corner_radii(width / 2.),
+        );
     };
     for pair in points.windows(2) {
         let ((from, from_width), (to, to_width)) = (pair[0], pair[1]);
@@ -116,6 +121,7 @@ impl PointerInputStory {
         Self {
             strokes: Vec::new(),
             drawing: false,
+            left_pad: false,
             last: PointerSample::default(),
             pad: Rc::default(),
         }
@@ -126,9 +132,15 @@ impl PointerInputStory {
     }
 
     fn extend(&mut self, position: Point<Pixels>, sample: PointerSample) {
-        let at = self.place(position);
-        if let Some(stroke) = self.strokes.last_mut() {
-            stroke.push((at, pen_width().width(&sample)));
+        let point = (self.place(position), pen_width().width(&sample));
+        if std::mem::take(&mut self.left_pad) {
+            self.strokes.push(Vec::new());
+        }
+        // A pointer held still repeats its last move; one point is enough.
+        if let Some(stroke) = self.strokes.last_mut()
+            && stroke.last() != Some(&point)
+        {
+            stroke.push(point);
         }
     }
 
@@ -151,6 +163,7 @@ impl PointerInputStory {
                 cx.listener(|this, event: &MouseDownEvent, _, cx| {
                     let sample = event.pointer_sample();
                     this.drawing = true;
+                    this.left_pad = false;
                     this.last = sample;
                     this.strokes.push(Vec::new());
                     this.extend(event.position, sample);
@@ -175,11 +188,17 @@ impl PointerInputStory {
             )
             .on_mouse_up_out(
                 MouseButton::Left,
-                cx.listener(|this, _, _, cx| {
+                cx.listener(|this, event: &MouseUpEvent, _, cx| {
                     this.drawing = false;
+                    this.last = event.pointer_sample();
                     cx.notify();
                 }),
             )
+            .on_hover(cx.listener(|this, hovered: &bool, _, _| {
+                if this.drawing && !hovered {
+                    this.left_pad = true;
+                }
+            }))
             .child(
                 canvas(
                     move |bounds, _, _| pad.set(bounds),
@@ -340,7 +359,7 @@ mod tests {
 
         // A pen pressing lightly, then hard, leaning as it goes.
         let light = PointerSample::pen(0.);
-        let hard = PointerSample::pen(1.).tilt(30., 0.);
+        let hard = PointerSample::pen(1.).with_tilt(30., 0.);
         drag((start, Some(light)), (end, Some(hard)), &mut cx);
         story.read_with(&cx, |story, _| {
             assert_eq!(
@@ -367,8 +386,31 @@ mod tests {
         set_pointer_sample_override(None);
         draw(&mut cx);
         story.read_with(&cx, |story, _| {
-            assert_eq!(story.last, hard);
+            assert_eq!(story.last, PointerSample::pen(0.).with_tilt(30., 0.));
             assert_eq!(story.strokes.len(), 2);
+        });
+
+        // A pointer held still repeats its move and adds no point; one that
+        // leaves the pad and comes back starts a new stroke.
+        let none = Modifiers::default();
+        let outside = pad.origin - point(px(8.), px(8.));
+        set_pointer_sample_override(Some(hard));
+        cx.simulate_mouse_down(start, MouseButton::Left, none);
+        cx.simulate_mouse_move(end, MouseButton::Left, none);
+        cx.simulate_mouse_move(end, MouseButton::Left, none);
+        draw(&mut cx);
+        cx.simulate_mouse_move(outside, MouseButton::Left, none);
+        draw(&mut cx);
+        cx.simulate_mouse_move(start, MouseButton::Left, none);
+        cx.simulate_mouse_up(outside, MouseButton::Left, none);
+        set_pointer_sample_override(None);
+        draw(&mut cx);
+        story.read_with(&cx, |story, _| {
+            assert_eq!(story.strokes.len(), 4);
+            assert_eq!(story.strokes[2].len(), 2);
+            assert_eq!(story.strokes[3], [(point(px(20.), px(30.)), px(12.))]);
+            assert!(!story.drawing);
+            assert_eq!(story.last.pressure, 0.);
         });
 
         let clear = bounds_of("pointer-input-clear", &mut cx);
