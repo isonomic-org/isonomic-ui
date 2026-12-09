@@ -254,6 +254,15 @@ fn a_form_field_label_names_the_control_inside_it(cx: &mut TestAppContext) {
         // repeat it.
         let quantity = window.find_all_by_label("Quantity");
         assert_eq!(quantity.len(), 1, "one node named Quantity");
+        // Its step buttons are named after it, from the field's label.
+        assert_eq!(
+            window.find_by_label("Decrease Quantity").role(),
+            Some(Role::Button)
+        );
+        assert_eq!(
+            window.find_by_label("Increase Quantity").role(),
+            Some(Role::Button)
+        );
         assert_eq!(quantity[0].role(), Some(Role::SpinButton));
         // The field's label goes to no other control, inside the field or
         // after it.
@@ -494,6 +503,28 @@ fn a_disabled_code_field_reports_it_and_takes_no_focus(cx: &mut TestAppContext) 
             None,
             "a disabled code field has no focus binding"
         );
+    })
+    .unwrap();
+}
+
+struct UnnamedNumber(Entity<InputState>);
+
+impl Render for UnnamedNumber {
+    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+        NumberInput::new(&self.0)
+    }
+}
+
+#[isonomic_ui::test]
+fn step_buttons_of_an_unnamed_number_input_keep_their_action_names(cx: &mut TestAppContext) {
+    cx.update(isonomic_ui::init);
+    let (handle, _) = common::open_window(cx, Some(size(px(400.), px(200.))), |window, cx| {
+        cx.new(|cx| UnnamedNumber(cx.new(|cx| InputState::new(window, cx))))
+    });
+    cx.update_window(handle.into(), |_, window, cx| {
+        window.render_frame(cx);
+        assert!(window.try_find_by_label("Increment").is_some());
+        assert!(window.try_find_by_label("Decrement").is_some());
     })
     .unwrap();
 }

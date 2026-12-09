@@ -424,6 +424,20 @@ List:
     zh-TW: 搜尋...
     it: Ricerca...
 Input:
+  DecreaseNamed:
+    en: "Decrease %{name}"
+    pt-BR: "Diminuir %{name}"
+    ru: "Уменьшить: %{name}"
+    zh-CN: "减少%{name}"
+    zh-HK: "減少%{name}"
+    zh-TW: "減少%{name}"
+  IncreaseNamed:
+    en: "Increase %{name}"
+    pt-BR: "Aumentar %{name}"
+    ru: "Увеличить: %{name}"
+    zh-CN: "增加%{name}"
+    zh-HK: "增加%{name}"
+    zh-TW: "增加%{name}"
   Decrement:
     en: Decrement
     pt-BR: "Diminuir"
