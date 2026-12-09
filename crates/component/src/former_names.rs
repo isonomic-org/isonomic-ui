@@ -43,4 +43,27 @@ mod tests {
         let _: fn(super::sheet::Sheet) -> crate::drawer::Drawer = |x| x;
         let _: fn(super::sheet::SheetSettings) -> crate::drawer::DrawerSettings = |x| x;
     }
+
+    // The window's former sheet methods still name the drawer ones.
+    #[gpui::test]
+    fn former_sheet_methods_open_and_close_the_drawer(cx: &mut gpui::TestAppContext) {
+        use crate::WindowExt as _;
+        use gpui::AppContext as _;
+        cx.update(crate::init);
+        let content = cx.new(|_| gpui::Empty);
+        let window = cx.update(|cx| {
+            cx.open_window(Default::default(), |window, cx| {
+                cx.new(|cx| crate::Root::new(content.clone(), window, cx))
+            })
+            .unwrap()
+        });
+        let mut cx = gpui::VisualTestContext::from_window(window.into(), cx);
+        cx.update(|window, cx| {
+            window.open_sheet(cx, |sheet, _, _| sheet.title("Details"));
+            assert!(window.has_active_sheet(cx));
+            assert!(window.has_active_drawer(cx));
+            window.close_sheet(cx);
+            assert!(!window.has_active_drawer(cx));
+        });
+    }
 }
