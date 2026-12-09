@@ -115,5 +115,18 @@ class Summary(unittest.TestCase):
         self.assertIsNone(I.activation_key("GenericContainer"))
 
 
+class SameRole(unittest.TestCase):
+    def test_push_button_and_button_are_one_role(self):
+        self.assertTrue(I.same_role("push button", "button"))
+        self.assertTrue(I.same_role("button", "push button"))
+        self.assertTrue(I.same_role("Push Button", "button"))
+
+    def test_other_roles_stay_apart(self):
+        self.assertFalse(I.same_role("button", "toggle button"))
+        self.assertFalse(I.same_role("column header", "button"))
+        self.assertTrue(I.same_role("column header", "column header"))
+        self.assertFalse(I.same_role(None, "button"))
+
+
 if __name__ == "__main__":
     unittest.main()

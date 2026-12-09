@@ -152,8 +152,14 @@ def node(el, depth: int, origin: dict) -> dict:
 def walk(el, depth: int, origin: dict, out: list):
     if depth > 64:
         return
-    out.append(node(el, depth, origin))
-    for child in el.GetChildren():
+    # An element can go away while the tree is read (a story redrawing):
+    # skip it and what is under it rather than lose the whole tree.
+    try:
+        out.append(node(el, depth, origin))
+        children = el.GetChildren()
+    except Exception:  # noqa: BLE001 (any platform error on a vanished element)
+        return
+    for child in children:
         walk(child, depth + 1, origin, out)
 
 
