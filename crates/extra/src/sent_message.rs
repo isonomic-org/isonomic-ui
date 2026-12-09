@@ -14,6 +14,7 @@ use std::time::Duration;
 
 use isonomic_ui::assets::IconName as CatalogIcon;
 use isonomic_ui::base::TestSupportExt as _;
+use isonomic_ui::component::TextRole as _;
 use isonomic_ui::component::{
     ActiveTheme as _, Disableable as _, Icon, Sizable as _,
     attachment::{
@@ -511,8 +512,7 @@ impl Render for SentMessage {
                         .rounded_br(px(10.))
                         .px(px(14.))
                         .py_2()
-                        .text_size(px(14.))
-                        .line_height(px(22.))
+                        .text_message()
                         .text_color(ink)
                         .children(lines),
                 );
@@ -536,8 +536,7 @@ impl Render for SentMessage {
             let can_edit = self.editable && status != Delivery::Sending;
             h_flex()
                 .gap_1()
-                .text_size(px(12.))
-                .line_height(px(16.))
+                .text_caption()
                 .text_color(quiet)
                 .child(
                     h_flex()

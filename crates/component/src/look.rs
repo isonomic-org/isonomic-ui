@@ -59,6 +59,12 @@ pub trait TextRole: Styled + Sized {
             .font_weight(FontWeight::MEDIUM)
     }
 
+    /// A chat message's text: 14px on a 22px line, for reading in a
+    /// thread. Leaves the weight alone.
+    fn text_message(self) -> Self {
+        self.text_size(px(14.)).line_height(px(22.))
+    }
+
     /// A panel or dialog title: 15px on 22px, medium.
     fn text_title(self) -> Self {
         self.text_size(px(15.))

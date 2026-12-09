@@ -23,8 +23,8 @@ use std::{f32::consts::TAU, rc::Rc, time::Duration};
 
 use isonomic_ui::component::TextRole as _;
 use isonomic_ui::component::{
-    ActiveTheme as _, Disableable as _, Icon, IconName, Selectable as _, Sizable as _, Size,
-    StyledExt as _,
+    ActiveTheme as _, Disableable as _, Icon, IconName, PressTintExt as _, Selectable as _,
+    Sizable as _, Size, StyledExt as _,
     button::{Button, ButtonVariants as _},
     copy_button::CopyButton,
     h_flex,
@@ -882,7 +882,9 @@ impl RenderOnce for MessageActionBar {
                                         .flex()
                                         .items_center()
                                         .h(px(12.))
+                                        .rounded(px(3.))
                                         .cursor_pointer()
+                                        .press_tint(cx)
                                         .on_click(go(n))
                                         .child(
                                             div()
