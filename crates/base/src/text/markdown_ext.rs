@@ -23,6 +23,20 @@ static MARKDOWN_EXTENSIONS_REVISION: AtomicU64 = AtomicU64::new(1);
 /// Re-export of the Markdown AST types used by custom parsers.
 pub use markdown::mdast as markdown_ast;
 
+/// The name of the nodes [`MarkdownExtensions::code_fence_renderer`] makes.
+pub const CODE_FENCE_NODE: &str = "code-fence";
+
+/// A fenced code block, as [`MarkdownExtensions::code_fence_renderer`] hands
+/// it to the host.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CodeFence {
+    /// The language the fence names, such as `rust` for a fence opened with
+    /// three backticks and `rust`.
+    pub lang: Option<SharedString>,
+    /// The code inside the fences.
+    pub code: SharedString,
+}
+
 /// Type for a custom Markdown block parser.
 ///
 /// Parsers run during Markdown AST conversion, often on a background task. They
@@ -368,6 +382,42 @@ impl MarkdownExtensions {
         self.block_surfaces.insert(name, Arc::new(render));
         self.bump_revision();
         self
+    }
+
+    /// Render fenced code blocks with an element of your own, such as the
+    /// library's code block, instead of the text view's.
+    ///
+    /// Each fence becomes a [`MarkdownNode`] named [`CODE_FENCE_NODE`] that
+    /// carries a [`CodeFence`], and `renderer` draws it. It is a block
+    /// parser like any other, so streaming keeps its cost: an append
+    /// re-reads only the last block, a fence still being written included,
+    /// and the fences before it are neither parsed nor rebuilt again.
+    pub fn code_fence_renderer<F, E>(self, renderer: F) -> Self
+    where
+        F: Fn(&CodeFence, &mut Window, &mut App) -> E + Send + Sync + 'static,
+        E: IntoElement,
+    {
+        self.block_parser(|node, cx| {
+            let mdast::Node::Code(code) = node else {
+                return None;
+            };
+            let fence = CodeFence {
+                lang: code.lang.clone().map(SharedString::from),
+                code: SharedString::from(code.value.clone()),
+            };
+            let text = fence.code.clone();
+            Some(
+                MarkdownNode::new(CODE_FENCE_NODE, fence)
+                    .text(text)
+                    .markdown(cx.node_source(node).unwrap_or_default().to_string()),
+            )
+        })
+        .block_renderer(CODE_FENCE_NODE, move |node, window, cx| {
+            match node.data::<CodeFence>() {
+                Some(fence) => renderer(fence, window, cx).into_any_element(),
+                None => gpui::div().into_any_element(),
+            }
+        })
     }
 
     /// Apply a reusable Markdown plugin.

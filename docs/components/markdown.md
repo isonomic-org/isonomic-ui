@@ -533,6 +533,32 @@ Inline plugins keep `is_block()` false and return an
 `InlineElement::new(...)` and set `with_baseline` if needed. The view
 selects and copies it as one unit.
 
+## Code Fences of Your Own
+
+`MarkdownExtensions::code_fence_renderer` draws each fenced code block with
+an element of yours, such as the library's code block, and hands it a
+`CodeFence` with the fence's language and code. Streaming keeps its cost:
+each append re-reads only the last block, so a fence still being written is
+parsed again and the fences before it are not.
+
+```rust
+use isonomic_ui::component::text::{MarkdownExtensions, TextView, TextViewState};
+use isonomic_ui::{Entity, SharedString};
+use isonomic_ui_extra::code_block::CodeBlock;
+
+fn answer(state: &Entity<TextViewState>) -> TextView {
+    TextView::new(state).markdown_extensions(MarkdownExtensions::default().code_fence_renderer(
+        |fence, _, _| {
+            let block = CodeBlock::new(SharedString::from(format!("fence-{}", fence.code)), fence.code.clone());
+            match fence.lang.clone() {
+                Some(lang) => block.language(lang),
+                None => block,
+            }
+        },
+    ))
+}
+```
+
 ## YAML Frontmatter
 
 Frontmatter is not part of standard Markdown, so it is off by default.
