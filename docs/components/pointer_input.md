@@ -34,7 +34,8 @@ pressure of 0.5 while a button is held and 0 otherwise, and `has_pressure`
 false. A width computed from a mouse therefore lands in the middle of the
 range, so the same drawing code serves a mouse and a pen.
 
-Pressure, tilt and twist are read from a stylus on macOS. On other systems
+Pressure, tilt and twist are read from a stylus on macOS, which reports it as
+a `Pen`; the eraser end and touch are not told apart yet. On other systems
 every event reports the defaults.
 
 ## Pressure to width

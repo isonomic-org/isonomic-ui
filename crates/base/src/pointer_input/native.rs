@@ -37,12 +37,12 @@ pub(super) fn read(phase: Phase) -> Native {
             NSEventType::RightMouseDown,
             NSEventType::OtherMouseDown,
         ],
-        Phase::Move(_) => &[
+        Phase::Move(true) => &[
             NSEventType::LeftMouseDragged,
             NSEventType::RightMouseDragged,
             NSEventType::OtherMouseDragged,
-            NSEventType::MouseMoved,
         ],
+        Phase::Move(false) => &[NSEventType::MouseMoved],
         Phase::Up => &[
             NSEventType::LeftMouseUp,
             NSEventType::RightMouseUp,
@@ -58,7 +58,7 @@ pub(super) fn read(phase: Phase) -> Native {
     }
     // A move with no button held presses on nothing, and the system does not
     // promise a pressure for it.
-    let pressure = if kind == NSEventType::MouseMoved {
+    let pressure = if phase == Phase::Move(false) {
         0.
     } else {
         event.pressure()
