@@ -8,12 +8,12 @@ use gpui::{
 };
 use smallvec::SmallVec;
 
-use crate::StyledExt as _;
+use crate::{StyledExt as _, TestSupportExt as _};
 
 /// An unstyled container for a set of radio elements.
 #[derive(IntoElement)]
 pub struct RadioGroup {
-    base: Stateful<Div>,
+    base: crate::ObservedElement<Stateful<Div>>,
     style: StyleRefinement,
     axis: Axis,
     accessibility_label: Option<SharedString>,
@@ -23,7 +23,7 @@ pub struct RadioGroup {
 impl RadioGroup {
     pub fn new(id: impl Into<ElementId>) -> Self {
         Self {
-            base: div().id(id.into()),
+            base: div().id(id.into()).test_support(),
             style: StyleRefinement::default(),
             axis: Axis::Vertical,
             accessibility_label: None,
