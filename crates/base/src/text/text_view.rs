@@ -241,6 +241,7 @@ pub struct TextView {
     pub(crate) state: Option<Entity<TextViewState>>,
     text_view_style: Option<TextViewStyle>,
     inline_code_style: Option<StyleRefinement>,
+    paragraph_align: Option<super::ParagraphAlign>,
     list_style: Option<StyleRefinement>,
     bullet_list_style: Option<StyleRefinement>,
     ordered_list_style: Option<StyleRefinement>,
@@ -298,6 +299,7 @@ impl TextView {
             text: None,
             text_view_style: None,
             inline_code_style: None,
+            paragraph_align: None,
             list_style: None,
             bullet_list_style: None,
             ordered_list_style: None,
@@ -331,6 +333,7 @@ impl TextView {
             text: Some(markdown.into()),
             text_view_style: None,
             inline_code_style: None,
+            paragraph_align: None,
             list_style: None,
             bullet_list_style: None,
             ordered_list_style: None,
@@ -365,6 +368,7 @@ impl TextView {
             text: Some(html.into()),
             text_view_style: None,
             inline_code_style: None,
+            paragraph_align: None,
             list_style: None,
             bullet_list_style: None,
             ordered_list_style: None,
@@ -409,6 +413,13 @@ impl TextView {
     /// for the supported properties. Unspecified properties are inherited.
     pub fn inline_code_style(mut self, style: StyleRefinement) -> Self {
         self.inline_code_style = Some(super::style::normalize_inline_code_style(style));
+        self
+    }
+
+    /// Aligns the view's paragraphs over the resolved style. See
+    /// [`TextViewStyle::with_paragraph_align`].
+    pub fn paragraph_align(mut self, align: super::ParagraphAlign) -> Self {
+        self.paragraph_align = Some(align);
         self
     }
 
@@ -914,6 +925,11 @@ impl Element for TextView {
             style.refine(refinement);
             inline_style = text_view_style.clone().with_inline_code_style(style);
             text_view_style = &inline_style;
+        }
+        let aligned_style;
+        if let Some(align) = self.paragraph_align {
+            aligned_style = text_view_style.clone().with_paragraph_align(align);
+            text_view_style = &aligned_style;
         }
         let block_style;
         if self.list_style.is_some()
@@ -2372,6 +2388,106 @@ mod tests {
                 "the highlight {highlights:?} must cover the text above {underline:?}"
             );
         }
+    }
+
+    #[gpui::test]
+    fn aligned_paragraphs_select_where_they_are_drawn(cx: &mut TestAppContext) {
+        const SELECTION: u32 = 0xf020b0;
+        const WIDTH: f32 = 520.;
+
+        struct AlignedRoot {
+            text_view: Entity<TextViewState>,
+            align: super::super::ParagraphAlign,
+        }
+
+        impl Render for AlignedRoot {
+            fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+                div()
+                    .w(px(WIDTH))
+                    .underline()
+                    .child(crate::TextSelectionLayer)
+                    .child(
+                        TextView::new(&self.text_view)
+                            .style(
+                                TextViewStyle::default()
+                                    .with_selection(gpui::rgb(SELECTION).into()),
+                            )
+                            .paragraph_align(self.align),
+                    )
+            }
+        }
+
+        use super::super::ParagraphAlign;
+        cx.update(crate::init);
+        for (align, direction) in [
+            (ParagraphAlign::End, crate::LayoutDirection::Ltr),
+            (ParagraphAlign::Center, crate::LayoutDirection::Ltr),
+            (ParagraphAlign::Start, crate::LayoutDirection::Rtl),
+        ] {
+            cx.update(|cx| direction.set_global(cx));
+            let (root, cx) = cx.add_window_view(|_, cx| AlignedRoot {
+                text_view: cx.new(|cx| TextViewState::markdown("A short line", cx)),
+                align,
+            });
+            let cx: &mut VisualTestContext = cx;
+            cx.run_until_parked();
+            cx.update(|window, cx| window.draw(cx).clear(cx));
+
+            let underlines = cx.update(|window, _| {
+                let scale_factor = window.scale_factor();
+                window
+                    .painted_underlines()
+                    .into_iter()
+                    .map(|underline| underline.bounds.map(|value| px(value.0 / scale_factor)))
+                    .collect::<Vec<_>>()
+            });
+            let [underline] = underlines[..] else {
+                panic!("expected one underline, got {underlines:?}");
+            };
+            match align {
+                ParagraphAlign::Center => {
+                    assert!((underline.center().x - px(WIDTH / 2.)).abs() < px(1.));
+                }
+                _ => assert!(
+                    (underline.right() - px(WIDTH)).abs() < px(1.),
+                    "{underline:?}"
+                ),
+            }
+            assert!(underline.left() > px(WIDTH / 4.), "{align:?} moves the row");
+
+            let y = underline.top() - px(4.);
+            let start = point(underline.left() + px(0.1), y);
+            let end = point(underline.right() - px(0.1), y);
+            cx.simulate_mouse_down(start, MouseButton::Left, Modifiers::default());
+            cx.update(|window, cx| window.draw(cx).clear(cx));
+            cx.simulate_mouse_move(end, MouseButton::Left, Modifiers::default());
+            cx.update(|window, cx| window.draw(cx).clear(cx));
+            cx.simulate_mouse_up(end, MouseButton::Left, Modifiers::default());
+            cx.update(|window, cx| window.draw(cx).clear(cx));
+
+            let selected = root.read_with(cx, |root, cx| root.text_view.read(cx).selected_text());
+            let copied = cx.update(|window, cx| crate::TextSelection::selected_text(window, cx));
+            assert_eq!(selected.trim(), "A short line", "{align:?} {direction:?}");
+            assert_eq!(copied.trim(), "A short line", "{align:?} {direction:?}");
+            let highlights = cx.update(|window, _| {
+                let selection: gpui::Background = gpui::rgb(SELECTION).into();
+                let scale_factor = window.scale_factor();
+                window
+                    .painted_quads()
+                    .into_iter()
+                    .filter(|quad| quad.background == selection)
+                    .map(|quad| quad.bounds.map(|value| px(value.0 / scale_factor)))
+                    .collect::<Vec<_>>()
+            });
+            assert!(
+                highlights.iter().any(|highlight| {
+                    highlight.left() <= underline.left() + px(1.)
+                        && highlight.right() >= underline.right() - px(1.)
+                }),
+                "the highlight {highlights:?} must cover the text above {underline:?}"
+            );
+        }
+        cx.update(|cx| crate::LayoutDirection::Ltr.set_global(cx));
     }
 
     struct CellSelectionTestRoot {

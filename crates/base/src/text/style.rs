@@ -352,7 +352,7 @@ impl TextViewStyle {
     }
 
     /// Aligns every paragraph that sets no alignment of its own (see
-    /// [`Paragraph::with_align`](super::Paragraph::with_align)). Without
+    /// [`Paragraph::with_align`](super::editor_host::Paragraph::with_align)). Without
     /// one, paragraphs follow the alignment of the text style around them.
     pub fn with_paragraph_align(mut self, align: super::ParagraphAlign) -> Self {
         self.paragraph_align = Some(align);
