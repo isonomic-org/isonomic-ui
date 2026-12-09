@@ -145,6 +145,7 @@ pub use ::gpui_platform as platform;
 #[cfg(all(target_family = "wasm", not(feature = "gpui-fast")))]
 pub use ::gpui_web as web;
 pub use ::isonomic_ui_base as base;
+pub mod a11y;
 pub use isonomic_ui_base::is_mobile;
 
 /// The styled component library.

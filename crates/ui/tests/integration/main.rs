@@ -18,6 +18,7 @@
 #[path = "../common/mod.rs"]
 mod common;
 
+mod a11y_names;
 mod assets;
 #[cfg(all(feature = "test-support", feature = "component"))]
 mod collection_steps;
