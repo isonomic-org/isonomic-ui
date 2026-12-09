@@ -73,6 +73,46 @@ impl Render for Playlist {
 }
 ```
 
+### Opening the menu from the keyboard
+
+Keyboard users open a context menu with Shift+F10, or the Menu key where the keyboard has one. Keep a
+`ContextMenuHandle` in your view, attach it with `handle`, and call
+`open_at` with a point in window coordinates, such as the corner of the
+active row. It opens the same menu a right click opens, takes focus, and
+gives it back on dismiss. A point outside the trigger moves to its nearest
+edge; before the trigger is first drawn, `open_at` returns `false`.
+
+```rust
+use isonomic_ui::component::menu::{ContextMenuExt as _, ContextMenuHandle};
+use isonomic_ui::*;
+
+actions!(rows, [OpenRowMenu, Rename]);
+
+fn bind_row_menu_keys(cx: &mut App) {
+    cx.bind_keys([KeyBinding::new("shift-f10", OpenRowMenu, Some("Rows"))]);
+}
+
+struct Rows {
+    focus: FocusHandle,
+    menu: ContextMenuHandle,
+    active_row: Bounds<Pixels>,
+}
+
+impl Render for Rows {
+    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        div()
+            .id("rows")
+            .key_context("Rows")
+            .track_focus(&self.focus)
+            .on_action(cx.listener(|this, _: &OpenRowMenu, window, cx| {
+                this.menu.open_at(this.active_row.origin, window, cx);
+            }))
+            .context_menu(|menu, _, _| menu.menu("Rename", Box::new(Rename)))
+            .handle(&self.menu)
+    }
+}
+```
+
 ### DropdownMenu
 
 `dropdown_menu` opens a menu from a `Button`, a sidebar header or footer,
@@ -380,12 +420,15 @@ actions and hints; give it one to send that branch elsewhere.
 - [`PopupMenu`]: the menu and its builder methods.
 - [`PopupMenuItem`]: one row, for rows the shortcut methods do not cover.
 - [`ContextMenuExt`]: `context_menu` on any interactive element.
+- [`ContextMenuHandle`]: opens a context menu from code, with `open_at`;
+  `is_open` says whether it is open.
 - [`DropdownMenu`]: `dropdown_menu` and `dropdown_menu_with_anchor` on a
   trigger.
 
 [`PopupMenu`]: https://github.com/isonomic-org/isonomic-ui-kit/blob/main/crates/component/src/menu/popup_menu.rs
 [`PopupMenuItem`]: https://github.com/isonomic-org/isonomic-ui-kit/blob/main/crates/component/src/menu/popup_menu.rs
 [`ContextMenuExt`]: https://github.com/isonomic-org/isonomic-ui-kit/blob/main/crates/component/src/menu/context_menu.rs
+[`ContextMenuHandle`]: https://github.com/isonomic-org/isonomic-ui-kit/blob/main/crates/component/src/menu/context_menu_handle.rs
 [`DropdownMenu`]: https://github.com/isonomic-org/isonomic-ui-kit/blob/main/crates/component/src/menu/dropdown_menu.rs
 
 ## Examples
@@ -571,6 +614,7 @@ fn job_actions(id: SharedString, pinned: bool) -> impl IntoElement {
 | `Enter` | Pick the row, or open its submenu. |
 | `Right` or `Left` | Step into a submenu and back out. |
 | `Escape` | Close the menu; focus returns to where it was. |
+| `Shift+F10` | Opens a context menu, when the app binds it to `ContextMenuHandle::open_at`. |
 
 ## Accessibility
 
