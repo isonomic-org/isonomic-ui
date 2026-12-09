@@ -66,6 +66,8 @@ fn refund_answer(cx: &mut App) -> Entity<StreamedAnswer> {
 | `follow_up` | `impl Into<SharedString>` | none | A related question offered under the finished answer. |
 | `feedback_reasons` | `impl IntoIterator<Item = impl Into<SharedString>>` | four, from "Not accurate" to "Out of date" | The choices a reader can give with a thumbs down. |
 | `framed` | `bool` | `false` | Puts the answer on a card of its own; without it, it takes on the surface it sits on. |
+| `markdown` | `bool` | `false` | Takes the answer as Markdown and draws it with the text view (headings, lists, tables, code blocks, links). Pushed text fades in as the text view does it rather than word by word, and only the new tail is handed on, so the text view re-reads the last block; citations stay as written, and Copy copies the Markdown. |
+| `show_question` | `bool` | `true` | `false` draws no question above the answer, as in a chat thread where the question is the message just above. |
 | `reasoning` / `reasoning_took` | `impl Into<SharedString>` / `Duration` | none | The thinking behind the answer, and how long it took. |
 | `start` | `&mut Context<Self>` | none | Streams the answer in from the top. |
 | `set_answer` / `push_text` | text, `&mut Context<Self>` | none | Replace the text, or add the next tokens to its end. Text that carries on keeps streaming; a different text starts over. |

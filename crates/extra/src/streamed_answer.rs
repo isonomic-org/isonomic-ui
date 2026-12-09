@@ -28,13 +28,14 @@ use isonomic_ui::component::{
     v_flex,
 };
 use isonomic_ui::{
-    Animation, AnimationExt as _, App, ClipboardItem, Context, EventEmitter, FocusHandle,
-    Focusable, InteractiveElement as _, IntoElement, ParentElement as _, Render, SharedString,
-    StatefulInteractiveElement as _, Styled as _, Task, Window, anchored, deferred, div,
-    ease_in_out, point, prelude::FluentBuilder as _, px, relative,
+    Animation, AnimationExt as _, App, AppContext as _, ClipboardItem, Context, Entity,
+    EventEmitter, FocusHandle, Focusable, InteractiveElement as _, IntoElement, ParentElement as _,
+    Render, SharedString, StatefulInteractiveElement as _, Styled as _, Task, Window, anchored,
+    deferred, div, ease_in_out, point, prelude::FluentBuilder as _, px, relative,
 };
 
 use crate::common::resting_shadow;
+use isonomic_ui::component::text::{TextView, TextViewState};
 
 mod markup;
 
@@ -149,6 +150,12 @@ pub struct StreamedAnswer {
     hovered_follow_up: Option<usize>,
     more_hovered: bool,
     focus: FocusHandle,
+    /// Whether the question shows above the answer.
+    show_question: bool,
+    /// Whether the answer is Markdown, drawn by the text view.
+    markdown: bool,
+    /// The text view's state for a Markdown answer, made on first draw.
+    markdown_view: Option<Entity<TextViewState>>,
     _ticker: Option<Task<()>>,
 }
 
@@ -194,8 +201,28 @@ impl StreamedAnswer {
             hovered_follow_up: None,
             more_hovered: false,
             focus: cx.focus_handle(),
+            show_question: true,
+            markdown: false,
+            markdown_view: None,
             _ticker: None,
         }
+    }
+
+    /// Draw no question above the answer, as in a chat thread where the
+    /// question is the message just above.
+    pub fn show_question(mut self, show: bool) -> Self {
+        self.show_question = show;
+        self
+    }
+
+    /// Take the answer as Markdown and draw it with the text view: headings,
+    /// lists, tables, code blocks, links and the rest. Text pushed while it
+    /// streams fades in as the text view does it, rather than word by word,
+    /// and citations stay as written. The question, sources, reasoning,
+    /// follow-ups and actions are as they are otherwise.
+    pub fn markdown(mut self, markdown: bool) -> Self {
+        self.markdown = markdown;
+        self
     }
 
     /// Add a source. Citations count them from 1.
@@ -274,7 +301,7 @@ impl StreamedAnswer {
         self.copied = false;
         self.reasoning_open = None;
         self.started = Instant::now();
-        if !self.animate {
+        if !self.animate || self.markdown {
             self.reasoning_shown = reasoning_steps(&self.reasoning);
             self.shown = total_steps(&self.blocks);
             self.phase = if self.streaming {
@@ -303,13 +330,22 @@ impl StreamedAnswer {
     pub fn set_answer(&mut self, answer: impl Into<SharedString>, cx: &mut Context<Self>) {
         let answer = answer.into();
         let carries_on = answer.starts_with(self.answer.as_ref());
+        if let Some(view) = &self.markdown_view {
+            // Only the new tail is handed on, so the text view re-reads the
+            // last block rather than the whole answer.
+            let tail = carries_on.then(|| answer[self.answer.len()..].to_string());
+            view.update(cx, |view, cx| match tail {
+                Some(tail) => view.push_str(&tail, cx),
+                None => view.set_text(&answer, cx),
+            });
+        }
         self.answer = answer;
         self.blocks = parse_answer(&self.answer);
         if !carries_on {
             self.start(cx);
             return;
         }
-        if !self.animate {
+        if !self.animate || self.markdown {
             self.shown = total_steps(&self.blocks);
         } else if self.phase == Phase::Done {
             self.phase = Phase::Writing;
@@ -339,7 +375,7 @@ impl StreamedAnswer {
     /// Say whether more text is still coming.
     pub fn set_streaming(&mut self, streaming: bool, cx: &mut Context<Self>) {
         self.streaming = streaming;
-        if !streaming && !self.animate && self.phase == Phase::Writing {
+        if !streaming && (!self.animate || self.markdown) && self.phase == Phase::Writing {
             self.finish();
         }
         cx.notify();
@@ -396,7 +432,12 @@ impl StreamedAnswer {
     }
 
     fn copy(&mut self, cx: &mut Context<Self>) {
-        let text = plain_text(&self.blocks, &self.sources);
+        // A Markdown answer copies as written.
+        let text = if self.markdown {
+            self.answer.to_string()
+        } else {
+            plain_text(&self.blocks, &self.sources)
+        };
         cx.write_to_clipboard(ClipboardItem::new_string(text.clone()));
         cx.emit(StreamedAnswerEvent::Copied(text));
         self.copied = true;
@@ -604,6 +645,13 @@ impl Render for StreamedAnswer {
                     )
                 })
         });
+
+        // A Markdown answer goes to the text view, made once.
+        if self.markdown && self.markdown_view.is_none() {
+            let text = self.answer.to_string();
+            self.markdown_view = Some(cx.new(|cx| TextViewState::markdown(&text, cx)));
+        }
+        let markdown_view = self.markdown_view.clone().filter(|_| self.markdown);
 
         // The answer, cut at the number of steps streamed in so far.
         let mut budget = self.shown;
@@ -1057,13 +1105,16 @@ impl Render for StreamedAnswer {
                     .bg(fill)
                     .shadow(resting_shadow(cx))
             })
-            .child(
-                div()
-                    .text_base()
-                    .font_medium()
-                    .line_height(relative(1.35))
-                    .child(self.question.clone()),
-            )
+            .when(self.show_question, |this| {
+                this.child(
+                    div()
+                        .debug_selector(|| "streamed-answer-question".into())
+                        .text_base()
+                        .font_medium()
+                        .line_height(relative(1.35))
+                        .child(self.question.clone()),
+                )
+            })
             .children(cards)
             .child(
                 h_flex()
@@ -1080,7 +1131,14 @@ impl Render for StreamedAnswer {
                     .child(status),
             )
             .children(reasoning)
-            .child(answer)
+            .map(|this| match markdown_view {
+                Some(view) => this.child(
+                    div()
+                        .debug_selector(|| "streamed-answer-markdown".into())
+                        .child(TextView::new(&view).selectable(true)),
+                ),
+                None => this.child(answer),
+            })
             .children(follow_ups)
             .child(actions)
             .children(reasons)

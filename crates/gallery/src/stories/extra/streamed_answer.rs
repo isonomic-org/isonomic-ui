@@ -87,6 +87,9 @@ fn ask_with_reasoning(answer: &Entity<StreamedAnswer>, cx: &mut App) {
     .detach();
 }
 
+/// The thread answer: Markdown the text view draws.
+const MARKDOWN_ANSWER: &str = "### Two lines moved\n\n| Line | August | September |\n| --- | --- | --- |\n| Design seats | 4 | 6 |\n| Annual renewal | none | 1,240 |\n\nThe renewal is **once a year**, so October drops back. To spread it, book a prepayment:\n\n```\nDr Prepayments 1,240\nCr Software     1,240\n```\n";
+
 /// A bookkeeping question answered from six made-up sources.
 pub struct StreamedAnswerStory {
     answer: Entity<StreamedAnswer>,
@@ -94,6 +97,8 @@ pub struct StreamedAnswerStory {
     reasoned: Entity<StreamedAnswer>,
     /// Shown at once, with the reasoning folded under how long it took.
     settled: Entity<StreamedAnswer>,
+    /// A Markdown answer without its question, as in a chat thread.
+    in_thread: Entity<StreamedAnswer>,
     _reasoned_events: Subscription,
     last: SharedString,
     _events: Subscription,
@@ -162,6 +167,15 @@ impl StreamedAnswerStory {
                     .answer(SHORT_ANSWER)
             });
             settled.update(cx, |settled, cx| settled.start(cx));
+            // In a chat thread: a Markdown body, and no question, which is
+            // the message just above.
+            let in_thread = cx.new(|cx| {
+                StreamedAnswer::new("What changed in the September bill?", cx)
+                    .show_question(false)
+                    .markdown(true)
+                    .answer(MARKDOWN_ANSWER)
+            });
+            in_thread.update(cx, |answer, cx| answer.start(cx));
             let events = cx.subscribe(&answer, |this: &mut Self, answer, event, cx| {
                 if let StreamedAnswerEvent::Regenerate = event {
                     ask(&answer, cx);
@@ -186,6 +200,7 @@ impl StreamedAnswerStory {
                 answer,
                 reasoned,
                 settled,
+                in_thread,
                 _reasoned_events: reasoned_events,
                 last: "Nothing yet".into(),
                 _events: events,
@@ -216,6 +231,7 @@ impl Render for StreamedAnswerStory {
             .child(self.answer.clone())
             .child(self.reasoned.clone())
             .child(self.settled.clone())
+            .child(self.in_thread.clone())
             .child(
                 div()
                     .text_xs()
