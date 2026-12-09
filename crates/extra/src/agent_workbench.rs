@@ -22,6 +22,7 @@ use std::time::Duration;
 
 use isonomic_ui::assets::IconName as AssetIcon;
 use isonomic_ui::base::{Presence, Transition};
+use isonomic_ui::component::TextRole as _;
 use isonomic_ui::component::shimmer::ShimmerText;
 use isonomic_ui::component::spinner::Spinner;
 use isonomic_ui::component::{
@@ -796,8 +797,7 @@ impl AgentWorkbench {
                         div()
                             .min_w_0()
                             .truncate()
-                            .text_size(px(13.))
-                            .line_height(px(20.))
+                            .text_body()
                             .font_weight(FontWeight::MEDIUM)
                             .text_color(look::ink::strong(cx))
                             .child(self.user.name.clone()),
@@ -812,8 +812,7 @@ impl AgentWorkbench {
                     .rounded_b(px(10.))
                     .child(
                         div()
-                            .text_size(px(13.))
-                            .line_height(px(20.))
+                            .text_body()
                             .text_color(cx.theme().foreground)
                             .line_clamp(4)
                             .text_ellipsis()
@@ -984,8 +983,7 @@ impl AgentWorkbench {
                     .px(px(10.))
                     .rounded(px(8.))
                     .overflow_hidden()
-                    .text_size(px(13.))
-                    .line_height(px(20.))
+                    .text_body()
                     .children(rows),
             );
         let id = self.key("agent", cx);
@@ -1036,8 +1034,7 @@ impl AgentWorkbench {
                         .flex_1()
                         .min_w_0()
                         .truncate()
-                        .text_size(px(13.))
-                        .line_height(px(20.))
+                        .text_body()
                         .text_color(theme.foreground)
                         .child(file.name.clone()),
                 )
@@ -1592,8 +1589,7 @@ impl Render for AgentWorkbench {
             .on_key_down(cx.listener(Self::key_down))
             .relative()
             .w_full()
-            .text_size(px(13.))
-            .line_height(px(20.))
+            .text_body()
             .text_color(theme.foreground)
             .child(ruler)
             .child(stage)

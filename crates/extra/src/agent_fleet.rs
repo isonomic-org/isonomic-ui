@@ -478,9 +478,7 @@ fn status_chip(status: FleetStatus, cx: &App) -> impl IntoElement {
         .rounded(px(4.))
         .bg(fill)
         .text_color(ink)
-        .text_size(px(11.))
-        .line_height(px(16.))
-        .font_medium()
+        .text_badge()
         .child(mark)
         .child(status.word())
 }
@@ -571,8 +569,7 @@ fn task_line(agent: &FleetAgent, cx: &App) -> impl IntoElement {
     h_flex()
         .gap(px(6.))
         .min_w_0()
-        .text_size(px(12.))
-        .line_height(px(16.))
+        .text_caption()
         .text_color(look::ink::muted(cx))
         .when(!agent.tools.is_empty(), |this| {
             this.child(tool_tiles(&agent.tools, cx))
@@ -623,9 +620,7 @@ fn small_button(
         .h(px(20.))
         .px(px(8.))
         .rounded(px(5.))
-        .text_size(px(11.))
-        .line_height(px(16.))
-        .font_medium()
+        .text_badge()
         .map(|this| {
             if primary {
                 this.bg(theme.foreground).text_color(theme.background)
@@ -743,9 +738,7 @@ impl AgentFleet {
                             .flex_1()
                             .min_w_0()
                             .gap(px(5.))
-                            .text_size(px(11.))
-                            .line_height(px(16.))
-                            .font_medium()
+                            .text_badge()
                             .text_color(say_color)
                             .child(
                                 canvas(
@@ -950,8 +943,7 @@ impl AgentFleet {
                             .flex_1()
                             .min_w_0()
                             .truncate()
-                            .text_size(px(12.))
-                            .line_height(px(16.))
+                            .text_caption()
                             .text_color(if faint {
                                 look::ink::faint(cx)
                             } else if strong {
@@ -1003,20 +995,8 @@ impl AgentFleet {
                         .pt(px(4.))
                         .px(px(6.))
                         .pb(px(8.))
-                        .child(
-                            div()
-                                .text_size(px(12.))
-                                .line_height(px(16.))
-                                .font_medium()
-                                .child(label),
-                        )
-                        .child(
-                            div()
-                                .text_size(px(12.))
-                                .line_height(px(16.))
-                                .text_color(text)
-                                .child(body),
-                        )
+                        .child(div().text_label_small().child(label))
+                        .child(div().text_caption().text_color(text).child(body))
                         .child(
                             h_flex()
                                 .justify_end()
@@ -1055,9 +1035,7 @@ impl AgentFleet {
                         .pt(px(2.))
                         .px(px(6.))
                         .pb(px(6.))
-                        .text_size(px(12.))
-                        .line_height(px(16.))
-                        .font_medium()
+                        .text_label_small()
                         .child("Tasks")
                         .child(
                             div()
@@ -1240,8 +1218,7 @@ impl Render for AgentFleet {
                     .border_1()
                     .border_color(look::ink::hairline(cx))
                     .text_center()
-                    .text_size(px(12.))
-                    .line_height(px(16.))
+                    .text_caption()
                     .text_color(muted)
                     .child("No agents running")
                     .into_any_element(),
@@ -1325,8 +1302,7 @@ impl Render for AgentFleet {
                             .gap_x(px(10.))
                             .gap_y(px(4.))
                             .ml_auto()
-                            .text_size(px(12.))
-                            .line_height(px(16.))
+                            .text_caption()
                             .text_color(muted)
                             .children(sums.into_iter().flatten().map(|sum| div().child(sum)))
                             .child(

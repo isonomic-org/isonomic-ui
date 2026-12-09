@@ -23,6 +23,7 @@ use std::time::{Duration, Instant};
 
 use isonomic_ui::assets::IconName as AssetIcon;
 use isonomic_ui::base::TestSupportExt as _;
+use isonomic_ui::component::TextRole as _;
 use isonomic_ui::component::button::{Button, ButtonVariants as _};
 use isonomic_ui::component::shimmer::ShimmerText;
 use isonomic_ui::component::{
@@ -631,8 +632,7 @@ impl AgentRouter {
                 .flex()
                 .items_center()
                 .justify_center()
-                .text_size(px(12.))
-                .line_height(px(16.))
+                .text_caption()
                 .text_color(look::ink::subtle(cx))
                 .child("No new requests")
                 .into_any_element();
@@ -676,8 +676,7 @@ impl AgentRouter {
                                     .flex_1()
                                     .min_w_0()
                                     .truncate()
-                                    .text_size(px(13.))
-                                    .line_height(px(20.))
+                                    .text_body()
                                     .font_weight(FontWeight::MEDIUM)
                                     .text_color(look::ink::strong(cx))
                                     .child(req.title.clone()),
@@ -697,8 +696,7 @@ impl AgentRouter {
                     .child(
                         div()
                             .truncate()
-                            .text_size(px(12.))
-                            .line_height(px(16.))
+                            .text_caption()
                             .text_color(look::ink::subtle(cx))
                             .child(format!("{}  ·  {}", req.from, req.channel.word())),
                     )
@@ -706,15 +704,14 @@ impl AgentRouter {
                         d.child(
                             div()
                                 .truncate()
-                                .text_size(px(12.))
-                                .line_height(px(16.))
+                                .text_caption()
                                 .text_color(look::ink::muted(cx))
                                 .child(p),
                         )
                     })
                     .when(routing, |d| {
                         d.child(
-                            div().text_size(px(12.)).line_height(px(16.)).child(
+                            div().text_caption().child(
                                 ShimmerText::new("Matching an agent").id(self.key("matching")),
                             ),
                         )
@@ -809,8 +806,7 @@ impl AgentRouter {
                     .child(
                         div()
                             .truncate()
-                            .text_size(px(12.))
-                            .line_height(px(16.))
+                            .text_caption()
                             .text_color(look::ink::muted(cx))
                             .child(line),
                     )
@@ -941,8 +937,7 @@ impl AgentRouter {
             .child(
                 div()
                     .truncate()
-                    .text_size(px(12.))
-                    .line_height(px(16.))
+                    .text_caption()
                     .text_color(look::ink::muted(cx))
                     .child(
                         agent
@@ -984,8 +979,7 @@ impl AgentRouter {
                         h_flex()
                             .justify_between()
                             .px(px(2.))
-                            .text_size(px(12.))
-                            .line_height(px(16.))
+                            .text_caption()
                             .text_color(look::ink::subtle(cx))
                             .child("Task queue")
                             .child(queue.len().to_string()),
@@ -995,8 +989,7 @@ impl AgentRouter {
                             div()
                                 .py(px(12.))
                                 .text_center()
-                                .text_size(px(12.))
-                                .line_height(px(16.))
+                                .text_caption()
                                 .text_color(look::ink::faint(cx))
                                 .child("No tasks yet"),
                         )
@@ -1107,8 +1100,7 @@ impl AgentRouter {
             .rounded(px(8.))
             .bg(Self::card_fill(cx))
             .shadow(look::surface::floating(cx))
-            .text_size(px(12.))
-            .line_height(px(16.))
+            .text_caption()
             .when_some(req.reason.clone(), |d, r| {
                 d.child(div().text_color(look::ink::muted(cx)).child(r))
             })
@@ -1344,16 +1336,14 @@ impl Render for AgentRouter {
                     .pb(px(12.))
                     .child(
                         div()
-                            .text_size(px(13.))
-                            .line_height(px(20.))
+                            .text_body()
                             .font_weight(FontWeight::MEDIUM)
                             .text_color(look::ink::strong(cx))
                             .child(self.title.clone()),
                     )
                     .child(
                         div()
-                            .text_size(px(12.))
-                            .line_height(px(16.))
+                            .text_caption()
                             .text_color(look::ink::subtle(cx))
                             .child(match (routing, routed) {
                                 (0, r) => format!("{r} routed"),

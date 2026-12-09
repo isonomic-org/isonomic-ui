@@ -524,9 +524,7 @@ fn stat(
         .child(
             div()
                 .font_family(mono)
-                .text_size(px(15.))
-                .line_height(px(22.))
-                .font_medium()
+                .text_title()
                 .text_color(color)
                 .child(value),
         )
@@ -782,9 +780,7 @@ impl RenderOnce for ToolFanoutGraph {
                                         .child(
                                             div()
                                                 .truncate()
-                                                .text_size(px(12.))
-                                                .line_height(px(16.))
-                                                .font_medium()
+                                                .text_label_small()
                                                 .child(node.label.clone()),
                                         )
                                         .child(
