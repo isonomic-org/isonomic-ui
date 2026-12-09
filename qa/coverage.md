@@ -5,7 +5,7 @@ machine of the Component QA workflow (`.github/workflows/component-qa.yml`): the
 runners, Linux and Windows. C12 is the interaction check: hover, pressed, cursor, focus,
 disabled and keyboard for every interactive part, data grid rows, cells and headers included.
 
-- Components and pieces: 369 (11 modules exempt: they draw nothing)
+- Components and pieces: 369 (12 modules exempt: they draw nothing)
 - Covered by a story, so by C1 to C12: **369 of 369 (100%)**
 - With their own script (C4, C5): 65
 
@@ -407,6 +407,7 @@ Each component's story has its name, with `-` for `_`.
 |---|---|
 | component_traits | traits that components implement; nothing to draw |
 | element_ext | element helper methods; nothing to draw |
+| former_names | deprecated aliases of renamed components; drawn as copy_button, key_hint and drawer |
 | global_state | app-wide state store; nothing to draw |
 | history | undo and redo stack used by inputs; nothing to draw |
 | index_path | row and section index type; nothing to draw |
