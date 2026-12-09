@@ -156,6 +156,15 @@ fn set_score(
     }
 }
 
+/// The score assistive technology asks for when it sets a value: the
+/// nearest whole star within the range, or `None` for a value that is not
+/// a number.
+fn score_for_target(target: f64, max: usize) -> Option<usize> {
+    target
+        .is_finite()
+        .then(|| target.round().clamp(0., max as f64) as usize)
+}
+
 /// The score a key asks for, or `None` for a key that does not change it.
 /// Left and right swap in a right-to-left layout, so "more" always follows
 /// the reading order.
@@ -216,7 +225,11 @@ impl RenderOnce for Rating {
             .aria_numeric_value_step(1.)
             .aria_numeric_value(value as f64)
             .aria_value(spoken_value)
-            .track_focus(&focus_handle.tab_stop(!disabled))
+            // A disabled rating takes focus neither from Tab nor from a press,
+            // unless it was disabled while focused, so focus is not lost.
+            .when(!disabled || focused, |this| {
+                this.track_focus(&focus_handle.tab_stop(!disabled))
+            })
             .when(focused && !disabled, |this| {
                 this.focus_ring_style(window, cx)
             })
@@ -258,11 +271,9 @@ impl RenderOnce for Rating {
                     let Some(ActionData::NumericValue(target)) = data else {
                         return;
                     };
-                    if !target.is_finite() {
-                        return;
+                    if let Some(new) = score_for_target(*target, max) {
+                        set_score(&state, &on_click, new, window, cx);
                     }
-                    let new = target.round().clamp(0., max as f64) as usize;
-                    set_score(&state, &on_click, new, window, cx);
                 })
             })
             .flex_nowrap()
@@ -341,7 +352,24 @@ impl RenderOnce for Rating {
 
 #[cfg(test)]
 mod tests {
-    use super::rating_step;
+    use super::{rating_step, score_for_target};
+
+    #[test]
+    fn a_set_value_lands_on_the_nearest_star_in_range() {
+        assert_eq!(score_for_target(2.4, 5), Some(2));
+        assert_eq!(score_for_target(2.6, 5), Some(3));
+        assert_eq!(score_for_target(-1., 5), Some(0));
+        assert_eq!(score_for_target(9., 5), Some(5));
+        assert_eq!(score_for_target(f64::NAN, 5), None);
+        assert_eq!(score_for_target(f64::INFINITY, 5), None);
+    }
+
+    #[test]
+    fn increment_and_decrement_step_like_the_reading_order_keys() {
+        // The actions reuse the left-to-right step, so they never mirror.
+        assert_eq!(rating_step("right", 4, 5, false), Some(5));
+        assert_eq!(rating_step("left", 1, 5, false), Some(0));
+    }
 
     #[test]
     fn keys_step_the_score_within_its_range() {

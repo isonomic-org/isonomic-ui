@@ -399,3 +399,49 @@ fn the_keyboard_steps_a_focused_rating(cx: &mut TestAppContext) {
     .unwrap();
     view.read_with(cx, |view, _| assert_eq!(view.0, [1, 5, 4, 0, 1]));
 }
+
+struct DisabledKeys(Vec<usize>);
+
+impl Render for DisabledKeys {
+    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        div().p_4().child(
+            Rating::new("off")
+                .value(2)
+                .disabled(true)
+                .on_click(cx.listener(|this, value: &usize, _, cx| {
+                    this.0.push(*value);
+                    cx.notify();
+                })),
+        )
+    }
+}
+
+#[isonomic_ui::test]
+fn a_disabled_rating_takes_no_focus_and_ignores_keys(cx: &mut TestAppContext) {
+    cx.update(isonomic_ui::init);
+    let (handle, view) = common::open_window(cx, Some(size(px(400.), px(200.))), |_, cx| {
+        cx.new(|_| DisabledKeys(Vec::new()))
+    });
+    cx.update_window(handle.into(), |_, window, cx| {
+        window.render_frame(cx);
+        window.click("off", cx);
+    })
+    .unwrap();
+    cx.run_until_parked();
+    for key in ["tab", "up", "end"] {
+        cx.update_window(handle.into(), |_, window, cx| {
+            window.render_frame(cx);
+            window.press(key, cx);
+        })
+        .unwrap();
+        cx.run_until_parked();
+    }
+    cx.update_window(handle.into(), |_, window, cx| {
+        window.render_frame(cx);
+        let rating = window.find_by_label("Rating");
+        assert_ne!(rating.focused(), Some(true));
+        assert_eq!(rating.value(), Some("2 of 5"));
+    })
+    .unwrap();
+    view.read_with(cx, |view, _| assert!(view.0.is_empty()));
+}

@@ -290,9 +290,9 @@ impl Render for RunReview {
 | `max` | `usize` | `5` | How many stars are drawn. |
 | `color` | `impl Into<Hsla>` | theme yellow | Colour of lit and previewed stars. |
 | `with_size` | `impl Into<Size>` | `Size::Medium` | The size of each star; `xsmall`, `small`, `large` through `Sizable`. |
-| `disabled` | `bool` | `false` | Fades the stars, turns hover preview off and ignores presses. |
-| `accessibility_label` | `impl Into<SharedString>` | the form field's label, else "Rating" | The name of the group of stars. |
-| `on_click` | `Fn(&usize, &mut Window, &mut App)` | none | Called with the score after a press; `0` when it was cleared. |
+| `disabled` | `bool` | `false` | Fades the stars, turns hover preview off, ignores presses and keys, leaves the Tab order and reports the rating disabled to assistive technology. |
+| `accessibility_label` | `impl Into<SharedString>` | the form field's label, else "Rating" | The name of the rating. |
+| `on_click` | `Fn(&usize, &mut Window, &mut App)` | none | Called with the new score whenever it changes: from a press, a key or assistive technology; `0` when it was cleared. |
 
 ## Keyboard interactions
 

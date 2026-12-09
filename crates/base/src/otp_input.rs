@@ -1,7 +1,10 @@
 // Copyright 2026 Anud Inc.
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-use crate::{StyledExt as _, TestSupportExt as _, input::blink_cursor::BlinkCursor};
+use crate::{
+    StyledExt as _, TestSupportExt as _, a11y_disabled::A11yDisabledExt as _,
+    input::blink_cursor::BlinkCursor,
+};
 use gpui::{
     AnyElement, App, AppContext as _, Context, Empty, Entity, EventEmitter, FocusHandle, Focusable,
     InteractiveElement as _, IntoElement, KeyDownEvent, ParentElement, Render, RenderOnce, Role,
@@ -229,6 +232,7 @@ impl RenderOnce for OtpInput {
             })
             .children(self.children)
             .refine_style(&self.style)
+            .a11y_disabled(self.disabled)
     }
 }
 
