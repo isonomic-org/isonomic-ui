@@ -389,7 +389,10 @@ fn divider(id: ElementId, label: String, unread: bool, cx: &App) -> impl IntoEle
     let (fill, ink) = if unread {
         (theme.info.opacity(0.15), theme.info)
     } else {
-        (theme.foreground.opacity(0.05), theme.muted_foreground)
+        (
+            isonomic_ui::component::look::ink::wash_strong(cx),
+            theme.muted_foreground,
+        )
     };
     h_flex()
         .id(id)

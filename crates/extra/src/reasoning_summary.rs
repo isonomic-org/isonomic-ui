@@ -21,6 +21,7 @@ use isonomic_ui::{
 };
 
 use crate::common::{pixel_mark, shell};
+use isonomic_ui::component::look::ink::wash_strong;
 
 /// How hard a model thought.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -652,7 +653,7 @@ impl RenderOnce for ReasoningSummary {
                         .h(px(22.))
                         .px_1()
                         .rounded(px(4.))
-                        .when(here, |this| this.bg(ink.opacity(0.05)))
+                        .when(here, |this| this.bg(wash_strong(cx)))
                         .opacity(if faded { 0.4 } else { 1. })
                         .on_hover(move |inside, _, cx| {
                             let inside = *inside;
@@ -779,8 +780,9 @@ impl RenderOnce for ReasoningSummary {
                         .px_1()
                         .rounded(px(6.))
                         .cursor_pointer()
-                        .when(here || is_open, |this| this.bg(isonomic_ui::component::look::ink::wash_strong(cx)))
-                        .press_tint(cx)
+                        // An open or current chip keeps its fill and takes no tint.
+                        .when(here || is_open, |this| this.bg(wash_strong(cx)))
+                        .when(!(here || is_open), |this| this.press_tint(cx))
                         .opacity(if faded { 0.4 } else { 1. })
                         .role(Role::Button)
                         .aria_label(words)

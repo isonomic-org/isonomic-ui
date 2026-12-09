@@ -682,8 +682,7 @@ impl Render for ConversationList {
                             div()
                                 .px(px(10.))
                                 .py_1()
-                                .text_caption()
-                                .font_medium()
+                                .text_label_small()
                                 .text_color(quiet)
                                 .child(name),
                         )
