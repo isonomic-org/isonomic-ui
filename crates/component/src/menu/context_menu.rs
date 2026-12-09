@@ -143,6 +143,10 @@ pub(super) struct ContextMenuSharedState {
     /// for a [`ContextMenuHandle`] to open the menu with.
     pub(super) builder: Option<Rc<MenuBuilder>>,
     pub(super) bounds: Bounds<Pixels>,
+    /// Counts the opens, so only the latest one's deferred build runs.
+    generation: u64,
+    /// Where focus goes back to if the menu is closed before it is built.
+    pub(super) pending_focus_return: Option<FocusHandle>,
     /// Registered on this element's dispatch node every frame and never
     /// focused, so the menu can resolve its shortcut hints against the
     /// trigger's key contexts on the frame it opens: GPUI looks a handle up in
@@ -176,6 +180,8 @@ impl Default for ContextMenuState {
                 position: Default::default(),
                 builder: None,
                 bounds: Bounds::default(),
+                generation: 0,
+                pending_focus_return: None,
                 trigger_focus_handle: None,
                 _subscription: None,
             })),
@@ -492,16 +498,24 @@ pub(super) fn open_menu(
         shared_state._subscription = None;
         shared_state.position = position;
         shared_state.open = true;
+        shared_state.generation += 1;
+        shared_state.pending_focus_return = previous_focus_handle.clone();
     }
+    let generation = shared_state.borrow().generation;
 
     // Use defer to build the menu in the next frame, avoiding race conditions
     window.defer(cx, {
         let shared_state = shared_state.clone();
         let builder = builder.clone();
         move |window, cx| {
-            // Closed again before it was built: build nothing, take no focus.
-            if !shared_state.borrow().open {
-                return;
+            // Closed, or opened again, before it was built: this build is
+            // not the latest, so build nothing and take no focus.
+            {
+                let mut state = shared_state.borrow_mut();
+                if !state.open || state.generation != generation {
+                    return;
+                }
+                state.pending_focus_return = None;
             }
             // Resolve after pointer dispatch: the inner input has
             // now taken focus and published its state, even if it

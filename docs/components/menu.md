@@ -85,7 +85,11 @@ no trigger is drawn with it, `open_at` returns `false` and opens nothing.
 `close` closes the menu as Escape does, and gives focus back.
 
 A context menu also closes when focus moves elsewhere, by the user or in
-code, other than back into its trigger; focus stays where it went.
+code, other than back into its trigger; focus stays where it went. Focus
+changes are seen while the window is active, so a move made while it is in
+the background leaves the menu open. Give each trigger its own id, as rows of
+a list need anyway: triggers without one share a menu, and focus moving into
+another of them closes it.
 
 ```rust
 use isonomic_ui::component::menu::{ContextMenuExt as _, ContextMenuHandle};
