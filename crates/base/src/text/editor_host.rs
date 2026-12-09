@@ -32,12 +32,13 @@ use std::{cell::RefCell, collections::HashMap, ops::Range, rc::Rc, sync::Arc};
 use gpui::{
     AnyElement, App, Bounds, ClickEvent, ElementId, HighlightStyle, Hsla, ImageSource,
     InteractiveElement as _, IntoElement as _, ParentElement as _, Pixels, Point, SharedString,
-    SharedUri, TextLayout, Window, WrappedLineLayout, div, point, px,
+    SharedUri, Window, WrappedLineLayout, div, point, px,
 };
 use unicode_segmentation::UnicodeSegmentation as _;
 
 use super::{
     TextViewDefaults, TextViewStyle,
+    align::{AlignedLayout, AlignedRows},
     document::{NodeRenderOptions, PrevBlock, flow_position},
     editor_seam::{self, EditorSink},
     format::markdown,
@@ -352,7 +353,7 @@ struct Collector {
 }
 
 impl EditorSink for Collector {
-    fn report(&self, key: u64, layout: &TextLayout) {
+    fn report(&self, key: u64, layout: &AlignedLayout) {
         self.pieces
             .borrow_mut()
             .insert(key, vec![Piece::Whole(LayoutSnapshot::new(layout))]);
@@ -362,7 +363,7 @@ impl EditorSink for Collector {
         self.pieces.borrow_mut().insert(key, Vec::new());
     }
 
-    fn report_text_piece(&self, key: u64, start: usize, layout: &TextLayout) {
+    fn report_text_piece(&self, key: u64, start: usize, layout: &AlignedLayout) {
         self.pieces
             .borrow_mut()
             .entry(key)
@@ -406,16 +407,20 @@ struct LayoutSnapshot {
     line_height: Pixels,
     text: SharedString,
     lines: Vec<Arc<WrappedLineLayout>>,
+    /// Where each row is drawn.
+    rows: Arc<AlignedRows>,
 }
 
 impl LayoutSnapshot {
-    fn new(layout: &TextLayout) -> Self {
+    fn new(aligned: &AlignedLayout) -> Self {
+        let layout = &aligned.layout;
         Self {
             bounds: layout.bounds(),
             len: layout.len(),
             line_height: layout.line_height(),
             text: layout.text().into(),
             lines: layout.line_layouts().into_iter().collect(),
+            rows: aligned.rows.clone(),
         }
     }
 
@@ -442,7 +447,10 @@ impl LayoutSnapshot {
             if index <= start + line.len() {
                 return line
                     .position_for_index(index - start, self.line_height)
-                    .map(|p| origin + p);
+                    .map(|p| {
+                        self.rows
+                            .to_drawn(self.bounds.origin, self.line_height, origin + p)
+                    });
             }
             start += line.len() + 1;
             origin.y += line.size(self.line_height).height;
@@ -788,6 +796,7 @@ impl LeafGeometry {
 fn whole_index_at(layout: &LayoutSnapshot, at: Point<Pixels>) -> usize {
     let bounds = layout.bounds();
     let line_height = layout.line_height();
+    let at = layout.rows.to_shaped(bounds.origin, line_height, at);
     let mut top = bounds.top();
     let mut start = 0;
     let lines = layout.line_layouts();
@@ -850,6 +859,7 @@ fn whole_position_for_caret(layout: &LayoutSnapshot, caret: Caret) -> Option<Poi
     let line_height = layout.line_height();
     let mut origin = layout.bounds().origin;
     let mut start = 0;
+    let mut row_base = 0;
     for line in layout.line_layouts() {
         if index <= start + line.len() {
             let local = index - start;
@@ -867,9 +877,11 @@ fn whole_position_for_caret(layout: &LayoutSnapshot, caret: Caret) -> Option<Poi
                 }
             }
             let x = unwrapped.x_for_index(local) - unwrapped.x_for_index(row_start);
+            let x = layout.rows.x(row_base + row, x);
             return Some(origin + point(x, line_height * row as f32));
         }
         start += line.len() + 1;
+        row_base += line.wrap_boundaries.len() + 1;
         origin.y += line.size(line_height).height;
     }
     None
@@ -1535,9 +1547,9 @@ mod tests {
     }
 
     impl EditorSink for Recorder {
-        fn report(&self, _: u64, _: &TextLayout) {}
+        fn report(&self, _: u64, _: &AlignedLayout) {}
         fn begin_pieces(&self, _: u64) {}
-        fn report_text_piece(&self, _: u64, _: usize, _: &TextLayout) {}
+        fn report_text_piece(&self, _: u64, _: usize, _: &AlignedLayout) {}
         fn report_box_piece(&self, _: u64, _: Range<usize>, _: Bounds<Pixels>) {}
         fn report_empty_piece(&self, _: u64, _: usize, _: Bounds<Pixels>) {}
         fn backgrounds(&self, key: u64) -> Vec<(Range<usize>, Hsla)> {

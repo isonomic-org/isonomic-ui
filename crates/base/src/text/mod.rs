@@ -1,6 +1,7 @@
 // Copyright 2026 Anud Inc.
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+pub(crate) mod align;
 #[cfg(test)]
 mod block_surface_tests;
 #[cfg(test)]
@@ -26,6 +27,7 @@ mod style;
 mod text_view;
 mod utils;
 
+pub use align::ParagraphAlign;
 use gpui::{App, ElementId, IntoElement, RenderOnce, SharedString, Window};
 pub use inline_element::*;
 pub use markdown_ext::*;
