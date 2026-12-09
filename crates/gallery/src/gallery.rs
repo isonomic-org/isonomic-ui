@@ -488,6 +488,26 @@ impl Gallery {
             .collect()
     }
 
+    /// Each story of [`Self::story_names`] with the file under `src/stories/`
+    /// that declares it, such as `extra/approval_card.rs`, when the gallery
+    /// has its source. Lets a tool tell stories apart by file rather than
+    /// by their place in the list.
+    pub fn story_files(&self, cx: &App) -> Vec<(SharedString, Option<&'static str>)> {
+        self.stories
+            .iter()
+            .filter(|story| !self.is_duplicate_set(story))
+            .map(|story| {
+                let story = story.read(cx);
+                let file = story
+                    .story_klass
+                    .as_deref()
+                    .and_then(page::story_source)
+                    .map(|(file, _, _)| file);
+                (story.name.clone(), file)
+            })
+            .collect()
+    }
+
     /// The name of every page, in gallery order: the stories, then the
     /// duplicate-set pages. Any of them can be shown by name.
     pub fn page_names(&self, cx: &App) -> Vec<SharedString> {

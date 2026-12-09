@@ -33,14 +33,16 @@ import shutil
 import subprocess
 import sys
 import tempfile
-import traceback
 import time
+import traceback
 from pathlib import Path
 
 import yaml
 from PIL import Image, ImageChops, ImageStat
 
 HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+import story_list  # noqa: E402 (beside this file)
 QA = HERE.parent.parent  # qa/
 REPO = QA.parent
 STORIES_DIR = Path(os.environ.get("QA_STORIES_DIR", REPO / "crates/gallery/src/stories/extra"))
@@ -566,18 +568,14 @@ def stories() -> dict[str, str]:
     if STORIES:
         return STORIES
     r = subprocess.run([str(GALLERY), "--list"], capture_output=True, text=True, timeout=120)
-    names = [line.split("\t", 1)[1] for line in r.stdout.splitlines() if line.startswith("story\t")]
+    rows = story_list.rows(r.stdout)
+    names = [row[0] for row in rows]
     if not names:
         log("the QA gallery listed no stories:", r.stderr[-2000:])
         return STORIES
     extra = sorted(p.stem for p in STORIES_DIR.glob("*.rs") if p.stem != "mod")
     screens = [p for p in SCREENS_DIR.glob("*.rs") if p.stem != "mod"]
-    names = names[: len(names) - len(screens)]
-    split = len(names) - len(extra)
-    for name in names[:split]:
-        STORIES["base-" + slugify(name)] = name
-    for stem, name in zip(extra, names[split:]):
-        STORIES[stem.replace("_", "-")] = name
+    STORIES.update(story_list.slugs(rows, extra, len(screens), slugify))
     twice = {n for n in names if names.count(n) > 1}
     if twice:
         log("warning: stories that share a name can only show the first:", ", ".join(sorted(twice)))
