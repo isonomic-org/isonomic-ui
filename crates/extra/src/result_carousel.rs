@@ -329,9 +329,7 @@ impl RenderOnce for ResultCarousel {
                                 .py(px(2.))
                                 .rounded_full()
                                 .bg(surface.opacity(0.9))
-                                .text_size(px(11.))
-                                .line_height(px(16.))
-                                .font_medium()
+                                .text_badge()
                                 .child(badge),
                         )
                     })

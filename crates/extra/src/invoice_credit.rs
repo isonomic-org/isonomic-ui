@@ -21,6 +21,7 @@ use std::rc::Rc;
 use isonomic_ui::assets::IconName as AssetIcon;
 use isonomic_ui::base::TestSupportExt as _;
 use isonomic_ui::base::motion::transition;
+use isonomic_ui::component::TextRole as _;
 use isonomic_ui::component::button::{Button, ButtonVariants as _};
 use isonomic_ui::component::checkbox::Checkbox;
 use isonomic_ui::component::input::{Input, InputEvent, InputState};
@@ -516,8 +517,7 @@ impl InvoiceCredit {
             .when(!narrow, |d| {
                 d.child(
                     div()
-                        .text_size(px(13.))
-                        .line_height(px(20.))
+                        .text_body()
                         .font_weight(FontWeight::MEDIUM)
                         .text_color(look::ink::muted(cx))
                         .child(self.seller.name.clone()),
@@ -539,8 +539,7 @@ impl InvoiceCredit {
                 v_flex().children(rows.into_iter().filter(|(_, v, _)| !v.is_empty()).map(
                     |(label, value, link)| {
                         let shown = div()
-                            .text_size(px(13.))
-                            .line_height(px(20.))
+                            .text_body()
                             .when(link.is_some(), |d| {
                                 d.font_weight(FontWeight::MEDIUM).text_color(theme.info)
                             })
@@ -568,8 +567,7 @@ impl InvoiceCredit {
                                 div()
                                     .w(px(120.))
                                     .flex_none()
-                                    .text_size(px(13.))
-                                    .line_height(px(20.))
+                                    .text_body()
                                     .text_color(look::ink::subtle(cx))
                                     .child(label.to_string()),
                             )
@@ -584,8 +582,7 @@ impl InvoiceCredit {
         h_flex()
             .justify_between()
             .gap(px(12.))
-            .text_size(px(13.))
-            .line_height(px(20.))
+            .text_body()
             .child(
                 div()
                     .when(strong, |d| {
@@ -678,8 +675,7 @@ impl InvoiceCredit {
             .child(Self::eyebrow(label, cx))
             .child(
                 v_flex()
-                    .text_size(px(13.))
-                    .line_height(px(20.))
+                    .text_body()
                     .child(
                         div()
                             .font_weight(FontWeight::MEDIUM)
@@ -713,8 +709,7 @@ impl InvoiceCredit {
                         div()
                             .pt(px(12.))
                             .pb(px(2.))
-                            .text_size(px(12.))
-                            .line_height(px(16.))
+                            .text_caption()
                             .font_weight(FontWeight::MEDIUM)
                             .text_color(look::ink::strong(cx))
                             .child(g.clone())
@@ -757,8 +752,7 @@ impl InvoiceCredit {
                     ))
                     .gap(px(12.))
                     .py(px(10.))
-                    .text_size(px(13.))
-                    .line_height(px(20.))
+                    .text_body()
                     .children(cells)
                     .into_any_element(),
             );
@@ -789,8 +783,7 @@ impl InvoiceCredit {
                             .child(
                                 h_flex()
                                     .gap(px(8.))
-                                    .text_size(px(12.))
-                                    .line_height(px(16.))
+                                    .text_caption()
                                     .when_some(due, |d, due| {
                                         d.child(div().text_color(look::ink::subtle(cx)).child(due))
                                     })
@@ -884,8 +877,7 @@ impl InvoiceCredit {
                 h_flex()
                     .gap(px(12.))
                     .py(px(8.))
-                    .text_size(px(13.))
-                    .line_height(px(20.))
+                    .text_body()
                     .child(
                         div().flex_1().min_w_0().child(
                             Checkbox::new(self.key(format!("pick-{}", line.id)))
@@ -970,8 +962,7 @@ impl InvoiceCredit {
                             )
                             .child(
                                 div()
-                                    .text_size(px(12.))
-                                    .line_height(px(16.))
+                                    .text_caption()
                                     .text_color(look::ink::subtle(cx))
                                     .child(if self.invoice_date.is_empty() {
                                         format!("{} credited", self.money(total))
@@ -1029,8 +1020,7 @@ impl InvoiceCredit {
                         .role(Role::Status)
                         .aria_label(format!("Applied to invoice {applied}"))
                         .justify_between()
-                        .text_size(px(12.))
-                        .line_height(px(16.))
+                        .text_caption()
                         .text_color(look::ink::subtle(cx))
                         .child("Applied to invoice")
                         .child(applied)
