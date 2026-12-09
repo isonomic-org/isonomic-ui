@@ -125,25 +125,27 @@ Fixed colours stay only where the colour itself carries meaning:
 
 | Role | Size / line | Weight | Used for |
 |---|---|---|---|
-| `text_body` | 13 / 20 | 400 | Running text; the window's default |
+| `text_display` | 32 / 40 | 600 | The largest heading, one to a page or a window |
+| `text_heading` | 24 / 32 | 600 | A page heading |
+| `text_step_title` | 20 / 28 | 600 | A step's title in a setup or onboarding flow |
+| `text_subheading` | 18 / 26 | 600 | A section heading |
+| `text_sheet_title` | 16 / 24 | 600 | A sheet's or a clause's title |
+| `text_heading_small` | 15 / 22 | 600 | The smallest heading, inside a page or a card |
+| `text_title` | 15 / 22 | 500 | Panel and dialog titles |
+| `text_lead` | 15 / 24 | 400 | A lead paragraph under a heading |
+| `text_message` | 14 / 22 | 400 | A chat message's text, for reading in a thread |
+| `text_body_large` | 14 / 20 | 400 | Roomy interface text, such as a setup step's explanation |
 | `text_label` | 13 / 20 | 500 | Control labels, row and card titles |
-| `text_caption` | 12 / 16 | 400 | Hints, meta, secondary lines |
+| `text_body` | 13 / 20 | 400 | Running text; the window's default |
 | `text_label_small` | 12 / 16 | 500 | Small controls |
+| `text_caption` | 12 / 16 | 400 | Hints, meta, secondary lines |
 | `text_badge` | 11 / 16 | 500 | Counts and status pills |
 | `text_eyebrow` | 10 / 16 | 500 | Small section headings, in capitals, spaced |
-| `text_message` | 14 / 22 | 400 | A chat message's text, for reading in a thread |
-| `text_title` | 15 / 22 | 500 | Panel and dialog titles |
-| `text_body_large` | 14 / 20 | 400 | Roomy interface text, such as a setup step's explanation |
-| `text_lead` | 15 / 24 | 400 | A lead paragraph under a heading |
-| `text_heading_small` | 15 / 22 | 600 | The smallest heading, inside a page or a card |
-| `text_sheet_title` | 16 / 24 | 600 | A sheet's or a clause's title |
-| `text_subheading` | 18 / 26 | 600 | A section heading |
-| `text_step_title` | 20 / 28 | 600 | A step's title in a setup or onboarding flow |
-| `text_heading` | 24 / 32 | 600 | A page heading |
-| `text_display` | 32 / 40 | 600 | The largest heading, one to a page or a window |
 
 - Headings step up in size, not weight: 15, 16, 18, 20, 24 and 32px, all at
-  weight 600. Long reading pages take `text_message`'s looser line.
+  weight 600. `text_heading_small` heads a part of a page or a card;
+  `text_title`, at 500, names a panel or a dialog. Long reading pages take
+  `text_message`'s looser line.
 - Ink levels (`look::ink`) are the foreground at fixed strengths: strong
   (titles, values), muted (quiet controls at rest, about 61% black), icon,
   subtle (hints, the muted-foreground token) and faint (shortcuts, counters).

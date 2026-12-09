@@ -561,16 +561,40 @@ mod tests {
     fn heading_roles_step_up_in_size_at_one_weight() {
         let semibold = Some(FontWeight::SEMIBOLD);
         let headings = [
-            (role_of(gpui::div().text_heading_small()), (15., 22.)),
-            (role_of(gpui::div().text_sheet_title()), (16., 24.)),
-            (role_of(gpui::div().text_subheading()), (18., 26.)),
-            (role_of(gpui::div().text_step_title()), (20., 28.)),
-            (role_of(gpui::div().text_heading()), (24., 32.)),
-            (role_of(gpui::div().text_display()), (32., 40.)),
+            (
+                "text_heading_small",
+                role_of(gpui::div().text_heading_small()),
+                (15., 22.),
+            ),
+            (
+                "text_sheet_title",
+                role_of(gpui::div().text_sheet_title()),
+                (16., 24.),
+            ),
+            (
+                "text_subheading",
+                role_of(gpui::div().text_subheading()),
+                (18., 26.),
+            ),
+            (
+                "text_step_title",
+                role_of(gpui::div().text_step_title()),
+                (20., 28.),
+            ),
+            (
+                "text_heading",
+                role_of(gpui::div().text_heading()),
+                (24., 32.),
+            ),
+            (
+                "text_display",
+                role_of(gpui::div().text_display()),
+                (32., 40.),
+            ),
         ];
-        for ((size, line, weight), want) in headings {
-            assert_eq!((size, line), want);
-            assert_eq!(weight, semibold);
+        for (name, (size, line, weight), want) in headings {
+            assert_eq!((size, line), want, "{name}'s size and line");
+            assert_eq!(weight, semibold, "{name}'s weight");
         }
     }
 
@@ -578,8 +602,16 @@ mod tests {
     fn reading_roles_leave_the_weight_alone() {
         assert_eq!(role_of(gpui::div().text_lead()), (15., 24., None));
         assert_eq!(role_of(gpui::div().text_body_large()), (14., 20., None));
-        let (_, _, weight) = role_of(gpui::div().font_weight(FontWeight::MEDIUM).text_lead());
-        assert_eq!(weight, Some(FontWeight::MEDIUM));
+        for kept in [
+            role_of(gpui::div().font_weight(FontWeight::MEDIUM).text_lead()),
+            role_of(
+                gpui::div()
+                    .font_weight(FontWeight::MEDIUM)
+                    .text_body_large(),
+            ),
+        ] {
+            assert_eq!(kept.2, Some(FontWeight::MEDIUM));
+        }
     }
 
     #[test]
