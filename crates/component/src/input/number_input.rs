@@ -142,6 +142,18 @@ impl Styled for NumberInput {
     }
 }
 
+/// The names of the step buttons: after the control's own name, such as
+/// "Decrease Quantity", or the bare action without one.
+fn step_button_labels(name: Option<&SharedString>) -> (SharedString, SharedString) {
+    match name {
+        Some(name) => (
+            t!("Input.DecreaseNamed", name = name).into(),
+            t!("Input.IncreaseNamed", name = name).into(),
+        ),
+        None => (t!("Input.Decrement").into(), t!("Input.Increment").into()),
+    }
+}
+
 impl RenderOnce for NumberInput {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let focused = self.state.read(cx).focus_handle(cx).is_focused(window) && !self.disabled;
@@ -182,6 +194,7 @@ impl RenderOnce for NumberInput {
         let base_state = self.state.clone();
         let accessibility_label =
             crate::form::resolve_accessible_name(self.accessibility_label, None, cx);
+        let (decrement_label, increment_label) = step_button_labels(accessibility_label.as_ref());
         let content = BaseNumberInput::new(&base_state)
             .disabled(self.disabled)
             .stepper(self.stepper)
@@ -191,7 +204,7 @@ impl RenderOnce for NumberInput {
             .size_full()
             .when(self.stepper, |this| {
                 this.decrement_button(move |this| {
-                    this.accessibility_label(t!("Input.Decrement"))
+                    this.accessibility_label(decrement_label)
                         .flex()
                         .items_center()
                         .justify_center()
@@ -226,7 +239,7 @@ impl RenderOnce for NumberInput {
             )
             .when(self.stepper, |this| {
                 this.increment_button(move |this| {
-                    this.accessibility_label(t!("Input.Increment"))
+                    this.accessibility_label(increment_label)
                         .flex()
                         .items_center()
                         .justify_center()

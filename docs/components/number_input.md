@@ -329,6 +329,11 @@ fn named(state: &Entity<InputState>) -> impl IntoElement {
 }
 ```
 
+Inside a form field with a text label, the field's label is the default name.
+The step buttons are named after the field, as "Decrease Line height" and
+"Increase Line height"; a field with no name keeps "Decrement" and
+"Increment". Both are translated with the rest of the library's text.
+
 ### Without default styling
 
 `appearance(false)` drops the border and background, so a surrounding

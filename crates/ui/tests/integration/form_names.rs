@@ -152,6 +152,10 @@ fn every_form_control_exposes_its_accessibility_label(cx: &mut TestAppContext) {
         }
         // The rating reads its score in words.
         assert_eq!(window.find_by_label("Hotel rating").value(), Some("3 of 5"));
+        // The number input's step buttons are named after its own label.
+        for label in ["Decrease Quantity", "Increase Quantity"] {
+            assert_eq!(window.find_by_label(label).role(), Some(Role::Button));
+        }
     })
     .unwrap();
 }
@@ -255,6 +259,10 @@ fn a_form_field_label_names_the_control_inside_it(cx: &mut TestAppContext) {
         let quantity = window.find_all_by_label("Quantity");
         assert_eq!(quantity.len(), 1, "one node named Quantity");
         assert_eq!(quantity[0].role(), Some(Role::SpinButton));
+        // Its step buttons are named after it, from the field's label.
+        for label in ["Decrease Quantity", "Increase Quantity"] {
+            assert_eq!(window.find_by_label(label).role(), Some(Role::Button));
+        }
         // The field's label goes to no other control, inside the field or
         // after it.
         assert!(window.try_find_by_label("Consent").is_none());
@@ -494,6 +502,29 @@ fn a_disabled_code_field_reports_it_and_takes_no_focus(cx: &mut TestAppContext) 
             None,
             "a disabled code field has no focus binding"
         );
+    })
+    .unwrap();
+}
+
+struct UnnamedNumber(Entity<InputState>);
+
+impl Render for UnnamedNumber {
+    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+        NumberInput::new(&self.0)
+    }
+}
+
+#[isonomic_ui::test]
+fn step_buttons_of_an_unnamed_number_input_keep_their_action_names(cx: &mut TestAppContext) {
+    cx.update(isonomic_ui::init);
+    let (handle, _) = common::open_window(cx, Some(size(px(400.), px(200.))), |window, cx| {
+        cx.new(|cx| UnnamedNumber(cx.new(|cx| InputState::new(window, cx))))
+    });
+    cx.update_window(handle.into(), |_, window, cx| {
+        window.render_frame(cx);
+        for label in ["Increment", "Decrement"] {
+            assert_eq!(window.find_by_label(label).role(), Some(Role::Button));
+        }
     })
     .unwrap();
 }
