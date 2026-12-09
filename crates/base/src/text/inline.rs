@@ -2151,7 +2151,6 @@ mod fade_highlights_tests {
 mod line_bounds_tests {
     use super::*;
     use super::{
-        super::align::RowAlign,
         test_draw::in_prepaint,
         test_fonts::{BODY, WideMonoTextSystem},
     };

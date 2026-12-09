@@ -481,7 +481,7 @@ impl Element for InlineFlow {
         let current = layout_state.current.clone();
 
         let layout_id = window.request_measured_layout(Default::default(), {
-            move |known_dimensions, available_space, window, cx| {
+            move |known_dimensions, available_space, window, _cx| {
                 let wrap_width = if typography.text_style.white_space == WhiteSpace::Normal {
                     known_dimensions.width.or(match available_space.width {
                         AvailableSpace::Definite(width) => Some(width),
@@ -510,7 +510,6 @@ impl Element for InlineFlow {
                                 wrap_width,
                                 typography.align,
                                 window,
-                                cx,
                             )
                         },
                     )
@@ -1062,7 +1061,6 @@ fn layout_flow(
         wrap_width,
         RowAlign::Left,
         window,
-        cx,
     )
 }
 
@@ -1080,7 +1078,6 @@ fn layout_measured_flow(
     wrap_width: Option<Pixels>,
     align: RowAlign,
     window: &mut Window,
-    _cx: &mut App,
 ) -> InlineFlowLayout {
     #[cfg(test)]
     FLOW_LAYOUTS.with(|layouts| layouts.set(layouts.get() + 1));
