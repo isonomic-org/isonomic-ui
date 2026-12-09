@@ -3,6 +3,7 @@
 
 use gpui::{Modifiers, MouseButton, point, px};
 
+use super::tools::Tools;
 use super::*;
 
 fn close(a: f32, b: f32) -> bool {
@@ -258,4 +259,36 @@ fn a_curve_shapes_the_width() {
     assert_eq!(linear.curve(0.), linear);
     assert_eq!(linear.curve(f32::NAN), linear);
     assert_eq!(linear.curve(-2.), linear);
+}
+
+#[test]
+fn proximity_says_which_tool_is_near() {
+    let mut tools = Tools::default();
+    // Nothing seen yet: a tablet reading comes from the pen.
+    assert_eq!(tools.kind(7), PointerKind::Pen);
+
+    tools.proximity(7, PointerKind::Eraser, true);
+    tools.proximity(9, PointerKind::Pen, true);
+    assert_eq!(tools.kind(7), PointerKind::Eraser);
+    assert_eq!(tools.kind(9), PointerKind::Pen);
+
+    // Turned over: the eraser leaves, the pen comes into range.
+    tools.proximity(7, PointerKind::Eraser, false);
+    assert_eq!(tools.kind(7), PointerKind::Pen);
+    tools.proximity(7, PointerKind::Pen, true);
+    assert_eq!(tools.kind(7), PointerKind::Pen);
+
+    // A later report for a device replaces the earlier one.
+    tools.proximity(9, PointerKind::Mouse, true);
+    assert_eq!(tools.kind(9), PointerKind::Mouse);
+    assert_eq!(tools.near.len(), 2);
+}
+
+#[test]
+fn a_reading_carries_its_tool() {
+    let reading = Reading::from_scaled(0.4, 0., 0., 0.).with_kind(PointerKind::Eraser);
+    assert_eq!(reading.kind, PointerKind::Eraser);
+    let stroke = Cell::new(None);
+    let read = resolve(Phase::Down, Native::Stylus(reading), &stroke);
+    assert_eq!(read.map(|reading| reading.kind), Some(PointerKind::Eraser));
 }

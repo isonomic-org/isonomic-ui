@@ -13,6 +13,7 @@
 mod native;
 #[cfg(test)]
 mod tests;
+mod tools;
 
 use std::cell::Cell;
 
@@ -214,6 +215,12 @@ thread_local! {
     static STROKE: Cell<Option<Reading>> = const { Cell::new(None) };
 }
 
+/// Starts watching what the system says about a stylus between pointer
+/// events, such as which end of it comes near the tablet.
+pub(crate) fn init() {
+    native::watch();
+}
+
 /// Makes every later [`PointerEventExt::pointer_sample`] on this thread
 /// report `sample`, until it is set back to `None`. As with a real device,
 /// the pressure is reported as 0 for an event with no button held.
@@ -261,6 +268,13 @@ impl Reading {
             tilt_y: -lean_y * 90.,
             twist: rotation,
         }
+    }
+
+    /// The same reading from another tool.
+    #[cfg_attr(not(any(test, target_os = "macos")), allow(dead_code))]
+    fn with_kind(mut self, kind: PointerKind) -> Self {
+        self.kind = kind;
+        self
     }
 }
 

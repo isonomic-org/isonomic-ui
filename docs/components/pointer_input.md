@@ -34,9 +34,12 @@ pressure of 0.5 while a button is held and 0 otherwise, and `has_pressure`
 false. A width computed from a mouse therefore lands in the middle of the
 range, so the same drawing code serves a mouse and a pen.
 
-Pressure, tilt and twist are read from a stylus on macOS, which reports it as
-a `Pen`; the eraser end and touch are not told apart yet. On other systems
-every event reports the defaults.
+Pressure, tilt and twist are read from a stylus on macOS. The end of the
+stylus near the tablet is taken from the proximity events the system sends
+as it comes into range, whichever application is in front: the eraser end
+reports `Eraser`, the writing tip `Pen`. A stylus already in range when the
+application starts reads as a `Pen` until it leaves and comes back. Touch is
+not told apart yet. On other systems every event reports the defaults.
 
 ## Pressure to width
 
@@ -72,6 +75,33 @@ fn pretend_pen() {
     set_pointer_sample_override(None);
 }
 ```
+
+## Checking a stylus by hand
+
+The Pointer Input page of the gallery shows what the stylus reports. Below
+the drawing pad, Tilt gives `tilt_x` and `tilt_y`, and Leans shows the lean
+on a dial: its hand points the way the top of the stylus leans, seen from
+above, so down is toward you, and it grows as the stylus leans further.
+With a tablet, check:
+
+1. Hold the stylus upright over the pad. Leans reads "upright" and Tilt reads
+   about 0°, 0°.
+2. Lean the top of the stylus toward you. The hand points down, Leans reads
+   "toward you" and the second Tilt value is positive. Away from you, it is
+   negative and the hand points up.
+3. Lean it to the right. The hand points right, Leans reads "right" and the
+   first Tilt value is positive.
+4. Hold it at 45° from upright, leaning right, against a set square. The
+   first Tilt value and the degrees from upright read about 45. Note the
+   values at the steepest lean the tablet reports, too.
+5. Turn the stylus over, eraser end down. Kind reads Eraser; turned back, it
+   reads Pen. Then, with the eraser end in range, switch to another
+   application, turn the stylus over there and come back: Kind reads Pen.
+6. Press lightly, then hard. Pressure goes from near 0 to near 1, and the
+   stroke widens.
+
+A reading the other way round in step 2 or 3, or far from 45 in step 4, is
+a fault in that system's reader.
 
 ## Options
 
