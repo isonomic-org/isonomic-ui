@@ -3,6 +3,7 @@
 
 use gpui::{Modifiers, MouseButton, point, px};
 
+use super::pen_edges::{PenEdges, PenMessage};
 use super::tools::Tools;
 use super::*;
 
@@ -363,4 +364,88 @@ fn a_reading_carries_its_tool() {
     let stroke = Cell::new(None);
     let read = resolve(Phase::Down, Native::Stylus(reading), &stroke);
     assert_eq!(read.map(|reading| reading.kind), Some(PointerKind::Eraser));
+}
+
+/// A pen reading at `pressure` from the tip, or from the eraser.
+fn pen_at(pressure: f32, eraser: bool) -> Reading {
+    let reading = Reading::from_scaled(pressure, 0., 0., 0.);
+    if eraser {
+        reading.with_kind(PointerKind::Eraser)
+    } else {
+        reading
+    }
+}
+
+#[test]
+fn pen_edges_read_a_tap_in_order() {
+    let mut edges = PenEdges::default();
+    let (hover, press, lift) = (pen_at(0., false), pen_at(0.5, false), pen_at(0., false));
+    assert_eq!(edges.pick(Phase::Move(false)), None);
+
+    edges.note(PenMessage::Update, false, Some(hover));
+    assert_eq!(edges.pick(Phase::Move(false)), Some(hover));
+    edges.note(PenMessage::Down, true, Some(press));
+    assert_eq!(edges.pick(Phase::Down), Some(press));
+    edges.note(PenMessage::Up, false, Some(lift));
+    assert_eq!(edges.pick(Phase::Up), Some(lift));
+}
+
+#[test]
+fn pen_edges_give_a_late_press_and_drag_their_own_readings() {
+    // The mouse messages come after the whole stroke's pen messages.
+    let mut edges = PenEdges::default();
+    let press = pen_at(0.5, false);
+    let drag = pen_at(0.75, false);
+    let lift = pen_at(0., false);
+    edges.note(PenMessage::Down, true, Some(press));
+    edges.note(PenMessage::Update, true, Some(drag));
+    edges.note(PenMessage::Up, false, Some(lift));
+    edges.note(PenMessage::Update, false, Some(lift));
+
+    assert_eq!(edges.pick(Phase::Down), Some(press));
+    assert_eq!(edges.pick(Phase::Move(true)), Some(drag));
+    assert_eq!(edges.pick(Phase::Up), Some(lift));
+}
+
+#[test]
+fn pen_edges_read_a_lift_that_comes_before_its_pen_up() {
+    let mut edges = PenEdges::default();
+    let first = pen_at(0.4, false);
+    edges.note(PenMessage::Down, true, Some(first));
+    edges.note(PenMessage::Up, false, Some(pen_at(0., false)));
+
+    // A second press: the first lift no longer applies, so a lift before
+    // the second pen up takes the pen as it is.
+    let second = pen_at(0.9, true);
+    let pressing = pen_at(0.8, true);
+    edges.note(PenMessage::Down, true, Some(second));
+    edges.note(PenMessage::Update, true, Some(pressing));
+    assert_eq!(edges.pick(Phase::Down), Some(second));
+    assert_eq!(edges.pick(Phase::Up), Some(pressing));
+    assert_eq!(
+        edges.pick(Phase::Up).map(|r| r.kind),
+        Some(PointerKind::Eraser)
+    );
+}
+
+#[test]
+fn pen_edges_fall_back_when_nothing_was_in_contact() {
+    let mut edges = PenEdges::default();
+    let hover = pen_at(0., false);
+    edges.note(PenMessage::Update, false, Some(hover));
+    // A pressed move with no pen message in contact takes the pen as it is.
+    assert_eq!(edges.pick(Phase::Move(true)), Some(hover));
+    // No pen down seen yet: a press has no pen reading.
+    assert_eq!(edges.pick(Phase::Down), None);
+}
+
+#[test]
+fn pen_edges_forget_the_pen_after_another_device() {
+    let mut edges = PenEdges::default();
+    edges.note(PenMessage::Update, false, Some(pen_at(0., false)));
+    // A message from a finger, say, in contact.
+    edges.note(PenMessage::Update, true, None);
+    assert_eq!(edges.pick(Phase::Move(false)), None);
+    assert_eq!(edges.pick(Phase::Move(true)), None);
+    assert_eq!(edges.pick(Phase::Up), None);
 }

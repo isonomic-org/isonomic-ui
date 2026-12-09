@@ -11,6 +11,7 @@
 //! routine serves a mouse and a pen.
 
 mod native;
+mod pen_edges;
 #[cfg(test)]
 mod tests;
 mod tools;

@@ -7,13 +7,7 @@
 //! keeps the pen information of the last pointer messages, and a mouse
 //! message that says it came from a pen takes its reading from there.
 //!
-//! The mouse message for a press can come late, after later pointer
-//! messages, while the system waits to tell a tap from a drag. So a press
-//! reads the pen as it was at the last pointer down, a move with the pen
-//! down as it was at the last pointer message in contact, and any other move
-//! as it is now. The mouse message for a lift can come before the pointer up, so a
-//! lift reads the pointer up when one came after the last pointer down, and
-//! the pen as it is now otherwise.
+//! Which kept reading a pointer event takes is decided in `pen_edges`.
 
 use std::cell::{Cell, OnceCell};
 
@@ -26,6 +20,7 @@ use windows::Win32::UI::WindowsAndMessaging::{
     WM_POINTERUP, WM_POINTERUPDATE,
 };
 
+use super::super::pen_edges::{PenEdges, PenMessage};
 use super::super::{Native, PenInfo, Phase, Reading};
 
 /// The extra information of a mouse message the system made from pen or
@@ -38,21 +33,15 @@ const FROM_TOUCH: u32 = 0x80;
 thread_local! {
     /// The hook on this thread's message queue, once set.
     static HOOK: OnceCell<Option<HHOOK>> = const { OnceCell::new() };
-    /// The reading of the last pointer message from a pen; `None` after one
-    /// from any other device.
-    static PEN: Cell<Option<Reading>> = const { Cell::new(None) };
-    /// The same, for the last pointer down, the last pointer message in
-    /// contact with the surface and the last pointer up.
-    static PEN_DOWN: Cell<Option<Reading>> = const { Cell::new(None) };
-    static PEN_CONTACT: Cell<Option<Reading>> = const { Cell::new(None) };
-    static PEN_UP: Cell<Option<Reading>> = const { Cell::new(None) };
+    /// The pen readings kept from this thread's pointer messages.
+    static PEN: Cell<PenEdges> = Cell::default();
 }
 
-/// The hook stays for the life of the thread: the library is linked into the
-/// application, never unloaded on its own.
-///
 /// Starts keeping the pen information of the pointer messages this thread
 /// takes from its queue. Does nothing when already keeping it.
+///
+/// The hook stays for the life of the thread: the library is linked into the
+/// application, never unloaded on its own.
 pub(in super::super) fn watch() {
     HOOK.with(|hook| {
         hook.get_or_init(|| {
@@ -80,16 +69,10 @@ pub(in super::super) fn read(phase: Phase) -> Native {
     if extra & SIGNATURE_MASK != FROM_PEN_OR_TOUCH || extra & FROM_TOUCH != 0 {
         return Native::Plain;
     }
-    let kept = |pen: &'static std::thread::LocalKey<Cell<Option<Reading>>>| {
-        pen.try_with(Cell::get).ok().flatten()
-    };
-    let reading = match phase {
-        Phase::Down => kept(&PEN_DOWN),
-        Phase::Up => kept(&PEN_UP).or_else(|| kept(&PEN)),
-        Phase::Move(true) => kept(&PEN_CONTACT).or_else(|| kept(&PEN)),
-        Phase::Move(false) => kept(&PEN),
-    };
-    reading.map_or(Native::Plain, Native::Stylus)
+    PEN.try_with(|pen| pen.get().pick(phase))
+        .ok()
+        .flatten()
+        .map_or(Native::Plain, Native::Stylus)
 }
 
 /// Called for every message this thread takes from its queue, before it is
@@ -99,30 +82,23 @@ unsafe extern "system" fn take_message(code: i32, wparam: WPARAM, lparam: LPARAM
     if code == HC_ACTION as i32 && removed && lparam.0 != 0 {
         // SAFETY: for this hook, `lparam` points at the message taken.
         let message = unsafe { &*(lparam.0 as *const MSG) };
-        if matches!(
-            message.message,
-            WM_POINTERUPDATE | WM_POINTERDOWN | WM_POINTERUP | WM_POINTERENTER | WM_POINTERLEAVE
-        ) {
-            // The pointer's id is the low word of the message's `wParam`.
-            let reading = pen_reading((message.wParam.0 & 0xFFFF) as u32);
-            let _ = PEN.try_with(|pen| pen.set(reading));
-            let edge = match message.message {
-                WM_POINTERDOWN => Some(&PEN_DOWN),
-                WM_POINTERUP => Some(&PEN_UP),
-                _ => None,
-            };
-            if let Some(edge) = edge {
-                let _ = edge.try_with(|pen| pen.set(reading));
-            }
-            // The high word of `wParam` carries the pointer's flags.
+        let kind = match message.message {
+            WM_POINTERDOWN => Some(PenMessage::Down),
+            WM_POINTERUP => Some(PenMessage::Up),
+            WM_POINTERUPDATE | WM_POINTERENTER | WM_POINTERLEAVE => Some(PenMessage::Update),
+            _ => None,
+        };
+        if let Some(kind) = kind {
+            // The low word of `wParam` is the pointer's id, the high word its
+            // flags.
             const IN_CONTACT: usize = 0x0004;
-            if (message.wParam.0 >> 16) & IN_CONTACT != 0 {
-                let _ = PEN_CONTACT.try_with(|pen| pen.set(reading));
-            }
-            // A new press: the lift of the last one no longer applies.
-            if message.message == WM_POINTERDOWN {
-                let _ = PEN_UP.try_with(|pen| pen.set(None));
-            }
+            let reading = pen_reading((message.wParam.0 & 0xFFFF) as u32);
+            let in_contact = (message.wParam.0 >> 16) & IN_CONTACT != 0;
+            let _ = PEN.try_with(|pen| {
+                let mut edges = pen.get();
+                edges.note(kind, in_contact, reading);
+                pen.set(edges);
+            });
         }
     }
     // SAFETY: hands the message on unchanged.
