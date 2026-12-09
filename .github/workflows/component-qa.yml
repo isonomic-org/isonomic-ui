@@ -22,9 +22,9 @@
 # - Linux: GitHub's Linux machines in ten shards, free for a public
 #   repository, on every run.
 # - Windows: GitHub's Windows machines in ten shards on the nightly and manual
-#   runs, until a self-hosted machine with "os": "windows" is listed. On the
-#   same runs, one more Windows job checks the pen reading with a synthetic
-#   pen.
+#   runs, until a self-hosted machine with "os": "windows" is listed. On every
+#   nightly and manual run, one more Windows job checks the pen reading with a
+#   synthetic pen.
 #
 # Coverage
 # - The plan fails when a component has no story (qa/report/coverage.py
@@ -383,14 +383,17 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - name: Rust toolchain
         run: rustup toolchain install 1.98 --profile minimal && rustup default 1.98
+      # Downloaded crates only: the build folder is several gigabytes on
+      # Windows and would crowd the shards' caches out of the repository's
+      # cache space.
       - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: |
-            ~/.cargo/registry
-            ~/.cargo/git
-            target
-          key: pen-input-${{ runner.os }}-${{ hashFiles('Cargo.lock') }}
-          restore-keys: pen-input-${{ runner.os }}-
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/git/db
+          key: pen-input-crates-${{ runner.os }}-${{ hashFiles('Cargo.lock') }}
+          restore-keys: pen-input-crates-${{ runner.os }}-
       - name: Check the pen reading
         env:
           PEN_INPUT_CHECK: "1"
