@@ -111,6 +111,7 @@ fn a_read_only_review_offers_nothing_to_decide(cx: &mut TestAppContext) {
         assert!(window.try_find_by_label("Changes, 1 change").is_some());
         // No Tab stop: Tab never lands on it.
         window.focus_next(cx);
+        window.render_frame(cx);
         let focused = window
             .try_find_by_label("Changes, 1 change")
             .and_then(|e| e.focused());
