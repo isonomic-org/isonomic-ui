@@ -1064,13 +1064,7 @@ impl DeepResearchProgress {
                     .px(px(10.))
                     .rounded(px(8.))
                     .bg(look::ink::wash(cx))
-                    .shadow(vec![BoxShadow {
-                        color: look::ink::hairline(cx),
-                        offset: point(px(0.), px(0.)),
-                        blur_radius: px(0.),
-                        spread_radius: px(0.5),
-                        inset: true,
-                    }])
+                    .shadow(look::surface::well(cx))
                     .text_size(px(12.5))
                     .line_height(px(19.))
                     .text_color(theme.foreground)

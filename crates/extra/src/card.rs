@@ -17,7 +17,7 @@ use isonomic_ui::component::{
 use isonomic_ui::{
     AnyElement, App, BoxShadow, ClickEvent, ElementId, Hsla, InteractiveElement as _, IntoElement,
     ParentElement, Pixels, RenderOnce, SharedString, StatefulInteractiveElement as _,
-    StyleRefinement, Styled, Window, div, hsla, point, prelude::FluentBuilder as _, px,
+    StyleRefinement, Styled, Window, div, prelude::FluentBuilder as _, px,
 };
 
 use crate::common::{lifted_shadow, resting_shadow};
@@ -157,27 +157,7 @@ impl RenderOnce for Card {
             theme.background
         };
         let resting = if self.selected {
-            let dark = theme.mode.is_dark();
-            vec![
-                BoxShadow {
-                    color: if dark {
-                        hsla(0., 0., 1., 0.2)
-                    } else {
-                        hsla(0., 0., 0., 0.14)
-                    },
-                    offset: point(px(0.), px(0.)),
-                    blur_radius: px(0.),
-                    spread_radius: px(0.5),
-                    inset: false,
-                },
-                BoxShadow {
-                    color: hsla(0., 0., 0., if dark { 0.3 } else { 0.05 }),
-                    offset: point(px(0.), px(1.)),
-                    blur_radius: px(1.),
-                    spread_radius: px(0.),
-                    inset: false,
-                },
-            ]
+            isonomic_ui::component::look::surface::sunken(cx)
         } else {
             resting_shadow(cx)
         };

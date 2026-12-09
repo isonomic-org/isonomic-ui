@@ -226,6 +226,43 @@ pub mod surface {
         }
     }
 
+    /// A chosen surface that sinks: a firmer ring than at rest, with only
+    /// the contact shadow left under it.
+    pub fn sunken(cx: &App) -> Vec<BoxShadow> {
+        let (edge, contact) = if dark(cx) {
+            (hsla(0., 0., 1., 0.2), hsla(0., 0., 0., 0.3))
+        } else {
+            (hsla(0., 0., 0., 0.14), hsla(0., 0., 0., 0.05))
+        };
+        let mut v = vec![ring(0.5, edge)];
+        if cx.theme().shadow {
+            v.push(layer(1., 2., 0., contact));
+        }
+        v
+    }
+
+    /// A surface that waits above the page, such as a question or the front
+    /// card of a stack: the resting edge plus a long, soft drop.
+    pub fn raised(cx: &App) -> Vec<BoxShadow> {
+        let mut v = resting(cx);
+        if cx.theme().shadow {
+            let alpha = if dark(cx) { 0.6 } else { 0.16 };
+            v.push(layer(10., 28., -12., hsla(0., 0., 0., alpha)));
+        }
+        v
+    }
+
+    /// A well sunk into its surface: a hairline drawn inside the edge.
+    pub fn well(cx: &App) -> Vec<BoxShadow> {
+        vec![BoxShadow {
+            color: super::ink::hairline(cx),
+            offset: point(px(0.), px(0.)),
+            blur_radius: px(0.),
+            spread_radius: px(0.5),
+            inset: true,
+        }]
+    }
+
     /// A text field's box: a slightly firmer ring than a card.
     pub fn field(cx: &App) -> Vec<BoxShadow> {
         field_with(cx, 0.08, 0.14, 0.5)

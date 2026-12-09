@@ -34,7 +34,7 @@ use isonomic_ui::{
     AnyElement, App, AppContext as _, BoxShadow, Context, ElementId, Entity, EventEmitter,
     FocusHandle, Focusable, FontWeight, Hsla, InteractiveElement as _, IntoElement, KeyDownEvent,
     MouseButton, ParentElement as _, Render, Role, SharedString, StatefulInteractiveElement as _,
-    Styled as _, Subscription, Window, canvas, div, hsla, point, prelude::FluentBuilder as _, px,
+    Styled as _, Subscription, Window, canvas, div, hsla, prelude::FluentBuilder as _, px,
 };
 
 use crate::common::{ease, ease_out, over};
@@ -783,28 +783,11 @@ impl TaskBoard {
     }
 
     fn card_shadow(hover: f32, cx: &App) -> Vec<BoxShadow> {
-        let dark = cx.theme().mode.is_dark();
-        let ring = if dark {
-            hsla(0., 0., 1., 0.1 + 0.06 * hover)
-        } else {
-            hsla(0., 0., 0., 0.08 + 0.06 * hover)
-        };
-        vec![
-            BoxShadow {
-                color: ring,
-                offset: point(px(0.), px(0.)),
-                blur_radius: px(0.),
-                spread_radius: px(0.5),
-                inset: false,
-            },
-            BoxShadow {
-                color: hsla(0., 0., 0., if dark { 0.4 } else { 0.06 } + 0.04 * hover),
-                offset: point(px(0.), px(1.)),
-                blur_radius: px(1.),
-                spread_radius: px(0.),
-                inset: false,
-            },
-        ]
+        look::mix_shadows(
+            &look::surface::resting(cx),
+            &look::surface::resting_hover(cx),
+            hover,
+        )
     }
 
     fn render_bar(&self, shown: usize, cx: &mut Context<Self>) -> AnyElement {
