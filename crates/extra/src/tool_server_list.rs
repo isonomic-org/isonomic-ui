@@ -387,8 +387,7 @@ impl RenderOnce for ToolServerList {
                             div()
                                 .truncate()
                                 .font_family(mono.clone())
-                                .text_size(px(13.))
-                                .line_height(px(20.))
+                                .text_body()
                                 .child(tool.name.clone()),
                         )
                         .when_some(tool.description.clone(), |this, description| {

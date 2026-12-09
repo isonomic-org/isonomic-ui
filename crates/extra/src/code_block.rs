@@ -21,6 +21,7 @@ use std::{
 };
 
 use isonomic_ui::assets::IconName as CatalogIcon;
+use isonomic_ui::component::TextRole as _;
 use isonomic_ui::component::{
     ActiveTheme as _, Rope, Selectable as _, Sizable as _, Size, StyledExt as _,
     button::{Button, ButtonVariants as _},
@@ -609,8 +610,7 @@ fn header(
                 .min_w_0()
                 .truncate()
                 .font_family(mono)
-                .text_size(px(13.))
-                .line_height(px(20.))
+                .text_body()
                 .child(title)
         }))
         .children(tag.map(|tag| Tag::secondary().child(tag)))
