@@ -451,3 +451,14 @@ fn pen_edges_forget_the_pen_after_another_device() {
     assert_eq!(edges.pick(Phase::Move(true)), None);
     assert_eq!(edges.pick(Phase::Up), None);
 }
+
+#[test]
+fn pen_edges_count_a_pen_down_as_contact() {
+    let mut edges = PenEdges::new();
+    let press = pen_at(0.5, false);
+    let hover = Reading::from_scaled(0., 0.2, 0., 0.);
+    edges.note(PenMessage::Down, true, Some(press));
+    // A message out of contact comes before the pressed move is handled.
+    edges.note(PenMessage::Update, false, Some(hover));
+    assert_eq!(edges.pick(Phase::Move(true)), Some(press));
+}
