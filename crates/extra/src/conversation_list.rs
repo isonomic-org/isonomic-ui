@@ -15,6 +15,7 @@ use std::{collections::HashMap, time::Duration};
 
 use isonomic_ui::assets::IconName as CatalogIcon;
 use isonomic_ui::base::TestSupportExt as _;
+use isonomic_ui::component::TextRole as _;
 use isonomic_ui::component::{
     ActiveTheme as _, Icon, Sizable as _, StyledExt as _,
     button::{Button, ButtonVariants as _},
@@ -562,8 +563,7 @@ impl ConversationList {
                         .pl(px(10.))
                         .pr(px(36.))
                         .rounded(px(16.))
-                        .text_size(px(13.))
-                        .line_height(px(20.))
+                        .text_body()
                         .cursor_pointer()
                         .map(|this| {
                             if active {
@@ -682,8 +682,7 @@ impl Render for ConversationList {
                             div()
                                 .px(px(10.))
                                 .py_1()
-                                .text_size(px(12.))
-                                .line_height(px(16.))
+                                .text_caption()
                                 .font_medium()
                                 .text_color(quiet)
                                 .child(name),
@@ -723,8 +722,7 @@ impl Render for ConversationList {
                 .px_3()
                 .pt(px(10.))
                 .pb(px(6.))
-                .text_size(px(13.))
-                .line_height(px(20.))
+                .text_body()
                 .role(Role::Status)
                 .aria_label(format!(
                     "{}. Undo available.",

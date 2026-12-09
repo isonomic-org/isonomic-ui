@@ -10,7 +10,8 @@ use std::{collections::HashMap, rc::Rc, time::Instant};
 use isonomic_ui::assets::IconName as CatalogIcon;
 use isonomic_ui::base::TestSupportExt as _;
 use isonomic_ui::component::{
-    ActiveTheme as _, Icon, StyledExt as _, TextRole as _, h_flex, tooltip::Tooltip, v_flex,
+    ActiveTheme as _, Icon, PressTintExt as _, StyledExt as _, TextRole as _, h_flex,
+    tooltip::Tooltip, v_flex,
 };
 use isonomic_ui::{
     Animation, AnimationExt as _, AnyElement, App, ElementId, Hsla, InteractiveElement as _,
@@ -778,9 +779,8 @@ impl RenderOnce for ReasoningSummary {
                         .px_1()
                         .rounded(px(6.))
                         .cursor_pointer()
-                        .when(here || is_open, |this| this.bg(ink.opacity(0.05)))
-                        .hover(|this| this.bg(ink.opacity(0.05)))
-                        .active(|this| this.bg(ink.opacity(0.08)))
+                        .when(here || is_open, |this| this.bg(isonomic_ui::component::look::ink::wash_strong(cx)))
+                        .press_tint(cx)
                         .opacity(if faded { 0.4 } else { 1. })
                         .role(Role::Button)
                         .aria_label(words)
@@ -906,8 +906,7 @@ impl RenderOnce for ReasoningSummary {
                     ink.opacity(0.12)
                 })
                 .cursor_pointer()
-                .hover(|this| this.bg(ink.opacity(0.04)))
-                .active(|this| this.bg(ink.opacity(0.08)))
+                .press_tint(cx)
                 .focus_visible(|this| this.border_2().border_color(theme.blue))
                 .role(Role::Button)
                 .aria_label(label.clone())

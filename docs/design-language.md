@@ -109,6 +109,7 @@ Used in order for chart series.
 | `text_label_small` | 12 / 16 | 500 | Small controls |
 | `text_badge` | 11 / 16 | 500 | Counts and status pills |
 | `text_eyebrow` | 10 / 16 | 500 | Small section headings, in capitals, spaced |
+| `text_message` | 14 / 22 | 400 | A chat message's text, for reading in a thread |
 | `text_title` | 15 / 22 | 500 | Panel and dialog titles |
 
 - Headings step up in size, not weight: 15, 18, 24px at weight 600.
