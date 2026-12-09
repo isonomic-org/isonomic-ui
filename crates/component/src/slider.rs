@@ -301,6 +301,8 @@ impl Styled for Slider {
 
 impl RenderOnce for Slider {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let accessibility_label =
+            crate::form::resolve_accessible_name(self.accessibility_label.clone(), None, cx);
         let axis = self.axis;
         let state = self.state.read(cx);
         let is_range = state.value().is_range();
@@ -577,7 +579,7 @@ impl RenderOnce for Slider {
                         .tab_stop(self.tab_stop && !self.disabled),
                 )
             })
-            .when_some(self.accessibility_label, |this, label| {
+            .when_some(accessibility_label, |this, label| {
                 this.accessibility_label(label)
             })
             .flex()

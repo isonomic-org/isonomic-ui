@@ -471,6 +471,11 @@ impl Styled for ColorPicker {
 
 impl RenderOnce for ColorPicker {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let accessibility_label = crate::form::resolve_accessible_name(
+            self.accessibility_label.clone(),
+            self.label.clone(),
+            cx,
+        );
         let state = self.state.read(cx);
         let display_title: SharedString = if let Some(value) = state.value() {
             value.to_hex()
@@ -491,12 +496,9 @@ impl RenderOnce for ColorPicker {
             .refine_style(&self.style)
             .open(open)
             .track_focus(&focus_handle)
-            .when_some(
-                self.accessibility_label
-                    .clone()
-                    .or_else(|| self.label.clone()),
-                |this, label| this.accessibility_label(label),
-            )
+            .when_some(accessibility_label, |this, label| {
+                this.accessibility_label(label)
+            })
             .on_open_change(move |open, _, cx| {
                 open_state.update(cx, |state, cx| state.set_open(open, cx));
             })

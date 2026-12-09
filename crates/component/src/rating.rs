@@ -3,14 +3,15 @@
 
 use crate::theme::ActiveTheme;
 use crate::{Disableable, Icon, IconName, Sizable, Size, StyledExt, h_flex};
-use isonomic_ui_base::{LogicalStyledExt as _, PressableExt as _};
+use isonomic_ui_base::{LogicalStyledExt as _, PressableExt as _, TestSupportExt as _};
 use std::rc::Rc;
 
 use gpui::{
     App, ElementId, InteractiveElement, IntoElement, ParentElement, RenderOnce, StyleRefinement,
     Styled, Window, div, prelude::FluentBuilder as _,
 };
-use gpui::{ClickEvent, Hsla, StatefulInteractiveElement};
+use gpui::{ClickEvent, Hsla, Role, SharedString, StatefulInteractiveElement, accesskit::Toggled};
+use rust_i18n::t;
 
 /// A simple star Rating element.
 #[derive(IntoElement)]
@@ -22,6 +23,7 @@ pub struct Rating {
     value: usize,
     max: usize,
     color: Option<Hsla>,
+    accessibility_label: Option<SharedString>,
     on_click: Option<Rc<dyn Fn(&usize, &mut Window, &mut App) + 'static>>,
 }
 
@@ -36,8 +38,17 @@ impl Rating {
             value: 0,
             max: 5,
             color: None,
+            accessibility_label: None,
             on_click: None,
         }
+    }
+
+    /// Names the rating for assistive technology, e.g. "Hotel rating".
+    /// Inside a form field with a text label the field's label is the
+    /// default; otherwise it is "Rating".
+    pub fn accessibility_label(mut self, label: impl Into<SharedString>) -> Self {
+        self.accessibility_label = Some(label.into());
+        self
     }
 
     /// Set the star size.
@@ -123,6 +134,10 @@ impl RenderOnce for Rating {
         let default_value = self.value;
         let active_color = self.color.unwrap_or(cx.theme().yellow);
         let on_click = self.on_click.clone();
+        // A rating reads as a group of choices, one per star.
+        let accessibility_label =
+            crate::form::resolve_accessible_name(self.accessibility_label.clone(), None, cx)
+                .unwrap_or_else(|| t!("Rating.Name").into());
 
         let state = window.use_keyed_state(id.clone(), cx, |_, _| RaitingState {
             default_value,
@@ -142,6 +157,9 @@ impl RenderOnce for Rating {
         h_flex()
             .flex_row_dir(cx)
             .id(id)
+            .test_support()
+            .role(Role::RadioGroup)
+            .aria_label(accessibility_label)
             .flex_nowrap()
             // Disabled controls sit back at 40%.
             .when(disabled, |this| this.opacity(0.4))
@@ -160,6 +178,19 @@ impl RenderOnce for Rating {
                     this = this.child(
                         div()
                             .id(ix)
+                            .test_support()
+                            .role(Role::RadioButton)
+                            .aria_label(SharedString::from(
+                                t!("Rating.Star", value = ix, max = max).to_string(),
+                            ))
+                            .aria_toggled(if ix == value {
+                                Toggled::True
+                            } else {
+                                Toggled::False
+                            })
+                            .aria_selected(ix == value)
+                            .aria_position_in_set(ix)
+                            .aria_size_of_set(max)
                             .p_0p5()
                             .flex_none()
                             .flex_shrink_0()

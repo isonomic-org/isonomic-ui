@@ -991,10 +991,10 @@ where
         let empty = self.empty;
         let opts = self.options;
         // A field with no name of its own is named by the placeholder it shows.
-        let accessibility_label: SharedString = opts
-            .accessibility_label
-            .or_else(|| opts.placeholder.clone())
-            .unwrap_or_else(|| t!("Combobox.placeholder").into());
+        let accessibility_label: SharedString =
+            crate::form::resolve_accessible_name(opts.accessibility_label, None, cx)
+                .or_else(|| opts.placeholder.clone())
+                .unwrap_or_else(|| t!("Combobox.placeholder").into());
 
         self.state.update(cx, |this, _| {
             this.state.style = opts.style;

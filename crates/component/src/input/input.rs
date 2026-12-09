@@ -333,9 +333,17 @@ impl Input {
         self
     }
 
-    pub fn aria_label(mut self, label: impl Into<SharedString>) -> Self {
+    /// Names the input for assistive technology, e.g. "Project name", when
+    /// no visible label names it. Inside a form field with a text label the
+    /// field's label is the default; otherwise the placeholder is.
+    pub fn accessibility_label(mut self, label: impl Into<SharedString>) -> Self {
         self.aria_label = Some(label.into());
         self
+    }
+
+    /// Same as [`Self::accessibility_label`].
+    pub fn aria_label(self, label: impl Into<SharedString>) -> Self {
+        self.accessibility_label(label)
     }
 
     pub fn prefix(mut self, prefix: impl IntoElement) -> Self {
@@ -859,7 +867,7 @@ impl RenderOnce for Input {
         // Don't use a mask-derived placeholder ("(___)___-___") as an aria_label fallback.
         let placeholder_is_mask = presentation.mask_placeholder() == placeholder.as_deref();
 
-        let aria_label = match self.aria_label {
+        let aria_label = match crate::form::resolve_accessible_name(self.aria_label, None, cx) {
             Some(label) => Some(label),
             None if placeholder_is_mask => None,
             None => placeholder.clone(),
