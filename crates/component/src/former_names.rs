@@ -64,6 +64,12 @@ mod tests {
             assert!(window.has_active_drawer(cx));
             window.close_sheet(cx);
             assert!(!window.has_active_drawer(cx));
+            window.open_sheet_at(crate::Placement::Left, cx, |sheet, _, _| {
+                sheet.title("Files")
+            });
+            assert!(window.has_active_drawer(cx));
+            window.close_drawer(cx);
+            assert!(!window.has_active_sheet(cx));
         });
     }
 }
