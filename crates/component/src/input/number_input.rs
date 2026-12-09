@@ -180,10 +180,12 @@ impl RenderOnce for NumberInput {
         // The buttons fill the frame's ends, so they share its outer corners.
         let button_radius = frame_radius;
         let base_state = self.state.clone();
+        let accessibility_label =
+            crate::form::resolve_accessible_name(self.accessibility_label, None, cx);
         let content = BaseNumberInput::new(&base_state)
             .disabled(self.disabled)
             .stepper(self.stepper)
-            .when_some(self.accessibility_label, |this, label| {
+            .when_some(accessibility_label, |this, label| {
                 this.accessibility_label(label)
             })
             .size_full()

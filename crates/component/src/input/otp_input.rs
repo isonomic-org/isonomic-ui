@@ -3,8 +3,8 @@
 
 use gpui::{
     AnyElement, App, ElementId, Entity, Focusable, InteractiveElement as _, IntoElement,
-    MouseButton, ParentElement as _, RenderOnce, StatefulInteractiveElement as _, Styled as _,
-    Window, div, prelude::FluentBuilder, px,
+    MouseButton, ParentElement as _, RenderOnce, SharedString, StatefulInteractiveElement as _,
+    Styled as _, Window, div, prelude::FluentBuilder, px,
 };
 
 use super::input::input_style;
@@ -29,6 +29,7 @@ pub struct OtpInput {
     size: Size,
     focus_ring_enabled: bool,
     disabled: bool,
+    accessibility_label: Option<SharedString>,
 }
 
 impl OtpInput {
@@ -40,7 +41,16 @@ impl OtpInput {
             size: Size::Medium,
             focus_ring_enabled: true,
             disabled: false,
+            accessibility_label: None,
         }
+    }
+
+    /// Names the code field for assistive technology, e.g. "Verification
+    /// code". Inside a form field with a text label the field's label is the
+    /// default.
+    pub fn accessibility_label(mut self, label: impl Into<SharedString>) -> Self {
+        self.accessibility_label = Some(label.into());
+        self
     }
 
     /// Set number of groups in the OTP Input.
@@ -78,6 +88,8 @@ impl Sizable for OtpInput {
 impl RenderOnce for OtpInput {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         sync_focused_input_registry(self.state.clone(), window, cx);
+        let accessibility_label =
+            crate::form::resolve_accessible_name(self.accessibility_label.clone(), None, cx);
         // Each cell is a field: a hairline ring that firms under the pointer
         // and steps to a full pixel on the cell taking the next character.
         // Fields show no halo.
@@ -149,9 +161,11 @@ impl RenderOnce for OtpInput {
                         Size::Large => this.w_11().h_11(),
                         Size::Size(px) => this.w(px).h(px),
                     })
-                    .on_mouse_down(MouseButton::Left, {
-                        let state = self.state.clone();
-                        move |_, window, cx| state.read(cx).focus_handle(cx).focus(window, cx)
+                    .when(!self.disabled, |this| {
+                        this.on_mouse_down(MouseButton::Left, {
+                            let state = self.state.clone();
+                            move |_, window, cx| state.read(cx).focus_handle(cx).focus(window, cx)
+                        })
                     })
                     .map(|this| match c {
                         Some(c) => {
@@ -183,6 +197,9 @@ impl RenderOnce for OtpInput {
 
         BaseOtpInput::new(&self.state)
             .disabled(self.disabled)
+            .when_some(accessibility_label, |this, label| {
+                this.accessibility_label(label)
+            })
             .child(
                 v_flex()
                     .id(("otp-input", self.state.entity_id()))

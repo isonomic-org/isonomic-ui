@@ -45,6 +45,8 @@ mod environment;
 mod event_helpers;
 mod exports;
 #[cfg(all(feature = "test-support", feature = "component"))]
+mod form_names;
+#[cfg(all(feature = "test-support", feature = "component"))]
 mod input;
 #[cfg(all(feature = "test-support", feature = "component"))]
 mod input_focus;

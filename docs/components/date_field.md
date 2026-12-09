@@ -62,7 +62,7 @@ impl Render for InvoiceForm {
             .description(format!("Saved as {}", self.issued_text))
             .child(
                 DateField::new(&self.issued)
-                    .aria_label("Issued on")
+                    .accessibility_label("Issued on")
                     .separator("."),
             )
     }
@@ -77,7 +77,7 @@ impl Render for InvoiceForm {
 | --- | --- | --- | --- |
 | `DateField::new` | `&Entity<DateFieldState>` | none | Draws the field for this state. |
 | `separator` | `impl Into<SharedString>` | `"/"` | What stands between the segments, such as `.` or `-`. |
-| `aria_label` | `impl Into<SharedString>` | none | The name read out when no visible label is tied to the field. |
+| `accessibility_label` | `impl Into<SharedString>` | the form field's label | The name read out when no visible label is tied to the field; `aria_label` is the same builder. |
 | `invalid` | `bool` | `false` | Shows the invalid style for your own validation; edits are never refused. |
 | `disabled` | `bool` | `false` | Dims the field and ignores input. |
 | `with_size` / `small` / `large` | `Size` | `Size::Medium` | The field's height and text size, as for the kit's inputs. |
@@ -130,7 +130,7 @@ impl Render for Departure {
             "Pick today or a later day"
         };
         div()
-            .child(DateField::new(&self.day).aria_label("Departure"))
+            .child(DateField::new(&self.day).accessibility_label("Departure"))
             .child(note)
     }
 }
@@ -149,8 +149,8 @@ impl Render for Departure {
 
 ## Accessibility
 
-- The whole field is a single tab stop, named by `aria_label` or by the
-  label of the form field around it
+- The whole field is a single tab stop, named by `accessibility_label` or
+  by the label of the form field around it
 - The invalid style follows both the range and your own `invalid` flag, so
   pair it with a message in the field's description
 - The focus ring appears on the frame while the caret is inside it

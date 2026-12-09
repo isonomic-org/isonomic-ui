@@ -178,7 +178,7 @@ fn framed(state: &Entity<TextareaState>, locked: bool) -> impl IntoElement {
         .bordered(true)
         .disabled(false)
         .readonly(locked)
-        .aria_label("Meeting notes")
+        .accessibility_label("Meeting notes")
 }
 ```
 

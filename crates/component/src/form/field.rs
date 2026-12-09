@@ -10,6 +10,7 @@ use gpui::{
     Window, div, prelude::FluentBuilder as _, px,
 };
 
+use super::label_scope::FieldLabelScope;
 use crate::{ActiveTheme as _, AxisExt, Size, StyledExt, h_flex, v_flex};
 
 #[derive(Clone, Copy)]
@@ -98,6 +99,7 @@ pub struct Field {
     col_span: u16,
     col_start: Option<i16>,
     col_end: Option<i16>,
+    accessibility_label: Option<SharedString>,
 }
 
 impl Field {
@@ -116,7 +118,19 @@ impl Field {
             col_span: 1,
             col_start: None,
             col_end: None,
+            accessibility_label: None,
         }
+    }
+
+    /// Names the control inside the field for assistive technology.
+    ///
+    /// A field with a text label already names the first form control laid
+    /// out inside it with that label; use this when the label is an element
+    /// or a view, or when the spoken name should differ from the visible one.
+    /// A control's own `accessibility_label` still wins.
+    pub fn accessibility_label(mut self, label: impl Into<SharedString>) -> Self {
+        self.accessibility_label = Some(label.into());
+        self
     }
 
     /// Sets the label for the form field.
@@ -252,6 +266,13 @@ impl RenderOnce for Field {
             self.props.label_width
         };
         let has_label = self.label_indent;
+        let spoken_label = self
+            .accessibility_label
+            .clone()
+            .or_else(|| match &self.label {
+                Some(FieldBuilder::String(text)) => Some(text.clone()),
+                _ => None,
+            });
 
         #[inline]
         fn wrap_div(layout: Axis, cx: &App) -> Div {
@@ -330,7 +351,10 @@ impl RenderOnce for Field {
                                 }),
                         )
                     })
-                    .child(div().w_full().flex_1().children(self.children)),
+                    .child(FieldLabelScope::new(
+                        spoken_label,
+                        div().w_full().flex_1().children(self.children),
+                    )),
             )
             .child(
                 // Other

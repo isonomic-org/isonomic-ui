@@ -302,6 +302,7 @@ Inside a group the group sets the Tab order, which makes `tab_index` and
 | `children` | `impl IntoIterator<Item = impl Into<Radio>>` | none | Adds several options. |
 | `selected_index` | `Option<usize>` | `None` | The checked option. |
 | `disabled` | `bool` | `false` | Disables every option. |
+| `accessibility_label` | `impl Into<SharedString>` | the form field's label | The name of the group, such as "Delivery speed". |
 | `on_change` | `Fn(&usize, &mut Window, &mut App)` | none | Receives the index that was asked for. |
 
 ### Styling

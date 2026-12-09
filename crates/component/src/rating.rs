@@ -1,16 +1,25 @@
 // Copyright 2026 Anud Inc.
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+use crate::ThemeStyled as _;
 use crate::theme::ActiveTheme;
 use crate::{Disableable, Icon, IconName, Sizable, Size, StyledExt, h_flex};
-use isonomic_ui_base::{LogicalStyledExt as _, PressableExt as _};
+use isonomic_ui_base::{
+    A11yDisabledExt as _, LayoutDirection, LogicalStyledExt as _, PressableExt as _,
+    TestSupportExt as _,
+};
 use std::rc::Rc;
 
+use gpui::{
+    AccessibleAction, ClickEvent, Entity, FocusHandle, Hsla, KeyDownEvent, Role, SharedString,
+    StatefulInteractiveElement,
+    accesskit::{ActionData, Orientation},
+};
 use gpui::{
     App, ElementId, InteractiveElement, IntoElement, ParentElement, RenderOnce, StyleRefinement,
     Styled, Window, div, prelude::FluentBuilder as _,
 };
-use gpui::{ClickEvent, Hsla, StatefulInteractiveElement};
+use rust_i18n::t;
 
 /// A simple star Rating element.
 #[derive(IntoElement)]
@@ -22,6 +31,7 @@ pub struct Rating {
     value: usize,
     max: usize,
     color: Option<Hsla>,
+    accessibility_label: Option<SharedString>,
     on_click: Option<Rc<dyn Fn(&usize, &mut Window, &mut App) + 'static>>,
 }
 
@@ -36,8 +46,17 @@ impl Rating {
             value: 0,
             max: 5,
             color: None,
+            accessibility_label: None,
             on_click: None,
         }
+    }
+
+    /// Names the rating for assistive technology, e.g. "Hotel rating".
+    /// Inside a form field with a text label the field's label is the
+    /// default; otherwise it is "Rating".
+    pub fn accessibility_label(mut self, label: impl Into<SharedString>) -> Self {
+        self.accessibility_label = Some(label.into());
+        self
     }
 
     /// Set the star size.
@@ -112,6 +131,52 @@ struct RaitingState {
     value: usize,
     /// To store the currently hovered value.
     hovered_value: usize,
+    focus_handle: FocusHandle,
+}
+
+type OnClick = Rc<dyn Fn(&usize, &mut Window, &mut App) + 'static>;
+
+/// Commits a score asked for from the keyboard or assistive technology.
+fn set_score(
+    state: &Entity<RaitingState>,
+    on_click: &Option<OnClick>,
+    new: usize,
+    window: &mut Window,
+    cx: &mut App,
+) {
+    if state.read(cx).value == new {
+        return;
+    }
+    state.update(cx, |state, cx| {
+        state.value = new;
+        cx.notify();
+    });
+    if let Some(on_click) = on_click {
+        on_click(&new, window, cx);
+    }
+}
+
+/// The score assistive technology asks for when it sets a value: the
+/// nearest whole star within the range, or `None` for a value that is not
+/// a number.
+fn score_for_target(target: f64, max: usize) -> Option<usize> {
+    target
+        .is_finite()
+        .then(|| target.round().clamp(0., max as f64) as usize)
+}
+
+/// The score a key asks for, or `None` for a key that does not change it.
+/// Left and right swap in a right-to-left layout, so "more" always follows
+/// the reading order.
+fn rating_step(key: &str, value: usize, max: usize, rtl: bool) -> Option<usize> {
+    let next = match (key, rtl) {
+        ("right", false) | ("left", true) | ("up", _) => (value + 1).min(max),
+        ("left", false) | ("right", true) | ("down", _) => value.saturating_sub(1),
+        ("home", _) => 0,
+        ("end", _) => max,
+        _ => return None,
+    };
+    Some(next)
 }
 
 impl RenderOnce for Rating {
@@ -123,11 +188,16 @@ impl RenderOnce for Rating {
         let default_value = self.value;
         let active_color = self.color.unwrap_or(cx.theme().yellow);
         let on_click = self.on_click.clone();
+        // A rating reads as one adjustable control holding the score.
+        let accessibility_label =
+            crate::form::resolve_accessible_name(self.accessibility_label.clone(), None, cx)
+                .unwrap_or_else(|| t!("Rating.Name").into());
 
-        let state = window.use_keyed_state(id.clone(), cx, |_, _| RaitingState {
+        let state = window.use_keyed_state(id.clone(), cx, |_, cx| RaitingState {
             default_value,
             value: default_value,
             hovered_value: 0,
+            focus_handle: cx.focus_handle(),
         });
 
         // Reset state if outside has changed `value` prop.
@@ -138,10 +208,74 @@ impl RenderOnce for Rating {
             });
         }
         let value = state.read(cx).value;
+        let focus_handle = state.read(cx).focus_handle.clone();
+        let focused = focus_handle.is_focused(window);
+        let rtl = LayoutDirection::global(cx).is_rtl();
+        let spoken_value: SharedString = t!("Rating.Star", value = value, max = max).into();
 
         h_flex()
             .flex_row_dir(cx)
             .id(id)
+            .test_support()
+            .role(Role::Slider)
+            .aria_label(accessibility_label)
+            .aria_orientation(Orientation::Horizontal)
+            .aria_min_numeric_value(0.)
+            .aria_max_numeric_value(max as f64)
+            .aria_numeric_value_step(1.)
+            .aria_numeric_value(value as f64)
+            .aria_value(spoken_value)
+            // A disabled rating takes focus neither from Tab nor from a press,
+            // unless it was disabled while focused, so focus is not lost.
+            .when(!disabled || focused, |this| {
+                this.track_focus(&focus_handle.tab_stop(!disabled))
+            })
+            .when(focused && !disabled, |this| {
+                this.focus_ring_style(window, cx)
+            })
+            .when(!disabled, |this| {
+                let state = state.clone();
+                let on_click = on_click.clone();
+                this.on_key_down(move |event: &KeyDownEvent, window, cx| {
+                    if event.keystroke.modifiers.modified() {
+                        return;
+                    }
+                    let current = state.read(cx).value;
+                    let Some(new) = rating_step(event.keystroke.key.as_str(), current, max, rtl)
+                    else {
+                        return;
+                    };
+                    cx.stop_propagation();
+                    set_score(&state, &on_click, new, window, cx);
+                })
+            })
+            // Assistive technology adjusts the score as it would a slider's.
+            .when(!disabled, |this| {
+                let steps = [
+                    (AccessibleAction::Increment, "right"),
+                    (AccessibleAction::Decrement, "left"),
+                ];
+                let this = steps.into_iter().fold(this, |this, (action, key)| {
+                    let state = state.clone();
+                    let on_click = on_click.clone();
+                    this.on_a11y_action(action, move |_, window, cx| {
+                        let current = state.read(cx).value;
+                        if let Some(new) = rating_step(key, current, max, false) {
+                            set_score(&state, &on_click, new, window, cx);
+                        }
+                    })
+                });
+                let state = state.clone();
+                let on_click = on_click.clone();
+                this.on_a11y_action(AccessibleAction::SetValue, move |data, window, cx| {
+                    let Some(ActionData::NumericValue(target)) = data else {
+                        return;
+                    };
+                    if let Some(new) = score_for_target(*target, max) {
+                        set_score(&state, &on_click, new, window, cx);
+                    }
+                })
+            })
             .flex_nowrap()
             // Disabled controls sit back at 40%.
             .when(disabled, |this| this.opacity(0.4))
@@ -212,5 +346,40 @@ impl RenderOnce for Rating {
 
                 this
             })
+            .a11y_disabled(disabled)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{rating_step, score_for_target};
+
+    #[test]
+    fn a_set_value_lands_on_the_nearest_star_in_range() {
+        assert_eq!(score_for_target(2.4, 5), Some(2));
+        assert_eq!(score_for_target(2.6, 5), Some(3));
+        assert_eq!(score_for_target(-1., 5), Some(0));
+        assert_eq!(score_for_target(9., 5), Some(5));
+        assert_eq!(score_for_target(f64::NAN, 5), None);
+        assert_eq!(score_for_target(f64::INFINITY, 5), None);
+    }
+
+    #[test]
+    fn increment_and_decrement_step_like_the_reading_order_keys() {
+        // The actions reuse the left-to-right step, so they never mirror.
+        assert_eq!(rating_step("right", 4, 5, false), Some(5));
+        assert_eq!(rating_step("left", 1, 5, false), Some(0));
+    }
+
+    #[test]
+    fn keys_step_the_score_within_its_range() {
+        assert_eq!(rating_step("right", 2, 5, false), Some(3));
+        assert_eq!(rating_step("right", 5, 5, false), Some(5));
+        assert_eq!(rating_step("left", 0, 5, false), Some(0));
+        assert_eq!(rating_step("left", 3, 5, true), Some(4));
+        assert_eq!(rating_step("down", 3, 5, false), Some(2));
+        assert_eq!(rating_step("home", 3, 5, false), Some(0));
+        assert_eq!(rating_step("end", 1, 5, false), Some(5));
+        assert_eq!(rating_step("a", 1, 5, false), None);
     }
 }
