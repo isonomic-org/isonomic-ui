@@ -10,7 +10,7 @@ steps:
     shot: hover-part
   - name: the files part opens on click
     check: C4
-    click: {at: [120, 250]}   # the rows are not in the accessibility tree (a known limit)
+    click: {contains: "Attached files", role: "button"}
   - name: opened files
     check: C4
     expect: [{present: {contains: "Remove march-statement"}}]

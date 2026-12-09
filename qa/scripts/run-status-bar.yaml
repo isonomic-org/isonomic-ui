@@ -50,6 +50,9 @@ steps:
   - name: the buttons are reachable by keyboard, in order
     check: C6
     tabstart: true
+  - name: past the agent line's Stop to the first bar's buttons
+    check: C6
+    tab: 1
     expect: [{focused: "button-0"}]
   - name: Enter presses the focused button
     check: C6

@@ -2,7 +2,7 @@ component: stacked-breakdown-chart
 steps:
   - name: pointing at a bar opens its panel
     check: C4
-    hover: {at: [330, 300]}
+    hover: {at: [455, 220]}   # the tallest bar, Paid
     expect: [{changed: true}]
     shot: hover-bar
   - name: the measure picker opens
