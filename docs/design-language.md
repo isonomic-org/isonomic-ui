@@ -141,14 +141,15 @@ drawn on raised surfaces.
 | Well (`look::surface::well`) | A recessed area inside a surface | A 0.5px hairline drawn inside the edge |
 | Field (`look::surface::field`) | Text fields | 0.5px ring at 8% (14%), firming to 13% (20%) on hover and a full 1px at 28% (30%) with the caret in it; no blue halo |
 | Popover (`look::surface::floating`) | Menus, popovers, tooltips | 0.5px ring at 10%, plus 0 12px 32px -8px at 16% |
+| Modal | Dialogs, drawers | Popover shadow over a dimmed page |
 
-Every level but the well drops its soft shadows when the theme turns shadows
-off; the ring stays, as it is the edge. Shadows that carry meaning, such as a
-status ring, a selected span or a tilting card, are drawn by their component.
+The card, sunken, raised and field levels drop their soft shadows when the
+theme turns shadows off; the ring stays, as it is the edge. Shadows that carry
+meaning, such as a status ring, a selected span or a tilting card, are drawn by
+their component.
 
 GPUI's shadow blur is the gaussian's deviation, half of what CSS calls the
 blur radius, so `look` halves every CSS blur it stands for.
-| Modal | Dialogs, drawers | Popover shadow over a dimmed page |
 
 Stacking order, top first: modal, overlays, toasts, page.
 

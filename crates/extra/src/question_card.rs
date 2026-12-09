@@ -602,7 +602,7 @@ impl Render for QuestionCard {
             .text_body()
             // A question waits above the page: the raised edge plus a long,
             // soft drop.
-            .shadow(isonomic_ui::component::look::surface::raised(cx));
+            .shadow(look::surface::raised(cx));
 
         if self.folded {
             return card
