@@ -4,8 +4,13 @@
 //! Reads a pen on Windows. The system sends a pen's pointer messages first
 //! and makes mouse messages from them afterwards; the window turns only the
 //! mouse messages into pointer events. A hook on the thread's message queue
-//! keeps the pen information of the last pointer message, and a mouse
+//! keeps the pen information of the last pointer messages, and a mouse
 //! message that says it came from a pen takes its reading from there.
+//!
+//! The mouse message for a press can come late, after later pointer
+//! messages, while the system waits to tell a tap from a drag. So a press
+//! reads the pen as it was at the last pointer down, a lift as it was at the
+//! last pointer up, and a move as it is now.
 
 use std::cell::{Cell, OnceCell};
 
@@ -33,6 +38,9 @@ thread_local! {
     /// The reading of the last pointer message from a pen; `None` after one
     /// from any other device.
     static PEN: Cell<Option<Reading>> = const { Cell::new(None) };
+    /// The same, for the last pointer down and the last pointer up.
+    static PEN_DOWN: Cell<Option<Reading>> = const { Cell::new(None) };
+    static PEN_UP: Cell<Option<Reading>> = const { Cell::new(None) };
 }
 
 /// Starts keeping the pen information of the pointer messages this thread
@@ -56,7 +64,7 @@ pub(in super::super) fn watch() {
 }
 
 /// What the message being handled says about a pointer event.
-pub(in super::super) fn read(_: Phase) -> Native {
+pub(in super::super) fn read(phase: Phase) -> Native {
     // A listener can run before the application calls `init`.
     watch();
     // SAFETY: reads a value of the thread's message queue.
@@ -64,7 +72,12 @@ pub(in super::super) fn read(_: Phase) -> Native {
     if extra & SIGNATURE_MASK != FROM_PEN_OR_TOUCH || extra & FROM_TOUCH != 0 {
         return Native::Plain;
     }
-    match PEN.try_with(Cell::get) {
+    let kept = match phase {
+        Phase::Down => &PEN_DOWN,
+        Phase::Up => &PEN_UP,
+        Phase::Move(_) => &PEN,
+    };
+    match kept.try_with(Cell::get) {
         Ok(Some(reading)) => Native::Stylus(reading),
         _ => Native::Plain,
     }
@@ -83,6 +96,14 @@ unsafe extern "system" fn take_message(code: i32, wparam: WPARAM, lparam: LPARAM
             // The pointer's id is the low word of the message's `wParam`.
             let reading = pen_reading((message.wParam.0 & 0xFFFF) as u32);
             let _ = PEN.try_with(|pen| pen.set(reading));
+            let edge = match message.message {
+                WM_POINTERDOWN => Some(&PEN_DOWN),
+                WM_POINTERUP => Some(&PEN_UP),
+                _ => None,
+            };
+            if let Some(edge) = edge {
+                let _ = edge.try_with(|pen| pen.set(reading));
+            }
         }
     }
     // SAFETY: hands the message on unchanged.
