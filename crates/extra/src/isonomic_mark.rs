@@ -117,8 +117,15 @@ pub fn pull(frame: f32) -> f32 {
 }
 
 /// Paints the mark at `frame` with its centre at `center`, the still mark
-/// `size` across.
-fn paint(center: Point<Pixels>, size: Pixels, frame: f32, color: Hsla, window: &mut Window) {
+/// `size` across, the whole mark turned `spin` degrees clockwise.
+fn paint(
+    center: Point<Pixels>,
+    size: Pixels,
+    spin: f32,
+    frame: f32,
+    color: Hsla,
+    window: &mut Window,
+) {
     let (cx, cy) = (f32::from(center.x), f32::from(center.y));
     let unit = f32::from(size) / (2. * HALF_EXTENT) * pull(frame);
     for index in 0..4 {
@@ -126,7 +133,7 @@ fn paint(center: Point<Pixels>, size: Pixels, frame: f32, color: Hsla, window: &
         if pose.opacity <= 0. {
             continue;
         }
-        let (sin, cos) = (pose.rotation).to_radians().sin_cos();
+        let (sin, cos) = (pose.rotation + spin).to_radians().sin_cos();
         let place = |[x, y]: [f32; 2]| -> Point<Pixels> {
             let y = y + pose.lift;
             point(
@@ -135,7 +142,7 @@ fn paint(center: Point<Pixels>, size: Pixels, frame: f32, color: Hsla, window: &
             )
         };
         let add = |a: [f32; 2], b: [f32; 2]| [a[0] + b[0], a[1] + b[1]];
-        let color = color.opacity(color.a * pose.opacity);
+        let color = color.opacity(pose.opacity);
 
         let mut arm = PathBuilder::fill();
         arm.move_to(place(ARM[0].0));
@@ -180,13 +187,27 @@ fn paint(center: Point<Pixels>, size: Pixels, frame: f32, color: Hsla, window: &
     }
 }
 
-/// A square box `size` across with the mark painted in it at `frame`.
-fn mark_box(size: Pixels, frame: f32, color: Hsla, style: &StyleRefinement) -> isonomic_ui::Div {
+/// A square box `size` across with the mark painted in it at `frame`,
+/// turned `spin` degrees. The mark fits the box's smaller side.
+fn mark_box(
+    size: Pixels,
+    spin: f32,
+    frame: f32,
+    color: Hsla,
+    style: &StyleRefinement,
+) -> isonomic_ui::Div {
     let mut el = div().flex_none().size(size).child(
         canvas(
             |_, _, _| {},
             move |bounds: Bounds<Pixels>, _, window, _| {
-                paint(bounds.center(), bounds.size.width, frame, color, window)
+                paint(
+                    bounds.center(),
+                    bounds.size.width.min(bounds.size.height),
+                    spin,
+                    frame,
+                    color,
+                    window,
+                )
             },
         )
         .size_full(),
@@ -212,6 +233,7 @@ pub struct IsonomicMark {
     size: Pixels,
     color: Option<Hsla>,
     frame: f32,
+    rotation: f32,
 }
 
 impl IsonomicMark {
@@ -222,6 +244,7 @@ impl IsonomicMark {
             size: px(32.),
             color: None,
             frame: LAST_FRAME,
+            rotation: 0.,
         }
     }
 
@@ -241,6 +264,13 @@ impl IsonomicMark {
     /// frame is the still mark.
     pub fn frame(mut self, frame: f32) -> Self {
         self.frame = frame.clamp(0., LAST_FRAME);
+        self
+    }
+
+    /// Turns the whole mark `degrees` clockwise, for instance while it moves
+    /// from the middle of a first screen into a corner.
+    pub fn rotation(mut self, degrees: f32) -> Self {
+        self.rotation = degrees;
         self
     }
 
@@ -265,14 +295,14 @@ impl Styled for IsonomicMark {
 impl RenderOnce for IsonomicMark {
     fn render(self, _: &mut Window, cx: &mut App) -> impl IntoElement {
         let color = self.color.unwrap_or(cx.theme().foreground);
-        mark_box(self.size, self.frame, color, &self.style)
+        mark_box(self.size, self.rotation, self.frame, color, &self.style)
     }
 }
 
 /// The mark playing its intro once, then resting as the still mark.
 ///
-/// It plays the first time an element with this id is shown, over
-/// [`intro_duration`]. Under reduced motion it shows the still mark at
+/// It plays once each time it is mounted, over [`intro_duration`]; give it
+/// a new id to play it again while it stays on screen. Under reduced motion it shows the still mark at
 /// once. To read or set the intro's progress, drive an [`IsonomicMark`]
 /// instead.
 #[derive(IntoElement)]
@@ -301,6 +331,12 @@ impl IsonomicMarkIntro {
         self.mark = self.mark.color(color);
         self
     }
+
+    /// Turns the whole mark `degrees` clockwise.
+    pub fn rotation(mut self, degrees: f32) -> Self {
+        self.mark = self.mark.rotation(degrees);
+        self
+    }
 }
 
 impl Styled for IsonomicMarkIntro {
@@ -312,11 +348,15 @@ impl Styled for IsonomicMarkIntro {
 impl RenderOnce for IsonomicMarkIntro {
     fn render(self, _: &mut Window, cx: &mut App) -> impl IntoElement {
         let IsonomicMark {
-            style, size, color, ..
+            style,
+            size,
+            color,
+            rotation,
+            ..
         } = self.mark;
         let color = color.unwrap_or(cx.theme().foreground);
         if cx.reduce_motion() {
-            return mark_box(size, LAST_FRAME, color, &style).into_any_element();
+            return mark_box(size, rotation, LAST_FRAME, color, &style).into_any_element();
         }
         let mut host = div().flex_none().size(size);
         host.style().refine(&style);
@@ -326,6 +366,7 @@ impl RenderOnce for IsonomicMarkIntro {
             move |this, delta| {
                 this.child(mark_box(
                     size,
+                    rotation,
                     delta * LAST_FRAME,
                     color,
                     &StyleRefinement::default(),

@@ -31,8 +31,8 @@ fn corner_mark() -> impl IntoElement {
 
 ### The intro, playing once
 
-It plays the first time an element with its id is shown. Give it a new id
-to play it again.
+It plays once each time it is mounted. Give it a new id to play it again
+while it stays on screen.
 
 ```rust
 use isonomic_ui::*;
@@ -86,7 +86,10 @@ fn quiet_mark(cx: &App) -> impl IntoElement {
 
 ## Notes
 
-- The mark fills a square `size` across. While the people swing in during
-  the intro, they reach outside that square; leave room around it.
+- `rotation` turns the whole mark, for instance while it moves from the
+  middle of a first screen into a corner.
+- The mark fills a square `size` across, or the smaller side of a box a
+  caller's style reshapes. While the people swing in during the intro,
+  they reach outside that square; leave room around it.
 - The keyframes are the mark's own. The swing and the pull use the kit's
   cubic easing, `base::animation::cubic_bezier`.
